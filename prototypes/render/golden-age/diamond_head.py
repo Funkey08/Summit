@@ -126,7 +126,7 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
         dy = -up * L * 0.35 + L * 0.55 * (1 - up) + L * 0.15
         ex, ey = tx + dx, ty + dy
         mx, my = tx + dx * 0.5, ty + dy * 0.2 - L * 0.25 * up - L * 0.12
-        nw = L * 0.11
+        nw = L * (0.11 if feather else 0.16)
         col = lit if (lit and dx > 0) else frond
         if feather:
             # a feathered frond: the rachis as a quadratic curve, a thin upper edge and a lower edge cut into
@@ -150,10 +150,11 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
             s.p(path(top_ + bot_[::-1]), col)
             continue
         s.p(f"M{tx:.1f},{ty:.1f} Q{mx:.1f},{my - nw:.1f} {ex:.1f},{ey:.1f} Q{mx:.1f},{my + nw:.1f} {tx:.1f},{ty + 1:.1f} Z", col)
-    s.circle(tx, ty + 1, max(1.0, w * 1.1), trunk)
+    # the crown hub: in the frond ink for small palms, so all fronds join into one shape (no split slivers)
+    s.circle(tx, ty + 1, max(1.0, w * 1.1), trunk) if feather else s.circle(tx, ty + 1, max(2.4, w * 1.4), frond)
 
 
-def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=9.0, pink=False):
+def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=11.0, pink=False):
     """A beachfront hotel slab as flat facades: a lit front, a shaded side to the left (sun from the right),
     balcony bands as quiet stripes one step off the face, a pale roof cap; lit windows at night."""
     sw = w * side
@@ -173,8 +174,8 @@ def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=9.0, pink=False):
                 xx += ln + 2.5
             if rng.random() < 0.4:
                 s.rect(x + 2, y, sw - 4, 2.4, c["win"], 'fill-opacity="0.5"')
-        else:
-            s.rect(x + sw + 2, y, w - sw - 4, 2.2, c["bal"])
+        elif y < base - 78:  # balcony bands on the tower only; the podium behind the palms stays one flat plane
+            s.rect(x + sw + 2, y, w - sw - 4, 3.6, c["bal"])
         y += floor
 
 
@@ -325,12 +326,12 @@ def build(mode, W, H):
     mx = 92
     s.rect(mx, SHORE - 40, 110, 42, "#f6efe0" if not night else "#2a2c5a")
     s.p(path([(mx - 6, SHORE - 40), (mx + 116, SHORE - 40), (mx + 104, SHORE - 52), (mx + 6, SHORE - 52)]), "#b8553c" if not night else "#1e1c44")
-    for k in range(9):
-        s.rect(mx + 8 + k * 11.5, SHORE - 30, 5, 9, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.95"')
-        s.rect(mx + 8 + k * 11.5, SHORE - 16, 5, 9, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.8"')
+    for k in range(5):
+        s.rect(mx + 8 + k * 20.5, SHORE - 31, 12, 10, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.95"')
+        s.rect(mx + 8 + k * 20.5, SHORE - 17, 12, 10, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.8"')
     hp = random.Random(9)
     for k in range(10):  # beachfront palms in front of the hotels
-        palm(s, 6 + k * 26 + hp.uniform(-6, 6), SHORE + 2, hp.uniform(44, 62), hp.uniform(-8, 8), c, hp, lit=c["palm_lit"], n=7)
+        palm(s, 6 + k * 26 + hp.uniform(-6, 6), SHORE + 2, hp.uniform(44, 62), hp.uniform(-8, 8), c, hp, n=7)
 
     # ---------------- the bay: deep blue far out, aquamarine over sand near; reef patches; surf on the reefs
     s.rect(0, SHORE, W, H - SHORE, s.vgrad(c["sea"], SHORE, BEACH))

@@ -473,7 +473,8 @@ def build(mode, W, H):
                 sh = [(bx - w / 2, by - 6), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.55), (bx + w * 0.18, by + h),
                       (bx - w * 0.16, by + h * 0.92), (bx - w * 0.46, by + h * 0.5)]
                 s.p(smooth_path(sh), c["cedar"])
-                s.p(smooth_path([(bx - w * 0.1, by - 7), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.4),
+                if sp.random() < 0.4 or u > 0.8:
+                    s.p(smooth_path([(bx - w * 0.1, by - 7), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.4),
                                  (bx + w * 0.15, by + h * 0.2)]), c["cedar_lit"])
                 u += sp.uniform(0.09, 0.15) * 160 / max(Lk, 60)
         y += sp.uniform(50, 86)
