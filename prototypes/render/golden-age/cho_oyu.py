@@ -470,7 +470,7 @@ def build(mode, W, H):
     for _ in range(40):
         x = gt.uniform(0, 1600)
         y = gt.uniform(860, 1020)
-        if 560 < x < 1100 or (1290 < x < 1580 and 870 < y < 1000):  # calm foot; never over the near yaks
+        if 560 < x < 1100 or (1290 < x < 1580 and 870 < y < 1000) or (x < 400 and 930 < y < 1012):  # calm foot; never over the near yaks
             continue
         r = 4 + (y - 840) * 0.05
         s.p(path([(x - r, y), (x - r * 0.6, y - r * 0.9), (x - r * 0.1, y - r * 0.4), (x + r * 0.2, y - r * 1.1),
@@ -479,21 +479,23 @@ def build(mode, W, H):
     # different angles (rounded slabs, not boxes)
     mw = [(20, 1004, 340)]
     for (x0, y0, w) in mw:
-        s.p(smooth_path([(x0, y0 + 2), (x0 + 10, y0 - 22), (x0 + 40, y0 - 34), (x0 + w * 0.5, y0 - 38),
-                         (x0 + w - 40, y0 - 34), (x0 + w - 6, y0 - 18), (x0 + w, y0 + 2)]), c["gravel"])
-        s.p(smooth_path([(x0 + w * 0.45, y0 - 38), (x0 + w - 40, y0 - 34), (x0 + w - 6, y0 - 18), (x0 + w, y0 + 2),
-                         (x0 + w * 0.55, y0 + 2)]), mix(c["gravel"], c["rock"], 0.3))
+        # a dry-stone wall: a lit flat top, a shaded front face with two broken courses, a sloping end
+        front = mix(c["gravel"], c["rock"], 0.3)
+        s.p(path([(x0, y0 + 2), (x0 + 6, y0 - 30), (x0 + w - 18, y0 - 32), (x0 + w, y0 - 20), (x0 + w, y0 + 2)]), front)
+        s.p(path([(x0 + 6, y0 - 30), (x0 + 22, y0 - 38), (x0 + w - 8, y0 - 40), (x0 + w - 18, y0 - 32)]), c["gravel"])
+        for (yy, a, b) in [(y0 - 18, 0.05, 0.45), (y0 - 18, 0.55, 0.92), (y0 - 7, 0.15, 0.7)]:
+            s.p(path([(x0 + w * a, yy), (x0 + w * b, yy - 1), (x0 + w * b, yy + 2.5), (x0 + w * a, yy + 3)]), c["gravel"])
         gm = random.Random(2)
         x = x0 + 24
         while x < x0 + w - 36:
             sw = gm.uniform(22, 34)
             sh = gm.uniform(10, 16)
-            yb = y0 - 30 + gm.uniform(-2, 4)
+            yb = y0 - 34 + gm.uniform(-2, 2)
             lean = gm.uniform(-4, 4)
             s.p(path([(x, yb), (x + lean, yb - sh * 0.8), (x + lean + sw * 0.2, yb - sh), (x + lean + sw * 0.85, yb - sh * 0.92),
                       (x + lean + sw, yb - sh * 0.6), (x + sw, yb)]), c["mani"])
             s.p(path([(x + 4 + lean * 0.5, yb - sh * 0.55), (x + sw - 4 + lean * 0.5, yb - sh * 0.55),
-                      (x + sw - 4 + lean * 0.5, yb - sh * 0.55 + 1.6), (x + 4 + lean * 0.5, yb - sh * 0.55 + 1.6)]), c["band"])
+                      (x + sw - 4 + lean * 0.5, yb - sh * 0.55 + 2.6), (x + 4 + lean * 0.5, yb - sh * 0.55 + 2.6)]), c["band"])
             x += sw + gm.uniform(4, 10)
     return s.text()
 
