@@ -223,6 +223,8 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
             shade, body, litc = litc, litc, step(litc, 1)
         elif r == nrows - 1:                                        # nearest row: one dark value (+ lit flanks)
             shade, body, litc = shade, shade, body
+        else:                                                       # middle rows: one mid value (+ lit flanks)
+            shade = body
         def rowy(x):
             xi = int(np.clip(x, 0, W - 1))
             return cv[xi] + (sv[xi] - cv[xi]) * f * 0.92 + (4 if r == 0 else 0)
