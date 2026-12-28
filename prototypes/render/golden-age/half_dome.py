@@ -154,10 +154,10 @@ def build(mode, W, H):
             (1010, 250), (1010, 320), (998, 392), (972, 448), (930, 486), (870, 500), (800, 520)]
     s.p(smooth_path(face[8:], close=False) + " " + " ".join(f"L{x},{y}" for x, y in face[:8]) + " Z", c["face"])
     # a few long water streaks following the lean, of different width and length (not a comb)
-    for (x0, y0, ln, w) in [(930, 262, 200, 6.0), (958, 250, 220, 3.0), (982, 290, 150, 8.0), (900, 320, 140, 2.6)]:
+    for (x0, y0, ln, w) in [(930, 262, 200, 6.0), (958, 250, 220, 3.0), (982, 290, 150, 8.0)]:
         lean = 0.32 * ln
         s.p(path([(x0 - w / 2, y0), (x0 + w / 2, y0), (x0 + w * 0.3 - lean, y0 + ln), (x0 - w * 0.3 - lean, y0 + ln * 0.97)]),
-            c["streak"], 'fill-opacity="0.7"')
+            c["streak"], 'fill-opacity="0.45"')  # c3: three softer streaks (dark slashes read as scary)
     # the buttress below the face: its shaded west side drops into Tenaya Canyon, groves on its ledges
     s.p(smooth_path([(690, 662), (760, 555), (830, 506), (900, 500), (916, 556), (884, 660), (824, 780), (770, 900)],
                     close=False) + f" L740,{H + 10} L560,{H + 10} L620,820 Z", c["massif2"])
