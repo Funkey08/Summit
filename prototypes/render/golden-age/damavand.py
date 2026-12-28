@@ -97,7 +97,7 @@ def mudbrick(s, P, x, y, w, h, lt, lights, seed):
         s.rect(x + w * 0.1, y - h - rw * 0.7, rw, rw * 0.7, front)
         s.rect(x + w * 0.1 - 1, y - h - rw * 0.7, rw + 2, 5, P.ink("earth", 3))
     if w >= g.GRAIN_D * 3:
-        n = 2 if w > 34 else 1
+        n = 2 if (w > 34 and P.night) else 1   # by day one opening per house (grain budget)
         for k in range(n):
             wx = x + w * (k + 0.5) / n - 3.2
             if P.night and rg.random() < 0.7:
