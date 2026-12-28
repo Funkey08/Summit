@@ -254,7 +254,7 @@ struct AtlasLabels: View {
                 let strong = chosen || l.id == hovered
                 Text(l.label)
                     .font(Typo.body(AtlasLayoutCache.fontSize, fits || chosen ? .semibold : .medium))
-                    .foregroundStyle(strong ? Palette.ink : (fits ? Palette.ink2 : Palette.muted))
+                    .foregroundStyle(strong ? Palette.ink : (fits ? Palette.ink2 : Palette.mutedOnSand))
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.leading, 2)
