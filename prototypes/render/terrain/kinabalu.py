@@ -24,7 +24,7 @@ LAND = dict(
     snow=dict(line=6000, amp=60, wavelength_m=600, slope_lo=46, slope_max=58, slope_m_per_deg=20,
               sun_az=180, aspect_m=120, seed=3),
     haze_km=[3.0, 8.0, 14.0], mode=9, min_area=3000,
-    flat_tone={2: 1, 3: 1},
+    # c22: no flat_tone: the repaint votes forest/farm light and shade from the DEM tone itself
     # (forest_smooth k 0.05 was tried: dropped stands turned to grey rock blotches on the farm hills; not kept)
     shade_clean=dict(area=0.01, elong=3.0, mats=[1]),
 )
@@ -89,21 +89,202 @@ def araucaria(dr, x, yb, h, c):
                    fill=c["pine_lit"] if i % 2 else c["pine"])
 
 
+def _mix(a, b, t):
+    return tuple(float(a[i]) * (1 - t) + float(b[i]) * t for i in range(3))
+
+
+def _vnoise1(n, period, seed):
+    """Smooth 1-D value noise in [0, 1] over n samples."""
+    r = np.random.default_rng(seed).random(int(n / period) + 3)
+    x = np.arange(n) / period
+    i = np.floor(x).astype(int)
+    f = x - i
+    f = f * f * (3 - 2 * f)
+    return r[i] * (1 - f) + r[i + 1] * f
+
+
+def repaint(img, sc, lab, ss, style):
+    """c22 (lead look c21): Kundasang's farm belt as contour market-garden terraces with forest in gullies and on
+    ridge tops, the montane forest in calm value steps, the granite crown in 3 grey tones with dark streaks and a
+    taller, jagged crest (Low's Peak, South Peak, Donkey's Ears) -- no white snow-like blotches."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    arr = np.asarray(img).astype(np.float32)
+    L = lab.astype(np.int32)
+    terr = (L >= 1) & (L < T.WATER_L)
+    li = L - 1
+    mat = np.where(terr, li // (3 * T.NH), -1)
+    tone = np.where(terr, (li // T.NH) % 3, 0)
+    d = np.nan_to_num(sc.dist, nan=1e9)
+    h = np.nan_to_num(sc.h, nan=0.0)
+    pal, hz = style["pal"], style["haze"]
+    c = style["cult"]
+    rows = np.arange(H)[:, None]
+    # ---- zones
+    crown = terr & (mat == T.ROCK)
+    crown = ndi.binary_opening(crown, iterations=2) | (crown & (h > 3600))
+    near = terr & (d < 6000) & ~crown
+    slope_f = terr & ~crown & ~near
+    # ---- montane forest slope: tone voted over ~1.2% W into 3 inks, hazier with distance (value steps)
+    kk = max(3, int(0.05 * W))
+    votes = np.stack([ndi.uniform_filter(((tone == v) & slope_f).astype(np.float32), kk, mode="nearest")
+                      for v in range(3)])
+    ft = np.argmax(votes, axis=0)
+    fz = np.clip(np.digitize(d, [9000.0, 13000.0]), 0, 2)
+    f_inks = pal["forest"]
+    for z, hzz in enumerate((0.10, 0.22, 0.34)):
+        for v in range(3):
+            sel = slope_f & (fz == z) & (np.minimum(ft, 1) == min(v, 1))
+            arr[sel] = _mix(f_inks[max(v, 1) if v else 0], hz, hzz)
+    # forested spurs: lit crests one step lighter where the DEM tone is lit and the ground is a local high
+    rel_f = h - ndi.gaussian_filter(h, 0.01 * W)
+    spur = slope_f & (rel_f > 25) & (ft >= 1)
+    spur = ndi.uniform_filter(spur.astype(np.float32), max(3, int(0.006 * W))) > 0.5
+    for z, hzz in enumerate((0.10, 0.22, 0.34)):
+        sel = spur & slope_f & (fz == z)
+        arr[sel] = _mix(_mix(f_inks[2], f_inks[1], 0.3), hz, hzz + 0.05)
+    # ---- granite crown: 3 tones voted (no small patches), lit tone held below white
+    rk = pal["rock"]
+    g_inks = [_mix(rk[0], hz, 0.12), _mix(rk[1], hz, 0.12), _mix(_mix(rk[1], rk[2], 0.5), hz, 0.12)]
+    kc = max(3, int(0.008 * W))
+    cv = np.stack([ndi.uniform_filter(((tone == v) & crown).astype(np.float32),
+                                      (int(0.035 * W), max(3, int(0.005 * W))), mode="nearest")
+                   for v in range(3)])
+    ct = np.argmax(cv, axis=0)
+    for v in range(3):
+        arr[crown & (ct == v)] = g_inks[v]
+    # dark vertical streaks/gullies from the crest down a varying length
+    anyc = crown.any(axis=0)
+    ctop = np.where(anyc, np.argmax(crown, axis=0), H)
+    cbot = np.where(anyc, H - 1 - np.argmax(crown[::-1], axis=0), 0)
+    q = max(2, int(5 * ss))
+    xq = (np.arange(W) // q)
+    rng = np.random.default_rng(29)
+    nq = int(xq.max()) + 1
+    streak_on = rng.random(nq) < 0.0
+    streak_len = rng.uniform(0.35, 0.95, nq)
+    streak_off = rng.uniform(0.02, 0.25, nq)
+    dark = _mix(g_inks[0], g_inks[1], 0.25)
+    for x in range(W):
+        k = xq[x]
+        if not anyc[x] or not streak_on[k]:
+            continue
+        hgt = cbot[x] - ctop[x]
+        y0 = int(ctop[x] + hgt * streak_off[k])
+        y1 = int(ctop[x] + hgt * streak_len[k])
+        col = crown[y0:y1, x]
+        arr[y0:y1, x][col] = dark if ct[min(H - 1, y0), x] < 2 else g_inks[0]
+    # ---- the crown taller: stretch each column's crown upward about its foot (taper at the ends), then a
+    # jagged crest of spires (teeth of varied width/height), coloured from the crest pixel
+    xs_c = np.nonzero(anyc & (cbot - ctop > 2))[0]
+    if len(xs_c):
+        xa, xb = xs_c.min(), xs_c.max()
+        u = np.clip((np.arange(W) - xa) / max(1, xb - xa), 0, 1)
+        S = style.get("crown_stretch", 1.6)
+        s = 1 + (S - 1) * np.clip(np.sin(np.pi * u), 0, 1) ** 0.6
+        teeth = np.zeros(W)
+        x = xa
+        while x < xb:
+            w = int(rng.uniform(0.008, 0.022) * W)
+            ht = rng.uniform(0.004, 0.016) * H * np.sin(np.pi * (x - xa) / max(1, xb - xa)) ** 0.5
+            for i in range(w):
+                tri = 1 - abs(2 * i / max(1, w - 1) - 1)
+                if x + i < W:
+                    teeth[x + i] = max(teeth[x + i], ht * tri ** 0.8)
+            x += int(w * rng.uniform(0.55, 1.0))
+        # spires named in the refs: Low's Peak at the summit column, South Peak and the Donkey's Ears beside it
+        sx = int(sc.summit_x * W)
+        for off, hh, ww in ((0, 0.03, 0.018), (0.07, 0.024, 0.014), (-0.12, 0.022, 0.012), (-0.105, 0.02, 0.01)):
+            cx, hw = sx + int(off * W), int(ww * W)
+            for i in range(-hw, hw + 1):
+                if 0 <= cx + i < W and anyc[cx + i]:
+                    teeth[cx + i] = max(teeth[cx + i], hh * H * (1 - abs(i) / hw) ** 0.7)
+        src = arr.copy()
+        crown2 = crown.copy()
+        for x in xs_c:
+            top, bot = ctop[x], cbot[x]
+            # find the crown foot: the forest below; stretch rows [top, bot] to [top', bot]
+            span = bot - top
+            new_top = int(round(bot - span * s[x] - teeth[x]))
+            ys = np.arange(new_top, bot + 1)
+            sy = bot - (bot - ys) / max(1e-6, (bot - new_top) / max(1, span))
+            sy = np.clip(np.round(sy).astype(int), top, bot)
+            okc = crown[sy, x]
+            arr[ys[okc], x] = src[sy[okc], x]
+            crown2[ys[okc], x] = True
+        crown = crown2
+    # ---- near farm belt: contour market-garden terraces, forest in gullies / on ridge tops
+    rel = h - ndi.gaussian_filter(h, 0.035 * W)
+    grad_y = np.abs(np.gradient(h, axis=0))
+    gully = near & (rel < -22)
+    ridge = near & (rel > 30) & (mat == T.FOREST)
+    fst = ndi.uniform_filter((gully | ridge).astype(np.float32), max(3, int(0.01 * W))) > 0.5
+    fst = ndi.binary_opening(fst, iterations=int(3 * ss)) & near
+    lab_f, n = ndi.label(fst)
+    if n:
+        sizes = ndi.sum(fst, lab_f, range(1, n + 1))
+        fst = np.isin(lab_f, 1 + np.nonzero(sizes > 0.0006 * W * H)[0])
+    beds = near & ~fst
+    lb, nb = ndi.label(beds)
+    if nb:
+        sz = ndi.sum(beds, lb, range(1, nb + 1))
+        small = np.isin(lb, 1 + np.nonzero(sz < 0.002 * W * H)[0])
+        fst = fst | small
+        beds = beds & ~small
+    step = style.get("bed_step", 16.0)
+    row = np.floor(h / step).astype(np.int64)
+    segw = 0.07 * W
+    ofs = ((row * 2654435761) % 1000) / 1000.0
+    seg = np.floor((np.arange(W)[None, :] / segw) * (0.8 + 0.4 * ofs) + ofs * 7).astype(np.int64)
+    hsh = ((row * 73856093) ^ (seg * 19349663)) % 997
+    binks = c["beds"]
+    soil = c.get("soil", binks[2])
+    greens = [binks[0], binks[1], binks[3]]
+    bcol = np.zeros((H, W, 3), np.float32)
+    pick = hsh % 10
+    for i in range(10):
+        colr = soil if i < 2 else greens[i % 3]
+        bcol[pick == i] = colr
+    # lit/shade by the DEM tone (voted) so slopes facing the sun read lighter
+    nv = np.stack([ndi.uniform_filter(((tone == v) & near).astype(np.float32), kk, mode="nearest")
+                   for v in range(3)])
+    nt = np.argmax(nv, axis=0)
+    shade_k = np.where(nt == 0, 0.9, np.where(nt == 1, 0.95, 1.0))[..., None]
+    # furrow line at each row boundary (contour lanes)
+    edge = np.zeros((H, W), bool)
+    edge[1:] = row[1:] != row[:-1]
+    edge = ndi.binary_dilation(edge, structure=np.ones((int(ss), 1), bool)) if ss >= 2 else edge
+    bc = bcol * shade_k
+    bc[edge] = bc[edge] * 0.84
+    arr[beds] = bc[beds]
+    # calm continuous forest stands in the gullies / on ridge tops (2 inks by tone)
+    fi = pal["forest"]
+    arr[fst & (nt < 2)] = _mix(fi[0], hz, 0.04)
+    arr[fst & (nt == 2)] = _mix(fi[1], hz, 0.04)
+    out = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    return out, beds, row
+
+
 def extras(style):
     c = style["cult"]
 
     def f(img, sc, lab, ss):
+        img, beds, row = repaint(img, sc, lab, ss, style)
         W, H = img.size
-        L = lab.astype(np.int32)
-        mat = np.where((L >= 1) & (L < T.SKY0) & (L != T.WATER_L), (L - 1) // (3 * T.NH), -1)
-        d = np.nan_to_num(sc.dist, nan=1e9)
-        farm = (mat == T.GRASS) & (d < 6000)
         dr = ImageDraw.Draw(img)
         rng = np.random.default_rng(13)
-        # contour vegetable beds: short wide parcels in rows, only where the whole parcel lies on farm ground
-        fh = 0.006 * H
-        ys = np.nonzero(farm.any(axis=1))[0]
-        if len(ys):
+        farm = beds
+        # white rain shelters: a few long low sheds along the bed rows
+        yy, xx = np.nonzero(beds & (np.arange(H)[:, None] > 0.66 * H))
+        if len(yy):
+            for ci in rng.choice(len(yy), size=min(len(yy), 7), replace=False):
+                y0, x0 = int(yy[ci]), int(xx[ci])
+                w = W * rng.uniform(0.012, 0.03) * (0.5 + y0 / H)
+                hh = max(2.0, 0.004 * H * (0.5 + y0 / H))
+                if x0 + w < 0.97 * W and x0 > 0.03 * W and beds[y0, int(x0 + w)]:
+                    dr.rectangle([x0, y0 - hh, x0 + w, y0], fill=c["shelter"])
+        ys = []
+        if False:
             y = ys.min() + 0.01 * H
             while y < min(ys.max(), 0.93 * H) - fh:
                 x = rng.uniform(0, 0.03) * W
@@ -122,7 +303,7 @@ def extras(style):
         if len(yy):
             for ci in rng.choice(len(yy), size=min(len(yy), 9), replace=False):
                 cy, cx = yy[ci], xx[ci]
-                s = 0.006 + 0.012 * (cy / H - 0.5)              # nearer (lower) clusters are bigger
+                s = 0.007 + 0.014 * (cy / H - 0.5)              # nearer (lower) clusters are bigger
                 for _ in range(int(rng.integers(4, 10))):
                     houses.append((cy + rng.normal(0, 0.006 * H), cx + rng.normal(0, 0.018 * W), max(0.006, s) * W))
         for hy, hx, hw in sorted(houses):
