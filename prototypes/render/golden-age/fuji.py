@@ -285,6 +285,28 @@ def build(mode, W, H):
     s.add(f'<g transform="translate(0,{WATER}) scale(1,1.13) translate(0,{-WATER})">')
     s.p(path(fl + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest"])
     s.p(path(fl2 + [(1620, WATER + 10), (-20, WATER + 10)]), c["forest2"])
+    # g-details-a c2: the far forest skirt's edge as a fine comb of tiny tick spires (Cardinaux ex-1 / src-22: far
+    # forest = tick texture, one tone step), plus sparse ticks inside the band; low contrast, no single trees
+    tk = random.Random(626)
+    tick = {"noon": "#38506e", "night": "#1d2050", "dusk": "#3c3e6a"}[mode]
+    combs = []
+    for (line, dens) in ((fl, 1.0), (fl2, 0.6)):
+        x = -20.0
+        while x < 1640:
+            i_ = min(len(line) - 2, max(0, int((x + 20) // 20)))
+            (xa, ya), (xb, yb) = line[i_], line[i_ + 1]
+            yl = ya + (yb - ya) * (x - xa) / (xb - xa)
+            if tk.random() < dens:
+                hh = tk.uniform(2.5, 6.5)
+                ww = tk.uniform(1.6, 2.6)
+                combs.append(path([(x - ww, yl + 1.2), (x, yl - hh), (x + ww, yl + 1.2)]))
+            x += tk.uniform(3.5, 7.5)
+    for _ in range(260):
+        x = tk.uniform(-20, 1620)
+        y = tk.uniform(640, 700)
+        hh = tk.uniform(2, 4.5)
+        combs.append(path([(x - 1.3, y), (x, y - hh), (x + 1.3, y)]))
+    s.p(" ".join(combs), tick)
     s.add("</g>")
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)
