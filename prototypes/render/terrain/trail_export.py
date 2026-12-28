@@ -102,8 +102,9 @@ def capture(pid):
 
     T.render = render
     T.squash_land = squash
-    mod = importlib.import_module(MODS[pid])
-    sys.argv = [MODS[pid], "app"]
+    modname = MODS.get(pid, pid.replace("-", "_"))      # night 12-28: new peaks need no MODS entry
+    mod = importlib.import_module(modname)
+    sys.argv = [modname, "app"]
     try:
         mod.main()
     finally:
