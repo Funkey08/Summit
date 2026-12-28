@@ -367,7 +367,7 @@ def build(mode, W, H):
     if mode == "night":
         # STYLE 9: galib.moon_glitter (sparse scattered dashes in a cone), not the retired moon_path column; keep the
         # mark name so the app's motion layer is unchanged
-        galib.moon_glitter(s, {"moon": c["streak"]}, 1160, WATER, WATER + 120, 95, n=14, spread=70, name="moon-path")
+        galib.moon_glitter(s, {"moon": c["streak"]}, 1160, WATER, WATER + 120, 95, n=11, spread=150, name="moon-path")  # c2: wider, fewer (a column of bars read as a ladder)
 
     # ---- near shore: a meadow bank rising to the left with crayon grain, a stone pine framing the corner,
     # faceted glacier-polished boulders, flower drifts and cotton grass; the middle of the foot stays calm
