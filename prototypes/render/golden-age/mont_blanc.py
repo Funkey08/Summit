@@ -54,8 +54,12 @@ def plinth_ridge(x):
 
 
 def ridge_y(x):
-    i = min(400, max(0, int(round(x / 4))))
-    return eve.my(RAW[i])
+    """The data ridge at design x, linearly interpolated between samples (a rounded index makes a staircase whose
+    samples differ between polylines started at different x, and the rock rim peeks through as dots)."""
+    u = min(400.0, max(0.0, x / 4))
+    i = min(399, int(u))
+    t = u - i
+    return eve.my(RAW[i] * (1 - t) + RAW[i + 1] * t)
 
 
 def needle_top(x):
@@ -149,7 +153,7 @@ def build(mode, W, H):
         dome = 250 * math.exp(-((x - (SX + 80)) / 300.0) ** 2) + 90 * math.exp(-((x - 1180) / 170.0) ** 2)
         d = 1 + (dome + 24) / (1 + math.exp(-(x - 596) / 18.0))
         return d / (1 + math.exp((x - 1075) / 16.0)) + 1
-    cap = g.snow_cap(s, top, 580, 1146, depth, P.ink("snow", 0), seed=4, tongue=(8, 24), width=(40, 90), gap=(40, 70))
+    cap = g.snow_cap(s, top, 580, 1146, depth, P.ink("snow", 0), seed=4, tongue=(6, 16), width=(50, 100), gap=(40, 70))
     cid = s.clip(g.path(cap))
     s.add(f'<g clip-path="url(#{cid})">')
     # spur by spur, light from the left: the summit's right face runs from the skyline (summit -> Bosses col) down
@@ -175,8 +179,8 @@ def build(mode, W, H):
     gt = top(gx) + 24 + 250 * math.exp(-((gx - (SX + 80)) / 300.0) ** 2) - 70
     tongue = [(gx - 70, gt), (gx + 30, gt + 6), (gx + 54, gt + 40), (gx + 60, 560), (gx + 66, 620), (gx + 62, 700),
               (gx - 50, 700), (gx - 58, 640), (gx - 70, 580), (gx - 76, 520)]
-    s.p(g.smooth_path(tongue), P.ink("snow", 0))
-    tc = s.clip(g.smooth_path(tongue))
+    s.p(g.path(tongue), P.ink("snow", 0))
+    tc = s.clip(g.path(tongue))
     s.add(f'<g clip-path="url(#{tc})">')
     s.p(g.path([(gx + 22, gt + 40), (gx + 90, gt), (gx + 90, 720), (gx + 34, 720)]), P.ink("snow", 1))
     sr = random.Random(15)

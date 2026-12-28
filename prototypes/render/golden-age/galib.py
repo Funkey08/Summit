@@ -630,7 +630,7 @@ def boulder(svg, x, y, r, lit, shade, seed=0, light=-1):
 
 
 # ======================================================================== snow
-def snow_cap(svg, top, x0, x1, depth, ink, seed, step=8, tongue=(6, 22), width=(30, 90), gap=(30, 70)):
+def snow_cap(svg, top, x0, x1, depth, ink, seed, step=4, tongue=(6, 22), width=(30, 90), gap=(30, 70)):
     """A calm snow mantle hung from the skyline `top(x)` with `depth(x)` below it, its lower edge in blunt
     trapezoid tongues (>= 30 px rock between, never pointed icicles or drips; STYLE.md 9). Returns the polygon."""
     g = random.Random(seed)
