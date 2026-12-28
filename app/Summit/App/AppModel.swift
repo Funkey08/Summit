@@ -202,6 +202,13 @@ final class AppModel {
         set { state.settings.expeditionLayout = newValue; save() }
     }
 
+    /// How a climb begins on the permit (Settings > Start a climb by); a snapshot hook, then the
+    /// snapshot env override, win over the stored choice.
+    var startGesture: StartGesture {
+        get { snapshotStartGesture ?? StartGesture.envOverride ?? state.settings.startGesture }
+        set { state.settings.startGesture = newValue; save() }
+    }
+
     var settings: StoredSettings {
         get { state.settings }
         set { state.settings = newValue; save() }
@@ -451,6 +458,14 @@ final class AppModel {
     @ObservationIgnored var snapshotExpeditionMenu: String?
     /// Snapshot mode only: show the permit's tag this far torn (0...1).
     @ObservationIgnored var snapshotPermitTear: Double?
+    /// Snapshot only: the start gesture for this screen (overrides the setting).
+    @ObservationIgnored var snapshotStartGesture: StartGesture?
+    /// Snapshot only: the carabiner drawn this far along its way to the sling, gate opening (0...1).
+    @ObservationIgnored var snapshotClip: Double?
+    /// Snapshot only: the carabiner already clipped (the permit issued).
+    @ObservationIgnored var snapshotClipped = false
+    /// Snapshot only (motion GIF frames): the carabiner on the sling, its gate this far through the settle (0...1).
+    @ObservationIgnored var snapshotClipSettle: Double?
     /// Snapshot hook: the logbook opens in edit mode.
     @ObservationIgnored var snapshotLogbookEditing = false
     @ObservationIgnored var snapshotCreditsShown = false

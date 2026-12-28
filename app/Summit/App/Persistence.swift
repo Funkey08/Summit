@@ -52,6 +52,8 @@ struct StoredSettings: Codable, Equatable, Sendable {
     var expeditionLayout: ExpeditionLayout = .ticket
     /// Scene look; an optional key, so files written before it decode as Colour Block.
     var sceneStyle: SceneStyle = .colourBlock
+    /// How a climb begins on the permit; an optional key, so older files decode as the carabiner.
+    var startGesture: StartGesture = .carabiner
 
     init() {}
 
@@ -63,6 +65,7 @@ struct StoredSettings: Codable, Equatable, Sendable {
         fontPairing = (try? c.decodeIfPresent(FontPairing.self, forKey: .fontPairing)) ?? .classic
         expeditionLayout = (try? c.decodeIfPresent(ExpeditionLayout.self, forKey: .expeditionLayout)) ?? .ticket
         sceneStyle = (try? c.decodeIfPresent(SceneStyle.self, forKey: .sceneStyle)) ?? .colourBlock
+        startGesture = (try? c.decodeIfPresent(StartGesture.self, forKey: .startGesture)) ?? .carabiner
     }
 }
 

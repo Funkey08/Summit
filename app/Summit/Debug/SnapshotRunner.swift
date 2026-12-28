@@ -130,9 +130,20 @@ enum SnapshotRunner {
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
-            ("06-permit-before-tear", { m in m.openPermitForPlan() }),
-            ("07-permit-after-tear", { m in m.snapshotPermitTorn = true; m.openPermitForPlan() }),
-            ("07b-permit-mid-tear", { m in m.snapshotPermitTear = 0.55; m.openPermitForPlan() }),
+            // The torn-tag start (Settings > Start a climb by: Tearing the tag), unchanged.
+            ("06-permit-before-tear", { m in m.snapshotStartGesture = .tear; m.openPermitForPlan() }),
+            ("07-permit-after-tear", { m in m.snapshotStartGesture = .tear; m.snapshotPermitTorn = true; m.openPermitForPlan() }),
+            ("07b-permit-mid-tear", { m in m.snapshotStartGesture = .tear; m.snapshotPermitTear = 0.55; m.openPermitForPlan() }),
+            // The carabiner start (the default): unclipped, gate open near the sling, clipped.
+            ("07c-permit-carabiner", { m in m.openPermitForPlan() }),
+            ("07d-permit-carabiner-gate-open", { m in m.snapshotClip = 0.86; m.openPermitForPlan() }),
+            ("07e-permit-carabiner-clipped", { m in m.snapshotClipped = true; m.openPermitForPlan() }),
+            ("07f-permit-carabiner-day", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+                m.openPermitForPlan()
+            }),
+            ("13b-settings-start-tear", { m in m.tab = .settings; m.overwriteForSnapshot { s in s.settings.startGesture = .tear } }),
             ("08-climb-p040", { m in
                 m.openPermitForPlan()
                 if let mt = m.planMountain {
@@ -224,6 +235,20 @@ enum SnapshotRunner {
         case .drawer: shots += drawerShots
         case .framed: shots += framedShots
         default: break
+        }
+        // SUMMIT_SNAPSHOT_CLIPGIF=1: only the carabiner clip as motion frames (rest -> sling -> gate settles -> issued).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_CLIPGIF"] != nil {
+            var frames: [(String, (AppModel) -> Void)] = []
+            for i in 0...9 {
+                let q = 1 - pow(1 - Double(i) / 9, 2)
+                frames.append((String(format: "clip-%02d", i), { m in m.snapshotClip = q; m.openPermitForPlan() }))
+            }
+            for i in 1...6 {
+                let s = Double(i) / 6
+                frames.append((String(format: "clip-%02d", 9 + i), { m in m.snapshotClipSettle = s; m.openPermitForPlan() }))
+            }
+            frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
+            shots = frames
         }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
@@ -381,6 +406,12 @@ enum SnapshotRunner {
             var drawer = StoredSettings(); drawer.expeditionLayout = .drawer
             let drawerBack = try JSONDecoder().decode(StoredSettings.self, from: enc.encode(drawer))
             let layoutOK = oldSettings.expeditionLayout == .ticket && drawerBack.expeditionLayout == .drawer
+            // Start gesture: no key -> the carabiner; a stored tear survives a round trip.
+            var tearSettings = StoredSettings(); tearSettings.startGesture = .tear
+            let tearBack = try JSONDecoder().decode(StoredSettings.self, from: enc.encode(tearSettings))
+            let startOK = oldSettings.startGesture == .carabiner && tearBack.startGesture == .tear
+            let startLine = "start: " + (startOK ? "ok" : "MISMATCH") + " (no key -> " + oldSettings.startGesture.rawValue + "; tear -> " + tearBack.startGesture.rawValue + ")"
+            try? startLine.write(to: dir.appendingPathComponent("start-gesture-check.txt"), atomically: true, encoding: .utf8)
             // Settings > Look: an old file (no sceneStyle key) decodes as Colour Block; the chosen look round-trips.
             let old = try JSONDecoder().decode(StoredState.self, from: Data(#"{"settings":{"openTabOnSummit":true}}"#.utf8))
             let styleOK = old.settings.sceneStyle == .colourBlock && back.settings.sceneStyle == state.settings.sceneStyle
