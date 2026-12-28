@@ -213,8 +213,12 @@ def build(mode, W, H):
         bow = tr.uniform(10, 26)
         up = [(x, yb + bow * math.sin((x - 1180) / 460 * math.pi) - (x - 1180) * 0.12) for x in range(1150, 1661, 20)]
         lo = [(x, y + th) for x, y in up][::-1]
-        s.p(path(up + lo), P.ink("rice", 1 if k % 3 else 2))
-        s.p(path(up + [(x, y + max(5, th * 0.22)) for x, y in up][::-1]), P.ink("rice", 2 if k % 3 else 3))
+        if night:  # the paler moonlit terraces give the night its third land value step
+            s.p(path(up + lo), P.ink("rice", 1 if k % 3 else 2))
+            s.p(path(up + [(x, y + max(5, th * 0.22)) for x, y in up][::-1]), P.ink("rice", 2 if k % 3 else 3))
+        else:
+            s.p(path(up + lo), P.ink("rice", 1))
+            s.p(path(up + [(x, y + max(5, th * 0.2)) for x, y in up][::-1]), P.ink("rice", 2))  # one calm riser tone
         yb += th + 2
         k += 1
     s.add("</g>")
