@@ -219,7 +219,7 @@ def build(mode, W, H):
     # g-details-a-rainier: the three lit-side cleaver shadows were straight wedges (read as pasted stripes); each is
     # now a spur whose centre line steepens as it falls, its shade on the side away from the sun widening downhill,
     # with a thin pale crest strip on the lit side
-    for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.55, 26), (sx + 330, 150, 0.6, 30), (sx + 520, 120, 0.5, 24)]:
+    for (cx0, ln, ang, w0) in [(sx + 150, 170, 0.45, 26), (sx + 330, 125, 0.78, 30), (sx + 520, 150, 0.32, 22)]:
         cy0 = cf(cx0) + 2
         ln *= 1.9   # run each spur down to the rock below (ends mid-face read as hanging claws)
         cl = [(cx0 + ln * ang * 0.8 * (t - 0.25 * t * t), cy0 + ln * t) for t in [i / 8 for i in range(9)]]
