@@ -750,7 +750,8 @@ def birds(dr, pts, s, col):
 
 # ---------------------------------------------------------------------------------------------- the hero's own grain
 def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=True, snow_step=True, log=print,
-               mask=None, tones_min=1, L_range=(10, 30), lip=0.16, width=(6.0, 4.0), shade_k=0.92, slope_min=0.0):
+               mask=None, tones_min=1, L_range=(10, 30), lip=0.16, width=(6.0, 4.0), shade_k=0.92, slope_min=0.0,
+               snow_clear=0.0):
     """Fine, calm detail on the hero mountain from the DEM (cycle 3, lead + reviewers' fault: the hero read
     coarser than the foreground). Returns a new image.
     1. tone steps along the real ribs and faces: inside each posterized light band, the brightest third of the
@@ -803,6 +804,8 @@ def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=T
         hh = np.nan_to_num(sc.h, nan=0).astype(np.float32)
         gy, gx = np.gradient(ndi.uniform_filter(hh, 9))
         rock_lit = hero & (mat == T.ROCK) & (tone >= tones_min) & (np.nan_to_num(sc.slope) >= slope_min)
+        if snow_clear > 0:                                  # keep the snow edge clean (no notched rock tops)
+            rock_lit &= ndi.distance_transform_edt(mat != T.SNOW) > snow_clear
         ys, xs = np.nonzero(rock_lit)
         if len(ys):
             pick = rng.choice(len(ys), min(n_strata, len(ys)), replace=False)
