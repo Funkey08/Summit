@@ -154,11 +154,12 @@ def extras(style):
                 continue
             con = float(np.clip(0.8 - d / 3000, 0.25, 0.6))
             rr = local_ramp(gcol(y, x), con, night)
-            rr = [rr[0], rr[1], rr[3]]                      # a lit lip over a dark under-cut
+            rlit = inks.ramp("rock")[3]
+            rr = [rr[0], rr[1], D.mix(gcol(y, x), rlit, 0.32 * (0.5 if night else 1.0))]   # lit lip over a dark under-cut
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
         # far: fine low-contrast strata on the moraines and ranges under the hero (texture, not objects)
-        far = rock & (dist >= 2200) & (dist < 7000) & (slope > 15) & (hgt < 3300)
+        far = rock & (dist >= 2200) & (dist < 4500) & (slope > 15) & (hgt < 3200)
         ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.3))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
@@ -170,13 +171,16 @@ def extras(style):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
         mor = terr & ((mat == T.ROCK) | (mat == T.GRASS)) & ~under_bank & (slope > 14) & (slope < 38) & (dist < 1800) \
             & (hgt < 3100)
-        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.15))
+        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.1))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
             con = float(np.clip(0.85 - d / 2500, 0.3, 0.7))
-            rr = local_ramp(gcol(y, x), con, night)
-            rr = [rr[1], D.mix(rr[2], rr[1], 0.3), rr[3]]   # loose stones paler than the wall they fell from
+            g0 = gcol(y, x)
+            rk = inks.ramp("rock")
+            kn = 0.5 if night else 1.0
+            # loose stones paler than the dark wall they fell from (gneiss grey), lit facet toward the sun
+            rr = [D.mix(g0, rk[1], 0.3 * kn), D.mix(g0, rk[2], 0.45 * kn), D.mix(g0, rk[3], 0.6 * kn)]
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
                           D.scree(dr, x, y, w, inks, rr, np.random.default_rng(seed), 6, LIT, g)))
         bld = terr & ~under_bank & (dist > 60) & (dist < 900) & (slope < 32) & ((mat == T.GRASS) | (mat == T.ROCK))
