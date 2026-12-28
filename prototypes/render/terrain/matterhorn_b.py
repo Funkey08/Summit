@@ -54,6 +54,13 @@ def b_inks(tod):
     )
     if tod == "noon":
         return base
+    if tod == "night":                                   # designed night: few inks, moonlit lit tones (check.py ink cap)
+        moon = [(60, 62, 110), (96, 98, 150), (140, 142, 196)]
+        wood = [(22, 22, 46), (36, 34, 66), (58, 56, 98)]
+        green = [tuple(c) for c in P.RAMPS["night"]["forest_larch"]]
+        return dict(wall=moon, roof=moon, boulder=moon, serp=moon, wood=wood, frame=moon[2], opening=(18, 18, 36),
+                    larch=green, arolla=green, turf=green, shrub=green, trunk=wood[0], lichen=moon[1], seat=wood[0],
+                    flowers=[])
     if tod == "dawn":
         k, tgt = 0.35, (70, 68, 112)
     else:
@@ -64,10 +71,6 @@ def b_inks(tod):
             out[kk] = [P.mix(c, tgt, k) for c in v]
         else:
             out[kk] = P.mix(v, tgt, k)
-    if tod == "night":                                   # moonlit edges: lit tones keep a little more value
-        for kk in ("wall", "roof", "boulder", "larch", "turf"):
-            out[kk][2] = P.mix(base[kk][2], (120, 124, 180), 0.62)
-        out["flowers"] = []
     return out
 
 PEAK = "matterhorn"
@@ -166,8 +169,8 @@ def turf_life(img, lab, R, tod, s, seed=31):
     # turf texture over the whole visible left turf (fine dashes far -> full tufts near), alpenrose mounds
     turf_all = (lab >= g0) & (lab < g0 + 3 * T.NH)
     tm = ndi.binary_erosion(turf_all, iterations=int(2 * s))
-    tm[: int(0.56 * H)] = False
-    D.turf_texture(img, tm, B["turf"], 0.56 * H, H, seed=seed, density=0.8, flowers=B["flowers"] or None,
+    tm[: int(0.63 * H)] = False
+    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.6, flowers=B["flowers"] or None,
                    shrubs=B["shrub"], sun=SUN)
     dr = ImageDraw.Draw(img)
     for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
@@ -258,7 +261,7 @@ def extras(style, mo):
         ImageDraw.Draw(km).polygon([(p[0], p[1] + 10 * s) for p in pts], fill=255)
         kmask = np.asarray(km) > 0
         kturf = [P.mix(c, body, 0.45) for c in B["turf"]]
-        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.7,
+        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.5,
                        flowers=B["flowers"][1:2] or None, shrubs=[P.mix(c, body, 0.3) for c in B["shrub"]], sun=SUN)
         # trees from the photos: a ragged stand of larch (light, drooping tiers) and Arolla (dark clump crowns)
         # behind the hamlet, sized by nearness (lower foot = nearer = taller), one larch in front
@@ -384,7 +387,7 @@ def extras(style, mo):
         bmask = np.zeros((H, W), bool)
         bmask[int(0.965 * H):, :] = True
         bramp = [P.mix(c, style["bank"], 0.62) for c in B["turf"]]
-        D.turf_texture(img, bmask, bramp, 0.94 * H, 1.06 * H, seed=23, density=0.45)
+        D.turf_texture(img, bmask, bramp, 0.94 * H, 1.06 * H, seed=23, density=0.12)
         lay = mo.layer(img)
         lay = MH.cottongrass(lay, dict(tuft=tuple(style["tuft"]) + (255,), heads=tuple(style["heads"]) + (255,)), seed=21)
         img = mo.mark("cottongrass", lay, img, dict(kind="sway", period_s=3, amp_px=1), depth="foreground")

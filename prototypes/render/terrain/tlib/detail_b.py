@@ -337,13 +337,14 @@ def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shr
         p = 3 * s / sp
         for xx in row[rng.random(len(row)) < p]:
             nz = noise[y, xx]
-            if nz < 0.55:                                # clumps only: bare runs between patches
+            if nz < 0.66:                                # clumps only: bare runs between patches
                 continue
             g = tuple(int(c) for c in src[y, xx])
             far = th < 7 * s
             kd, kl = (0.28, 0.22) if far else (0.55, 0.45)
             rp = [_mix(g, ramp[0], kd), _mix(g, ramp[1], 0.35), _mix(g, ramp[2], kl)]
-            if th < 7 * s:                               # far: a low 2-tone lens (shade foot, lit cap): tone texture
+            if th < 7 * s:                               # far: no marks (tiny lenses read as carpet, check.py)
+                continue
                 hw = th * rng.uniform(0.9, 1.4)
                 dr.ellipse([xx - hw, y - th * 0.45, xx + hw, y + th * 0.1], fill=rp[0])
                 dr.ellipse([xx - hw * 0.8, y - th * 0.5, xx + hw * 0.3, y - th * 0.15], fill=rp[2])
