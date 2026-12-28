@@ -63,9 +63,9 @@ def momiji(s, x, y, h, R, T, seed, L=-1, tiers=5, spread=1.5):
             ex = cx + side * wk * g.uniform(0.18, 0.34)
             _limb(s, fork[0], fork[1], ex, ty + h * 0.03, h * 0.032, h * 0.008, T[1], 0.08 * side)
     for (cx, ty, wk) in tips:
-        th = max(5.0, h * g.uniform(0.07, 0.1))
+        th = max(5.0, h * g.uniform(0.08, 0.11))
         cells = []
-        n = int(wk / (h * 0.005)) + 24
+        n = int(wk / (h * 0.0036)) + 30
         nc = g.randint(3, 5)
         cents = sorted(g.uniform(-0.85, 0.85) for _ in range(nc))
         for q in range(n):
