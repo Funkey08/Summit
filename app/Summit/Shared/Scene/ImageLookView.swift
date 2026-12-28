@@ -165,7 +165,11 @@ enum LookRouteInk {
         var walked = Path()
         for r in trail.shownRuns(upto: pace.t) { walked.addLines(r.map(map)) }
         let dash: [CGFloat] = [lw * 1.6, lw * 2.2]
-        ctx.stroke(all, with: .color(.white.opacity(0.78)),
+        // Keyline: the same dashes 1 pt wider (round caps overhang 0.5 pt at every edge and end).
+        let kw = lw + 1.0
+        ctx.stroke(all, with: .color(Color(red: 0.12, green: 0.13, blue: 0.16).opacity(0.55)),
+                   style: StrokeStyle(lineWidth: kw, lineCap: .round, lineJoin: .round, dash: dash))
+        ctx.stroke(all, with: .color(.white.opacity(0.9)),
                    style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round, dash: dash))
         ctx.stroke(walked, with: .color(Palette.accent),
                    style: StrokeStyle(lineWidth: lw * 1.2, lineCap: .round, lineJoin: .round))
