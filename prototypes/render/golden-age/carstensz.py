@@ -209,12 +209,7 @@ def build(mode, W, H):
     mirror_src = s.since(m0)
 
     # ---- mist wrapping the crest at the right (ref-4, ref-6): late-morning cloud against the face
-    mo(s, "mist", "clouds")
-    # one mass lying ON the crest at the wall's west end (it hides the crest, so it never floats free)
-    # (the noon/night mist mass read as a floating flat-bottomed lens: dropped; the mornings are clear)
-    if mode == "dawn":
-        cloud_mass(s, 1500, 252, 360, 64, 23, c["mist"], c["mist_sh"], light=lt)
-    mc(s, "mist")
+    # (no cloud: a cloud_mass on the crest read as a floating flat-bottomed lens at every hour; the mornings are clear)
 
     # ---- the valley floor: olive tussock, straw tips, gravel flats
     fl = smooth_path([(-10, 640), (300, 646), (620, 652), (900, 648), (1200, 652), (1610, 640)], close=False) \
