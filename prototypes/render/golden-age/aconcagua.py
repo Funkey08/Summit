@@ -511,6 +511,10 @@ def build(mode, W, H):
     if c["lamp"]:
         s.add('<g id="motion-windows">')
         s.circle(124, 830, 60, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 124, 830, 60))
+        # the arrieros' camp up the valley floor (Confluencia direction): three lit tents
+        s.circle(1060, 748, 34, s.rgrad([(0, c["lamp"], 0.28), (1, c["lamp"], 0)], 1060, 748, 34))
+        for tx, ty in ((1048, 750), (1062, 746), (1075, 751)):
+            s.p(path([(tx - 5, ty), (tx, ty - 6), (tx + 5, ty)]), c["lamp"])
         s.add("</g>")
     return s.text()
 
