@@ -194,7 +194,7 @@ def shore_lane(img, line, R, tod, s, cherry, seed=21):
         cw = rng.uniform(15, 19) * s
         yb = float(np.interp(x, xs, yl))
         groves = ((0.21, 0.29), (0.49, 0.57), (0.66, 0.72), (0.79, 0.85))      # Hatsusaburo groups, calm between
-        if rng.random() < 0.85 and any(a * W <= x <= b * W for a, b in groves):
+        if rng.random() < 0.6 and any(a * W <= x <= b * W for a, b in groves):
             if rng.random() < 0.55 or True:          # blossom only: the far leaf domes left slivers (specks)
                 D.blossom_cloud(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=6)
             else:
@@ -477,7 +477,7 @@ def extras(style, mo):
             green = [tuple(c) for c in R["_dem_forest"]]
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=13, sun=SUN, seed=9, tiers=2,
                                clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
-            lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=12, sun=SUN, seed=10, tiers=1,
+            lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=15, sun=SUN, seed=10, tiers=1,
                                clusters=1, tree=("broadleaf", green), night=nt, lit=0.7)
         # --- kites over the lake (cross)
         if not nt:
