@@ -48,11 +48,13 @@ LAND_NIGHT = dict(LAND, flat_tone={T.FOREST: 1, T.GRASS: 1})
 
 DAY = dict(
     # a bright May morning after rain: cool blue sky with high fair cumulus, sun from the south-west
-    sun_az=215, sun_alt=42, tone_edges=[0.55, 0.84],
+    # c3 (audit sev 1: washed-out grey/khaki, no light and shade): the sun rakes from the south (right of the
+    # view east up the glen), lower, so the west faces we see split into lit spurs and cool shaded corries
+    sun_az=190, sun_alt=22, tone_edges=[0.36, 0.66],
     sky=[(232, 236, 236), (212, 224, 232), (184, 208, 228), (156, 190, 222), (130, 172, 214),
          (108, 154, 204), (90, 138, 196), (76, 124, 188)],
     sky_grad=[(232, 236, 234), (188, 210, 228), (118, 162, 212), (70, 116, 186)], sky_stops=[0, 0.1, 0.45, 1],
-    haze=(176, 192, 206), haze_amt=[0.0, 0.18, 0.32, 0.45], snow_haze=0.12,
+    haze=(176, 192, 206), haze_amt=[0.0, 0.10, 0.20, 0.32], snow_haze=0.06,
     # library ramps (STYLE.md sec. 2): granite/andesite massif, moor heather, pine plantation
     pal=P.style_pal("noon", snow="snow", rock="rock_granite", forest="forest_pine", grass="moor"),
     water=(70, 98, 124), water_mix=0.32, water_dark=0.92, ripple=(232, 238, 240),
@@ -482,6 +484,33 @@ def layer_windows(img, shore, ink, rng):
 
 
 # ---------------------------------------------------------------- the scene
+def remirror(img, base, lab, style):
+    """c3: spurs/woods are painted after the engine's mirror, so the loch showed the old straight contour.
+    Re-mirror every water pixel whose source pixel changed since `base`, with the engine's axis and fit."""
+    arr = np.asarray(img).astype(np.float32)
+    b = base.astype(np.float32)
+    H, W = lab.shape
+    wat = lab == T.WATER_L
+    if not wat.any() or not LAND.get("refl_fit"):
+        return img
+    ys, xs = np.nonzero(wat)
+    top = np.full(W, H - 1)
+    np.minimum.at(top, xs, ys)
+    ax = float(np.median(top[top < H - 1]))
+    land = (lab < T.WATER_L) & (lab > 0)
+    rows = np.nonzero(land.any(axis=1))[0]
+    s_row = float(rows.min()) if len(rows) else 0.3 * H
+    k = (ax - (s_row - 0.03 * H)) / max(1.0, LAND["refl_fit"] * H - ax)
+    yr = np.clip(np.round(ax - (ys - ax) * k).astype(int), 0, H - 1)
+    src_new, src_old = arr[yr, xs], b[yr, xs]
+    ch = (np.abs(src_new - src_old).sum(axis=1) > 6) & land[yr, xs]
+    wt = np.array(style["water"], np.float32)
+    refl = (src_new * (1 - style["water_mix"]) + wt * style["water_mix"]) * style.get("water_dark", 0.92)
+    out = arr.copy()
+    out[ys[ch], xs[ch]] = refl[ch]
+    return Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8))
+
+
 def extras(style, mo=None):
     ink = style["ink"]
     night = bool(style.get("stars"))
@@ -505,6 +534,7 @@ def extras(style, mo=None):
         sh = far_shore(lab, H, W)
         shore_woods(img, sh, style["pal"]["forest"], np.random.default_rng(11))
         img = boundary_spurs(img, lab, np.random.default_rng(21))
+        img = remirror(img, sc.paint_base, lab, style)
         img = town_strip(img, sh, ink, ss, rng, tod=("night" if night else style.get("tod", "noon")))
         sp_x = int(0.74 * W)
         spire(img, sp_x, sh[sp_x], ink, ss)

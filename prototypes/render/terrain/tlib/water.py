@@ -75,6 +75,7 @@ def streaks(layer, wat, lights, colour, seed=7, length=0.6):
         yy = ys
         while yy < yl:
             a = int(220 * (1 - (yy - ys) / max(1, yl - ys)))
-            w = s * rng.uniform(1.5, 3.0)
-            dr.rectangle([x - w + rng.normal(0, s), yy, x + w, yy + 2 * s - 1], fill=tuple(colour) + (a,))
+            w = s * rng.uniform(1.0, 1.5)              # half width: every dash >= 2 app px wide (c3)
+            off = float(np.clip(rng.normal(0, s * 0.6), -s, s))
+            dr.rectangle([x - w + off, yy, x + w + off, yy + 2 * s - 1], fill=tuple(colour) + (a,))
             yy += 3 * s * rng.uniform(1.0, 1.8)

@@ -172,11 +172,16 @@ def herbs(dr, x0, x1, top_fn, depth, ik, rng, n):
 
 def walkway(dr, pts, w, ik, post_h):
     """The raised steel-mesh walkway: a dark deck band with a lighter rusty lip on top and short posts under."""
-    st = ik["steel"]
+    # c3 (lead: 'walkway is a harsh black line'): a lit galvanised-metal path in the land's own granite inks:
+    # the deck in the mid granite tone, a sunlit top half in the light granite, a thin shade lip under it
+    g = ik["granite"]
+    st = [g[0], g[2]]
     for (x0, y0, w0), (x1, y1, w1) in zip(pts[:-1], pts[1:]):
-        dr.polygon([(x0, y0 - w0 / 2), (x1, y1 - w1 / 2), (x1, y1 + w1 / 2), (x0, y0 + w0 / 2)], fill=st[0])
-        dr.polygon([(x0, y0 - w0 / 2), (x1, y1 - w1 / 2), (x1, y1 - w1 / 2 + max(2, w1 * 0.22)),
-                    (x0, y0 - w0 / 2 + max(2, w0 * 0.22))], fill=st[1])
+        dr.polygon([(x0, y0 - w0 / 2), (x1, y1 - w1 / 2), (x1, y1 + w1 / 2), (x0, y0 + w0 / 2)], fill=g[1])
+        dr.polygon([(x0, y0 + w0 / 2 - max(1, w0 * 0.2)), (x1, y1 + w1 / 2 - max(1, w1 * 0.2)), (x1, y1 + w1 / 2),
+                    (x0, y0 + w0 / 2)], fill=g[0])
+        dr.polygon([(x0, y0 - w0 / 2), (x1, y1 - w1 / 2), (x1, y1 - w1 / 2 + max(2, w1 * 0.45)),
+                    (x0, y0 - w0 / 2 + max(2, w0 * 0.45))], fill=st[1])
         n = max(1, int(abs(x1 - x0) / max(8, w0 * 1.6)))
         for k in range(n + 1):
             t = k / max(1, n)
@@ -447,7 +452,19 @@ def extras(style, mo):
               (0.74, 0.59, 0.0045), (0.86, 0.565, 0.0035)]
         wp = [(cx * W, cy * H, max(2.0 * ss, w * H)) for cx, cy, w in wk]
         walkway(dr, wp, 0, ik, 0.3)
-
+        # c3 (lead: 'bare bowl needs life'): small walkers strung along the bowl ribbon, a mob of grazing
+        # kangaroos and a wombat on the straw bowl (poster licence: bigger than true at their row)
+        for k, (u, hh) in enumerate(((0.15, 0.03), (0.32, 0.026), (0.55, 0.022), (0.7, 0.019), (0.86, 0.016))):
+            i = min(len(wp) - 2, int(u * (len(wp) - 1)))
+            t = u * (len(wp) - 1) - i
+            px = wp[i][0] + (wp[i + 1][0] - wp[i][0]) * t
+            py = wp[i][1] + (wp[i + 1][1] - wp[i][1]) * t - wp[i][2] * 0.4
+            life.person(img, px, py, hh * H, ik["coat"][k % 2], pack=ik["coat"][(k + 1) % 2], face=1)
+        for k, (u, v, s, fc) in enumerate(((0.33, 0.70, 0.04, 1), (0.37, 0.705, 0.034, -1), (0.31, 0.71, 0.028, 1),
+                                          (0.8, 0.66, 0.03, -1), (0.66, 0.685, 0.032, 1))):
+            kangaroo(dr, u * W, v * H, s * H, ik, face=fc)
+        wombat(dr, 0.6 * W, 0.735 * H, 0.025 * H, ik, face=-1)
+        dr = ImageDraw.Draw(img)
         # (c) the near knoll (foreground brought up): olive snow grass, lit top band, tors, snow gums at the left
         def top(x):
             u = x / W

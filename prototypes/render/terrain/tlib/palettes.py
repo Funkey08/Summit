@@ -38,9 +38,19 @@ def _shift(c, dl, dh_warm, ds):
     return (int(round(r * 255)), int(round(g * 255)), int(round(b * 255)))
 
 
-def ramp(mid, n=3, step=0.13, hue=0.10, sat=0.04):
+BIN = 12          # check.py counts inks in 12-level RGB bins; ramp() snaps each ink to its bin centre (c3)
+
+
+def snap(c, b=BIN):
+    """An ink moved to the centre of its check.py bin (12 k + 6): neighbouring inks and their anti-aliased edges
+    then fall in the same few bins, so fewer off-ink pixels are counted."""
+    return tuple(int(min(255, (int(v) // b) * b + b // 2)) for v in c)
+
+
+def ramp(mid, n=3, step=0.13, hue=0.10, sat=0.04, snapped=True):
     """n inks dark -> light around `mid` (hex or rgb): each step `step` in HLS lightness, hue pulled `hue` of the
-    way to blue (darker) / yellow (lighter), darker steps `sat` more saturated."""
+    way to blue (darker) / yellow (lighter), darker steps `sat` more saturated. snapped=True (default since c3)
+    moves every ink to its check.py bin centre (<= 6 levels per channel)."""
     c = hexrgb(mid)
     k = (n - 1) / 2.0
     out = []
@@ -50,6 +60,42 @@ def ramp(mid, n=3, step=0.13, hue=0.10, sat=0.04):
             out.append(c)
         else:
             out.append(_shift(c, o * step, abs(o) * hue, -o * sat))
+    return [snap(v) for v in out] if snapped else out
+
+
+# ---- night variety (c3): one designed night per place, still inside STYLE.md sec. 9 (indigo house night, moon
+# right of x 640, moonlit snow brightest). night_look(peak) gives a deterministic moon position / phase and a
+# small sky/land tint so 25 nights stop being one copy; pass its values into terrain.moonlit / sky.moon.
+NIGHT_TINTS = dict(
+    indigo=(40, 40, 92), teal=(28, 58, 86), violet=(58, 40, 96), slate=(44, 52, 78), plum=(64, 36, 80),
+)
+
+
+def night_look(peak, tint=None, phase=None):
+    """{'moon_xy': (x 0.62-0.90, y 0.10-0.22), 'phase': 'full'|'gibbous'|'half'|'crescent', 'tint': rgb,
+    'tint_name': str, 'tint_amt': 0.06-0.12}; deterministic per peak id; tint/phase may be forced."""
+    import zlib
+    h = zlib.crc32(peak.encode())
+    names = sorted(NIGHT_TINTS)
+    tname = tint or names[h % len(names)]
+    phases = ["full", "gibbous", "half", "crescent"]
+    return dict(moon_xy=(0.62 + 0.28 * ((h >> 4) % 100) / 99, 0.10 + 0.12 * ((h >> 11) % 100) / 99),
+                phase=phase or phases[(h >> 17) % 4], tint=NIGHT_TINTS[tname], tint_name=tname,
+                tint_amt=0.06 + 0.06 * ((h >> 21) % 100) / 99)
+
+
+def tint_style(style, look):
+    """Shift a night style's sky / haze / land ramps a small step toward the place's night tint (keeps values)."""
+    t, a = look["tint"], look["tint_amt"]
+    out = dict(style)
+    for k in ("sky", "sky_grad"):
+        if k in out and out[k]:
+            out[k] = [mix(c, t, a) for c in out[k]]
+    if "haze" in out:
+        out["haze"] = mix(out["haze"], t, a)
+    if "pal" in out:
+        out["pal"] = {m: [mix(c, t, a * 0.6) for c in r] for m, r in out["pal"].items()}
+    out["moon_xy"] = look["moon_xy"]
     return out
 
 
@@ -148,7 +194,17 @@ CULTURE_INKS_NOON = dict(
     caucasus=_b("#c8b49a", "#8a5a44", "#4a3a30", wood="#6a4a34", accent="#a83a30"),
     # Inca: Machu Picchu granite (warm grey) and golden ichu thatch, dark doorways
     inca=_b("#a49e92", "#b8954e", "#3a3430", wood="#6a5232", opening="#2a2624", accent="#c8a030"),
+    # c3 cultures (references/_culture/notes.md)
+    balinese=_b("#c8b49a", "#2e2a2a", "#3a2a22", wood="#6a4430", opening="#2a2220", accent="#d4a030"),  # paras + ijuk
+    mexican=_b("#e8c88a", "#c87850", "#4a3428", wood="#6a4430", opening="#2e2a30", accent="#2c7a9a"),   # ochre adobe
+    moroccan=_b("#c88a5e", "#b47a52", "#4a2e22", wood="#5a3a28", opening="#2a201c", accent="#2a7a6a"),  # Atlas pise
+    andean_ecuador=_b("#f0ece0", "#b0583a", "#3a3a40", wood="#6a4a34", opening="#2a2c34", accent="#2c6aa8"),
+    nz_farm=_b("#ece6d6", "#a8443a", "#3e3e3a", wood="#e4dccc", opening="#2c3034", accent="#2e6a4a"),   # villa, red iron
+    chilean_mapuche=_b("#b08a64", "#6a5a50", "#3e2e24", wood="#8a6440", opening="#2a2420", accent="#2a4a8a"),
+    alpine_french=_b("#d8d0c0", "#5a5c66", "#4a3024", wood="#7a5034", opening="#2a2628", accent="#2a4a8a"),
+    canadian_rockies=_b("#9a7a58", "#4a4440", "#3a2e26", wood="#8a6038", opening="#2a2624", accent="#b03a2e"),
 )
+CULTURE_INKS_NOON["maori_nz"] = CULTURE_INKS_NOON["nz_farm"]
 
 
 def culture_inks(culture, tod):
