@@ -412,7 +412,7 @@ def foreground(s, c, H):
     s.p(smooth_path([(560, 1030), (600, 960), (660, 900), (700, 850), (720, 800), (740, 776), (752, 776), (736, 804),
                      (716, 856), (684, 906), (628, 962), (596, 1030)]), s.vgrad([(0, c["water_top"]),
                                                                                  (1, c["water_bot"])], 776, 1030))
-    r = random.Random(61)
+    r = random.Random(64)
     items = []
     for _ in range(1200):
         x = r.uniform(-10, 1650)
