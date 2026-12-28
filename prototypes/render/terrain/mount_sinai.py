@@ -127,14 +127,16 @@ def dykes(img, lab, ink, sx, sy, u):
                for t in np.linspace(0, 1, 6)]
         d.line(pts, fill=255, width=int(w * u))
     sk = skyline(lab)
-    for k in range(46):                          # vertical fracture lines down the domes (2 app px, wavering)
-        x = rng.uniform(0.02, 0.98) * W
+    for k in range(26):                          # vertical fracture lines down the hero's domes (2 app px)
+        x = sx + rng.normal(0, 0.16) * W
+        if not 0 < x < W - 1:
+            continue
         top = sk[int(x)] + rng.uniform(8, 60) * u
         if top > 0.72 * H:
             continue
-        ln = rng.uniform(18, 60) * u
+        ln = rng.uniform(40, 110) * u
         pts = [(x + rng.normal(0, 1.0 * u) + 0.08 * t * ln, top + t * ln) for t in np.linspace(0, 1, 5)]
-        d.line(pts, fill=255, width=int(2 * u))
+        d.line(pts, fill=255, width=int(3 * u))
     mk = (np.asarray(m) > 0) & (lab < T.SKY0)
     arr = np.asarray(img).copy()
     arr[mk] = ink
@@ -307,27 +309,31 @@ def retama(img, x, base, h, ramp, rng):
 
 
 def camel(img, x, base, h, C, rug, face=1, sitting=False):
-    """Dromedary: one hump, long neck, a red rug saddle. h = hump height (canvas px)."""
+    """Dromedary in side view: one hump, long curved neck, a draped red rug. h = hump height (canvas px).
+    Far legs in the shade ink, body mid, a lit sliver along the back; seated camels couched with folded legs."""
     d = _D(img)
-    f = face
+    P_ = lambda pts: [(x + face * px * h, base + py * h) for px, py in pts]   # noqa: E731
     if sitting:
-        d.ellipse([x - h * 0.8, base - h * 0.55, x + h * 0.8, base], fill=C[1])
-        d.ellipse([x - h * 0.3, base - h * 0.8, x + h * 0.3, base - h * 0.3], fill=C[1])
-        d.polygon([(x + f * h * 0.6, base - h * 0.35), (x + f * h * 0.75, base - h * 0.4),
-                   (x + f * h * 1.0, base - h * 1.0), (x + f * h * 0.88, base - h * 1.05)], fill=C[1])
-        d.ellipse([x + f * h * 0.85 - h * 0.14, base - h * 1.1, x + f * h * 0.85 + h * 0.18, base - h * 0.96], fill=C[1])
-        d.rectangle([x - h * 0.3, base - h * 0.62, x + h * 0.3, base - h * 0.45], fill=rug)
-        d.ellipse([x - h * 0.8, base - h * 0.2, x + h * 0.8, base], fill=C[0])
+        d.polygon(P_([(-0.62, 0), (-0.64, -0.22), (-0.48, -0.42), (-0.14, -0.62), (0.12, -0.60), (0.36, -0.42),
+                      (0.52, -0.22), (0.56, 0)]), fill=C[1])
+        d.polygon(P_([(0.40, -0.30), (0.62, -0.46), (0.74, -0.74), (0.86, -0.84), (0.98, -0.80), (0.98, -0.73),
+                      (0.84, -0.70), (0.72, -0.48), (0.54, -0.20)]), fill=C[1])
+        d.polygon(P_([(-0.40, -0.48), (-0.14, -0.62), (0.12, -0.60), (0.22, -0.36), (-0.36, -0.30)]), fill=rug)
+        d.polygon(P_([(-0.30, -0.36), (0.18, -0.40), (0.20, -0.34), (-0.30, -0.30)]), fill=(236, 200, 90) if C[1][0] > 90 else rug)
+        d.polygon(P_([(-0.62, 0), (-0.60, -0.10), (0.50, -0.10), (0.56, 0)]), fill=C[0])
         return
-    for lx in (-0.5, -0.38, 0.38, 0.5):
-        d.rectangle([x + lx * h - h * 0.04, base - h * 0.55, x + lx * h + h * 0.04, base], fill=C[0])
-    d.ellipse([x - h * 0.6, base - h * 0.85, x + h * 0.6, base - h * 0.45], fill=C[1])
-    d.ellipse([x - h * 0.28, base - h * 1.02, x + h * 0.28, base - h * 0.6], fill=C[1])
-    d.polygon([(x + f * h * 0.45, base - h * 0.7), (x + f * h * 0.62, base - h * 0.62),
-               (x + f * h * 0.86, base - h * 1.15), (x + f * h * 0.74, base - h * 1.2)], fill=C[1])
-    d.ellipse([x + f * h * 0.78 - h * 0.14, base - h * 1.26, x + f * h * 0.78 + h * 0.2, base - h * 1.1], fill=C[1])
-    d.rectangle([x - h * 0.3, base - h * 0.88, x + h * 0.3, base - h * 0.7], fill=rug)
-    d.ellipse([x - h * 0.6, base - h * 0.62, x + h * 0.6, base - h * 0.45], fill=C[0])
+    for lx, dx in ((-0.40, -0.04), (0.30, 0.02)):              # far legs (shade)
+        d.line(P_([(lx + 0.06, -0.62), (lx + 0.04 + dx, -0.32), (lx + 0.06 + dx, 0)]), fill=C[0], width=max(2, int(h * 0.07)))
+    d.polygon(P_([(-0.56, -0.70), (-0.42, -0.94), (-0.12, -1.18), (0.12, -1.12), (0.30, -0.94), (0.44, -0.84),
+                  (0.42, -0.66), (0.26, -0.58), (-0.40, -0.58), (-0.56, -0.64)]), fill=C[1])
+    d.polygon(P_([(0.34, -0.90), (0.56, -0.84), (0.72, -0.96), (0.80, -1.20), (0.92, -1.30), (1.06, -1.26),
+                  (1.08, -1.18), (0.92, -1.15), (0.84, -1.02), (0.66, -0.76), (0.42, -0.70)]), fill=C[1])
+    d.line(P_([(-0.40, -0.98), (-0.12, -1.18), (0.12, -1.12)]), fill=C[2], width=max(2, int(h * 0.04)))
+    for lx, dx in ((-0.34, 0.03), (0.36, -0.02)):              # near legs (mid)
+        d.line(P_([(lx, -0.62), (lx + dx, -0.32), (lx + dx * 1.6, 0)]), fill=C[1], width=max(2, int(h * 0.08)))
+    d.line(P_([(-0.56, -0.70), (-0.62, -0.44)]), fill=C[0], width=max(2, int(h * 0.03)))           # tail
+    d.polygon(P_([(-0.26, -1.08), (0.14, -1.10), (0.24, -0.76), (-0.30, -0.74)]), fill=rug)         # rug
+    d.polygon(P_([(-0.28, -0.82), (0.22, -0.84), (0.23, -0.78), (-0.29, -0.76)]), fill=(236, 200, 90) if C[1][0] > 90 else rug)
 
 
 def bedouin(img, x, base, h, L):
