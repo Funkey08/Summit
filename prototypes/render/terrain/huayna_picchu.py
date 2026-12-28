@@ -117,20 +117,9 @@ def repaint(img, sc, lab, ss, style):
     arr[far_rock] = fi[far_rock]
     # hero granite: broken ledges on the east wall
     hero_rock = terr & (mat == T.ROCK) & (d <= 2200) & ((d >= 900) | (h >= 2480))
-    # (c1: tlib ledges at period 16 read as scratches on this small face; the DEM tones carry the structure)
-    # vegetated strips down the granite wall (ref-1: grey slabs between green fall-line strips), from a
-    # vertically stretched smooth noise (cells ~2% W wide, ~9% H tall) so they run down the face, never stripes
-    from scipy.ndimage import zoom as _zoom
-    gr = np.random.default_rng(12).random((int(H / (0.16 * H)) + 3, int(W / (0.016 * W)) + 3))
-    nz = _zoom(gr, (H / (gr.shape[0] - 2), W / (gr.shape[1] - 2)), order=3)[:H, :W]
-    veg = hero_rock & (nz < 0.33)
-    veg = ndi.binary_opening(veg, iterations=max(1, int(2 * ss)))
-    fcol = np.array(style["pal"]["forest"][0], np.uint8)
-    fcol1 = np.array(style["pal"]["forest"][1], np.uint8)
-    arr[veg] = np.where((tone[veg] >= 2)[:, None], fcol1, fcol)
-    # the lit grey run down the right edge reads as a pasted strip: one step down to the mid granite
-    lit_r = hero_rock & (tone == 2) & ~veg
-    arr[lit_r] = ink("rock", np.ones_like(tone))[lit_r]
+    # c2: the DEM's granite blob is repainted as cloud forest here; the granite is drawn afterwards as straight-
+    # edged slabs and cliff bands anchored on the summit pixel (granite_face), ref-1
+    arr[hero_rock] = ink("forest", np.minimum(tone, 1))[hero_rock]
     # the saddle: terraces (contour treads 3 m high) and the plaza (flattest lawn), dry-stone walls at each step
     lowrow = (np.arange(H) > 0.655 * H)[:, None]
     up_g = terr & (mat == T.GRASS) & ((h >= 2480) | (d >= 900) | ~lowrow)   # grass on the horn -> cloud forest
@@ -144,20 +133,78 @@ def repaint(img, sc, lab, ss, style):
         sz = ndi.sum(flat, lb, range(1, nb + 1))
         plaza = lb == (1 + int(np.argmax(sz)))
     terr_m = near & ~plaza
-    row = np.floor(h / 4.0).astype(np.int64)
+    # c2: broad stepped terraces: 5 m steps; each step edge = a lit granite riser band ~4 px (at 1x) below the
+    # tread's lip and a dark seam under it; kikuyu treads, all crisp contour bands
+    row = np.floor(h / 5.0).astype(np.int64)
     edge = np.zeros((H, W), bool)
     edge[1:] = row[1:] != row[:-1]
-    edge = ndi.binary_dilation(edge, structure=np.ones((max(2, int(2.5 * ss)), 1), bool))
+    rz = max(3, int(4 * ss))
+    riser = ndi.binary_dilation(edge, structure=np.r_[np.zeros(rz, bool), np.ones(rz + 1, bool)][:, None])
+    seam = ndi.binary_dilation(edge, structure=np.r_[np.zeros(rz + 2, bool), np.ones(rz + 3, bool)][:, None])
+    seam &= ~riser
     kj = ik["kikuyu"]
-    tread = np.where(((row % 2) == 0)[..., None], np.array(kj[1], np.uint8), np.array(kj[2], np.uint8))
-    tread = np.where((tone < 1)[..., None], np.array(kj[0], np.uint8), tread)
+    tread = np.where((tone < 1)[..., None], np.array(kj[0], np.uint8), np.array(kj[1], np.uint8))
     arr[terr_m] = tread[terr_m]
-    wall = terr_m & edge
-    arr[wall] = np.array(ik["granite"][1], np.uint8)
+    arr[terr_m & riser] = np.array(ik["granite"][1] if tod != "night" else ik["granite"][1], np.uint8)
+    arr[terr_m & seam] = np.array(ik["wall_dark"], np.uint8)
     arr[plaza] = np.array(kj[2], np.uint8)
+    horn = terr & (d <= 2200) & (h >= 2400)
+    if horn.any():
+        arr = granite_face(arr, horn, style, tod)
     out = Image.fromarray(arr)
     sc.paint_base = np.asarray(out).copy()       # trail exporter: the repaint is land, not a motif
     return out, near, plaza
+
+
+def granite_face(arr, horn, style, tod):
+    """c2 (lead: 'grey blob with green slots, no hooked summit'): the horn's granite as sheer straight-edged slabs
+    anchored on the summit pixel (ref-1: a lit west slab, a mid central slab, the shaded east wall falling to the
+    right, a lower apron slab), crossed by vegetated ledges that slope down to the right, each ledge with a lit
+    cliff-band rim under it; the hooked summit as a small forested beak leaning right. Clipped to the horn."""
+    H, W = horn.shape
+    rows = np.nonzero(horn.any(axis=1))[0]
+    sy = int(rows[0])
+    sx = float(np.nonzero(horn[sy])[0].mean())
+    pal = style["pal"]
+    rk, fo = pal["rock"], pal["forest"]
+
+    def P(pts):
+        return [(sx + a * W, sy + b * H) for a, b in pts]
+
+    im = Image.new("RGB", (W, H))
+    m = Image.new("L", (W, H), 0)
+    dr, dm = ImageDraw.Draw(im), ImageDraw.Draw(m)
+    slabs = [
+        ([(-0.004, 0.04), (0.03, 0.06), (0.036, 0.25), (0.006, 0.31), (-0.03, 0.22)], rk[1]),
+        ([(0.05, 0.08), (0.085, 0.14), (0.108, 0.36), (0.07, 0.40), (0.058, 0.26)], rk[0]),
+        ([(0.11, 0.2), (0.145, 0.3), (0.2, 0.55), (0.16, 0.53), (0.126, 0.38)], rk[0]),
+        ([(0.012, 0.36), (0.05, 0.44), (0.06, 0.5), (0.024, 0.49), (-0.012, 0.42)], rk[1]),
+    ]
+    for pts, c in slabs:
+        dr.polygon(P(pts), fill=tuple(c))
+        dm.polygon(P(pts), fill=255)
+    # vegetated ledges: few, irregular, partial; thin crisp bands sloping down to the right, tapered; a lit rim
+    for y0, th, x0, x1, sl in ((0.13, 0.012, -0.02, 0.1, 0.035), (0.21, 0.016, 0.0, 0.16, 0.06),
+                               (0.33, 0.014, 0.04, 0.2, 0.07), (0.45, 0.012, -0.02, 0.08, 0.03)):
+        rim = [(x0 + 0.01, y0 + 0.003), (x1, y0 + sl + 0.003), (x1, y0 + sl + 0.003 + 0.004),
+               (x0 + 0.02, y0 + 0.003 + 0.003)]
+        dr.polygon(P([(a, b + th) for a, b in rim]), fill=tuple(rk[2] if tod != "night" else rk[1]))
+        led = [(x0, y0), (x1, y0 + sl - th * 0.3), (x1 - 0.01, y0 + sl + th), (x0 + 0.03, y0 + th)]
+        dr.polygon(P(led), fill=tuple(fo[0]))
+    # the gullies between slabs stay forest (the mask's gaps); the summit hook: a forested beak leaning right
+    a = np.asarray(im)
+    mm = (np.asarray(m) > 0) & horn
+    arr[mm] = a[mm]
+    hook = Image.new("L", (W, H), 0)
+    hd = ImageDraw.Draw(hook)
+    hp = P([(-0.016, 0.03), (-0.006, -0.008), (0.006, -0.02), (0.018, -0.016), (0.012, -0.004), (0.014, 0.03)])
+    hd.polygon(hp, fill=255)
+    hm = np.asarray(hook) > 0
+    arr[hm] = np.array(fo[0], np.uint8)
+    lit = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(lit).polygon(P([(-0.016, 0.03), (-0.006, -0.008), (0.006, -0.02), (0.0, 0.03)]), fill=255)
+    arr[np.asarray(lit) > 0] = np.array(fo[1], np.uint8)
+    return arr
 
 
 def inca_house(dr, x, base, w, ik, rng, sun="left", thatch=False):
@@ -281,16 +328,28 @@ def extras(style, mo):
         # Huchuy (Una) Picchu: the small dark forested cone at the horn's front-left foot (refs 1, 2, 6); the
         # DEM smooths it into the saddle, so it is painted (lit side toward the sun, a few granite knuckles)
         pal = style["pal"]
-        cx_, top_, base_, hw_ = 0.455 * W, 0.535 * H, 0.70 * H, 0.08 * W
+        cx_, top_, base_, hw_ = 0.455 * W, 0.53 * H, 0.70 * H, 0.08 * W
+        # c2 (lead: 'a plain dome'): a pointed, slightly lopsided cone (summit left of centre, steeper on the
+        # sun side), the lit west flank split from the shaded east flank along a straight ridge, two granite
+        # knuckle slabs on the shade side and a lit ledge
+        apex = (cx_ - 0.15 * hw_, top_)
         us = np.linspace(-1, 1, 41)
-        prof = [(cx_ + u * hw_, top_ + (base_ - top_) * (abs(u) ** 2.2)) for u in us]
+        prof = []
+        for u in us:
+            t = (u + 1) / 2
+            ax = apex[0]
+            xx = cx_ + u * hw_
+            k = abs(xx - ax) / (hw_ * (0.85 if xx < ax else 1.15))
+            prof.append((xx, top_ + (base_ - top_) * min(1.0, k ** 1.75)))
         dr.polygon(prof + [(cx_ + hw_, base_ + 0.02 * H), (cx_ - hw_, base_ + 0.02 * H)], fill=pal["forest"][0])
-        lit_side = [p for p, u in zip(prof, us) if u <= 0.1]
-        dr.polygon(lit_side + [(cx_ - hw_ * 0.05, base_), (cx_ - hw_, base_ + 0.02 * H)], fill=pal["forest"][1])
-        for kx, ky, kw in ():
-            gx, gy = cx_ + kx * hw_, top_ + ky * (base_ - top_)
-            dr.polygon([(gx - kw * W, gy + 0.03 * H), (gx, gy), (gx + kw * W * 0.7, gy + 0.03 * H)],
-                       fill=pal["rock"][1])
+        lit_side = [p for p in prof if p[0] <= apex[0]]
+        dr.polygon(lit_side + [(apex[0] + 0.25 * hw_, base_), (cx_ - hw_, base_ + 0.02 * H)], fill=pal["forest"][1])
+        # one long granite slab down the shade flank and a short one under the apex
+        for kx, ky, kw, kl in ((0.22, 0.12, 0.1, 0.5), (0.05, 0.05, 0.07, 0.2)):
+            gx, gy = apex[0] + kx * hw_, top_ + ky * (base_ - top_)
+            dr.polygon([(gx, gy), (gx + kw * hw_, gy + 0.05 * (base_ - top_)),
+                        (gx + (kw + kl * 0.35) * hw_, gy + kl * (base_ - top_)),
+                        (gx + kl * 0.3 * hw_, gy + kl * 0.9 * (base_ - top_))], fill=pal["rock"][0])
         rng = np.random.default_rng(17)
         d = np.nan_to_num(sc.dist, nan=1e9)
         # (a) cloud wisps in the Urubamba gorge (left) and under the far ridges (right): moving -> own layer.
@@ -298,53 +357,101 @@ def extras(style, mo):
         lay = mo.layer(img)
         dl = ImageDraw.Draw(lay)
         cl = ik["cloud"]
-        for (cx, cy, cw, chh, sd) in ((0.13, 0.64, 0.26, 0.022, 3), (0.30, 0.60, 0.12, 0.014, 4),
-                                      (0.95, 0.47, 0.14, 0.014, 5)):
+        # c2 (lead: 'flat loaves'): long thin crisp strands: tapered lens polygons 0.2-0.34 W long and 0.5-1% H
+        # thick, 2-3 per wisp offset along the gorge, the upper strand lit, the lower one in the cloud's shade
+        for (cx, cy, cw, sd) in ((0.15, 0.635, 0.34, 3), (0.36, 0.595, 0.2, 4), (0.93, 0.47, 0.22, 5)):
             rw_ = np.random.default_rng(sd)
-            n = 9
-            for k in range(n):
-                u = k / (n - 1) - 0.5
-                ex = (cx + u * cw) * W
-                ew = cw * W * 0.16 * (1 - abs(u) * 0.9)
-                eh = chh * H * (1 - abs(u) ** 1.5) * rw_.uniform(0.8, 1.2)
-                dl.ellipse([ex - ew, cy * H - eh, ex + ew, cy * H + eh * 0.5], fill=cl[1] + (225,))
-            for k in range(n - 2):
-                u = (k + 1) / (n - 1) - 0.5
-                ex = (cx + u * cw) * W - 0.01 * W
-                ew = cw * W * 0.12 * (1 - abs(u))
-                eh = chh * H * 0.6 * (1 - abs(u) ** 1.5)
-                dl.ellipse([ex - ew, cy * H - eh * 1.3, ex + ew, cy * H - eh * 0.1], fill=cl[2] + (235,))
+            for k, (dy, fl, th, col) in enumerate(((0.0, 1.0, 0.009, cl[1]), (-0.008, 0.7, 0.006, cl[2]),
+                                                   (0.011, 0.55, 0.005, cl[0]))):
+                ox = rw_.uniform(-0.05, 0.05) * cw
+                L_ = cw * fl
+                us = np.linspace(0, 1, 30)
+                top = [((cx - L_ / 2 + ox + u * L_) * W, (cy + dy) * H - th * H * np.sin(np.pi * u) ** 0.7
+                        - 0.004 * H * u) for u in us]
+                bot = [((cx - L_ / 2 + ox + u * L_) * W, (cy + dy) * H + th * H * 0.35 * np.sin(np.pi * u) ** 0.7
+                        - 0.004 * H * u) for u in us[::-1]]
+                dl.polygon(top + bot, fill=col + (235,))
         img = mo.mark("gorge-wisps", lay, img, dict(kind="drift", period_s=120, path=dict(dx=0.04)), depth="hero")
         dr = ImageDraw.Draw(img)
         # (b) the citadel: houses on the saddle (one px/m scale from each house's distance, x1.5 poster licence)
-        ys, xs = np.nonzero(near & ~plaza & (d > 220) & (d < 800))
+        from scipy import ndimage as ndi
+        pz = ndi.binary_dilation(plaza, iterations=max(2, int(0.012 * W)))
+        ys, xs = np.nonzero(near & ~pz & (d > 220) & (d < 800))
         houses = []
         if len(ys):
-            idx = rng.choice(len(ys), size=min(len(ys), 400), replace=False)
+            # c2 (lead: 'grid of identical boxes'): 5 clusters around the plaza (farthest-point seeds), houses
+            # packed in staggered rows inside each cluster, open terraces between clusters
+            ok = (xs > 0.44 * W) & (xs < 0.88 * W)
+            ys, xs = ys[ok], xs[ok]
+            # the Main Plaza: a broad level lawn at the citadel's middle (ref-1), a lit granite retaining wall
+            # along its front edge; houses keep off it
+            pcx, pcy = float(np.median(xs)), float(np.median(ys))
+            pw, ph = 0.075 * W, 0.022 * H
+            lawn = [(pcx - pw, pcy + ph * 0.2), (pcx - pw * 0.8, pcy - ph), (pcx + pw * 0.85, pcy - ph * 1.1),
+                    (pcx + pw, pcy + ph * 0.1), (pcx + pw * 0.7, pcy + ph)]
+            wall_ = [(pcx - pw, pcy + ph * 0.2), (pcx + pw * 0.7, pcy + ph), (pcx + pw * 0.7, pcy + ph * 1.7),
+                     (pcx - pw, pcy + ph * 0.9)]
+            dr.polygon(wall_, fill=ik["granite"][1])
+            dr.polygon(lawn, fill=ik["kikuyu"][2])
+            # the agricultural terraces stepping down the citadel's west flank (ref-1, left): broad treads with
+            # lit granite risers, narrowing upward, each bowed with the slope; drawn top first
+            kj = ik["kikuyu"]
+            n_t = 7
+            for i in range(n_t - 1, -1, -1):
+                yb = 0.905 * H - i * 0.024 * H
+                xl = 0.23 * W + i * 0.012 * W
+                xr = 0.43 * W - i * 0.004 * W
+                xs_ = np.linspace(xl, xr, 24)
+                bow = [0.006 * H * np.sin(np.pi * (x - xl) / (xr - xl)) for x in xs_]
+                top = [(x, yb - 0.024 * H + b) for x, b in zip(xs_, bow)]
+                rtop = [(x, yb - 0.008 * H + b) for x, b in zip(xs_, bow)]
+                bot = [(x, yb + b) for x, b in zip(xs_, bow)]
+                dr.polygon(top + bot[::-1], fill=kj[1] if i % 2 else kj[2])
+                dr.polygon(rtop + bot[::-1], fill=ik["granite"][1] if tod == "night" else ik["granite"][2])
+                dr.polygon([(xr, yb - 0.024 * H), (xr + 0.006 * W, yb - 0.012 * H), (xr, yb)], fill=ik["granite"][0])
+            keep = ~((np.abs(xs - pcx) < pw * 1.15) & (ys > pcy - ph * 1.3) & (ys < pcy + ph * 2.4))
+            ys, xs = ys[keep], xs[keep]
+            seeds = [(int(ys[len(ys) // 2]), int(xs[len(xs) // 2]))]
+            for _ in range(4):
+                dd = np.min([(ys - a) ** 2 + ((xs - b) * 0.5) ** 2 for a, b in seeds], axis=0)
+                j = int(np.argmax(dd))
+                seeds.append((int(ys[j]), int(xs[j])))
+            rad = 0.06 * W
+            near_seed = np.min([((ys - a) * 2.2) ** 2 + (xs - b) ** 2 for a, b in seeds], axis=0) < rad ** 2
+            idx = np.nonzero(near_seed)[0]
+            idx = rng.choice(idx, size=min(len(idx), 500), replace=False)
             for i in idx:
                 y, x = int(ys[i]), int(xs[i])
-                if not (0.25 * W < x < 0.9 * W):
-                    continue
                 pxm = sc.ppx * 57.2958 / max(150.0, d[y, x]) * 1.15
-                houses.append((y, x, 8.0 * pxm))
+                houses.append((y, x, 8.0 * pxm * rng.uniform(0.85, 1.2)))
         houses.sort()
         placed = []
         for y, x, w in houses:
-            if len(placed) >= 38:
+            if len(placed) >= 34:
                 break
-            if any(abs(x - px_) < w * 1.05 and abs(y - py_) < w * 0.4 for py_, px_, _ in placed):
+            if any(abs(x - px_) < w * 1.0 and abs(y - py_) < w * 0.45 for py_, px_, _ in placed):
                 continue
             placed.append((y, x, w))
         for y, x, w in sorted(placed):
-            inca_house(dr, x - w / 2, y, w, ik, rng, SUN, thatch=rng.random() < 0.12)
+            inca_house(dr, x - w / 2, y, w, ik, rng, SUN, thatch=rng.random() < 0.3)
+        # llamas grazing on the terraces (mid ground)
+        tl = []
+        if len(placed) > 4:
+            for k in (1, 3):
+                y, x, w = sorted(placed)[-k]
+                tl.append((x + 1.6 * w, y + 0.2 * w, 0.9 * w))
         # (c) the near terraces' foot: a dark bank (calm foot) with the Guardhouse at the right edge and llamas
         img = T.shore_bank(img, ik["bank"], 0.94, seed=5, tufts=False)
         dr = ImageDraw.Draw(img)
-        guardhouse(dr, 0.84 * W, 0.945 * H, 0.15 * W, ik)
+        # c2 (lead: 'hut far too big'): the Guardhouse at the citadel's house scale (x1.6 for its nearer row)
+        gw = 1.6 * max([w for _, _, w in placed] or [0.03 * W])
+        guardhouse(dr, 0.86 * W, 0.945 * H, gw, ik)
         lay = mo.layer(img)
         dl = ImageDraw.Draw(lay)
-        for lx, ly, lh, fc in ((0.12, 0.93, 0.07, 1), (0.2, 0.915, 0.055, -1), (0.66, 0.935, 0.06, 1)):
+        for lx, ly, lh, fc in ((0.12, 0.93, 0.045, 1), (0.17, 0.925, 0.04, -1), (0.66, 0.935, 0.042, 1)):
             llama(dl, lx * W, ly * H, lh * H, ik, fc)
+        for k, (x, y, h_) in enumerate(tl):
+            llama(dl, x, y, h_, ik, 1 if k % 2 else -1)
         img = mo.mark("llamas", lay, img, dict(kind="sway", period_s=8, amplitude_px=2,
                                                note="grazing llamas: heads dip and rise"), depth="foreground")
         dr = ImageDraw.Draw(img)
