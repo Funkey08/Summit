@@ -367,8 +367,10 @@ def lagoon(s, c, cone_svg):
 
 
 def ichu(s, x, y, h, c, r):
-    """An ichu tussock as ONE soft fountain outline (rounded blade tips, drooping outward), with a shaded heart at
-    the base: one connected lit ink, so the near band carries no swarm of tiny blade fragments (STYLE 6)."""
+    """A paramo pajonal tussock: galib.tussock's low round 'alpine' habit (c4: the fountain outline was the haystack
+    stamp shared with Huayna Potosi, balance c3 sev 2), each clump its own seed."""
+    g.tussock(s, x, y, h * 0.9, c["ichu"], c["ichu_sh"], seed=r.randint(0, 10 ** 6), light=-1, culture="alpine")
+    return
     w = h * r.uniform(0.95, 1.6)  # c3: each tussock its own width, blade count and lean (not one stamp)
     lean = r.uniform(-0.25, 0.25)
     n = max(3, min(7, int(h / r.uniform(6, 10))))

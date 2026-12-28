@@ -240,22 +240,9 @@ def yareta(s, P, x, y, w, seed, lt):
 
 def ichu(s, P, x, y, h, seed, lt):
     """An ichu tussock as ONE soft fountain outline (blade tips drooping outward), its shade side one plane."""
-    r = random.Random(seed)
-    w = h * 1.3
-    n = max(4, min(6, int(h / 9)))
-    pts = [(x - w * 0.5, y), (x - w * 0.47, y - h * 0.3)]
-    for i in range(n):
-        t = (i + 0.5) / n
-        a = (t - 0.5) * 2.2 + r.uniform(-0.1, 0.1)
-        L = h * (0.78 + 0.25 * math.cos(a)) * r.uniform(0.9, 1.05)
-        pts.append((x + math.sin(a) * L * 0.58, y - L * (0.55 + 0.45 * math.cos(a))))
-        if i < n - 1:
-            pts.append((x + (t - 0.5 + 0.5 / n) * w * 0.62, y - h * (0.6 + 0.12 * math.cos(a))))
-    pts += [(x + w * 0.47, y - h * 0.3), (x + w * 0.5, y)]
-    s.p(path(pts), P.ink("thatch", 0))
-    sg = -lt
-    s.p(path([(x + sg * w * 0.05, y), (x + sg * w * 0.12, y - h * 0.48), (x + sg * w * 0.38, y - h * 0.4),
-              (x + sg * w * 0.5, y)]), P.ink("thatch", 2))
+    # c4: the fountain outline was the same haystack stamp as Cotopaxi's (balance c3, style c3 sev 2); now
+    # galib.tussock's puna habit: a low shade mound and unequal thin blade fans, each clump its own seed
+    g.tussock(s, x, y, h * 0.8, P.ink("thatch", 0), P.ink("thatch", 2), seed=seed * 7 + 3, light=lt, culture="puna")
 
 
 def llama(s, P, x, y, h, coat, facing=1, tassel=None, lt=-1, kind="llama"):
@@ -397,13 +384,14 @@ def build(mode, W, H):
     # the herd on the near shore (llama ~ 1.8 m to the head, the hut's 2.2 m wall taller at the same distance),
     # and the cholita herding them
     with g.mark(s, "herd", "animals"):
-        llama(s, P, 700, 850, 84, "wood", facing=1, tassel=P["flag_red"], lt=lt)
-        llama(s, P, 840, 858, 92, "earth", facing=-1, tassel=P["flag_yellow"], lt=lt)
-        llama(s, P, 980, 852, 86, "rock", facing=1, tassel=P["flag_red"], lt=lt)
-        llama(s, P, 1090, 866, 70, "earth", facing=-1, tassel=P["flag_green"], lt=lt, kind="alpaca")
-        llama(s, P, 1210, 880, 100, "wood", facing=-1, tassel=P["flag_yellow"], lt=lt)
+        # c4: grouped 2 + 2 + 1 at different depths (style c3 sev 2: an evenly spaced parade row)
+        llama(s, P, 690, 836, 66, "wood", facing=1, tassel=P["flag_red"], lt=lt)
+        llama(s, P, 752, 842, 70, "earth", facing=-1, tassel=P["flag_yellow"], lt=lt)
+        llama(s, P, 1010, 874, 88, "rock", facing=1, tassel=P["flag_red"], lt=lt)
+        llama(s, P, 1080, 884, 74, "earth", facing=1, tassel=P["flag_green"], lt=lt, kind="alpaca")
+        llama(s, P, 1230, 906, 108, "wood", facing=-1, tassel=P["flag_yellow"], lt=lt)
     with g.mark(s, "cholita", "people"):
-        cholita(s, P, 1310, 890, 96, lt)
+        cholita(s, P, 1360, 892, 96, lt)
     if P.night:
         with g.mark(s, "hut-lamp", "lights"):
             for (lx, ly) in lights:

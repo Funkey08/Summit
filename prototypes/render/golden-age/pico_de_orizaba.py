@@ -214,7 +214,7 @@ def fields(s, P):
             def quad(y0_, y1_):
                 return [(vx + ua * (y0_ - HOR + 6), y0_), (vx + ub * (y0_ - HOR + 6), y0_),
                         (vx + ub * (y1_ - HOR + 6), y1_), (vx + ua * (y1_ - HOR + 6), y1_)]
-            if ri > 0 and r.random() < 0.45:
+            if ri > 0 and r.random() < 0.2:          # c4 calm: fewer split plots
                 ym = pa + (pb - pa) * r.uniform(0.35, 0.65)
                 k2 = kinds[(k + sh + 3) % len(kinds)]
                 s.p(path(quad(pa, ym)), P.ink(ramp, step))
@@ -222,19 +222,7 @@ def fields(s, P):
             else:
                 s.p(path(quad(pa, pb)), P.ink(ramp, step))
             plots.append((ri, ua, ub, ya, yb, kind))
-    # maize stooks on the stubble fields of the middle rows (small teepees, irregular)
-    for (ri, ua, ub, ya, yb, kind) in plots:
-        if not kind.startswith("sand") or ri not in (1, 2):
-            continue
-        for _ in range(4 if ri == 1 else 6):
-            u = r.uniform(ua + 0.15, ub - 0.15)
-            y = r.uniform(ya + 8, yb - 4)
-            x = vx + u * (y - HOR + 6)
-            hh = (y - HOR) * 0.16 + 4
-            if hh < 9:
-                continue
-            s.p(path([(x - hh * 0.4, y), (x, y - hh), (x + hh * 0.4, y)]), P.ink("sand", 0))
-            s.p(path([(x, y - hh), (x + hh * 0.4, y), (x + hh * 0.05, y)]), P.ink("earth", 2))
+    # c4 calm (balance c3: +0.40 busy outlier): the maize stooks are gone; stubble reads as flat ochre plots
     return vx
 
 
@@ -381,7 +369,6 @@ def build(mode, W, H):
                     avoid=lambda x, y: math.hypot(x - 700, y - 120) < 90 or y > top(x) - 8)
     else:
         g.cloud(s, P, 1360, 250, 260, 54, seed=41, name="cumulus-right", light=lt)
-        g.cloud(s, P, 1180, 110, 150, 28, seed=52, name="high-cumulus", light=lt, tone=0)
         g.birds(s, P, [(640, 300), (668, 290)], s=8, name="hawks")
     cone(s, P, lt)
     sierra_negra(s, P, lt)
@@ -392,11 +379,12 @@ def build(mode, W, H):
     vx = fields(s, P)
     lights = []
     # a farm line across the plain: poplars and eucalyptus, a hamlet with a chimney
-    for k, x in enumerate((120, 150, 180, 690, 720, 1270, 1300, 1330, 1360)):
+    # c4 calm: the mid poplar pair, one eucalyptus and the right hamlet removed (whole minor elements)
+    for k, x in enumerate((120, 150, 180, 1290, 1320, 1350)):
         poplar(s, P, x, 640, 60 + 8 * (k % 3))
-    for k, x in enumerate((420, 560, 1080, 1500)):
+    for k, x in enumerate((420, 1080, 1500)):
         eucalyptus(s, P, x, 646, 110 + 20 * (k % 2), seed=k)
-    for k, (x, ramp) in enumerate([(600, "granite"), (628, "wall"), (1120, "granite"), (1150, "ice")]):
+    for k, (x, ramp) in enumerate([(600, "granite"), (628, "wall")]):
         casa(s, P, x, 650, 24, 14, ramp, seed=k, tank=False, lights=lights)
     # the dirt track from the town toward the mountain, the vocho on it
     s.p(smooth_path([(700, 1100), (860, 900), (940, 760), (968, 670), (978, 610), (986, 610), (990, 670), (1000, 760),
@@ -405,7 +393,7 @@ def build(mode, W, H):
         vocho(s, P, 918, 812, 70)
     # maguey hedges along two field edges (rows of rosettes shrinking with distance, uneven gaps)
     r = random.Random(11)
-    for (u, y0, y1) in [(-2.1, 700, 900), (1.6, 700, 860)]:
+    for (u, y0, y1) in [(-2.1, 760, 900)]:          # c4 calm: one short hedge only
         y = y0
         while y < y1:
             x = vx + u * (y - HOR + 6)
