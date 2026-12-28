@@ -41,7 +41,7 @@ PAL = {
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
         # g-details-b c4 (audit: the night east face is a flat black silhouette): the shade face lifted to a dark
         # moonlit-sky value so its strata, couloirs and ledges read, still darker than the sky behind it
-        east="#14173d", east_mid="#0f1134", east_dark="#0b0d2c", east_snow="#5660a0", east_snow2="#2c3168", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
+        east="#14173d", east_mid="#0f1134", east_dark="#0b0d2c", east_snow="#5660a0", east_snow2="#0b0d2c", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
         block="#0f1133", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
@@ -190,7 +190,7 @@ def build(mode, W, H):
     def near_gully(xx, yy):
         return min(abs(xx - (gx_ - (yy - sy - 60) * 0.35 + gw_)) for gx_, gw_ in gullies)
 
-    rows = [sy + 104, sy + 128, sy + 168, sy + 196, sy + 249, sy + 272, sy + 299, sy + 338, sy + 372]
+    rows = [sy + 104, sy + 168, sy + 249, sy + 299, sy + 338, sy + 372]
     for ri, yr in enumerate(rows):
         yr += lg.uniform(-4, 4)
         depth = (yr - sy) / 380.0
@@ -198,7 +198,7 @@ def build(mode, W, H):
         while x < sx + 310:
             yy0 = yr - (x - sx) * 0.17
             g_ = near_gully(x, yy0)
-            p_on = 0.35 + 0.25 * depth + (0.35 if g_ < 40 else 0.0)
+            p_on = 0.3 + 0.25 * depth + (0.4 if g_ < 40 else 0.0)
             if lg.random() > p_on:
                 x += lg.uniform(25, 70)
                 continue
