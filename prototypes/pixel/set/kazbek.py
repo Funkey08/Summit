@@ -292,7 +292,7 @@ class Scene:
                     (196, 126), (220, 132), (250, 140)], 0, 252, 45, (gr[2], gr[3]), 60)
         r3b = ridge([(268, 132), (290, 118), (306, 112), (320, 110)], 262, W, 47, (gr[2], gr[3]), 300)
         self.skyline = np.minimum(self.skyline, np.minimum(r1, r2))
-        # a few pine and birch clumps on the left ridge's folds, so it is not a bare slab
+        # a few domed fir stands on the left ridge's folds, so it is not a bare slab
         rpc = rng(77)
         for (gx0, gy0, nsp) in ((6, 127, 3), (27, 121, 3), (44, 128, 4), (70, 131, 2)):
             for j in range(nsp):
@@ -755,6 +755,15 @@ class Scene:
         sprite(fg, COW_GRAZE, 90, 181, cmap(rk[1], rk[0], rk[2], patch=wh, muzzle=P.ramp('wall')[0]))
         sprite(fg, COW_STAND, 150, 182, cmap(wh, wh, P.ramp('wall')[1], patch=rk[1], head=rk[1]), flip=True)
         sprite(fg, COW_GRAZE, 192, 182, cmap(rk[2], rk[1], rk[3], muzzle=P.ramp('wall')[1]))
+        CALF = [".LLLLLLL......",
+                "TBBBBBBBB.....",
+                "TBBPPBBBBNN...",
+                "TBPPPBBBBNNHH.",
+                ".BBBBBBBB.HHHH",
+                "..SSSSSS...HHM",
+                "..BB.DD.DDBB..",
+                "..KK.KK.KKKK.."]
+        sprite(fg, CALF, 129, 183, cmap(rk[0], P('bark', 0), rk[1], patch=wh, muzzle=P.ramp('wall')[0]))
         sprite(fg, HORSE_GRAZE, 44, 178, cmap(rk[1], rk[0], rk[2], dark=P('bark', 1), muzzle=rk[3]), flip=True)
         # the crooked Caucasian birch framing the right edge: white bark with dark marks, a leaning trunk
         tb = P.ramp('bark')
