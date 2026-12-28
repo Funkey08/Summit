@@ -101,6 +101,7 @@ struct PosterView: View {
                     .opacity(model.snapshotPosterGrow == nil ? 1 : 0)
                     .accessibilityLabel("Poster of \(m.name)")
                 form(m, compact: l.compact)
+                    .environment(\.panelFocusCompact, l.compact)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     // The form waits until the growing art has passed over it (no art over half-faded type).
                     .opacity(formG)

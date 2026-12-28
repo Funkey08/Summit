@@ -92,6 +92,7 @@ struct CircledChoices<ID: Hashable>: View {
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelFocusPreview) private var focusPreview
+    @Environment(\.panelFocusCompact) private var focusCompact
 
     static var ringHeight: CGFloat { 24 }
 
@@ -122,7 +123,7 @@ struct CircledChoices<ID: Hashable>: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
-                .modifier(ChoiceButtonStyle(focusMarks: focusMarks, preview: focusMarks && on && focusPreview))
+                .modifier(ChoiceButtonStyle(focusMarks: focusMarks, compact: focusCompact, preview: focusMarks && on && focusPreview))
                 .help(item.help)
                 .accessibilityLabel(item.spoken)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -134,8 +135,14 @@ struct CircledChoices<ID: Hashable>: View {
 }
 
 private struct PanelFocusPreviewKey: EnvironmentKey { static let defaultValue = false }
+private struct PanelFocusCompactKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
+    /// Short form rows (minimum window): the choice's focus mark takes the ring's own place.
+    var panelFocusCompact: Bool {
+        get { self[PanelFocusCompactKey.self] }
+        set { self[PanelFocusCompactKey.self] = newValue }
+    }
     /// Snapshot only: draw the keyboard focus mark as if focused (snapshots cannot hold focus).
     var panelFocusPreview: Bool {
         get { self[PanelFocusPreviewKey.self] }
@@ -191,13 +198,16 @@ struct FocusMarkStyle: ButtonStyle {
 /// CircledChoices' button style: unchanged (PressableStyle) unless focus marks are opted in.
 struct ChoiceButtonStyle: ViewModifier {
     var focusMarks: Bool
+    var compact = false
     var preview = false
 
     func body(content: Content) -> some View {
         if focusMarks {
             // The label already carries 4 pt above and below its ring: the keyline sits on that
-            // air: 4 pt clear of the ink ring on every side.
-            content.buttonStyle(FocusMarkStyle(outsetX: 6, outsetY: 2, preview: preview))
+            // air: 4 pt clear of the ink ring on every side. Short rows (31 pt) have no room for
+            // that, so the keyline takes the ring's own place (2 pt accent ring) instead of
+            // crossing the row's rules.
+            content.buttonStyle(FocusMarkStyle(outsetX: compact ? 0 : 6, outsetY: compact ? -4 : 2, preview: preview))
         } else {
             content.buttonStyle(PressableStyle())
         }
