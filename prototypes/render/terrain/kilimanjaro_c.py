@@ -459,7 +459,7 @@ def extras(style):
                 s = int(x + y)
                 bld.append((y, lambda dr, x=x, y=y, hm=hm, kind=kind, s=s: E.shade_tree(
                     dr, x, y, hm * ppm(y), inks, np.random.default_rng(s), LIT, g(x, y), 0.0, kind)))
-            nh = int(r.integers(5, 8))
+            nh = int(r.integers(8, 12))
             for k in range(nh):
                 x = (fx + r.uniform(-rx, rx)) * W
                 y = (fy + r.uniform(-0.006, 0.01)) * H
@@ -515,7 +515,7 @@ def extras(style):
             near.append((y - 2, lambda dr, x=x, y=y, sz=sz, s=int(x): [D.tuft(
                 dr, x + j * sz * 0.8, y + (j % 2) * 2, sz, sv, np.random.default_rng(s + j), LIT) for j in range(2)]))
         # umbrella thorns: two framing trees on the bank, three on the plain at the row scale
-        for fx, fy, hm in [(0.055, 0.985, 9.0), (0.93, 0.99, 8.5), (0.21, 0.905, 7.5), (0.76, 0.915, 8.0), (0.42, 0.895, 7.0)]:
+        for fx, fy, hm in [(0.055, 0.985, 9.0), (0.93, 0.99, 8.5), (0.21, 0.905, 7.5), (0.76, 0.915, 8.0), (0.42, 0.9, 8.5)]:
             x, y = fx * W, fy * H
             hh = hm * ppm(min(y, H * 0.94)) * (1.6 if fy > 0.95 else 1.0)
             near.append((y, lambda dr, x=x, y=y, hh=hh, s=int(x): E.acacia(
