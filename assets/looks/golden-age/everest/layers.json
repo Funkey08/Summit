@@ -91,6 +91,27 @@
      }
     },
     {
+     "name": "lodge-smoke",
+     "z": "back",
+     "frames": [
+      "h12.00/lodge-smoke.png"
+     ],
+     "x": 263.0,
+     "y": 1332.0,
+     "w": 65,
+     "h": 105,
+     "motion": {
+      "type": "breathe",
+      "amp": 0.07,
+      "anchor": [
+       0.5,
+       1.0
+      ],
+      "period": 2.4,
+      "phase": 0.207
+     }
+    },
+    {
      "name": "prayer-flags-0",
      "z": "back",
      "frames": [
@@ -740,7 +761,7 @@
      ],
      "x": 711.0,
      "y": 1254.0,
-     "w": 613,
+     "w": 611,
      "h": 68,
      "motion": {
       "type": "bob",
@@ -756,9 +777,9 @@
      "frames": [
       "h21.00/cloud-sea-43.png"
      ],
-     "x": 1335.0,
+     "x": 1336.0,
      "y": 1237.0,
-     "w": 944,
+     "w": 943,
      "h": 90,
      "motion": {
       "type": "bob",
@@ -784,6 +805,27 @@
       "ay": 0,
       "period": 7.2,
       "phase": 0.754
+     }
+    },
+    {
+     "name": "lodge-smoke",
+     "z": "back",
+     "frames": [
+      "h21.00/lodge-smoke.png"
+     ],
+     "x": 263.0,
+     "y": 1390.0,
+     "w": 44,
+     "h": 47,
+     "motion": {
+      "type": "breathe",
+      "amp": 0.07,
+      "anchor": [
+       0.5,
+       1.0
+      ],
+      "period": 2.4,
+      "phase": 0.207
      }
     },
     {

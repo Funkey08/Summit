@@ -34,13 +34,15 @@ PAL = {
     "night": dict(
         sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
         far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
-        east="#2b2e66", east_dark="#22245a", east_snow="#8f9ad0", north="#3a3f80", north_snow="#d6def8",
-        block="#1d1f50", glacier="#9aa6d8", glacier_shade="#6d77b4", foot="#1e2152",
+        # G-s1 c4 (balance-c3 sev 3: the peak went navy and vanished into the sky): the moonlit (right) face is
+        # a pale rock value well above the sky, the shade face a step darker than the sky behind it
+        east="#0e1032", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
+        block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
-        lake=[(0, "#151a4c"), (1, "#0a0d2e")], lake_tint="#0a0d2e", lake_a=0.45, streak="#f1e2ad",
+        lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, streak="#f1e2ad",
         turf="#15173a", turf2="#101230", turf3="#0b0c26", boulder="#2a2c58", boulder2="#1c1e44",
-        tuft="#c9cdef", stem="#4a4a80", train="#3a1830", twin="#ffcf6a", hut="#2a2c5c", hutwin="#ffcf6a", light="right"),
+        tuft="#9aa0d4", stem="#4a4a80", train="#3a1830", twin="#ffcf6a", hut="#2a2c5c", hutwin="#ffcf6a", light="right"),
     "dawn": dict(
         sky=[(0, "#2a2f7c"), (0.45, "#6f5c9e"), (0.8, "#e59a90"), (1, "#f7c38e")],
         far="#7a6fa6", far_snow="#f3c6b8", far_shade="#a493c0",
