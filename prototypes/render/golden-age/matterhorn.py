@@ -283,10 +283,10 @@ def build(mode, W, H):
     # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
     # (a smooth water gradient, allowed), so the foot is calm water + turf, not a second faceted mountain
     gid = s.uid("lg")
-    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 40}" x2="0" '
-                  f'y2="{WATER + 200}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
-                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.72"/></linearGradient>')
-    s.rect(0, WATER + 40, W, H - WATER, f"url(#{gid})")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
+                  f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
+    s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
