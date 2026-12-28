@@ -153,8 +153,17 @@ def cloud_belt(img, sc, st, ss, terr):
 
     d = ImageDraw.Draw(img)
     lit, shd = _np.array(st["cloud_lit"], float), _np.array(st["cloud_shade"], float)
-    hang = 0.5 + 0.5 * _np.cos(2 * _np.pi * xi / (0.083 * W) + 0.4) * (0.6 + 0.4 * _np.cos(2 * _np.pi * xi / (0.037 * W)))
-    bot = base + thick * (0.3 + 0.75 * hang)
+    # underside: broad hanging lobes of uneven width, depth and spacing (an even cosine read as a scalloped fringe)
+    rh = _np.random.default_rng(17)
+    hang = _np.zeros(len(xi))
+    x_ = -0.05 * W
+    while x_ < 1.05 * W:
+        w_ = rh.uniform(0.05, 0.13) * W
+        a_ = rh.uniform(0.3, 1.0)
+        t_ = _np.clip(1 - ((xi - x_) / w_) ** 2, 0, 1)
+        hang = _np.maximum(hang, a_ * t_ ** 1.5)
+        x_ += w_ * rh.uniform(0.9, 1.6)
+    bot = base + thick * (0.3 + 1.0 * hang)
     # back tier: paler (sky-ward) heaps behind
     back = tier(9, 21, 2.6, 1.15)
     b_sh = back(1.0, 0.0, 0.0)
