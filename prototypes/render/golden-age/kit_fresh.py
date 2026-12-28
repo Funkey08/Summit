@@ -971,7 +971,7 @@ def pagoda(s, x, y, h, K, lt, rng, night=False, ground=None):
         s.p(path([(x - lt * bw / 2, yb), (x - lt * (bw / 2 - sd * 0.6), yb), (x - lt * (bw / 2 - sd * 0.6), yb - body_h), (x - lt * bw / 2, yb - body_h)]),
             K["verm_lit"])
         dw = bw * 0.26
-        door = K["win_lit"] if (night and i == 0) else K["deep"]
+        door = K["win_lit"] if (night and i in (0, 2)) else K["deep"]
         s.p(path([(x - dw / 2, yb), (x + dw / 2, yb), (x + dw / 2, yb - body_h * 0.7), (x - dw / 2, yb - body_h * 0.7)]), door)
         # railing (balcony) under each roof above the first
         if i > 0:
