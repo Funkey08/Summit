@@ -112,8 +112,8 @@ def build(mode, W, H):
     mw = [(690, 512), (1180, 496)]
     for (a_, b_) in ((700, 930), (958, 1160)):  # c5c: two stretches, broken at the spiral stair (one long plank read as a ruler)
         ya_, yb_ = 514 - (a_ - 700) * 0.04, 514 - (b_ - 700) * 0.04
-        s.p(path([(a_, ya_), (b_ - 30, yb_ + 1), (b_, yb_ + 2), (b_ - 30, yb_ + 6), (a_, ya_ + 6)]), P.ink("mirror", 1))
-        s.p(path([(a_, ya_ + 6), (b_ - 30, yb_ + 6), (b_, yb_ + 2), (b_ - 16, yb_ + 12), (a_ + 10, ya_ + 15)]), P.ink("rock", 3))
+        s.p(path([(a_, ya_), (b_, yb_), (b_, yb_ + 6), (a_, ya_ + 6)]), P.ink("mirror", 1))
+        s.p(path([(a_, ya_ + 6), (b_, yb_ + 6), (b_ - 6, yb_ + 13), (a_ + 10, ya_ + 15)]), P.ink("rock", 3))  # blunt ends
     # the gallery's spiral stair cage above the band (a dark slot with a lit post)
     s.rect(960, 452, 12, 46, P.ink("rock", 3))
     s.rect(963, 452, 4, 46, P.ink("mirror", 1))
