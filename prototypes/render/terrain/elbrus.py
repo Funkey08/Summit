@@ -31,7 +31,7 @@ from tlib import grain, life, motion, night, palettes as P, sky  # noqa: E402,F4
 PEAK = "elbrus"
 SUN = "right"         # light raked from the right (SE), so the two domes are not lit alike
 
-FRAME = dict(fov=34.0, exag=1.15, summit_x=0.45, summit_y=0.27, dmax_km=40, d0=250.0)
+FRAME = dict(fov=34.0, exag=1.15, summit_x=0.55, summit_y=0.27, dmax_km=40, d0=250.0)
 
 LAND = dict(
     treeline=2500, forest_slope=26, grass_slope=14, grass_below=3000,
