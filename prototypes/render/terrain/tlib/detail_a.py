@@ -306,14 +306,7 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
             if h < 3 * s:
                 continue
             grass_tuft(dr, x, y, h, inks[0] if rng.random() < 0.85 else inks[1], rng)
-    for i in []:
-        y, x = 0, 0
-        t = 0.0
-        h = s * (4 + 9 * t) * rng.uniform(0.8, 1.2)
-        if h < 6 * s * 0.5:
-            continue
-        grass_tuft(dr, x, y, h, inks[0] if rng.random() < 0.92 else inks[1], rng)
-    if shrub is not None:            # alpenrose cushions: dark mounds dotted with pink
+    if shrub is not None:            # alpenrose / moss-campion cushions: dark mounds dotted with pink
         for _ in range(int(8 * density)):
             i = rng.integers(len(ys))
             y, x = ys[i], xs[i]
