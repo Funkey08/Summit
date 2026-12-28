@@ -149,8 +149,31 @@ def build(mode, W, H):
     # each a run of 2-4 pieces with gaps (a ledge breaks where the rock steps), in two snow tones (full snow on the
     # upper face, a greyed snow lower down and on the short pieces); no shadow lip (it read as stickers)
     snow2 = "#d8d0c6" if not night else "#363c78"
+    strata = "#9a8a7e" if not night else "#0c0d2c"
     tilt = -0.17
-    y = sy + 92
+    # the strata themselves first: long faint broken bands at the one tilt (the ledges then sit on them)
+    yb_ = sy + 60
+    while yb_ < sy + 400:
+        xb_ = sx - 340 + r2.uniform(0, 80)
+        while xb_ < sx + 300:
+            L = r2.uniform(90, 260)
+            t = r2.uniform(2.5, 5.0)
+            y0 = yb_ + (xb_ - (sx - 340)) * tilt
+            s.p(path([(xb_, y0 + t * 0.5), (xb_ + L * 0.1, y0 + L * 0.1 * tilt), (xb_ + L, y0 + L * tilt + t * 0.3),
+                      (xb_ + L * 0.9, y0 + L * 0.9 * tilt + t), (xb_ + L * 0.2, y0 + L * 0.2 * tilt + t * 1.1)]), strata)
+            if r2.random() < 0.55:   # snow lying on this ledge: 1-3 broken pieces sitting on the band's top edge
+                for k in range(r2.randint(1, 3)):
+                    a_ = r2.uniform(0.05, 0.7)
+                    w = L * r2.uniform(0.12, 0.3)
+                    ts = r2.uniform(3.0, 5.0)
+                    px0 = xb_ + L * a_
+                    py0 = y0 + L * a_ * tilt
+                    col = c["east_snow"] if (yb_ < sy + 230 and k == 0) or r2.random() < 0.3 else snow2
+                    s.p(path([(px0, py0 + 0.8), (px0 + w * 0.15, py0 - ts * 0.6), (px0 + w * 0.8, py0 + w * 0.8 * tilt - ts * 0.75),
+                              (px0 + w, py0 + w * tilt + 0.6), (px0 + w * 0.5, py0 + w * 0.5 * tilt + 1.4)]), col)
+            xb_ += L + r2.uniform(30, 90)
+        yb_ += r2.uniform(24, 38)
+    y = sy + 999   # (cycle 2: the free-standing ledge rows are replaced by snow sitting on the strata above)
     row = 0
     while y < sy + 360:
         xa = sx - 300 + r2.uniform(0, 120) + (row % 2) * 70
