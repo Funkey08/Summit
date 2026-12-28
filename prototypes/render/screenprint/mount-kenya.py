@@ -107,6 +107,10 @@ def scene(pr, tod, d):
     stream = sl + sr[::-1]
     knock(stream)
     pr.poly("B", stream, 0.45 if not night else 0.7)
+    ex, ey = sl[-1][0] + (sr[-1][0] - sl[-1][0]) / 2, sl[-1][1]  # the stream ends in a small rounded pool, not a cut
+    pool = [(ex + 40 * math.cos(a / 16 * math.pi * 2), ey + 2 + 10 * math.sin(a / 16 * math.pi * 2)) for a in range(16)]
+    knock(pool)
+    pr.poly("B", pool, 0.45 if not night else 0.7)
     for i in range(40):  # tussock marks
         x, y = rng.uniform(-10, 1610), rng.uniform(FY + 14, 790)
         pr.poly("R", [(x, y + 7), (x + 3, y), (x + 6, y + 7)], 0.45 if not night else 0.0)
