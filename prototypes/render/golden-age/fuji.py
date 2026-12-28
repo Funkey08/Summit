@@ -488,7 +488,8 @@ def build(mode, W, H):
     import kit_posters as kp
     _bk = smooth_path(BK, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z"
     kp.crayon(s, _bk, (-10, 890, 1610, H + 10), {"noon": "#bb9552", "night": "#19173a", "dusk": "#96584a"}[mode], 451,
-              step=12, ln=(18, 34), wd=3.0, slope=-0.035, density=0.32)
+              step=12, ln=(18, 34), wd=3.0, slope=-0.035, density=0.32,
+              fade=lambda x, y: min(1.0, max(0.0, (abs(x - 696) - 420) / 140.0)))   # the calm foot stays plain
     # reeds in the shallows (fine dark strokes), mostly at the two ends of the bank; a low stand mid-way
     kj.reeds(s, 1130, 1260, bank_y, J["reed"], J["reed2"], 31, h=(18, 40), step=(7, 15))
     kj.reeds(s, 560, 700, bank_y, J["reed"], J["reed2"], 32, h=(10, 20), step=(12, 26))
@@ -561,7 +562,7 @@ def build(mode, W, H):
     kj.momiji(s, 1335, 1000, 260, J["maple"], J["trunk"], 72, Lj, tiers=5, spread=1.6)
     kj.susuki(s, 120, 1010, 150, J["grass"], J["plume"], J["reed"], 1, n=11)
     kj.susuki(s, 1170, 996, 110, J["grass"], J["plume"], J["reed"], 4, n=9)
-    kj.susuki(s, 900, 960, 50, J["grass"], J["plume"], J["reed"], 3, n=5)
+    # (no grass clump mid-bank: the foot under the plan line stays calm)
     return s.text()
 
 
