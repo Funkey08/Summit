@@ -136,7 +136,8 @@ def extras(style):
         dr = ImageDraw.Draw(img)
         rng = np.random.default_rng(41)
         # the caldera floor: lava blocks, retama domes and tajinaste spires, far (small) to near (big)
-        for yb0, n, s0 in [(0.84, 34, 0.022), (0.9, 18, 0.04), (0.96, 8, 0.07)]:
+        for yb0, n, s0 in [(0.74, 60, 0.010), (0.79, 44, 0.015), (0.84, 34, 0.022), (0.9, 18, 0.04),
+                           (0.96, 8, 0.07)]:
             for _ in range(n):
                 x = rng.uniform(0, 1) * W
                 yb = (yb0 + rng.uniform(-0.02, 0.02)) * H
