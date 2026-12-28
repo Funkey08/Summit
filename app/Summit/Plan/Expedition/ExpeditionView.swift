@@ -11,7 +11,8 @@ struct ExpeditionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.sceneLibraries) private var libs
     @State private var ticketOpen = false
-
+    /// The poster title's left edge in window points (published by PosterTitle).
+    @State private var titleX: CGFloat?
     /// Dark print ink when the scene behind the plan line is bright, cream when it is dark:
     /// whichever has the higher contrast against the drawn pixels under the line's band.
     private func ticketInk(_ size: CGSize) -> Bool {
@@ -37,6 +38,9 @@ struct ExpeditionView: View {
                     .padding(.leading, Layout.margin)
                     .padding(.top, TopBar.height + 22)
             }
+            .onPreferenceChange(PosterTitleXKey.self) { value in
+                MainActor.assumeIsolated { if titleX != value { titleX = value } }
+            }
 
             GeometryReader { geo in
                 // The plan prints straight on the art, on the title's left margin at every size.
@@ -53,7 +57,11 @@ struct ExpeditionView: View {
                         .opacity(ticketOpen ? 0 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    PlanTicket(darkInk: darkInk, open: $ticketOpen)
+                    // The open sheet lines up with the poster title's left edge (the title may
+                    // slide right of the margin; the sheet follows up to 56 pt).
+                    PlanTicket(darkInk: darkInk, open: $ticketOpen,
+                               indent: min(56, max(0, (titleX ?? Layout.margin) - Layout.margin)),
+                               compact: geo.size.height < 780)
                         .padding(.leading, Layout.margin)
                         .padding(.bottom, Layout.ticketInset)
                 }
@@ -286,6 +294,7 @@ struct PosterTitle: View {
             }
             .padding(.top, drop)
             .padding(.leading, place.x - ExpeditionView.Layout.margin)
+            .preference(key: PosterTitleXKey.self, value: place.x)
         }
     }
 
@@ -380,9 +389,14 @@ struct PlanTicket: View {
     /// Dark print ink (bright scene behind) or cream (dark scene).
     var darkInk: Bool = true
     @Binding var open: Bool
+    /// The open sheet's extra left inset (to the poster title's x).
+    var indent: CGFloat = 0
+    /// The window's minimum size: a smaller sentence and margins.
+    var compact: Bool = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: Field?
+    @FocusState private var beginFocused: Bool
     /// The word of the open sentence whose slip of choices is showing.
     @State private var word: PlanWord?
 
@@ -530,27 +544,35 @@ struct PlanTicket: View {
         .accessibilityLabel("Begin the climb")
     }
 
-    /// Begin on the open page: print ink on the paper, the accent arrow and rule.
+    /// Begin on the open page: a small printed button (print ink block, paper type, the
+    /// accent arrow), the page's one firm action and the keyboard default.
     private func beginButton(onPaper: Bool) -> some View {
         Button {
             model.openPermitForPlan()
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Text("Begin")
-                    .font(Typo.body(15, .bold))
-                    .foregroundStyle(PlanSentenceSheet.ink)
-                Image(systemName: "arrow.right").font(.system(size: 12, weight: .heavy))
+                    .font(Typo.body(compact ? 14 : 15, .bold))
+                    .foregroundStyle(PlanSentenceSheet.paper)
+                Image(systemName: "arrow.right").font(.system(size: compact ? 11 : 12, weight: .heavy))
                     .foregroundStyle(Palette.accent)
             }
-            .padding(.vertical, 3)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Palette.accent).frame(height: 2)
+            .padding(.horizontal, 16)
+            .frame(height: compact ? 32 : 34)
+            .background(RoundedRectangle(cornerRadius: 3, style: .circular).fill(PlanSentenceSheet.ink))
+            .overlay {
+                // Keyboard focus: an accent keyline round the block.
+                RoundedRectangle(cornerRadius: 5, style: .circular)
+                    .strokeBorder(Palette.accent, lineWidth: 2)
+                    .padding(-4)
+                    .opacity(beginFocused ? 1 : 0)
             }
-            .frame(height: Self.lineHeight)
             .contentShape(Rectangle())
             .fixedSize()
         }
         .buttonStyle(PressableStyle())
+        .focusEffectDisabled()
+        .focused($beginFocused)
         .keyboardShortcut(.defaultAction)
         .disabled(model.planMountain == nil)
         .help("Begin the climb (Return)")
@@ -581,7 +603,11 @@ struct PlanTicket: View {
     // minutes, the peak, the set-off time, the season); clicking one opens a small slip of
     // choices under the sentence. Begin and Fold close the page.
     private var settings: some View {
-        PlanSentenceSheet(word: $word, focus: $focus, fold: { setOpen(false) }, begin: AnyView(beginButton(onPaper: true)))
+        PlanSentenceSheet(word: $word, focus: $focus, fold: { setOpen(false) }, begin: AnyView(beginButton(onPaper: true)),
+                          compact: compact)
+            .padding(.leading, indent)
+            // Lifted off the window's foot so the bottom margin answers the left one.
+            .padding(.bottom, compact ? 12 : 22)
             .onAppear {
                 if model.snapshotTicketOpen, let w = model.snapshotExpeditionMenu { word = PlanWord(rawValue: w) }
             }
@@ -599,6 +625,7 @@ struct PlanSentenceSheet: View {
     var focus: FocusState<PlanTicket.Field?>.Binding
     var fold: () -> Void
     var begin: AnyView
+    var compact: Bool = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedWord: PlanWord?
@@ -607,69 +634,96 @@ struct PlanSentenceSheet: View {
     static var ink: Color { PosterTitle.printInk }
     /// Pencil grey for the quiet words (5.3:1 on the paper).
     static let pencil = Color(hex: 0x6A645C)
-    static let width: CGFloat = 520
-    static let inset: CGFloat = 34
-    static let sentenceSize: CGFloat = 21
-    static let lineGap: CGFloat = 9
+    /// A deeper pencil for the small header and Fold (7.8:1 on the paper).
+    static let deepPencil = Color(hex: 0x4F4A44)
+    static let minWidth: CGFloat = 400
+    static let maxWidth: CGFloat = 540
+    /// The room after a word for its caret.
+    static let caretRoom: CGFloat = 12
 
-    private var textWidth: CGFloat { Self.width - Self.inset * 2 }
+    private var inset: CGFloat { compact ? 28 : 34 }
+    private var sentenceSize: CGFloat { compact ? 18.5 : 21 }
+    private var lineGap: CGFloat { compact ? 7 : 9 }
+
+    /// The sheet hugs its sentence: the widest measured line plus the margins, held
+    /// between a minimum (the slips and the Fold/Begin row) and a maximum.
+    private func sheetWidth(_ lines: [[(String, Bool)]], extra: [CGFloat]) -> CGFloat {
+        let widths = zip(lines, extra).map { line, e in line.reduce(CGFloat(0)) { $0 + measure($1.0, bold: $1.1) } + e }
+        let text = widths.max() ?? 0
+        return min(Self.maxWidth, max(Self.minWidth, (text + inset * 2 + 12).rounded(.up)))
+    }
+
+    private func measure(_ s: String, bold: Bool) -> CGFloat {
+        guard let f = NSFont(name: bold ? "AvenirNext-DemiBold" : "AvenirNext-Regular", size: sentenceSize) else {
+            return CGFloat(s.count) * sentenceSize * 0.52
+        }
+        return (s as NSString).size(withAttributes: [.font: f]).width
+    }
 
     var body: some View {
         @Bindable var model = model
         let m = model.planMountain
         let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
+        let (prep, when) = setOffWords(facts)
+        let season = m.flatMap { SeasonRule.applies(to: $0) ? model.look.shownSeason(for: $0).lookLabel.lowercased() : nil }
+        let minutes = "\(model.plan.minutes) minutes"
+        let name = m?.name ?? "a peak"
+        let line2: [(String, Bool)] = [("for ", false), (minutes, true), (" on ", false), (name, true), (",", false)]
+        let line3: [(String, Bool)] = [("setting off " + prep, false), (when, true)]
+            + (season.map { [(", in ", false), ($0, true)] } ?? []) + [(".", false)]
+        let width = sheetWidth([[(model.task.isEmpty ? Self.prompt : model.task, true)], line2, line3],
+                               extra: [4, Self.caretRoom * 2, Self.caretRoom * (season == nil ? 1 : 2)])
+        let textWidth = width - inset * 2
         VStack(alignment: .leading, spacing: 0) {
             Text(kicker(m))
-                .kickerStyle(Self.pencil, size: 10)
-                .padding(.bottom, 14)
+                .font(Typo.body(10.5, .semibold))
+                .textCase(.uppercase)
+                .tracking(1.3)
+                .foregroundStyle(Self.deepPencil)
+                .padding(.bottom, compact ? 11 : 14)
                 .accessibilityHidden(true)
-            // Line 1: the task, written on the page (a plain line, no box), held to its own
-            // width so the dash follows the last word.
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                TextField("", text: $model.task,
-                          prompt: Text("Write the task you want to finish").foregroundStyle(Self.pencil))
-                    .textFieldStyle(.plain)
-                    .font(Typo.body(Self.sentenceSize, .semibold))
-                    .foregroundStyle(Self.ink)
-                    .focused(focus, equals: .task)
-                    .frame(width: taskWidth(model.task))
-                    .overlay(alignment: .bottom) {
-                        // Writing: a quiet accent line under the words being typed. Blank: a fine
-                        // pencil rule, so the empty task reads as a place to write.
-                        let writing = focus.wrappedValue == .task
-                        Rectangle().fill(writing ? Palette.accent : Self.pencil.opacity(0.55))
-                            .frame(height: writing ? 2 : 1)
-                            .offset(y: 2)
-                            .opacity(writing || model.task.isEmpty ? 1 : 0)
-                    }
-                    .accessibilityLabel("Today I'm working on")
-                plain("\u{2014}")
-            }
-            .frame(width: textWidth, alignment: .leading)
-            .padding(.bottom, Self.lineGap)
-            // Line 2: "45 minutes on Mt. Fuji,"
+            // Line 1: the task, written on the page (a plain line, no box). The sentence runs
+            // on to line 2 ("for 45 minutes on ..."), so no line ends in a lone dash.
+            TextField("", text: $model.task,
+                      prompt: Text(Self.prompt).foregroundStyle(Self.pencil))
+                .textFieldStyle(.plain)
+                .font(Typo.body(sentenceSize, .semibold))
+                .foregroundStyle(Self.ink)
+                .focused(focus, equals: .task)
+                .frame(width: min(taskWidth(model.task), textWidth), alignment: .leading)
+                .overlay(alignment: .bottom) {
+                    // Writing: a quiet accent line under the words being typed. Blank: a fine
+                    // pencil rule, so the empty task reads as a place to write.
+                    let writing = focus.wrappedValue == .task
+                    Rectangle().fill(writing ? Palette.accent : Self.pencil)
+                        .frame(height: writing ? 2 : 1.5)
+                        .offset(y: 3)
+                        .opacity(writing || model.task.isEmpty ? 1 : 0)
+                }
+                .accessibilityLabel("Today I'm working on")
+                .padding(.bottom, lineGap)
+            // Line 2: "for 45 minutes on Mt. Fuji,"
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                wordButton(.length, "\(model.plan.minutes) minutes", label: "Length",
-                           value: "\(model.plan.minutes) minutes")
+                plain("for ")
+                wordButton(.length, minutes, label: "Length", value: minutes)
                 plain(" on ")
-                wordButton(.peak, m?.name ?? "a peak", label: "Peak", value: m?.name ?? "none")
+                wordButton(.peak, name, label: "Peak", value: m?.name ?? "none")
                 plain(",")
             }
-            .padding(.bottom, Self.lineGap)
-            // Line 3: "setting off on the real schedule, in summer."
+            .padding(.bottom, lineGap)
+            // Line 3: "setting off on the real schedule, in summer." (only the value words ruled)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                plain("setting off ")
-                wordButton(.time, setOffPhrase(facts), label: "Set off", value: setOffPhrase(facts))
-                if let m, SeasonRule.applies(to: m) {
+                plain("setting off " + prep)
+                wordButton(.time, when, label: "Set off", value: prep + when)
+                if let season {
                     plain(", in ")
-                    let s = model.look.shownSeason(for: m).lookLabel.lowercased()
-                    wordButton(.season, s, label: "Season", value: s)
+                    wordButton(.season, season, label: "Season", value: season)
                 }
                 plain(".")
             }
             if let word, let m {
-                slip(word, m)
-                    .padding(.top, 18)
+                slip(word, m, textWidth: textWidth)
+                    .padding(.top, compact ? 14 : 18)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
             }
             HStack(alignment: .center) {
@@ -678,7 +732,7 @@ struct PlanSentenceSheet: View {
                         Text("Fold").font(Typo.body(12.5, .semibold))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     }
-                    .foregroundStyle(Self.pencil)
+                    .foregroundStyle(Self.deepPencil)
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())
                 }
@@ -690,12 +744,12 @@ struct PlanSentenceSheet: View {
                 Spacer(minLength: 12)
                 begin
             }
-            .padding(.top, 22)
+            .padding(.top, compact ? 16 : 20)
         }
-        .padding(.horizontal, Self.inset)
-        .padding(.top, 26)
-        .padding(.bottom, 18)
-        .frame(width: Self.width, alignment: .leading)
+        .padding(.horizontal, inset)
+        .padding(.top, compact ? 22 : 26)
+        .padding(.bottom, compact ? 18 : 22)
+        .frame(width: width, alignment: .leading)
         .background {
             // The sheet: flat paper with an offset print shadow (no blur).
             ZStack {
@@ -731,36 +785,41 @@ struct PlanSentenceSheet: View {
         return "The plan  ·  \(f.string(from: Date()))"
     }
 
-    /// The task's printed width (Avenir Next Demi Bold at the sentence size), held between the
-    /// prompt's width when empty and the line's room less the dash.
+    static let prompt = "Write the task you want to finish"
+
+    /// The task's printed width (Avenir Next Demi Bold at the sentence size), at least the
+    /// prompt's width when empty.
     private func taskWidth(_ task: String) -> CGFloat {
-        let s = task.isEmpty ? "Write the task you want to finish" : task
-        guard let font = NSFont(name: "AvenirNext-DemiBold", size: Self.sentenceSize) else { return textWidth - 30 }
-        let w = (s as NSString).size(withAttributes: [.font: font]).width + 4
-        return min(max(w, 60), textWidth - 30)
+        let s = task.isEmpty ? Self.prompt : task
+        return max(measure(s, bold: true) + 4, 60)
     }
 
-    /// The set-off words, in the slip's own terms (the clock time stays on the poster's caption).
-    private func setOffPhrase(_ f: PeakFacts?) -> String {
+    /// The set-off words, split into the plain preposition and the ruled value
+    /// ("on the " + "real schedule", "in the " + "morning", "at " + "night"). The clock time
+    /// stays on the poster's caption.
+    private func setOffWords(_ f: PeakFacts?) -> (String, String) {
         switch model.look.timeOfDay {
-        case .real: "on the real schedule"
-        case .dawn: "at dawn"
-        case .morning: "in the morning"
-        case .afternoon: "in the afternoon"
-        case .evening: "in the evening"
-        case .night: "at night"
+        case .real: ("on the ", "real schedule")
+        case .dawn: ("at ", "dawn")
+        case .morning: ("in the ", "morning")
+        case .afternoon: ("in the ", "afternoon")
+        case .evening: ("in the ", "evening")
+        case .night: ("at ", "night")
         }
     }
 
     private func plain(_ s: String) -> some View {
         Text(s)
-            .font(Typo.body(Self.sentenceSize, .regular))
+            .font(Typo.body(sentenceSize, .regular))
             .foregroundStyle(Self.ink)
+            .fixedSize()
             .accessibilityHidden(true)
     }
 
-    /// A word of the sentence that is also a control: set in print ink with a fine pencil rule
-    /// under it; the open word's rule turns accent.
+    /// A word of the sentence that is also a control: set in print ink with a dashed pencil
+    /// rule under the value word only (one weight, offset and colour for every word) and a
+    /// small caret after it, so every changeable word looks changeable. The open word's rule
+    /// turns solid accent; keyboard focus turns it solid ink.
     private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
         let on = word == w
         let focused = focusedWord == w
@@ -768,19 +827,32 @@ struct PlanSentenceSheet: View {
             withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
         } label: {
             Text(text)
-                .font(Typo.body(Self.sentenceSize, .semibold))
+                .font(Typo.body(sentenceSize, .semibold))
                 .foregroundStyle(Self.ink)
                 .lineLimit(1)
-                .padding(.bottom, 2)
+                .fixedSize()
+                .padding(.bottom, 3)
                 .overlay(alignment: .bottom) {
-                    // Open: accent. Keyboard focus: a firm ink rule. Otherwise a fine pencil rule.
-                    Rectangle()
-                        .fill(on ? Palette.accent : focused ? Self.ink : Self.pencil.opacity(0.55))
-                        .frame(height: on || focused ? 2 : 1)
+                    if on || focused {
+                        Rectangle().fill(on ? Palette.accent : Self.ink).frame(height: 2)
+                    } else {
+                        DashedRule().stroke(Self.pencil, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5]))
+                            .frame(height: 1.5)
+                    }
+                }
+                .padding(.trailing, Self.caretRoom)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: compact ? 7.5 : 8, weight: .bold))
+                        .foregroundStyle(on ? Palette.accent : Self.pencil)
+                        .rotationEffect(.degrees(on ? 180 : 0))
+                        .padding(.trailing, 2)
+                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
+        .focusEffectDisabled()
         .focused($focusedWord, equals: w)
         .help("Change the \(label.lowercased())")
         .accessibilityLabel(label)
@@ -791,7 +863,7 @@ struct PlanSentenceSheet: View {
     /// The slip of choices for the open word: a hairline, a pencil caption, then the choices
     /// printed in ink (the chosen one ruled in accent).
     @ViewBuilder
-    private func slip(_ w: PlanWord, _ m: Mountain) -> some View {
+    private func slip(_ w: PlanWord, _ m: Mountain, textWidth: CGFloat) -> some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 10) {
             Rectangle().fill(Self.pencil.opacity(0.28)).frame(width: textWidth, height: 1)
@@ -867,4 +939,20 @@ struct PrintedDurations: View {
             }
         }
     }
+}
+
+/// A horizontal rule along the middle of its frame (stroked dashed under the plan's words).
+nonisolated struct DashedRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return p
+    }
+}
+
+/// The poster title's left edge in window points (the open plan sheet lines up with it).
+struct PosterTitleXKey: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
 }
