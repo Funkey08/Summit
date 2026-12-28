@@ -234,10 +234,12 @@ def render(mode, out, OW, OH):
                          P['moraine3'] if mr.random() < 0.6 else P['moraine2'])
         # lateral moraine crest along the near edge, lit top
         rb = R(57)
-        for _ in range(60):  # rubble on the ice, flattened stones in two tones
+        for _ in range(60):  # rubble on the ice (cycle 5: only the paler stones; the dark ones read as spots)
             x = rb.uniform(0, 1280)
             y = rb.uniform(512, 585) - x * 0.03
-            oval(cv, x, y, rb.uniform(2.5, 6), rb.uniform(1.2, 2.4), P['glacier2'] if rb.random() < 0.6 else P['moraine2'])
+            rx, ry = rb.uniform(2.5, 6), rb.uniform(1.2, 2.4)
+            if rb.random() < 0.6:
+                oval(cv, x, y, rx, ry, P['glacier2'])
         for (x, y, w) in [(140, 562, 22), (420, 540, 16), (980, 536, 20)]:  # meltwater pools
             oval(cv, x, y, w, 3.6, P['serac_sh'])
             oval(cv, x - 3, y - 1, w * 0.6, 1.6, P['serac'])
