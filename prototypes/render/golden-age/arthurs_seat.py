@@ -24,7 +24,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#3a5f9a"), (0.6, "#7fa3c8"), (1, "#d6e0e4")],
         grass="#8ea24e", grass_mid="#74883e", grass_sh="#56683a", far="#7a8e58",
-        rock="#6a4a40", rock_lit="#9a6a52", rock_sh="#4a3434", scree="#9a9478", road="#d8ccb0",
+        rock="#5a4842", rock_lit="#8a6e5c", rock_sh="#3e3034", scree="#9a9478", road="#d8ccb0",
         gorse="#e8c22a", gorse_sh="#b8922a",
         stone="#b8a27a", stone_sh="#8a7658", stone_dk="#6a5a48", slate="#5a6270", slate_sh="#454c5a",
         chimney="#8a7258", win="#3a3e48", lit=None, white="#f2efe6", white_sh="#c8ccd4",
@@ -34,7 +34,7 @@ PAL = {
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#d8a888", light="left"),
     "night": dict(
         sky=[(0, "#070b26"), (0.6, "#18224e"), (1, "#2e3a6a")],
-        grass="#4a5488", grass_mid="#3a4276", grass_sh="#2a3062", far="#1a1e42",
+        grass="#4a5488", grass_mid="#3a4276", grass_sh="#34407a", far="#1a1e42",
         rock="#262650", rock_lit="#5a5a8c", rock_sh="#16163a", scree="#46507e", road="#5a608c",
         gorse="#46508a", gorse_sh="#343c72",
         stone="#5c5a7e", stone_sh="#3c3a60", stone_dk="#24243e", slate="#262a50", slate_sh="#1a1c3c",
@@ -105,28 +105,32 @@ def build(mode, W, H):
         c["grass_mid"])
     bog = [(640, 318), (700, 300), (760, 330), (800, 400), (820, 520), (800, 700), (720, 700), (730, 520),
            (700, 420)]
-    s.p(smooth_path(bog), c["grass_mid"])
+    pass  # (the Hunter's Bog tongue read as a pasted shape; the lit spur under the summit stays plain grass)
     sg = 1 if lit_left else -1
     flank = [(SX + 4 * sg, SY), (SX + 70 * sg, SY + 40), (SX + 150 * sg, SY + 100), (SX + 190 * sg, SY + 170),
              (SX + 170 * sg, SY + 240), (SX + 110 * sg, SY + 230), (SX + 50 * sg, SY + 150), (SX + 24 * sg, SY + 70)]
     s.p(smooth_path(flank), c["grass_sh"])
     # the Lion's Head: a rocky crown grown out of the grass (ragged lower edge), lit and shaded faces, ledges
     rg = random.Random(4)
-    crown = [(SX - 120, SY + 96), (SX - 80, SY + 52), (SX - 36, SY + 12), (SX, SY - 6), (SX + 46, SY + 8),
-             (SX + 100, SY + 60), (SX + 112, SY + 84)]
-    lower = []
-    for k in range(11):
-        t = k / 10
-        x = SX + 112 - 232 * t
-        lower.append((x, SY + 84 + 12 * (1 - abs(2 * t - 1)) + rg.uniform(-8, 10) * (k % 2)))
-    s.p(path(crown + lower), c["rock"])
-    face = path([(SX - 120, SY + 96), (SX - 80, SY + 52), (SX - 36, SY + 12), (SX - 2, SY - 4), (SX - 12, SY + 40),
-                 (SX - 40, SY + 80), (SX - 70, SY + 96)]) if lit_left else \
-        path([(SX + 2, SY - 4), (SX + 46, SY + 8), (SX + 100, SY + 60), (SX + 112, SY + 84), (SX + 60, SY + 90),
-              (SX + 20, SY + 50)])
-    s.p(face, c["rock_lit"])
-    for (dx, dy, w) in [(-50, 58, 46), (20, 34, 40), (-6, 74, 54), (64, 64, 34)]:
-        s.p(path([(SX + dx - w / 2, SY + dy), (SX + dx + w / 2, SY + dy - 5), (SX + dx + w / 2 - 3, SY + dy - 1),
+    # c-3 (crop: the crown read as a pasted hat with a stub): the crown's top IS the skyline between its shoulders,
+    # its foot a ragged line of short rock tongues into the grass; lit face toward the light, shade face away
+    top_pts = [(x, y - 2) for x, y in HILL_D if SX - 92 <= x <= SX + 84]
+    foot = []
+    for k in range(13):
+        t = k / 12
+        x = SX + 84 - 176 * t
+        bell = math.sin(math.pi * t)
+        foot.append((x, sky_y(HILL_D, x) + 10 + 52 * bell ** 0.8 + rg.uniform(-6, 9) * (k % 2)))
+    s.p(path(top_pts + foot), c["rock"])
+    if lit_left:
+        lit_pts = [(x, y) for x, y in top_pts if x <= SX + 2] + [(SX - 8, SY + 40), (SX - 26, SY + 64)] + \
+            [(x, y) for x, y in foot if x < SX - 30]
+    else:
+        lit_pts = [(x, y) for x, y in top_pts if x >= SX - 2] + [(x, y) for x, y in foot if x > SX + 30] + \
+            [(SX + 22, SY + 62), (SX + 6, SY + 40)]
+    s.p(path(lit_pts), c["rock_lit"])
+    for (dx, dy, w) in [(-44, 40, 34), (14, 26, 30), (-8, 52, 40), (46, 42, 24)]:
+        s.p(path([(SX + dx - w / 2, SY + dy), (SX + dx + w / 2, SY + dy - 4), (SX + dx + w / 2 - 3, SY + dy),
                   (SX + dx - w / 2 + 4, SY + dy + 4)]), c["rock_sh"])
     # gorse: drifts of small rounded bushes along the slope contours, gold tops over a shaded underside
     def gorse_drift(gx, gy, n, sz, seed):
@@ -140,7 +144,8 @@ def build(mode, W, H):
                 f"C{bx + r * 0.6},{by - r * 0.15} {bx - r * 0.6},{by - r * 0.15} {bx - r},{by} Z", c["gorse_sh"])
     for (gx, gy, n, sz, sd) in [(60, 470, 6, 11, 1), (260, 430, 5, 10, 2), (420, 480, 7, 12, 3), (560, 440, 4, 9, 4),
                                 (120, 540, 8, 13, 5), (500, 550, 6, 13, 6), (860, 360, 3, 8, 7)]:
-        gorse_drift(gx, gy, n, sz, sd)
+        if mode != "night":
+            gorse_drift(gx, gy, n, int(sz * 1.35), sd)
     s.add("</g>")
 
     # Salisbury Crags: the grass slope above the cliff, the red-brown dolerite cliff band (tallest at the prow), the
@@ -150,15 +155,20 @@ def build(mode, W, H):
     cc = s.clip(cd)
     s.add(f'<g clip-path="url(#{cc})">')
 
+    def foot_line(x):
+        """The cliff's foot (Radical Road side) runs nearly straight, as in ref-1; the cliff grows out of the slope at
+        its south end where the skyline meets this line."""
+        return 338 - 0.02 * (x - 1100)
+
     def cliff_h(x):
-        return 30 + 46 * max(0.0, min(1.0, (x - 1060) / 420.0))
-    xs = [x for x, _ in CRAGS_D if 1040 <= x <= 1540]
+        return max(4.0, foot_line(x) - (sky_y(CRAGS_D, x) + 5))
+    xs = [x for x, _ in CRAGS_D if 1096 <= x <= 1540]
     cliff_top = [(x, sky_y(CRAGS_D, x) + 5) for x in xs]
     cliff_bot = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs]
     s.p(path(cliff_top + cliff_bot[::-1]), c["rock_sh"] if lit_left else c["rock"])
     # columns: broad lit buttresses with narrow shaded joints, each running the whole height of the band
     cg = random.Random(5)
-    x = 1046
+    x = 1104
     while x < 1520:
         w = cg.uniform(22, 44)
         yt = sky_y(CRAGS_D, x) + 5
@@ -168,7 +178,7 @@ def build(mode, W, H):
         s.p(path([(x, yt + 1), (x + w * 0.3, yt + 1), (x + w * 0.24, yb), (x + 2, yb)]),
             c["rock_lit"] if lit_left else c["rock"])
         x += w + cg.uniform(3, 8)
-    scree = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs]
+    scree = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs if x <= 1470]
     s.p(path(scree + [(x, y + 12) for x, y in scree[::-1]]), c["scree"])
     s.p(path([(x, y + 10) for x, y in scree] + [(x, y + 15) for x, y in scree[::-1]]),
         c["road"])
@@ -177,7 +187,8 @@ def build(mode, W, H):
                      (980, 700)]), c["grass_mid"])
     for (gx, gy, n, sz, sd) in [(1060, 440, 6, 12, 11), (1280, 470, 8, 13, 12), (1440, 430, 4, 11, 13),
                                 (1150, 520, 5, 13, 14)]:
-        gorse_drift(gx, gy, n, sz, sd)
+        if mode != "night":
+            gorse_drift(gx, gy, n, int(sz * 1.35), sd)
     s.add("</g>")
 
     # ---------------------------------------------------------------- Holyrood: palace, Dynamic Earth, trees
