@@ -356,6 +356,9 @@ def build(mode, W, H):
             kp.draw_lights(s, lights, HI["lamp"])
         with galib.mark(s, "chapel-light", "lights"):
             kp.draw_lights(s, ch_lights, HI["lamp"])
+        # one broken streak on the water under each lit house (STYLE 9)
+        galib.streaks(s, GP, [(204, shore_y - 30, 0.55), (332, shore_y - 44, 0.6), (412, shore_y - 44, 0.5)], WATER,
+                      name="hamlet-streaks", seed=7)
     else:
         galib.smoke(s, GP, chim[0], chim[1], h=34, seed=4, name="chalet-smoke")
     # Swiss flag on a pole beside the chapel
