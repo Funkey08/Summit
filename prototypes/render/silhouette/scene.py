@@ -146,6 +146,7 @@ def scene_dem(pid, d0, tod, cfg):
     ry = bd["rows_per_px"]
     hz = d["projection"]["horizonY"]
     wy = d["water"]["y"] if d.get("water") else None
+    wy = cfg.get("water_y", wy)          # eve c3 (Denali): a kettle pond nearer than the data's water line
     sky = [C(c) if isinstance(c, str) else c for c in PAL[tod]["sky"]]
     haze = mix(sky[2], sky[1], 0.25)
     fine = [S.ridge_fine(L["ridge"]) for L in layers]
@@ -493,6 +494,7 @@ def scene_old(pid, d, tod, cfg):
     sx, sy = d["summit"]["x"], d["summit"]["y"]
     hz = d["projection"]["horizonY"]
     wy = d["water"]["y"] if d.get("water") else None
+    wy = cfg.get("water_y", wy)          # eve c3 (Denali): a kettle pond nearer than the data's water line
     rng = np.random.default_rng(cfg.get("seed", 7))
     fine = [S.ridge_fine(L["ridge"]) for L in layers]
     sky = [C(c) if isinstance(c, str) else c for c in PAL[tod]["sky"]]

@@ -224,12 +224,25 @@ PEAKS = {
         pal={"noon": {"lit": "#b9bcc4", "shade": "#7f8598", "skirt": "#5d7a63", "skirt_sh": "#4b6553",
                       "near": "#3f5a48", "bank": "#2f4638", "detail": "#1f3128"}},
     ),
+    # eve c3: Denali from Reflection Pond: the snow wall mirrored in the kettle pond, red-gold August tundra,
+    # black spruce, caribou and the green park bus on the road
+    "denali": dict(
+        dem_bands=True, sun={"noon": (60.0, 30.0), "night": (60.0, 30.0), "dusk": (300.0, 12.0)},
+        shade_thr={"noon": 0.45, "night": 0.45, "dusk": 0.45}, blur=(4, 3), min_cells=(2500, 30),
+        seed=14, sky_mid=330, moon=(1120.0, 130.0, 14.0), nstars=150, snow_max_layer=3, water_y=1400.0,   # the pond mirror showed only tundra: dropped
+        squash={5: (0.7, 730.0), 6: (0.6, 730.0), 7: (0.15, 730.0), 8: (0.1, 730.0), 9: (0.08, 730.0)},
+        birds=[(1100, 190, 6), (1123, 201, 4.5), (1080, 208, 4.5)],
+        foreground=grass_bank(960.0, 2.0, 10, seed=15),
+        wall_tod="dusk", app_frac=0.6, wall_frac=0.5,
+        pal={"noon": {"skirt": "#7a6a52", "skirt_sh": "#655842", "near": "#6a5a3a", "bank": "#7a4a30",
+                      "detail": "#3a2a20"}},
+    ),
 }
 
 
 if __name__ == "__main__":
     import culture_specs as CS
-    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain", "half-dome"):
+    for _n in ("fuji", "matterhorn", "kilimanjaro", "everest", "ama-dablam", "table-mountain", "half-dome", "denali"):
         PEAKS[_n]["culture"] = getattr(CS, _n.replace("-", "_"))
     names = sys.argv[1:] or list(PEAKS)
     for n in names:

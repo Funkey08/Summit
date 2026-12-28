@@ -54,6 +54,10 @@ CFG = {
     # eve c3: Half Dome from Glacier Point (4 km), summer: no snow; Clouds Rest in the band behind
     "half-dome": dict(bands=[0.05, 0.4, 1.0, 2.0, 3.0, 5.5, 9.0, 15.0, 30.0, 60.0],
                       snow=dict(line=9000, amp=0, wl=1200, curv_m=0.0, slope_max=90, slope_m=0)),
+    # eve c3: Denali from Reflection Pond (46 km): a broad snow wall over brown foothills, late-August snow line
+    "denali": dict(bands=[0.05, 0.5, 2.0, 5.0, 9.0, 15.0, 25.0, 36.0, 55.0, 75.0, 100.0],
+                   snow=dict(line=2300, amp=120, wl=1500, curv_m=6.0, slope_max=60, slope_m=6,
+                             slope_sc=400.0, curv_clip=60.0)),
 }
 
 

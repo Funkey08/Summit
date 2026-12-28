@@ -494,3 +494,80 @@ def half_dome(V, p, tod):
                             rng.uniform(1.1, 1.5)) for _ in range(3)], u_, gg)
     out.append(("ell", bush, T(tod, "#4f6a44", "#161d48", "#3a3448")))
     return out
+
+
+# ------------------------------------------------------------------ Denali from the Wonder Lake tundra (eve c3)
+def _spruce(h, seed):
+    """Black spruce: a thin, ragged spire (club top), drawn as one polygon."""
+    rng = np.random.default_rng(seed)
+    n = 14
+    left, right = [], []
+    for k in range(n + 1):
+        t = k / n
+        y = -t * h
+        w = (0.075 * h) * (1 - t) ** 0.9 * rng.uniform(0.45, 1.3) + 0.01 * h
+        if 0.82 < t < 0.95:
+            w *= 1.6                                   # the club top black spruce carry
+        left.append((-w, y))
+        right.append((w, y))
+    return [np.array(left + right[::-1] + [(0.02 * h, 0.0), (-0.02 * h, 0.0)])]
+
+
+def _caribou(h, face=1):
+    s = h / 10.0
+    body = [np.array([[-4 * s, -6 * s], [3 * s, -6.3 * s], [4.2 * s, -5.2 * s], [3.6 * s, -3.6 * s],
+                      [-3.8 * s, -3.6 * s], [-4.6 * s, -4.8 * s]])]
+    legs = [K._R(x * s, -3.8 * s, (x + 0.6) * s, 0) for x in (-3.6, -2.6, 2.4, 3.3)]
+    neck = [np.array([[3 * s, -6 * s], [5.2 * s, -8.4 * s], [6.4 * s, -8.2 * s], [6.6 * s, -7.4 * s],
+                      [4.6 * s, -5.0 * s]])]
+    ant = [np.array([[5.4 * s, -8.4 * s], [4.4 * s, -11.5 * s], [3.2 * s, -12.4 * s], [3.6 * s, -11.6 * s],
+                     [4.0 * s, -11.2 * s], [5.0 * s, -9.0 * s]]),
+           np.array([[5.8 * s, -8.5 * s], [6.6 * s, -11.8 * s], [7.8 * s, -12.6 * s], [7.4 * s, -11.8 * s],
+                     [6.9 * s, -11.3 * s], [6.2 * s, -8.6 * s]])]
+    out = body + legs + neck + ant
+    if face < 0:
+        out = [q * np.array([-1, 1]) for q in out]
+    return out
+
+
+def denali(V, p, tod):
+    far, mid, near, win = K.tones(p, tod)
+    out = []
+    tundra = T(tod, "#9a4f2c", "#1a2150", "#5a3448")
+    tundra2 = T(tod, "#b8743a", "#20285a", "#704058")
+    spruce = T(tod, "#26362c", "#10163c", "#221c34")
+    # left: a tundra knoll with black spruce and caribou
+    left, pl = V.mound([(-0.03, 0.86), (0.08, 0.845), (0.2, 0.86), (0.3, 0.9), (0.38, 0.96), (0.44, 1.03)])
+    right, pr = V.mound([(0.58, 1.03), (0.66, 0.93), (0.78, 0.885), (0.9, 0.875), (1.03, 0.87)])
+    sp = []
+    rng = np.random.default_rng(51)
+    for u_, h in ((0.02, 30.0), (0.045, 22.0), (0.07, 26.0), (0.29, 14.0), (0.31, 18.0), (0.33, 12.0),
+                  (0.62, 13.0), (0.645, 17.0), (0.95, 28.0), (0.975, 20.0), (1.0, 25.0)):
+        prof = pl if u_ < 0.5 else pr
+        sp += V.place(_spruce(h, int(u_ * 1000)), u_, K.ground(prof, u_) + 0.006)
+    out.append(("poly", sp, spruce))
+    out.append(("poly", [left, right], tundra))
+    lo, _ = V.mound([(-0.03, 0.93), (0.12, 0.915), (0.26, 0.95), (0.34, 1.03)])
+    ro, _ = V.mound([(0.66, 1.03), (0.8, 0.95), (1.03, 0.94)])
+    out.append(("poly", [lo, ro], tundra2))
+    # caribou on the left knoll
+    cb = V.place(_caribou(9.5, 1), 0.15, K.ground(pl, 0.16) + 0.004) + \
+        V.place(_caribou(8.0, -1), 0.225, K.ground(pl, 0.225) + 0.004)
+    out.append(("poly", cb, T(tod, "#4a3624", "#141a40", "#3a2838")))
+    # the park road (gravel) across the right knoll with the green park bus
+    ru = np.linspace(0.6, 1.03, 30)
+    rv = np.array([K.ground(pr, float(u_)) + 0.012 + 0.01 * (u_ - 0.6) for u_ in ru])
+    xs = V.cv.x0 + ru * V.vw
+    ys = V.cv.y0 + rv * V.vh
+    road = [np.concatenate([np.stack([xs, ys], 1), np.stack([xs[::-1], ys[::-1] + 0.012 * V.vh], 1)])]
+    out.append(("poly", road, T(tod, "#c9b48e", "#2a3066", "#7a6070")))
+    ub = 0.83
+    gb = float(np.interp(ub, ru, rv)) + 0.008
+    body = [K._R(-7.5, -5.2, 7.5, -0.9), np.array([[-7.5, -5.2], [-6.8, -5.9], [7.0, -5.9], [7.5, -5.2]])]
+    out.append(("poly", V.place(body, ub, gb), T(tod, "#4a7a3a", "#1e2a58", "#3a4a48")))
+    out.append(("poly", V.place([K._R(-7.0, -6.1, 7.0, -5.6)], ub, gb), T(tod, "#efe9dc", "#8a92c8", "#e0c4b8")))
+    wins = [K._R(-6.6 + 2.1 * k, -4.6, -5.1 + 2.1 * k, -3.2) for k in range(6)]
+    out.append(("poly", V.place(wins, ub, gb), T(tod, "#2c3a3a", "#ffc46b", "#ffd08a")))
+    wheels = [(-5.0, -0.8, 0.95, 0.95), (4.6, -0.8, 0.95, 0.95)]
+    out.append(("ell", V.place_e(wheels, ub, gb), T(tod, "#1e2222", "#0c1030", "#1a1428")))
+    return out
