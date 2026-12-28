@@ -152,7 +152,7 @@ def render(mode, out, OW, OH):
         poly(cv, [(-60, sy + 120), (sx - 170, sy + 150), (sx - 150, sy + 200), (sx - 160, sy + 280), (sx - 200, lip_y + 30), (-60, lip_y + 30)], P['far_sh'], 0.55)
         # snow ledges: short ledges grouped along the strata, a lattice not a cap
         lr = R(17)
-        for _ in range(110):
+        for _ in range(80):
             band = lr.randint(0, 13)
             y = sy + 16 + band * 24 + lr.uniform(-3, 3)
             spread = (y - sy) * 1.0 + 10
@@ -160,10 +160,10 @@ def render(mode, out, OW, OH):
             frac = (y - sy) / (lip_y - sy)
             if lr.random() < frac * 0.8:
                 continue
-            Lw = lr.uniform(8, 26) * (1 - frac * 0.5)
+            Lw = lr.uniform(14, 34) * (1 - frac * 0.5)
             th = lr.uniform(2.0, 3.6)
             right = x > sx + (y - sy) * 0.55
-            c = P['snow_sh'] if right else P['snow']
+            c = mix(P['snow_sh'], P['shade'], 0.18) if right else mix(P['snow'], P['shade'], 0.1)
             ang = 0.18 if not right else -0.14
             spoly(cv, [(x, y), (x + Lw * 0.5, y + Lw * ang * 0.5 - 0.6), (x + Lw, y + Lw * ang), (x + Lw * 0.6, y + Lw * ang * 0.6 + th), (x + 2, y + th * 0.8)], c)
         # summit snow crest
@@ -307,7 +307,7 @@ def render(mode, out, OW, OH):
             rh = [(x, lake_top + (lip_y + 10 - y) * k) for x, y in hr]
             poly(cv, rh + [(1340, lake_top - 8), (1340, lake_top + (lip_y + 10 - sy) * k + 4)], P['shade2'], 0.6)
             lr = R(17)
-            for _ in range(110):
+            for _ in range(80):
                 band = lr.randint(0, 13)
                 y = sy + 16 + band * 24 + lr.uniform(-3, 3)
                 spread = (y - sy) * 1.0 + 10
@@ -315,7 +315,7 @@ def render(mode, out, OW, OH):
                 frac = (y - sy) / (lip_y - sy)
                 if lr.random() < frac * 0.8:
                     continue
-                Lw = lr.uniform(8, 26) * (1 - frac * 0.5)
+                Lw = lr.uniform(14, 34) * (1 - frac * 0.5)
                 th = lr.uniform(2.0, 3.6) * k
                 right = x > sx + (y - sy) * 0.55
                 ang = (0.18 if not right else -0.14) * k
