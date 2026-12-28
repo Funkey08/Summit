@@ -83,10 +83,10 @@ struct PosterView: View {
         let pad: CGFloat = 16
         return ZStack(alignment: .topLeading) {
             // The paper: flat, crisp edge, a print shadow offset down-right (no blur). It turns opaque
-            // in the first third of the grow so the route panel's type never ghosts through it.
+            // in the first fifth of the grow so the route panel's type never ghosts through it.
             FormPaper()
-                .opacity(model.snapshotPosterGrow.map { min(1, $0 * 3) } ?? (shown ? 1 : 0))
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: shown)
+                .opacity(model.snapshotPosterGrow.map { min(1, $0 * 5) } ?? (shown ? 1 : 0))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: shown)
             HStack(alignment: .top, spacing: l.compact ? 24 : 28) {
                 ScaledScene(renderSize: l.art, scene: SceneHost(mountain: m, progress: 0, look: model.look))
                     .frame(width: l.art.width, height: l.art.height)
