@@ -316,21 +316,7 @@ def build(mode, W, H):
     kp.turf_texture(s, 120, 560, shore_y - 44, shore_y + 4, KI["turf_tex"], 5, slope=0.12, n=16, ln=(26, 60), th=(3.0, 4.2))
     s.add("</g>")
 
-    # ---- the Riffelsee mirrors everything above
-    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
-    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
-    # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
-    gid = s.uid("lg")
-    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
-                  f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
-                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
-    s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
-    if mode == "night":
-        with galib.mark(s, "moon-path", "glints"):
-            moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
-
-    # g-details-b: houses, trees and flag drawn AFTER the mirror (their reflections doubled every window,
-    # slab course and spray as specks; the shelf alone is mirrored, as the golden-age lake-village pitfall says)
+    # g-details-b: the hamlet is mirrored with the shelf (the reflection is the point of this view)
     # trees behind the houses (stone pines dark, larches lighter), bases on the shelf's back edge
     for (tx_, h_, kind, sd) in [(148, 60, "pine", 1), (182, 84, "larch", 2), (232, 56, "pine", 3), (300, 66, "larch", 4),
                                 (452, 74, "larch", 5), (488, 62, "pine", 6), (548, 52, "pine", 7)]:
@@ -356,9 +342,6 @@ def build(mode, W, H):
             kp.draw_lights(s, lights, HI["lamp"])
         with galib.mark(s, "chapel-light", "lights"):
             kp.draw_lights(s, ch_lights, HI["lamp"])
-        # one broken streak on the water under each lit house (STYLE 9)
-        galib.streaks(s, GP, [(204, shore_y - 30, 0.55), (332, shore_y - 44, 0.6), (412, shore_y - 44, 0.5)], WATER,
-                      name="hamlet-streaks", seed=7)
     else:
         galib.smoke(s, GP, chim[0], chim[1], h=34, seed=4, name="chalet-smoke")
     # Swiss flag on a pole beside the chapel
@@ -369,6 +352,25 @@ def build(mode, W, H):
         s.rect(fx_ + 1.4, fgy - 62, 18, 18, flag_r)
         s.rect(fx_ + 8.6, fgy - 58.4, 3.6, 10.8, flag_w)
         s.rect(fx_ + 5.0, fgy - 54.8, 10.8, 3.6, flag_w)
+
+    # ---- the Riffelsee mirrors everything above
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
+    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
+    gid = s.uid("lg")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
+                  f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
+    s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
+    if mode == "night":
+        with galib.mark(s, "moon-path", "glints"):
+            moon_path(s, 1270, WATER + 6, WATER + 126, 18, 56, c["streak"], 0.6, random.Random(95))
+
+
+    if night:
+        # one broken streak on the water under each lit house (STYLE 9)
+        galib.streaks(s, GP, [(204, shore_y - 30, 0.55), (332, shore_y - 44, 0.6), (412, shore_y - 44, 0.5)], WATER,
+                      name="hamlet-streaks", seed=7)
 
     # ---- near shore (g-details-b, ref-2/ref-3/ref-5): turf rising to the left, crayon texture along the slope,
     # the walkers' path and a cairn, glacier-polished boulders seated with lichen and tufts, cotton-grass tufts
