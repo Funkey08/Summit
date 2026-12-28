@@ -73,7 +73,7 @@ def _hero_tones(img, sc, lab, night):
     sl = np.radians(np.nan_to_num(sc.slope, nan=0.0))
     asp = np.radians(np.nan_to_num(sc.aspect, nan=0.0))
     nx, ny, nz = np.sin(sl) * np.sin(asp), np.sin(sl) * np.cos(asp), np.cos(sl)
-    k = 31
+    k = 17
     nx, ny, nz = (ndi.uniform_filter(v, k) for v in (nx, ny, nz))
     saz, salt = math.radians(165.0), math.radians(40.0)
     lam = nx * math.cos(salt) * math.sin(saz) + ny * math.cos(salt) * math.cos(saz) + nz * math.sin(salt)
@@ -82,7 +82,7 @@ def _hero_tones(img, sc, lab, night):
         return img
     q1, q2 = np.percentile(lam[hero], [30, 72])
     step = np.where(lam < q1, 0, np.where(lam < q2, 1, 2)).astype(np.uint8)
-    step = ndi.median_filter(step, 9)
+    step = ndi.median_filter(step, 7)
     snow = hero & (mat == T.SNOW)
     rock = hero & (mat != T.SNOW)
     # steps reuse the scene's own tone inks (the label one tone darker / lighter, same material and haze), so the
@@ -107,8 +107,19 @@ def _hero_tones(img, sc, lab, night):
             best = np.where(ok, l1, best)
         a[ys, xs] = cols[best]
     shifted(rock & (step == 0), True)
-    shifted(rock & (step == 2) & (lam > np.percentile(lam[hero], 88)), False)
+    shifted(rock & (step == 2) & (lam > np.percentile(lam[hero], 76)), False)
     shifted(snow & (step == 0), True)
+    # strata ledges: broken contour-following ledges (every 120 m on the dome rock, 160 m on the flank), 2 app px,
+    # one tone down, dashed by a smooth noise so they read as rock steps, not map contours
+    rr_ = np.random.default_rng(91)
+    Hh, Ww = h.shape
+    gn = ndi.zoom(rr_.random((Hh // 10 + 2, Ww // 40 + 2)).astype(np.float32), (10, 40), order=1)[:Hh, :Ww]
+    for zone, step_m in ((rock, 120.0), (land & (h > 2900) & (h <= 3900) & (mat != T.SNOW), 130.0)):
+        ci = np.floor(h / step_m)
+        edge_ = np.zeros_like(zone)
+        edge_[:-3] = ci[:-3] != ci[3:]
+        edge_ = ndi.binary_dilation(edge_, structure=np.ones((3, 1), bool))
+        shifted(zone & edge_ & (gn > 0.36), True)
     # heath / moorland flank: sparse low patches one tone down, wider than tall (fine low-contrast texture)
     fl = land & (h > 2700) & (h <= 3900) & (mat != T.SNOW)
     if fl.any():
@@ -251,7 +262,7 @@ def _bank_edge(dr, W, H, inks, night):
         else:
             s = rr.uniform(22, 46)
             D.tuft(dr, x, y + 4, s, sv, rr, LIT)
-        x += rr.uniform(26, 70)
+        x += rr.uniform(40, 95)
 
 
 def extras(style):
