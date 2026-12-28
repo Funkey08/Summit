@@ -115,7 +115,7 @@ def skyline(lab):
 
 
 # ---------------------------------------------------------------- the massif: dykes, gullies, path, landmarks
-def dykes(img, lab, ink, sx, sy, u):
+def dykes(img, lab, ink, sx, sy, u, crack=None):
     """Black basalt dykes: a few long straight bands cutting the granite (2-3 app px), clipped to land."""
     W, H = img.size
     m = Image.new("L", img.size, 0)
@@ -126,6 +126,8 @@ def dykes(img, lab, ink, sx, sy, u):
         pts = [(sx + (x0 + (x1 - x0) * t) * W + rng.normal(0, 1.2 * u), sy + (y0 + (y1 - y0) * t) * H)
                for t in np.linspace(0, 1, 6)]
         d.line(pts, fill=255, width=int(w * u))
+    m2 = Image.new("L", img.size, 0)
+    d = ImageDraw.Draw(m2)
     sk = skyline(lab)
     for k in range(26):                          # vertical fracture lines down the hero's domes (2 app px)
         x = sx + rng.normal(0, 0.16) * W
@@ -137,9 +139,9 @@ def dykes(img, lab, ink, sx, sy, u):
         ln = rng.uniform(40, 110) * u
         pts = [(x + rng.normal(0, 1.0 * u) + 0.08 * t * ln, top + t * ln) for t in np.linspace(0, 1, 5)]
         d.line(pts, fill=255, width=int(3 * u))
-    mk = (np.asarray(m) > 0) & (lab < T.SKY0)
     arr = np.asarray(img).copy()
-    arr[mk] = ink
+    arr[(np.asarray(m2) > 0) & (lab < T.SKY0)] = crack if crack is not None else ink   # cracks: the shade ink
+    arr[(np.asarray(m) > 0) & (lab < T.SKY0)] = ink
     return Image.fromarray(arr)
 
 
@@ -381,7 +383,7 @@ def extras(style, mo):
         sx, sy = sc.summit_x * W, sc.summit_y * H
         sc.paint_base = np.asarray(img).copy()
         lit = []
-        img = dykes(img, lab, R["dyke"], sx, sy, u)
+        img = dykes(img, lab, R["dyke"], sx, sy, u, crack=P.mix(R["rock_sinai"][0], R["dyke"], 0.35))
         # the path, huts, the summit
         pts = camel_path(sx, sy, W, H)
         draw_path(img, pts, L["path"], u)
