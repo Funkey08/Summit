@@ -121,7 +121,7 @@ def _hero_tones(img, sc, lab, night):
     curv = ndi.laplace(hs)
     zone_g = land & (h > 3600) & (mat != T.SNOW)
     if zone_g.any():
-        gl = zone_g & (curv > np.percentile(curv[zone_g], 84))
+        gl = zone_g & (curv > np.percentile(curv[zone_g], 80))
         gl = ndi.binary_opening(gl, structure=np.ones((3, 2), bool))
         comp, n = ndi.label(gl)
         if n:
@@ -135,24 +135,7 @@ def _hero_tones(img, sc, lab, night):
     # few rows below) are one shade step down, broken into uneven cliff segments with white notches between them
     rr_ = np.random.default_rng(91)
     Hh, Ww = h.shape
-    lum_a = a @ np.array([0.299, 0.587, 0.114], np.float32)
-    if night:
-        snow_all = land & (h > 3900) & ((mat == T.SNOW) | ((lum_a > 100) & (a[..., 2] > a[..., 0] + 25)))
-    else:
-        snow_all = land & (lum_a > 205) & ((a.max(-1) - a.min(-1)) < 40)
-    rock_c = land & ~snow_all & (h > 3900)
-    ch = max(4, Hh // 160)
-    below_rock = np.zeros_like(snow_all)
-    below_rock[:-ch] = rock_c[ch:]
-    cliff = snow_all & below_rock
-    cliff = ndi.binary_dilation(cliff, structure=np.ones((ch, 1), bool), origin=(-(ch // 2), 0)) & snow_all
-    seg = np.repeat(rr_.random(Ww // 14 + 2), 14)[:Ww]
-    cm = cliff & (seg > 0.28)[None, :]
-    ss_ = snow_all & (lum_a < np.percentile(lum_a[snow_all], 30)) if snow_all.sum() > 50 else snow_all
-    if ss_.sum() > 50 and cm.any():           # the cliff face one shade step under the ice (darker than its shade)
-        a[cm] = np.median(a[ss_], axis=0) * 0.86
-    else:
-        shifted(cm, True)
+    rr_.random(Ww // 14 + 2)                  # (ice cliffs moved to _ice_cliffs, after the base snow is painted)
     # sparse broken ledges of uneven length, only near the crater rim (upper rock): a few rock steps, no hatching
     gn = ndi.zoom(rr_.random((Hh // 8 + 2, Ww // 70 + 2)).astype(np.float32), (8, 70), order=1)[:Hh, :Ww]
     gw2 = ndi.zoom(rr_.random((Hh // 60 + 2, Ww // 90 + 2)).astype(np.float32), (60, 90), order=1)[:Hh, :Ww]
@@ -171,6 +154,37 @@ def _hero_tones(img, sc, lab, night):
         n = ndi.zoom(g, (18, 40), order=1)[:Hh, :Ww]
         pat = ndi.median_filter((n > 0.74).astype(np.uint8), 9).astype(bool)
         shifted(fl & pat, True)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+
+
+def _ice_cliffs(img, sc, lab, night):
+    """Summit ice as white fields ending in ice cliffs (ref-6): the lowest rows of each snow field over bare rock are
+    drawn as a cliff face one shade step under the ice's own shade, in uneven segments with white notches."""
+    from scipy import ndimage as ndi
+    a = np.asarray(img).astype(np.float32)
+    h = np.nan_to_num(sc.h, nan=-1)
+    lab = lab.astype(np.int16)
+    land = (lab >= 1) & (lab < T.SKY0)
+    Hh, Ww = h.shape
+    lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    if night:
+        snow = land & (h > 4300) & (lum > 95) & (a[..., 2] > a[..., 0] + 25)
+    else:
+        snow = land & (h > 4300) & (lum > 205) & ((a.max(-1) - a.min(-1)) < 40)
+    if snow.sum() < 200:
+        return img
+    rock = land & ~snow & (h > 3900)
+    ch = max(5, Hh // 120)
+    below = np.zeros_like(snow)
+    below[:-ch] = rock[ch:]
+    edge = snow & below
+    cliff = ndi.binary_dilation(edge, structure=np.ones((ch, 1), bool), origin=(-(ch // 2), 0)) & snow
+    rr = np.random.default_rng(92)
+    seg = np.repeat(rr.random(Ww // 18 + 2), 18)[:Ww]
+    cm = cliff & (seg > 0.3)[None, :]
+    shade = snow & (lum < np.percentile(lum[snow], 25))
+    base = np.median(a[shade], axis=0) if shade.sum() > 50 else np.median(a[snow], axis=0)
+    a[cm] = base * (0.84 if not night else 0.8)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -331,6 +345,8 @@ def extras(style):
             img = _heath(style, img, sc, lab)
             a = base_on(img.copy(), sc, lab, ss)
             b = base_off(img.copy(), sc, lab, ss)
+            a = _ice_cliffs(a, sc, lab, night)
+            b = _ice_cliffs(b, sc, lab, night)
         finally:
             K.acacia = save_ac
         a, b = _belt(a, b, style, W, H)
