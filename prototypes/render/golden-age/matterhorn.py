@@ -366,20 +366,20 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{nc_})">')
     kp.turf_texture(s, -20, 200, 850, 960, KI["turf_tex"], 41, slope=0.05, n=18, ln=(40, 90), th=(3.4, 6), grow=1.6)
     kp.turf_texture(s, 1000, 1300, 882, 960, KI["turf_tex"], 42, slope=0.04, n=14, ln=(40, 90), th=(3.4, 6), grow=1.6)
-    kp.turf_texture(s, 200, 1000, 858, 900, KI["turf_tex"], 43, slope=0.035, n=10, ln=(50, 110), th=(3.0, 4.0))
-    kp.turf_texture(s, -20, 1300, 905, 960, KI["turf_tex2"], 44, slope=0.04, n=14, ln=(60, 130), th=(3.4, 5.5))
+    # (centre texture lens row dropped: the calm foot)
+    kp.turf_texture(s, -20, 1300, 905, 960, KI["turf_tex2"], 44, slope=0.04, n=8, ln=(60, 130), th=(3.4, 5.5))
     s.add("</g>")
     kp.path_strip(s, [(330, 860), (250, 872), (150, 892), (40, 922), (-20, 945)], 8, 26, KI["path"], KI["path_edge"])
-    kp.cairn(s, 362, 864, 40, KI["rock"], 3, light=LT)
-    kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=18, size=3.4)
-    kp.flower_drift(s, 1060, 900, 120, 18, KI["flowers"], 52, n=16, size=3.6)
-    kp.flower_drift(s, 640, 884, 90, 10, KI["flowers"][:2], 53, n=7, size=3.2)
+    kp.cairn(s, 262, 857, 40, KI["rock"], 3, light=LT)
+    kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
+    kp.flower_drift(s, 1130, 906, 100, 18, KI["flowers"], 52, n=12, size=4.4)
+    # (centre drift dropped: the calm foot)
     T = KI["tuft"]
     for (bx, by, bw, bh, sd) in [(1150, 912, 130, 56, 1), (1250, 926, 64, 28, 2), (980, 900, 52, 20, 3),
-                                 (95, 902, 150, 68, 4), (500, 880, 40, 15, 5)]:
+                                 (95, 902, 150, 68, 4)]:
         kp.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None)
     cot = KI["cotton"]
-    for (x_, y_, h_, n_, sd) in [(300, 906, 92, 6, 1), (720, 932, 70, 4, 2), (1050, 930, 86, 5, 3), (20, 940, 96, 6, 4),
+    for (x_, y_, h_, n_, sd) in [(175, 912, 92, 6, 1), (720, 932, 70, 4, 2), (1050, 930, 86, 5, 3), (20, 940, 96, 6, 4),
                                  (1220, 958, 100, 6, 5)]:
         kp.cotton_grass(s, x_, y_, h_, cot, sd, n=n_, spread=44, light=LT)
     return s.text()
