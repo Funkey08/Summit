@@ -133,9 +133,9 @@ def land_detail(img, sc, lab, R, tod, s):
     gr[: int(0.55 * H)] = False
     if gr.any():
         ys = np.nonzero(gr)[0]
-        fl = None if tod == "night" else [((44, 60, 172), 0.45), ((226, 112, 160), 0.3), ((246, 244, 236), 0.25)]
-        img = D.meadow(img, gr, float(H * 0.55), float(H * 0.80), [R["meadow_alpine"][0], R["meadow_alpine"][2]], seed=7,
-                       flowers=fl, density=0.9 if tod != "night" else 0.45, patch=P.mix(R["meadow_alpine"][1], R["meadow_alpine"][0], 0.28))
+        fl = None if tod == "night" else [((44, 60, 172), 0.4), ((236, 196, 48), 0.3), ((226, 112, 160), 0.15), ((246, 244, 236), 0.15)]
+        img = D.meadow(img, gr, float(H * 0.55), float(H * 0.98), [R["meadow_alpine"][0], R["meadow_alpine"][2]], seed=7,
+                       flowers=fl, density=0.9 if tod != "night" else 0.45, patch=P.mix(R["meadow_alpine"][1], R["meadow_alpine"][0], 0.18))
     return img
 
 
@@ -186,7 +186,7 @@ def turf_life(img, lab, R, tod, s, seed=31):
                 continue
             w = s * (10 + 10 * depth) * rng.uniform(0.7, 1.3)
             boulder(img, x, y, w, rk, SUN, seed=int(x))
-    if tod in ("noon", "dawn"):
+    if tod in ("noon", "dawn") and False:      # kit A: replaced by meadow drifts (the tinted ellipses read as blobs)
         # flower meadows as soft-edged PATCHES (a tint of the turf, a few 3-px heads inside), never loose confetti
         gr = R["meadow_alpine"]
         flow = [(236, 196, 48), (96, 110, 210)] if tod == "noon" else [(196, 170, 96), (110, 104, 170)]
