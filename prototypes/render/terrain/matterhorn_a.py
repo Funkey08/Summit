@@ -374,9 +374,13 @@ def extras(style, mo):
                           depth="middle")
         # the hamlet: chalets + Stadel on tiers stepping up the knoll, trees behind each tier
         houses = []
-        lit = settle.grow(img, top, 0.75, 0.905, CULTURE, inks, house_w=47, sun=SUN, seed=12, tiers=2, clusters=2,
-                          tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
-                          inset=52, tier_rise=22, houses_out=houses, density=1.1)
+        # cycle 3 (reviewers: "chalets in a tight row"): three stepped clusters with meadow gaps between, each at
+        # its own height on the knoll (Cardinaux's Zermatt groups), instead of one hamlet band
+        lit = []
+        for (a_, b_, ins_, tr_, sd_) in [(0.748, 0.79, 40, 2, 12), (0.812, 0.852, 54, 1, 13), (0.868, 0.905, 30, 2, 14)]:
+            lit += settle.grow(img, top, a_, b_, CULTURE, inks, house_w=47, sun=SUN, seed=sd_, tiers=tr_, clusters=1,
+                               tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
+                               inset=ins_, tier_rise=22, houses_out=houses, density=1.0)
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
         cx_ = 0.715 * W
         chapel_inks = dict(inks, wall=P.ramp("#f2eee4", 3, 0.12, 0.06) if tod == "noon"
@@ -391,10 +395,10 @@ def extras(style, mo):
         fx = 0.748 * W
         red_f = (210, 36, 40, 255) if not is_night else (110, 40, 70, 255)
         white_f = (250, 250, 250, 255) if not is_night else (170, 170, 204, 255)
-        life.flag(lay, fx, top(fx) + 34 * s, 44 * s, [red_f], pole=(90, 90, 100, 255) if not is_night else (40, 40, 70, 255))
+        life.flag(lay, fx, top(fx) + 34 * s, 34 * s, [red_f], pole=(90, 90, 100, 255) if not is_night else (40, 40, 70, 255))
         ld = ImageDraw.Draw(lay)
-        fh = 44 * s * 0.28
-        cxf, cyf = fx + 1.5 * s + fh * 0.75, top(fx) + 34 * s - 44 * s + fh / 2
+        fh = 34 * s * 0.28
+        cxf, cyf = fx + 1.5 * s + fh * 0.75, top(fx) + 34 * s - 34 * s + fh / 2
         ld.rectangle([cxf - fh * 0.32, cyf - fh * 0.1, cxf + fh * 0.32, cyf + fh * 0.1], fill=white_f)
         ld.rectangle([cxf - fh * 0.1, cyf - fh * 0.32, cxf + fh * 0.1, cyf + fh * 0.32], fill=white_f)
         img = mo.mark("swiss-flag", lay, img, dict(kind="flutter", period_s=2), depth="foreground")
