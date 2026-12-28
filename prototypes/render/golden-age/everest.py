@@ -118,7 +118,13 @@ def build(mode, W, H):
         x0 = lo_x + f0 * (hi_x - lo_x)
         y0 = sy + dyk + (x0 - sx) * 0.22 * 0.5
         ph = sr.uniform(0, 6)
-        segs = [(0.0, 1.0)] if sr.random() < 0.6 else [(0.0, 0.45), (0.6, 1.0)]
+        sr.random()  # eve c4: no ledge is broken in two any more (broken pieces read as scattered dashes)
+        segs = [(0.0, 1.0)]
+        if fl <= 0.22:  # eve c4: the shortest ledges read as stray strokes; dropped (draws above kept)
+            for _ in range(2 * 10):
+                sr.uniform(-1, 1)
+            continue
+        wd *= 1.35
         for a, b in segs:
             m = 9
             up, dn = [], []
