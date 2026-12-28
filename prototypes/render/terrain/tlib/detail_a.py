@@ -933,6 +933,14 @@ def shrine(img, x, base, w, inks, red, sun="left", night=False):
     front = [(x - w * 0.52, ry + h * 0.06), (x + w * 0.56, ry), (x + w * 0.66, wt + h * 0.10), (x + w * 0.60, wt + h * 0.16),
              (x - w * 0.60, wt + h * 0.20), (x - w * 0.66, wt + h * 0.13)]
     _poly(dr, front, roof[1])
+    # copper-plate / tile rows running down the sweep (2 app px, every ~4 app px), then the lit eave strip
+    nrow = int(np.clip(w * 1.1 / (8 * s), 4, 14))
+    for k in range(1, nrow):
+        f = k / nrow
+        xa = x - w * 0.52 + (w * 1.08) * f
+        xb = x - w * 0.60 + (w * 1.20) * f
+        dr.line([(xa, ry + h * 0.06 - h * 0.06 * f + 2 * s), (xb, wt + h * 0.17 - h * 0.04 * f)], fill=roof[0],
+                width=max(2, int(round(2 * s))))
     _poly(dr, [(x - w * 0.60, wt + h * 0.20), (x + w * 0.60, wt + h * 0.16), (x + w * 0.62, wt + h * 0.08),
                (x - w * 0.62, wt + h * 0.12)], roof[2])
     _poly(dr, [(x - w * 0.52, ry + h * 0.06), (x + w * 0.56, ry), (x + w * 0.56, ry + h * 0.07), (x - w * 0.52, ry + h * 0.12)],

@@ -470,7 +470,7 @@ def extras(style, mo):
         sh_inks = dict(_inks("japanese", tod), roof=[(54, 70, 72), (82, 104, 104), (120, 146, 140)] if not nt
                        else [(18, 20, 40), (30, 34, 60), (48, 54, 84)])
         sx_ = 0.19 * W
-        D.shrine(img, sx_, top(sx_) + 8 * s, 50 * s, sh_inks, red, sun=SUN, night=nt)
+        D.shrine(img, sx_, top(sx_) + 10 * s, 58 * s, sh_inks, red, sun=SUN, night=nt)
         D.torii_a(img, 0.255 * W, top(0.255 * W) + 14 * s, 36 * s, red, sun=SUN, shadow=gshadow)
         stone = [(96, 96, 100), (150, 148, 142), (204, 200, 190)] if not nt else [(30, 32, 58), (52, 54, 90), (80, 84, 124)]
         for lx in (0.225, 0.287):
