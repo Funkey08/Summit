@@ -37,20 +37,6 @@
      }
     },
     {
-     "name": "horses",
-     "z": "back",
-     "frames": [
-      "h12.00/horses.png"
-     ],
-     "x": 921.0,
-     "y": 1174.0,
-     "w": 345,
-     "h": 78,
-     "motion": {
-      "type": "static"
-     }
-    },
-    {
      "name": "smoke-a",
      "z": "back",
      "frames": [
@@ -95,10 +81,10 @@
      "frames": [
       "h12.00/near-horses.png"
      ],
-     "x": 820.0,
-     "y": 1480.0,
-     "w": 288,
-     "h": 133,
+     "x": 824.0,
+     "y": 1504.0,
+     "w": 287,
+     "h": 114,
      "motion": {
       "type": "static"
      }
@@ -548,20 +534,6 @@
      }
     },
     {
-     "name": "horses",
-     "z": "back",
-     "frames": [
-      "h21.00/horses.png"
-     ],
-     "x": 922.0,
-     "y": 1174.0,
-     "w": 344,
-     "h": 77,
-     "motion": {
-      "type": "static"
-     }
-    },
-    {
      "name": "smoke-a",
      "z": "back",
      "frames": [
@@ -632,10 +604,10 @@
      "frames": [
       "h21.00/near-horses.png"
      ],
-     "x": 820.0,
-     "y": 1480.0,
+     "x": 824.0,
+     "y": 1504.0,
      "w": 287,
-     "h": 133,
+     "h": 113,
      "motion": {
       "type": "static"
      }

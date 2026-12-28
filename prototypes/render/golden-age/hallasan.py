@@ -63,7 +63,7 @@ def build(mode, W, H):
     mx, my = 1390, 150
     if night:
         g.night_sky(s, P, seed=21, n=210, ymax=520, avoid=lambda x, y: math.hypot(x - mx, y - my) < 90 or y > top(x) - 10)
-        for rr, a in ((88, 0.06), (62, 0.08)):  # crisp stepped rings, no soft glow
+        for rr, a in ():  # c4: no stepped rings round the moon
             s.circle(mx, my, rr, P["moon"], f'fill-opacity="{a}"')
         g.moon(s, P, mx, my, 32, crescent=False, halo=False)
     else:
@@ -119,7 +119,7 @@ def build(mode, W, H):
         s.p(g.path(sh), P.ink("hill", 2))
     # cedar windbreak blocks: dark rectangles with crown-toothed tops (neatly edged plantations, ref-4)
     gc = random.Random(9)
-    for (bx, by, bw, bh) in [(220, 640, 120, 16), (560, 646, 90, 14), (860, 642, 160, 16), (1120, 650, 110, 14), (1420, 644, 140, 16)]:
+    for (bx, by, bw, bh) in []:  # c4: cedar windbreak combs dropped (an even sawtooth; minor element)
         tp = [(bx, by)]
         x = bx
         while x < bx + bw:
@@ -130,7 +130,7 @@ def build(mode, W, H):
 
     # ---- the pastures: fields in perspective lanes enclosed by black basalt walls (bat-dam)
     fields = [P.ink("meadow", 1), P.ink("hill", 0), P.ink("meadow", 2), P.ink("hill", 1), P.ink("meadow", 0)]
-    rows = [652, 676, 706, 744, 800]
+    rows = [652, 690, 800]  # c4: two broad rows of plots instead of four thin ones (calmer, broader pattern)
     gw = random.Random(17)
     vx = 1000  # field walls running toward the viewer converge on the peak's foot (perspective lanes)
     for ri in range(len(rows) - 1):
@@ -138,7 +138,7 @@ def build(mode, W, H):
         x = -10 - (ri * 37) % 90
         k = ri * 2
         while x < 1620:
-            w = (130 + (k * 53) % 140) * (1 + ri * 0.4)
+            w = (240 + (k * 53) % 180) * (1 + ri * 0.4)
             xb0 = vx + (x - vx) * (1 + (y1 - y0) / 260)
             xb1 = vx + (x + w - vx) * (1 + (y1 - y0) / 260)
             dy0, dy1 = gw.uniform(-3, 3), gw.uniform(-3, 3)
@@ -147,27 +147,27 @@ def build(mode, W, H):
             th = 4.0 + ri * 1.0
             if gw.random() < 0.8 and abs(x + w - vx) < 640:  # black basalt walls along some plot sides, never one ruled line across
                 s.p(g.path([(x + w - th / 2, y0 + dy1), (x + w + th / 2, y0 + dy1), (xb1 + th / 2, y1), (xb1 - th / 2, y1)]), P.ink("stone", 2))
-            if gw.random() < 0.6:
+            if gw.random() < 0.6 and ri < len(rows) - 2:  # c4: no bottom wall on the last row (read as one ruled rule)
                 s.p(g.path([(xb0, y1 - th), (xb1, y1 - th), (xb1, y1 + 0.5), (xb0, y1 + 0.5)]), P.ink("stone", 2))
             x += w
             k += 1
     # a tangerine orchard (gamgyul) in its walled plot: rows of round dark trees hung with orange fruit
-    go = random.Random(13)
-    for r_, y in enumerate((736, 760, 784)):
-        rr = 10 + r_ * 2.6
-        xs = list(range(1080 + r_ * 6, 1380, int(rr * 1.7)))
+    # c4: painted as two broad hedge rows, each ONE orange band of fruit over a dark row edge (the old dozens of
+    # fruit dots read as a too-fine polka-dot field)
+    for r_, y in enumerate((748, 784)):
+        rr = 12 + r_ * 4
+        xs = list(range(1080 + r_ * 10, 1380, int(rr * 2.2)))
         crown = [(xs[0] - rr, y)]
-        for x in xs:  # one hedge row of touching crowns (no lone dots between trees)
+        for x in xs:  # one hedge row of touching crowns
             crown += [(x - rr * 0.7, y - rr * 1.5), (x, y - rr * 2.0), (x + rr * 0.7, y - rr * 1.5)]
         crown += [(xs[-1] + rr, y)]
-        s.p(g.smooth_path(crown), P.ink("broadleaf", 3))
-        for x in xs:
-            for _ in range(2):
-                s.circle(x + go.uniform(-rr * 0.5, rr * 0.5), y - rr * 1.1 + go.uniform(-rr * 0.4, rr * 0.3), 4.2 + r_ * 0.6, ORANGE[mode])
+        s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns: one orange band per row
+        s.p(g.path([(xs[0] - rr, y), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr, y)]),
+            P.ink("broadleaf", 3))                # the darker row edge (leaves in shade at the foot of the row)
     pass
     # Jeju horses (small, chestnut) on the pasture -- marked: they graze/move
     with g.mark(s, "horses", "animals"):
-        for (hx, hy, hs, f) in [(600, 770, 24, 1), (676, 782, 26, -1), (770, 764, 20, 1)]:
+        for (hx, hy, hs, f) in []:  # c4: the small mid-field horses dropped (the near mare and foal remain)
             g.quadruped(s, P, hx, hy, hs, P.ink("wood", 1) if not night else P.ink("wood", 2), "horse", facing=f,
                         lit=P.ink("earth", 1) if not night else P.ink("wall", 2))
     # one farmstead: two choga thatched houses (rope-netted round roofs) in a black stone yard wall, smoke
@@ -254,10 +254,10 @@ def build(mode, W, H):
     s.p(g.smooth_path([(cx0 - 90, cy0 - 50), (cx0 - 40, cy0 - 110), (cx0 + 20, cy0 - 112), (cx0 - 10, cy0 - 60), (cx0 - 70, cy0 - 20)]),
         P.ink("broadleaf", 2))
     gf = random.Random(4)
-    for _ in range(12):
-        a = gf.uniform(0.2, math.pi - 0.2)
-        r = gf.uniform(30, 90)
-        s.circle(cx0 + math.cos(a) * r, cy0 - 30 - math.sin(a) * r * 0.85, 6, CAMELLIA[mode])
+    for _ in range(5):  # c4: a few flowers, not an even dot sticker
+        a = gf.uniform(0.3, math.pi - 0.3)
+        r = gf.uniform(40, 90)
+        s.circle(cx0 + math.cos(a) * r, cy0 - 30 - math.sin(a) * r * 0.85, 8, CAMELLIA[mode])
     # dol hareubang: the basalt grandfather -- a tall cap, bulging eyes, hands on the belly, a pitted dark stone
     dx, dy = 1180, 1000
     st, sdk = P.ink("stone", 1), P.ink("stone", 2)
