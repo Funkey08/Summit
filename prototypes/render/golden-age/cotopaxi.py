@@ -220,8 +220,9 @@ def ridge(s, c):
                 top += [(cx - rad, ty), (cx - rad * 0.7, ty - rad * 0.75), (cx, ty - rad), (cx + rad * 0.7, ty - rad * 0.7)]
                 x += rad * 1.7
             x0, x1 = top[0][0], top[-1][0] + 6
-            base = max(p[1] for p in top) + rr.uniform(8, 14)
-            s.p(smooth_path(top + [(x1, base), (x0, base)]), c["ridge_lit"])
+            # the row's underside follows its crowns (a flat base read as a cloud), sinking into the ridge ink
+            bot = [(px, py + rr.uniform(9, 15)) for px, py in top[::3]][::-1]
+            s.p(smooth_path(top + [(x1, top[-1][1] + 8)] + bot), c["ridge_lit"])
             x += rr.uniform(30, 120)
     # (c1 draft: shaded gully wedges on the ridge read as dark cypresses; the shrub crowns carry the texture)
     # the ridge's foot in shade toward the shore (depth: a darker lower band with a lumpy top)
