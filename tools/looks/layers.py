@@ -354,9 +354,36 @@ def _load(path, scale):
     return _cache[key]
 
 
+TITLE_BAND = (120.0, 330.0)
+
+
+def clear_title_y(y, h):
+    """The y a drifting sprite (height h) moves to so it keeps out of the app's poster title band (canvas y
+    120-330, top left): unchanged when it misses the band, else just below it, or just above when that is the
+    smaller move and fits. Same as LayeredLook.clearTitleY in Swift."""
+    top, bottom = TITLE_BAND
+    if not (y < bottom and y + h > top):
+        return y
+    down, up = bottom - y, y + h - top
+    return top - h if (up < down and top - h >= 0) else bottom
+
+
+def clearing_title(doc):
+    """The doc with every drifting sprite (drift with vx) out of the title band, unless the doc says
+    `"cloudsClearTitle": false` (the app does the same on load, so the flattened still matches the app)."""
+    if doc.get("cloudsClearTitle") is False:
+        return doc
+    for ph in doc.get("phases", {}).values():
+        for sp in ph.get("sprites") or []:
+            m = sp.get("motion") or {}
+            if m.get("type") == "drift" and float(m.get("vx", 0) or 0) != 0:
+                sp["y"] = clear_title_y(float(sp["y"]), float(sp["h"]))
+    return doc
+
+
 def load(dir):
     with open(os.path.join(dir, "layers.json")) as fh:
-        return json.load(fh)
+        return clearing_title(json.load(fh))
 
 
 def default_route_slot(layers):
