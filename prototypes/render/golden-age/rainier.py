@@ -211,10 +211,10 @@ def build(mode, W, H):
         # (c3: a rusty andesite lens across the face read as a pasted oval sticker; dropped)
         # c3 polish: a lithographic crayon grain on both faces of the fin (short lenses along the fall line, one
         # value step from the face they lie on), leaning down-left on the shaded face, down-right on the lit face
-        for side, ink in ((-1, kr.galib.mix(c["rock"], c["rock2"], 0.45)), (1, kr.galib.mix(c["rock_lit"], c["rock"], 0.5))):
+        for side, ink in ((-1, c["rock2"]), (1, c["rock"])):
             xa = cx + (-70 if side < 0 else 0)
-            kp.turf_texture(s, xa, xa + 70, ay_ + 10, 520, ink, int(cx) * 3 + side, slope=1.5 * side, n=22,
-                            ln=(7, 16), th=(1.6, 2.6), grow=1.4)
+            kp.turf_texture(s, xa, xa + 70, ay_ + 10, 520, ink, int(cx) * 3 + side, slope=1.5 * side, n=14,
+                            ln=(7, 15), th=(1.5, 2.3), grow=1.4)
         for j in range(rl.randint(2, 3)):
             off = rl.uniform(-1, 1)
             gx0 = tx_ + off * 10
