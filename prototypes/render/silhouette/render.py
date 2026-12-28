@@ -76,7 +76,47 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
                 cv.fill(np.maximum(cv.ellipses(crowns), cv.mask([ground])), col)
                 # houses that stand in this row's clearing; the next row's crowns cover their feet
                 walls, roofs, wins = [], [], []
-                for j in range(per_row[k]):
+                cl = canopy[3] if len(canopy) > 3 else None
+                if cl:
+                    # c22 (Kilimanjaro): Chagga homesteads grouped in clusters (view fractions u), each in a
+                    # red-earth yard ringed by banana fans, instead of single roofs scattered along the row
+                    vx0, vw_ = cv.x0, cv.w / cv.s
+                    yards, fans = [], []
+                    for (u, rk, nh) in cl:
+                        if rk != k:
+                            continue
+                        cx = vx0 + u * vw_
+                        g0 = float(np.interp(cx, xs_, gl))
+                        yards.append((cx, g0 + 1.5 * sc, (12 + 7 * nh) * sc * hs, 3.0 * sc * hs))
+                        hx_l = cx + (np.arange(nh) - (nh - 1) / 2) * 21 * sc * hs + cr.uniform(-3, 3, nh) * sc
+                        for hx in hx_l:
+                            g = float(np.interp(hx, xs_, gl)) + cr.uniform(0.5, 3.0) * sc
+                            w = cr.uniform(6, 9) * sc * hs
+                            h = cr.uniform(5, 7) * sc * hs
+                            walls.append(np.array([[hx - w, g], [hx + w, g], [hx + w, g - h], [hx - w, g - h]]))
+                            roofs.append(np.array([[hx - w - 1.2 * sc * hs, g - h], [hx + w + 1.2 * sc * hs, g - h],
+                                                   [hx + w * 0.7, g - h - 3.2 * sc * hs], [hx - w * 0.7, g - h - 3.2 * sc * hs]]))
+                            if cr.random() < 0.75:
+                                wins.append((hx + cr.uniform(-0.45, 0.45) * w, g - h * 0.42, 1.5 * sc * hs, 1.4 * sc * hs))
+                        for _b in range(nh * 3 + 2):
+                            bx = cx + cr.uniform(-1, 1) * (14 + 11 * nh) * sc * hs
+                            g = float(np.interp(bx, xs_, gl)) + cr.uniform(1.0, 3.5) * sc
+                            hb = cr.uniform(9, 15) * sc * hs
+                            for a in (-0.9, -0.45, 0.0, 0.45, 0.9):
+                                L = hb * cr.uniform(0.45, 0.6)
+                                tx, ty = bx + np.sin(a) * L, g - hb * 0.7 - np.cos(a) * L * 0.55
+                                fans.append(np.array([[bx - 0.6 * sc, g - hb * 0.6], [tx, ty - 1.2 * sc],
+                                                      [tx + np.sign(a + 1e-3) * 1.5 * sc, ty + 1.0 * sc],
+                                                      [bx + 0.6 * sc, g - hb * 0.6]]))
+                            fans.append(np.array([[bx - 0.7 * sc, g], [bx - 0.5 * sc, g - hb * 0.65],
+                                                  [bx + 0.5 * sc, g - hb * 0.65], [bx + 0.7 * sc, g]]))
+                    earth = {"noon": "#a86a44", "night": "#2c3058", "dusk": "#7a4c56"}[tod]
+                    fan_c = {"noon": "#7f9a4a", "night": "#1e2a50", "dusk": "#4a4a5e"}[tod]
+                    if yards:
+                        cv.fill(cv.ellipses(yards), mix(C(earth), col, 0.55))
+                    if fans:
+                        cv.fill(cv.mask(fans), mix(C(fan_c), col, 0.25 * (2 - k) / 2))
+                for j in range(0 if cl else per_row[k]):
                     hx = cr.uniform(60, S.FW - 60)
                     g = float(np.interp(hx, xs_, gl)) + 1.5 * sc
                     w = cr.uniform(6, 11) * sc * hs
@@ -206,7 +246,9 @@ PEAKS = {
         shoulders=[([(380, 498), (491, 485), (581, 474), (652, 471), (735, 480), (854, 504), (967, 530)], 0.45, 0.3),
                    ([(380, 610), (600, 590), (700, 556), (790, 528), (854, 515), (967, 505), (1057, 497), (1176, 505), (1300, 512)], 0.85, 0.3)],
         birds=[(1060, 300, 4), (1075, 307, 3), (1046, 311, 3)],
-        foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 44, 1.05)),   # eve c2: larger roofs (no specks), enough of them to read as Moshi
+        foreground=acacia_bank(700.0, 2.0, 120, [], seed=6, canopy=(640.0, 44, 1.05,
+                               [(0.34, 0, 2), (0.43, 0, 3), (0.565, 0, 3), (0.665, 0, 2),
+                                (0.475, 1, 3), (0.6, 1, 2), (0.53, 2, 3)])),   # c22: Chagga homestead clusters   # eve c2: larger roofs (no specks), enough of them to read as Moshi
         wall_tod="dusk", app_frac=0.38, wall_frac=0.38,
         pal={"noon": {"lit": "#6f7ea6", "shade": "#56648f", "near": "#5d7456", "bank": "#26332a",
                       "detail": "#172122", "snow": "#f2efe6", "cloud": "#e6eef4", "cloud_sh": "#bccbdc"},
