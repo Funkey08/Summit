@@ -140,8 +140,9 @@ def build(mode, W, H):
             P.ink("rock", 1))
     for (px, f) in [(668, -1), (762, 1)]:
         # the paw: a rounded mass rising to the leg, toes to the front (toward the viewer)
-        s.p(path([(px - 30, 556), (px - 30, 524), (px - 24, 514), (px + 22, 512), (px + 30, 520), (px + 30, 556)]), pw)  # c5: brick block
-        s.p(path([(px + 14 * -lt, 512), (px + 22 * -lt, 512), (px + 30 * -lt, 520), (px + 30 * -lt, 556), (px + 14 * -lt, 556)]), pws)
+        s.p(smooth_path([(px - 30, 557), (px - 31, 530), (px - 26, 516), (px - 10, 510), (px + 12, 510), (px + 26, 515), (px + 31, 528),
+                         (px + 30, 557)]), pw)  # c5c: a rounded brick paw (a hard box read as a crate)
+        s.p(smooth_path([(px + 12 * -lt, 511), (px + 26 * -lt, 515), (px + 31 * -lt, 528), (px + 30 * -lt, 557), (px + 14 * -lt, 557)]), pws)
         s.p(path([(px - 30, 524), (px + 30, 520), (px + 30, 523), (px - 30, 527)]), pws)  # one brick course line
         for c in range(3):  # toes with pale claws
             tx = px - 18 + c * 18
