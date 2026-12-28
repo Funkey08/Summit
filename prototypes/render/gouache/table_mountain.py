@@ -352,6 +352,27 @@ def render(mode, out, OW, OH):
     if not night:
         for (x, y) in [(500, 240), (532, 256), (980, 300)]:
             curve(cv, [(x - 10, y), (x - 4, y - 5), (x, y), (x + 4, y - 5), (x + 10, y)], P['gull_sh'], 2)
+    # life on the near sand: kelp washed up at the wet line, footprints to the water, a kelp gull standing, shells
+    for (kx, ky, n) in [(360, 744, 5), (470, 748, 4), (900, 742, 5)]:
+        kr = R(kx)
+        for j in range(n):
+            x0 = kx + kr.uniform(-20, 20)
+            curve(cv, [(x0, ky + kr.uniform(-2, 2)), (x0 + 10, ky - 3), (x0 + 22, ky + 1), (x0 + 30, ky - 2)], P['shale2'], 2.0)
+        circle(cv, kx + 26, ky - 1, 3.2, P['shale2'])
+    fr = R(8)
+    for k in range(9):  # footprints from the family toward the water, small, low contrast
+        x = 570 + k * 7 + (k % 2) * 3
+        y = 790 - k * 6
+        oval(cv, x, y, 2.6, 1.4, P['sand3'])
+    gx, gy = 680, 772
+    line(cv, [(gx - 2, gy), (gx - 2, gy - 7)], '#e0a040', 1.2)
+    line(cv, [(gx + 2, gy), (gx + 2, gy - 7)], '#e0a040', 1.2)
+    oval(cv, gx, gy - 12, 10, 5.5, P['gull'])
+    poly(cv, [(gx - 9, gy - 14), (gx + 6, gy - 16), (gx + 2, gy - 10), (gx - 13, gy - 9)], '#2e2e36' if not night else P['gull_sh'])
+    circle(cv, gx + 9, gy - 18, 4, P['gull'])
+    poly(cv, [(gx + 12, gy - 19), (gx + 18, gy - 17.5), (gx + 12, gy - 16.5)], '#f2c230' if not night else P['gull_sh'])
+    for (sx, sy) in [(240, 784), (820, 792), (1060, 786)]:
+        oval(cv, sx, sy, 3, 2, P['wall_sh'])
 
     save(surf, out)
     return time.time() - t0
