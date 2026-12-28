@@ -106,6 +106,13 @@ enum SnapshotRunner {
                 m.task = ""
                 m.look = SceneLook(timeOfDay: .evening, season: nil)
             }),
+            ("01gd-plan-sheet-blank-day", { m in
+                // The blank form by day (the morning page compares the day scenes).
+                m.snapshotTicketOpen = true
+                m.task = ""
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
             ("01h-plan-sheet-long", { m in
                 // The form with a long peak name and task on a peak without seasons (no season
                 // row): the first such peak of any duration, by day.
@@ -138,6 +145,12 @@ enum SnapshotRunner {
             ("07c-permit-carabiner", { m in m.openPermitForPlan() }),
             ("07d-permit-carabiner-gate-open", { m in m.snapshotClip = 0.86; m.openPermitForPlan() }),
             ("07e-permit-carabiner-clipped", { m in m.snapshotClipped = true; m.openPermitForPlan() }),
+            ("07dd-permit-carabiner-gate-open-day", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+                m.snapshotClip = 0.86
+                m.openPermitForPlan()
+            }),
             ("07f-permit-carabiner-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
@@ -279,6 +292,13 @@ enum SnapshotRunner {
                 await render(RootView().environment(model), name: open ? "01s-expedition-small-open" : "01s-expedition-small",
                              dir: dir, canvas: CGSize(width: 1024, height: 680))
             }
+            // ...and the open form in the small window by day.
+            let day = freshModel()
+            day.snapshotTicketOpen = true
+            day.selectPeak("matterhorn")
+            day.look = SceneLook(timeOfDay: .morning, season: .summer)
+            await render(RootView().environment(day), name: "01s-expedition-small-open-day",
+                         dir: dir, canvas: CGSize(width: 1024, height: 680))
         }
         if let a = atlasFrames.first(where: { $0.key.hasPrefix("19-") })?.value,
            let b = atlasFrames.first(where: { $0.key.hasPrefix("20-") })?.value {
