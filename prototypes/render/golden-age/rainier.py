@@ -199,10 +199,10 @@ def build(mode, W, H):
     dense = [edge[0]]
     for (xa, ya), (xb, yb) in zip(edge, edge[1:]):
         L = math.hypot(xb - xa, yb - ya)
-        if L > 26 and min(ya, yb) > cf((xa + xb) / 2) + 60:
+        if L > 14 and min(ya, yb) > cf((xa + xb) / 2) + 60:
             nx, ny = -(yb - ya) / L, (xb - xa) / L
-            for u in (0.38, 0.66):
-                o = rn.uniform(2.5, 6) * (1 if rn.random() < 0.5 else -1)
+            for u in ((0.38, 0.66) if L > 26 else (0.5,)):
+                o = rn.uniform(2.5, 6) * min(1.0, L / 30.0) * (1 if rn.random() < 0.5 else -1)
                 dense.append((xa + (xb - xa) * u + nx * o, ya + (yb - ya) * u + ny * o))
         dense.append((xb, yb))
     edge = dense
