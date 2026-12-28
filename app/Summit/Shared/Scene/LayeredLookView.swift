@@ -18,25 +18,32 @@ enum LayeredLooks {
     static func load(dir: URL) -> LayeredLook? {
         let url = dir.appendingPathComponent("layers.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
-        do { return try LayeredLook.parse(data) } catch {
+        do { return try LayeredLook.parse(data).clearingTitle() } catch {
             print("looks: \(url.path): \(error)")
             return nil
         }
     }
 
-    /// Decoded images of one phase (file -> image).
+    /// Decoded images of one phase (file -> image), plus the pre-composed still runs.
     final class PhaseImages {
         var images: [String: CGImage] = [:]
         var bytes = 0
+        /// `LayeredLook.staticRuns` with > 1 layer drawn once into one image: first layer index -> (image,
+        /// canvas rect); the run's other layers are in `skip`.
+        var runs: [Int: (image: CGImage, rect: CGRect)] = [:]
+        var skip: Set<Int> = []
     }
+
+    /// Snapshot-only SUMMIT_NO_PRECOMPOSE=1 draws every still layer each frame (for before/after timing).
+    static let precompose = ProcessInfo.processInfo.environment["SUMMIT_NO_PRECOMPOSE"] == nil
 
     /// Only the phases on screen stay decoded: at most two (the pair being crossfaded).
     private static var cache: [String: PhaseImages] = [:]
     private static var order: [String] = []
     static let maxPhases = 2
 
-    static func images(dir: URL, look: LayeredLook, phase key: String) -> PhaseImages {
-        let id = dir.path + "#" + key
+    static func images(dir: URL, look: LayeredLook, phase key: String, fallbackRoute: Bool = false) -> PhaseImages {
+        let id = dir.path + "#" + key + (fallbackRoute ? "#r" : "")
         if let hit = cache[id] {
             order.removeAll { $0 == id }; order.append(id)
             return hit
@@ -58,6 +65,10 @@ enum LayeredLooks {
             out.images[f] = img
             out.bytes += img.width * img.height * 4
         }
+        if precompose, let ph = look.phases[key] {
+            composeRuns(out, layers: ph.layers, runs: look.staticRuns(key, fallbackRoute: fallbackRoute),
+                        spriteFiles: (ph.sprites ?? []).flatMap(\.frames))
+        }
         cache[id] = out
         order.append(id)
         while order.count > maxPhases { cache[order.removeFirst()] = nil }
@@ -66,6 +77,39 @@ enum LayeredLooks {
 
     /// Decoded bytes held now (all cached phases).
     static var decodedBytes: Int { cache.values.reduce(0) { $0 + $1.bytes } }
+
+    /// Draw each still run of > 1 layer once into one image over the run's bounding box (canvas px), and drop
+    /// the run's single layer images (a layer file used elsewhere, e.g. as a sprite frame, is kept).
+    private static func composeRuns(_ out: PhaseImages, layers: [LayeredLook.Layer], runs: [[Int]], spriteFiles: [String]) {
+        for run in runs where run.count > 1 {
+            let ls = run.map { layers[$0] }
+            guard ls.allSatisfy({ out.images[$0.file] != nil }) else { continue }
+            let box = ls.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) }.reduce(CGRect.null) { $0.union($1) }
+                .integral
+            let w = Int(box.width), h = Int(box.height)
+            guard w > 0, h > 0, let cs = CGColorSpace(name: CGColorSpace.sRGB),
+                  let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+            ctx.interpolationQuality = .high
+            for l in ls {
+                // CG's origin is bottom-left; canvas y runs down.
+                ctx.draw(out.images[l.file]!, in: CGRect(x: l.x - box.minX, y: box.maxY - (l.y + l.h), width: l.w, height: l.h))
+            }
+            guard let img = ctx.makeImage() else { continue }
+            out.runs[run[0]] = (img, box)
+            out.bytes += w * h * 4
+            for i in run.dropFirst() { out.skip.insert(i) }
+        }
+        // Free the single images no longer drawn (layers only inside a composed run; sprite frames stay).
+        var used = Set<String>(spriteFiles)
+        for (i, l) in layers.enumerated() where out.runs[i] == nil && !out.skip.contains(i) { used.insert(l.file) }
+        let composed = Set(out.runs.keys).union(out.skip).map { layers[$0].file }
+        for f in Set(composed) where !used.contains(f) {
+            guard let img = out.images[f] else { continue }
+            out.bytes -= img.width * img.height * 4
+            out.images[f] = nil
+        }
+    }
 
     private static var trailCache: [String: LookTrail] = [:]
 
@@ -240,11 +284,20 @@ private struct LayeredPhaseCanvas: View {
     var progress: Double?
 
     var body: some View {
-        let imgs = LayeredLooks.images(dir: dir, look: look, phase: key)
+        let imgs = LayeredLooks.images(dir: dir, look: look, phase: key, fallbackRoute: trail != nil)
         Canvas(rendersAsynchronously: false) { ctx, _ in
+            var li = -1   // index of the current layer in the phase's layers (drawOrder keeps their order)
             for item in look.drawOrder(key, fallbackRoute: trail != nil) {
                 switch item {
                 case .layer(let l):
+                    // A pre-composed still run draws once at its first layer; its other layers are skipped.
+                    li += 1
+                    if imgs.skip.contains(li) { continue }
+                    if let run = imgs.runs[li] {
+                        ctx.draw(Image(decorative: run.image, scale: 1),
+                                 in: place.rect(run.rect.minX, run.rect.minY, run.rect.width, run.rect.height))
+                        continue
+                    }
                     guard let img = imgs.images[l.file] else { continue }
                     ctx.draw(Image(decorative: img, scale: 1), in: place.rect(l.x, l.y, l.w, l.h))
                 case .sprite(let s):
