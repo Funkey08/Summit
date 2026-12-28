@@ -402,6 +402,7 @@ struct RoutePanel: View {
             ZStack {
                 if let m, model.poster != m.id {
                     Button {
+                        cardHover = false
                         // Reduced motion: a short crossfade instead of the card growing.
                         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.42)) { model.poster = m.id }
                     } label: {
@@ -421,8 +422,9 @@ struct RoutePanel: View {
                     .buttonStyle(PressableStyle())
                     .onHover { h in
                         withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { cardHover = h }
-                        if h { NSCursor.pointingHand.push() } else { NSCursor.pop() }
                     }
+                    // A pointing hand (no NSCursor push/pop: the card leaves mid-hover when it opens).
+                    .pointerStyle(.link)
                     .help("Open the poster and the climb settings")
                     .accessibilityLabel("Open the poster and climb settings of \(m.name)")
                     .id(m.id)
