@@ -537,11 +537,8 @@ def build(mode, W, H):
     # (a thorn hedge of small irregular bushes in a mid brown, not a ruled black line)
     fcol = dict(noon="#8a6a3a", night="#14163a", dawn="#7a5248")[mk]
     x_ = bx - 122
-    # g-details-b c3: the boma's thorn fence (enkang) as cut thorn brush: twiggy grey-brown clusters with gaps
-    BF = dict(noon=dict(shade="#6a5232", mid="#8a6a3a", lit="#a8875a"), night=dict(shade="#0f1130", mid="#14163a", lit="#22244e"),
-              dawn=dict(shade="#5e3e38", mid="#7a5248", lit="#946a5a"))[mk]
-    KA.thorn_bush(s, bx - 124, bx + 124, lambda xx: byy + 15, 10, BF, 551, light=fsun)
-    while x_ < bx - 1000:
+    # (tried c3: the fence as kit thorn_bush clusters read well but added ~350 check.py specks; kept the plain brush)
+    while x_ < bx + 122:
         w_ = fz.uniform(9, 20)
         h_ = fz.uniform(5, 10)
         yb_ = byy + 15 + fz.uniform(-1, 1)
