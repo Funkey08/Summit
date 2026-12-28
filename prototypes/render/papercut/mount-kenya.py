@@ -277,16 +277,16 @@ def build(p, night, dawn=False):
     rtop = rtop + 0.006 * np.maximum(800 - rx, 0) ** 2
     rtop = np.minimum(rtop, 700)
     sc.add(band(rx, rtop, np.full_like(rx, 700.0)), p["wall_r"], sh=3.5)
-    wall_crags(sc, rx, rtop, ((1180, 22, 120, 26), (1060, 30, 90, 20), (1230, 96, 90, 24), (1120, 120, 70, 18),
-                              (960, 50, 60, 14)), p["crag_r"], p["wall_r2"])
+    wall_crags(sc, rx, rtop, ((1200, 18, 160, 34), (1060, 36, 70, 16), (1236, 104, 90, 22), (985, 58, 110, 24)),
+               p["crag_r"], p["wall_r2"])
     lx = np.linspace(-20, 760, 400)
     ltop = 300 + 196 * ((lx + 20) / 660.0) ** 1.25 + 7 * np.sin(lx / 19.0) + 3 * np.sin(lx / 6.5)
     ltop = ltop + 0.012 * np.maximum(lx - 500, 0) ** 2
     ltop = np.minimum(ltop, 720)
     sc.add(band(lx, ltop, np.full_like(lx, 720.0)), p["wall_l"], sh=3.5)
     slope_shade(sc, lx, ltop, 40, p["wall_l2"], thresh=0.5)
-    wall_crags(sc, lx, ltop, ((60, 24, 110, 30), (200, 34, 120, 26), (330, 30, 90, 22), (110, 110, 100, 24),
-                              (270, 120, 80, 20), (420, 40, 60, 16)), p["crag"], p["wall_l2"])
+    wall_crags(sc, lx, ltop, ((40, 20, 150, 36), (215, 40, 80, 18), (330, 24, 110, 28), (120, 118, 60, 14),
+                              (285, 132, 130, 30)), p["crag"], p["wall_l2"])
     # winding stream from the valley head down the floor
     sy = np.linspace(498, 690, 60)
     sxc = 700 - (sy - 498) * 0.55 + 26 * np.sin((sy - 498) / 34.0)
