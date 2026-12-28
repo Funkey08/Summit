@@ -187,8 +187,8 @@ def build(mode, W, H):
     sr = random.Random(15)
     xs = gx - 76.0
     while xs < gx + 70:
-        bw = sr.uniform(24, 36)
-        ty = 640 + sr.uniform(-3, 3) + 0.06 * (xs - gx)
+        bw = sr.uniform(18, 44)
+        ty = 640 + sr.uniform(-12, 12) + 0.16 * (xs - gx)   # a stepped ice fall, not a row of equal blocks
         s.p(g.path([(xs, ty + 3), (xs + 4, ty), (xs + bw - 3, ty), (xs + bw, ty + 3), (xs + bw, 720), (xs, 720)]),
             P.ink("ice", 0))
         s.p(g.path([(xs, ty + 10), (xs + bw, ty + 11), (xs + bw, 720), (xs, 720)]), P.ink("ice", 2))
