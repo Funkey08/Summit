@@ -304,15 +304,17 @@ def extras(style, mo):
         sy = top[sxp]
         lay = mo.layer(img)
         if not is_night:
-            sky.cloud_belt(lay, -0.05 * W, 0.42 * W, sy + 150 * s, 24 * s, r["cloud"], SUN, seed=4, lobe=18)
-            sky.cloud_belt(lay, 0.80 * W, 1.05 * W, sy + 128 * s, 16 * s, r["cloud"], SUN, seed=5, lobe=14)
+            sky.cloud_belt(lay, -0.05 * W, 0.42 * W, sy + 158 * s, 30 * s, r["cloud"], SUN, seed=4, lobe=18)
+            sky.cloud_belt(lay, 0.80 * W, 1.05 * W, sy + 136 * s, 22 * s, r["cloud"], SUN, seed=5, lobe=14)
         else:
-            sky.cloud_belt(lay, -0.05 * W, 0.36 * W, sy + 150 * s, 20 * s, r["cloud"], SUN, seed=4, lobe=16)
+            sky.cloud_belt(lay, -0.05 * W, 0.36 * W, sy + 158 * s, 26 * s, r["cloud"], SUN, seed=4, lobe=16)
         a = np.asarray(lay).copy()                       # the belt hides behind nearer ground (oreum, plain)
-        a[int(sy + 151 * s):, :int(0.45 * W), 3] = 0     # no stray foot lines under the belts
-        a[int(sy + 134 * s):, int(0.75 * W):, 3] = 0
-        terr_near = (lab >= 1) & (lab < T.WATER_L) & (np.nan_to_num(sc.dist, nan=1e12) < 11000)
+        terr_near = (lab >= 1) & (lab < T.WATER_L) & (np.nan_to_num(sc.dist, nan=1e12) < 13000)
         a[terr_near, 3] = 0
+        a[int(sy + 143 * s):, :int(0.5 * W), 3] = 0     # the belt's flat foot never shows through ridge gaps
+        a[int(sy + 122 * s):, int(0.75 * W):, 3] = 0
+        from scipy import ndimage as _ndi                # drop the belt's 1-px rim lines (box edges at its ends)
+        a[~_ndi.binary_opening(a[..., 3] > 0, np.ones((3, 3), bool), iterations=max(1, int(s))), 3] = 0
         lay = Image.fromarray(a)
         img = mo.mark("cloud_belt", lay, img, dict(kind="drift", period_s=150, path=dict(dx=0.04)), depth="hero")
         # (b) the near rim of Sangumburi: a straw bank with silver grass, a hareubang, black pines
