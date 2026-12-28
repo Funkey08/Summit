@@ -323,7 +323,7 @@ def build(mode, W, H):
             h_ = hz.uniform(0.7, 1.1) * hh
             yb_ = ty_at(x_ + w_ * 0.5) + 5 + hz.uniform(-1, 1) if hy > 0 else -hy
             s.p(smooth_path([(x_, yb_), (x_ + w_ * 0.2, yb_ - h_ * 0.8), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_ * 0.8, yb_ - h_ * 0.7),
-                             (x_ + w_, yb_)]), hcol)
+                             (x_ + w_, yb_)]), c["tree2"] if int(x_ / 23) % 3 == 0 else hcol)
             x_ += w_ * hz.uniform(0.55, 0.85)
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
