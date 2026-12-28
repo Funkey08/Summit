@@ -261,9 +261,9 @@ def build(mode, W, H):
             # the lit face of the rib to the right of the gully: a broad wedge of the paler green
             s.p(smooth_path([(x + 4, yt + 6), (x + lean * 0.4 + wb * 0.3, yt + h_ * 0.45),
                              (xb + wb * 0.9, foot + 6), (xb + wb * 0.5, foot + 6), (x + lean * 0.3 + wb * 0.12, yt + h_ * 0.4)]),
-                c["flank_lit"], 'fill-opacity="0.7"')
+                GL.mix(c["flank"], c["flank_lit"], 0.7))  # opaque ink (STYLE 2: no translucent overlays on land)
     # the summit's seaward shoulder: one broad, slightly darker plane under the summit
-    s.p(path([(SX + 40, SY + 30), (SX + 120, sky_y(SX + 120) + 8), (1300, foot), (1120, foot)]), c["shoulder"], 'fill-opacity="0.55"')
+    s.p(path([(SX + 40, SY + 30), (SX + 120, sky_y(SX + 120) + 8), (1300, foot), (1120, foot)]), GL.mix(c["flank"], c["shoulder"], 0.55))
     # haze at the foot so the park trees stand off the slope
     s.rect(0, foot - 60, W, 64, s.vgrad([(0, c["haze"], 0), (1, c["haze"], 0.55)], foot - 60, foot + 4))
     s.add("</g>")
