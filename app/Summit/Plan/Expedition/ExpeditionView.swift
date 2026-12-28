@@ -546,27 +546,31 @@ struct PlanTicket: View {
         .accessibilityLabel("Begin the climb")
     }
 
-    /// Begin on the open page: a small printed button (print ink block, paper type, the
-    /// accent arrow), the page's one firm action and the keyboard default.
+    /// Begin on the open page: the word in the sentence's bold face, the accent arrow and a
+    /// 2 pt accent rule under it (no filled button), the page's one firm action and the
+    /// keyboard default.
     private func beginButton(onPaper: Bool) -> some View {
         Button {
             model.openPermitForPlan()
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Text("Begin")
                     .font(Typo.body(compact ? 14 : 15, .bold))
-                    .foregroundStyle(PlanSentenceSheet.paper)
+                    .foregroundStyle(PlanSentenceSheet.ink)
                 Image(systemName: "arrow.right").font(.system(size: compact ? 11 : 12, weight: .heavy))
                     .foregroundStyle(Palette.accent)
             }
-            .padding(.horizontal, 16)
+            .padding(.vertical, 3)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Palette.accent).frame(height: 2)
+            }
             .frame(height: compact ? 32 : 34)
-            .background(RoundedRectangle(cornerRadius: 3, style: .circular).fill(PlanSentenceSheet.ink))
             .overlay {
-                // Keyboard focus: an accent keyline round the block.
-                RoundedRectangle(cornerRadius: 5, style: .circular)
-                    .strokeBorder(Palette.accent, lineWidth: 2)
-                    .padding(-4)
+                // Keyboard focus: a fine ink keyline round the word, arrow and rule.
+                RoundedRectangle(cornerRadius: 4, style: .circular)
+                    .strokeBorder(PlanSentenceSheet.ink, lineWidth: 1.5)
+                    .padding(.horizontal, -8)
+                    .padding(.vertical, -1)
                     .opacity(beginFocused || model.snapshotFocus == "begin" ? 1 : 0)
             }
             .contentShape(Rectangle())
@@ -637,24 +641,23 @@ struct PlanSentenceSheet: View {
     var fold: () -> Void
     var begin: AnyView
     var compact: Bool = false
-    /// A night poster behind: the paper is a step dimmer.
+    /// A night poster behind: the offset shadow is a step deeper (the paper stays the same).
     var night: Bool = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedWord: PlanWord?
+    @State private var hoveredWord: PlanWord?
 
     static var paper: Color { PosterTitle.cream }
-    /// The night sheet (#ECE3D2): pencil 4.6:1, deep pencil 6.9:1, ink 10.5:1 on it.
-    static let nightPaper = Color(hex: 0xECE3D2)
     static var ink: Color { PosterTitle.printInk }
     /// Pencil grey for the quiet words (5.3:1 on the paper).
     static let pencil = Color(hex: 0x6A645C)
     /// A deeper pencil for the small header and Fold (7.8:1 on the paper).
     static let deepPencil = Color(hex: 0x4F4A44)
+    /// The quiet solid hairline under the sentence's changeable words (pencil at 75%).
+    static let rule = Color(hex: 0x6A645C).opacity(0.75)
     static let minWidth: CGFloat = 400
     static let maxWidth: CGFloat = 540
-    /// The room after a word for its caret.
-    static let caretRoom: CGFloat = 15
 
     private var inset: CGFloat { compact ? 28 : 34 }
     private var sentenceSize: CGFloat { compact ? 18.5 : 21 }
@@ -687,7 +690,7 @@ struct PlanSentenceSheet: View {
         let line3: [(String, Bool)] = [("setting off " + prep, false), (when, true)]
             + (season.map { [(", in ", false), ($0, true)] } ?? []) + [(".", false)]
         let width = sheetWidth([[(model.task.isEmpty ? Self.prompt : model.task, true)], line2, line3],
-                               extra: [4, Self.caretRoom * 2, Self.caretRoom * (season == nil ? 1 : 2)])
+                               extra: [4, 4, 4])
         let textWidth = width - inset * 2
         VStack(alignment: .leading, spacing: 0) {
             Text(kicker(m))
@@ -768,10 +771,10 @@ struct PlanSentenceSheet: View {
         .background {
             // The sheet: flat paper with an offset print shadow (no blur).
             ZStack {
+                // The same cream paper day and night; by night the offset shadow is a step
+                // deeper so the sheet's edge still shows on dark ground.
                 Rectangle().fill(Color.black.opacity(night ? 0.42 : 0.24)).offset(x: 6, y: 6)
-                // By night the sheet is a step dimmer (paper in lamplight), so it doesn't glare
-                // as the brightest thing on a dark poster; every ink keeps >= 4.5:1 on it.
-                Rectangle().fill(night ? Self.nightPaper : Self.paper)
+                Rectangle().fill(Self.paper)
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: word)
@@ -833,13 +836,14 @@ struct PlanSentenceSheet: View {
             .accessibilityHidden(true)
     }
 
-    /// A word of the sentence that is also a control: set in print ink with a dashed pencil
-    /// rule under the value word only (one weight, offset and colour for every word) and a
-    /// small caret after it, so every changeable word looks changeable. The open word's rule
-    /// turns solid accent; keyboard focus turns it solid ink.
+    /// A word of the sentence that is also a control: set in print ink with one quiet solid
+    /// pencil hairline under the value word only (one weight, offset, colour and extent for
+    /// every word; no glyph after it). Hover turns the line accent with a link cursor; the
+    /// open word's line is a 2 pt accent rule; keyboard focus a 2 pt ink rule.
     private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
         let on = word == w
         let focused = focusedWord == w || model.snapshotFocus == w.rawValue
+        let hovered = hoveredWord == w
         return Button {
             withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
         } label: {
@@ -853,25 +857,16 @@ struct PlanSentenceSheet: View {
                     if on || focused {
                         Rectangle().fill(on ? Palette.accent : Self.ink).frame(height: 2)
                     } else {
-                        DashedRule().stroke(Self.pencil, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5]))
-                            .frame(height: 1.5)
+                        Rectangle().fill(hovered ? Palette.accent : Self.rule).frame(height: 1)
                     }
-                }
-                .padding(.trailing, Self.caretRoom)
-                .overlay(alignment: .trailing) {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: compact ? 8.5 : 9, weight: .heavy))
-                        .foregroundStyle(on ? Palette.accent : Self.pencil)
-                        .rotationEffect(.degrees(on ? 180 : 0))
-                        .offset(y: 1)
-                        .padding(.trailing, 3)
-                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .focusEffectDisabled()
         .focused($focusedWord, equals: w)
+        .onHover { inside in hoveredWord = inside ? w : (hoveredWord == w ? nil : hoveredWord) }
+        .pointerStyle(.link)
         .help("Change the \(label.lowercased())")
         .accessibilityLabel(label)
         .accessibilityValue(value)
@@ -956,16 +951,6 @@ struct PrintedDurations: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-    }
-}
-
-/// A horizontal rule along the middle of its frame (stroked dashed under the plan's words).
-nonisolated struct DashedRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return p
     }
 }
 
