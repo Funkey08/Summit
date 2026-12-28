@@ -30,7 +30,9 @@ PEAK = "fuji"
 LAND = FE.LAND
 DAY = dict(FE.DAY)
 NIGHT = T.moonlit_indigo({k: v for k, v in FE.NIGHT.items() if k != "lights"}, moon_light=False, sun_az=120, sun_alt=30)
-NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.86, 0.14), lights=None)
+# cycle 5 (audit-c4): the moon on the lit (left) side of the cone; the cone's mirror dimmer and softer at night
+NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.48, 0.12), lights=None,
+             water_mix=min(0.75, NIGHT.get("water_mix", 0.4) + 0.24), water_dark=0.84 * NIGHT.get("water_dark", 1.0))
 HERO_DMIN = 6000.0
 LIT = -1                     # sun az 120, view toward the SSW: items lit from the left
 
@@ -167,6 +169,8 @@ def extras(style):
                             kind = "cherry"
                         else:
                             kind = "pine" if (stand_n[y, x] > 0.62 and rng.random() < 0.35) else "broad"
+                            if kind == "pine":       # cycle 5: the owner's rule, no evergreens around the lake
+                                kind = "broad"
                         seed = int(x * 31 + y * 7)
                         rmp = D.hazed(inks, inks.ramp(kind if kind != "cherry" else "broad"), t)
                         if kind == "maple":          # cycle 4: maples as crowns with a clear shade and lit cap
@@ -446,11 +450,13 @@ def near_bank(img, sc, ytop, inks, night, style):
         rows.append((y + 1, "walker", x + k * 26, y + 4, 0.0, k))
     # headland: red pine leaning over the water, torii, a small maple; the cherry on the right rise
     x = 0.07 * W
-    rows.append((float(ytop[int(x)]) + 40, "pine", x, float(ytop[int(x)]) + 40, 330.0))
+    # cycle 5: the owner's standing rule for this scene, NO evergreens around Lake Kawaguchi: the framing tree on
+    # the headland is a big autumn maple (the small one at the edge becomes a green broadleaf beside it)
+    rows.append((float(ytop[int(x)]) + 40, "maple", x, float(ytop[int(x)]) + 40, 300.0))
     x = 0.17 * W
     rows.append((float(ytop[int(x)]) + 30, "torii", x, float(ytop[int(x)]) + 30, 96.0))
     x = 0.015 * W
-    rows.append((float(ytop[int(x)]) + 70, "maple", x, float(ytop[int(x)]) + 70, 170.0))
+    rows.append((float(ytop[int(x)]) + 70, "broad", x, float(ytop[int(x)]) + 70, 190.0))
     x = 0.92 * W
     rows.append((float(ytop[int(x)]) + 50, "cherry", x, float(ytop[int(x)]) + 50, 290.0))
     x = 0.985 * W
@@ -485,6 +491,8 @@ def near_bank(img, sc, ytop, inks, night, style):
             J.torii(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "maple":
             J.broadleaf(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, "maple")
+        elif k == "broad":
+            J.broadleaf(dr, r[2], r[3], r[4], inks, rr, LIT, g, 0.0, "broad")
         elif k == "cherry":
             J.cherry(dr, r[2], r[3], r[4], inks, rr, LIT, g)
         elif k == "willow":
