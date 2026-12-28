@@ -59,7 +59,7 @@ NEEDLES = [(12, 5, 22), (24, 7, 44), (36, 3, 20), (47, 6, 58), (58, 3, 26), (68,
 for _c, _hw, _h in NEEDLES:
     for _i in range(max(0, _c - _hw), min(401, _c + _hw + 1)):
         _u = abs(_i - _c) / (_hw + 0.5)
-        RAW2[_i] = min(RAW2[_i], RAW_SMOOTH[_c] - _h * (1 - _u) ** 1.15)
+        RAW2[_i] = min(RAW2[_i], RAW_SMOOTH[_c] - _h * (0.55 + 0.45 * _c / 124) * (1 - _u) ** 1.15)  # rising to the Midi
 
 
 def my(y):
@@ -161,7 +161,7 @@ def build(mode, W, H):
         # eve c4 (lead: a melting tooth dripping into the forest): a broad tongue that keeps its width and ends just
         # above the forest line in a blunt serac front in ice blues; its foot hides behind the spruce tips
         gt = [(gx - 70, gtop), (gx + 30, gtop + 6), (gx + 54, gtop + 40), (gx + 60, 560), (gx + 66, 620), (gx + 62, 700),
-              (gx - 50, 700), (gx - 56, 620), (gx - 62, 560), (gx - 68, 500)]
+              (gx - 50, 700), (gx - 58, 640), (gx - 70, 580), (gx - 76, 520)]
         s.p(smooth_path(gt), c["snow"])  # lit like the dome above it, so its head merges into the snow
         gcl = s.clip(smooth_path(gt))
         s.add(f'<g clip-path="url(#{gcl})">')
