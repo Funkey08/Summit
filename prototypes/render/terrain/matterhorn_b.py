@@ -408,11 +408,11 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         rngB = np.random.default_rng(77)
         bank_c = tuple(style["bank"][:3])
-        step_c = P.mix(bank_c, style["tuft"], 0.45)
-        for i in range(16):
-            bx = (i + rngB.uniform(0.1, 0.9)) / 16 * W
-            bw = rngB.uniform(16, 34) * s
-            bh = rngB.uniform(5, 10) * s
+        step_c = P.mix(bank_c, style["tuft"], 0.3)
+        for i in range(15):
+            bx = (i + rngB.uniform(0.1, 0.9)) / 15 * W
+            bw = rngB.uniform(22, 44) * s
+            bh = rngB.uniform(8, 14) * s
             by = 0.95 * H + 3 * s
             if rngB.random() < 0.6:                     # tussock: a domed clump with 3 blade points
                 pts = [(bx - bw / 2, by), (bx - bw * 0.35, by - bh * 0.8), (bx - bw * 0.15, by - bh * 1.25),
