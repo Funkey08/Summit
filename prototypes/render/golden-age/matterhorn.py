@@ -374,10 +374,11 @@ def build(mode, W, H):
     _tr_dark = _mix0(c["train"], "#1a1020", 0.45)
     _tr_lit = _mix0(c["train"], "#ffffff", 0.18)
     _roof = _mix0(c["twin"], "#8a8a98", 0.35) if c["light"] == "left" else _mix0(c["train"], "#8088c0", 0.4)
+    _a0 = math.atan2(ry(1260) - ry(1150), 110)   # one track line for both cars (per-car angles read as a derailment)
     for k in range(2):
-        tx = 1110 + k * 56
-        ty = ry(tx) + 26
-        ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
+        tx = 1150 + k * 56
+        ty = ry(1150) + 12 + math.tan(_a0) * 56 * k
+        ang = math.degrees(_a0)
         body = (f'<path d="M0.5,-1.6 L0.5,-7.2 Q0.6,-8.6 2,-8.8 L32,-8.8 Q33.4,-8.6 33.5,-7.2 L33.5,-1.6 Z" fill="{c["train"]}"/>'
                 f'<path d="M0.5,-3.2 L33.5,-3.2 L33.5,-1.6 L0.5,-1.6 Z" fill="{_tr_dark}"/>'
                 f'<path d="M1.2,-8.8 Q2,-10.4 6,-10.6 L28,-10.6 Q32,-10.4 32.8,-8.8 Z" fill="{_roof}"/>'
