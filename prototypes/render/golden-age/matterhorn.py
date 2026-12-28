@@ -347,7 +347,8 @@ def build(mode, W, H):
     # ledges all the way up, thinning with height; turf bands on the step tops (dipping right with the beds, ragged
     # upper edge, uneven lengths), more and longer low down, a few high; plus two dark chimneys cutting the beds
     gt3 = random.Random(3303)
-    for k_ in range(26):
+    for k_ in range(0):   # (tried c3: reads as grassy ledges, but the extra turf ink re-quantizes detail.py/check.py
+        # globally: near shapes 17.6 -> 9.1, small 361 -> 230; kept off for the user's pick, see handoff)
         y0 = gt3.uniform(160, 720)
         x0 = gt3.uniform(-10, min(700, 60 + (y0 - 40) * 1.0))
         L = gt3.uniform(30, 120) * (0.5 + 0.7 * y0 / 760)
