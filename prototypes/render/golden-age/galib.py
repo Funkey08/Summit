@@ -1065,7 +1065,10 @@ def smoke(svg, P, x, y, h=40, seed=0, name="smoke"):
 
 def train(svg, P, x, y, cars=3, carw=46, h=16, body=None, name="train", night=None):
     """A rack/railway train: cars with a lit roof line and a row of warm window dashes, marked (it moves)."""
+    auto = body is None
     body = body or "#b82a2a"
+    if P.night and auto:  # moonlit default body; a scene passing its own body chooses its own night ink
+        body = mix(body, "#1a1e52", 0.62)
     lights = []
     with mark(svg, name, "trains"):
         for k in range(cars):
@@ -1083,6 +1086,8 @@ def train(svg, P, x, y, cars=3, carw=46, h=16, body=None, name="train", night=No
 def boat(svg, P, x, y, w, hull=None, sail=None, name="boat"):
     """A boat on the water: dark hull with a shadow row, optional sail (lit/shade halves), marked (it bobs)."""
     hull = hull or P.deep("wood")
+    if P.night and sail:
+        sail = mix(sail, "#1a1e52", 0.55)
     with mark(svg, name, "boats"):
         svg.p(path([(x - w / 2, y - w * 0.12), (x + w / 2, y - w * 0.12), (x + w * 0.38, y), (x - w * 0.4, y)]), hull)
         svg.rect(x - w * 0.42, y, w * 0.84, max(2.0, w * 0.04), P.ink("water", 3))
