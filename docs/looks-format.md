@@ -256,6 +256,12 @@ whose hour is <= h (else the day's last), b the next; span = hours from a to b (
 f = min(1.5, span / 2), s = clamp((h - (b - f)) / f, 0, 1), w = s^2 (3 - 2 s): a draws at full under b
 at opacity w. Both phases play their motion on the same clock t.
 
+With only noon + night, the day holds until 19:30 and becomes night by 21:00 (at 20:00 about a
+quarter of the night shows: a faint moon over a slightly dimmed day); night holds until 10:30 and
+becomes day by 12:00. Dawn (`h06.00`) and dusk (`h18.00`) phases are optional: export them and the
+ring picks them up with no app change (noon -> dusk from 16:30, dusk -> night from 19:30, night ->
+dawn from 04:30).
+
 ### Budgets
 
 - Size: <= 6 MB per peak per look, all phases and files (validate fails above). Keep sprites
@@ -326,8 +332,9 @@ ex.add_sprites(mk.summit_plume((1446, 214), length=170), z="hero")
 | `windows_twinkle(points, color, size=4, flicker=0.18, period=3.6)` | a steady static sprite of hard squares + a few (18%) that fade 45-100% | the points must be windows the art drew (a light with no house under it at noon is a fault) |
 | `water_glints(rgb, water_mask, seed, along=(x0, x1), frames=3, fps=10/3)` | a 3-frame `frames` sprite (0.9 s) of 2 px tall dashes on irregular fine rows | each dash lies wholly on the mask; with `along`, densest and longest at the column's middle, sparse at its edges (not a ladder); colour = its own water pixel lifted toward `tint` |
 | `bird_flock(path_points, n=4, period=36, span=26)` | n birds on `path` with 2 angular wing frames, a loose V, half beating in counter-step | start and end the path off-screen; the flock crosses once per period |
-| `cloud_drift(cloud_rgba, y, period, canvas_w=2560, start=0, direction=1)` | one `drift` sprite, span = canvas + sprite width | leaves one side exactly as its copy enters the other: no seam; `poster_cloud(w, h, light, shade, seed)` makes a hard-edged poster cloud |
+| `cloud_drift(cloud_rgba, y, period, canvas_w=2560, start=0, direction=1)` | one `drift` sprite, span = canvas + sprite width | leaves one side exactly as its copy enters the other: no seam; `poster_cloud(w, h, light, shade, seed)` makes a hard-edged poster cloud. The app's poster title sits top left (about canvas y 120-330, x < 1100) and is placed on the still at t = 0, so a cloud with y < ~330 drifts across it (decision pending) |
 | `summit_plume(summit, length=150, direction=1, period=7.2, amp=0.06)` | a low wedge of angular snow tongues that breathes about the summit end | `summit` = the tip in canvas px |
 
 The demo Fuji (`layers.py demo`, look `demo-motion`) uses all six; preview GIFs of each are in the
-night's `media/m-looks-motion-kit-*.gif`.
+night's `media/m-looks-motion-kit-*.gif`. Self-checks (each helper's promise on a synthetic scene, plus
+validate-all on assets/looks): `uv run --with pillow --with numpy python tools/looks/test_motion_kit.py`.
