@@ -578,6 +578,19 @@ def build(mode, W, H):
     with galib.mark(s, "cows", "animals"):
         for j, (cx_, cy_, L_, f_, gz) in enumerate(((744, 757, 15, 1, True), (770, 754, 13, -1, False), (1050, 750, 13, 1, True))):
             kf.cow(s, cx_, cy_, L_, I["cow"], lt, random.Random(710 + j), facing=f_, grazing=gz)
+    # the meadow's sides (outside the calm foot): graded stones and tufts, bigger nearer, so the near grain is finer
+    # than the village behind it where the foot rule allows
+    sq = random.Random(820)
+    for k in range(34):
+        side = k % 2
+        x_ = sq.uniform(0, 188) if side == 0 else sq.uniform(1092, 1275)
+        y_ = sq.uniform(shore_y(x_) + 10, 988)
+        t_ = (y_ - 862) / 126
+        if sq.random() < 0.4:
+            kf.stone(s, x_, y_, 2.8 + 7 * t_ * sq.uniform(0.6, 1.2),
+                     dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"], shade=I["path"]["stone_sh"]), lt, sq)
+        else:
+            kf.tuft(s, x_, y_, 7 + 14 * t_, R, lt, sq)
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
     F = I["forest"]
     FK = dict(lit=F["mid"], mid=F["shade"], shade=F["deep"], deep=I["crag_deep"], trunk=F["trunk"])
