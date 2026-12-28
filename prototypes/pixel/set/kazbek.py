@@ -195,14 +195,14 @@ class Scene:
                         c = rk[1] if (flank_lit and lit) else rk[2]
                 land[y, x] = c
         # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
-        for y in range(50, 92):
-            t = (y - 50) / 42.0
-            cx = 198 - t * 20 - math.sin(t * 3.4) * 4
-            hw = 5.0 - t * 3.0
+        for y in range(54, 88):
+            t = (y - 54) / 34.0
+            cx = 199 - t * 16 - math.sin(t * 3.4) * 5
+            hw = 6.0 - t * 3.2 + math.sin(t * 8.0) * 0.9
             for x in range(int(cx - hw), int(cx + hw) + 1):
                 if land[y, x] >= 0 and y >= mt[x] + 2:
-                    land[y, x] = sn[1] if x < cx + hw * 0.3 else sn[0]
-                    if y > 86 and x > cx:
+                    land[y, x] = sn[1] if x < cx + hw * 0.45 else sn[0]
+                    if (y > 80 and x > cx - 1) or x < cx - hw + 1:
                         land[y, x] = sn[2]
         self.skyline = np.minimum(lp, mt)
 
