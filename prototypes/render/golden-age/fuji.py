@@ -52,7 +52,7 @@ import kit_photos_japan as kj  # noqa: E402  (g-details-b: details redrawn from 
 # g-details-b: inks for the Japan kit, per time of day (noon from the ref photos; night a designed moonlit set)
 JI = {
     "noon": dict(
-        maple=dict(trunk="#3a2622", shade="#8e2a22", mid="#c43c26", lit="#e2642e", hi="#f29a4a", ground_sh="#8a6a36"),
+        maple=dict(trunk="#3a2622", shade="#8e2a22", mid="#c43c26", lit="#e2642e", hi="#f29a4a", ground_sh="#8a6a36", bark="#5e4236"),
         maple_far=dict(trunk="#3a2a2a", shade="#6e3a30", mid="#8e4a32", lit="#a8623a", hi="#b8783e", ground_sh="#2a4648"),
         kochia=dict(shade="#8a2236", mid="#b03442", lit="#d4544e", ground_sh="#8a6a36"),
         reeds=dict(blade="#a27c3e", blade2="#7f5a2a", stem="#b8945a", plume="#e8d2a4", plume2="#c4a470"),
@@ -68,7 +68,7 @@ JI = {
         rev=dict(lit="#c8bea4", mid="#9a917c", shade="#6e675a", deep="#4a4538", wet="#2a4648"),
     ),
     "night": dict(
-        maple=dict(trunk="#0e0a1c", shade="#160f2c", mid="#2a1e40", lit="#4a3a6e", hi="#6a5a96", ground_sh="#0e0c26"),
+        maple=dict(trunk="#0e0a1c", shade="#160f2c", mid="#2a1e40", lit="#4a3a6e", hi="#6a5a96", ground_sh="#0e0c26", bark="#241c3c"),
         maple_far=dict(trunk="#0c0c22", shade="#121434", mid="#181a3c", lit="#202246", hi="#262a50", ground_sh="#0e1030"),
         kochia=dict(shade="#170f2e", mid="#2a1c46", lit="#4a3466", ground_sh="#0e0c26"),
         reeds=dict(blade="#16143a", blade2="#100e2c", stem="#2c2a58", plume="#6a6a9e", plume2="#44447a"),

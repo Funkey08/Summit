@@ -51,6 +51,13 @@ def maple(svg, x, y, h, I, seed, light=-1):
     # trunk, then branches running to each leaf cloud (they show in the gaps between clouds)
     svg.p(path([(x - tk, y), (x - tk * 0.7, y - h * 0.3), (x - tk * 0.35, y - h * 0.45), (x + tk * 0.35, y - h * 0.45),
                 (x + tk * 0.7, y - h * 0.3), (x + tk, y)]), I["trunk"])
+    if "bark" in I:   # a lit bark strip on the sun side of the trunk, broken by two bark ridges
+        sgn = light
+        svg.p(path([(x + sgn * tk * 0.95, y), (x + sgn * tk * 0.66, y - h * 0.3), (x + sgn * tk * 0.32, y - h * 0.44),
+                    (x + sgn * tk * 0.12, y - h * 0.3), (x + sgn * tk * 0.45, y - h * 0.12), (x + sgn * tk * 0.5, y)]), I["bark"])
+        for yy_ in (0.1, 0.22):
+            svg.p(path([(x + sgn * tk * 0.9, y - h * yy_), (x + sgn * tk * 0.3, y - h * yy_ - tk * 0.15),
+                        (x + sgn * tk * 0.3, y - h * yy_ - tk * 0.05), (x + sgn * tk * 0.9, y - h * yy_ + tk * 0.12)]), I["trunk"])
     clouds = []
     nc = 7 if h > 60 else 4
     for i in range(nc):
