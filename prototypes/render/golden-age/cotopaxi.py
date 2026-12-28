@@ -275,18 +275,18 @@ def lagoon(s, c, cone_svg):
     kq = 0.11
 
     def m(x, y):
-        return x, wy + kq * (640 - y)
-    # a simplified mirror (silhouette, scoria and ice as three calm shapes): mirroring the full cone squeezed 0.11x
-    # turned every rib into 1-px slivers (check.py: ~1000 specks in the lagoon)
-    sil = [m(x, y) for x, y in SKY] + [m(1640, 640), m(-60, 640)]
-    red = [m(x, crest(x) + 4) for x in range(560, 1361, 40)] + \
-          [m(x, crest(x) + 70 + 110 * math.exp(-((x - SX) / 260.0) ** 4)) for x in range(1360, 559, -40)]
-    ice = [m(x, crest(x) - 2) for x in range(520, 1251, 30)] + \
-          [m(x, crest(x) + 8 + 92 * math.exp(-((x - SX) / 300.0) ** 2)) for x in range(1250, 519, -30)]
+        return x, wy - 14 + kq * 1.25 * (640 - y)
+    # a partial mirror: only the cone's ice and scoria as one short centred patch (c1 polish: the full squeezed
+    # silhouette read as ruled grey and pink stripes across the lagoon)
+    red = [m(x, crest(x) + 4) for x in range(640, 1281, 40)] + \
+          [m(x, crest(x) + 70 + 110 * math.exp(-((x - SX) / 260.0) ** 4)) for x in range(1280, 639, -40)]
+    ice = [m(x, crest(x) - 2) for x in range(640, 1281, 30)] + \
+          [m(x, crest(x) + 8 + 92 * math.exp(-((x - SX) / 300.0) ** 2)) for x in range(1280, 639, -30)]
     s.add(f'<g clip-path="url(#{cid})">')
-    s.p(path(sil), c["ash_mid"])
-    s.p(path(red), c["red_sh"])
-    s.p(path(ice), c["snow_sh"])
+    # the cap's reflection as one inverted, tapering white patch under the summit (the scoria bar read as a slab)
+    s.p(smooth_path([(SX - 230, wy + 2), (SX - 120, wy + 6), (SX + 130, wy + 6), (SX + 250, wy + 2),
+                     (SX + 120, wy + 16), (SX + 30, wy + 34), (SX - 20, wy + 34), (SX - 110, wy + 16)]), c["snow_sh"])
+    s.p(smooth_path([(SX - 120, wy + 6), (SX + 130, wy + 6), (SX + 60, wy + 14), (SX - 60, wy + 14)]), c["red_sh"])
     s.add(f'<rect x="0" y="720" width="1600" height="60" fill="{c["mirror_tint"]}" '
           f'fill-opacity="{c["mirror_a"]}"/></g>')
     s.add('<g id="motion-glints">')
@@ -425,7 +425,7 @@ def foreground(s, c, H):
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
-        if len(items) >= 110:
+        if len(items) >= 85:
             break
     for y, x, h in sorted(items):
         u = r.random()
