@@ -96,10 +96,10 @@ def tower(dr, x, yb, w, hpx, body, sun, rows, win, lit=None, rng=None, crown=Non
             if lit is not None:
                 # night: each floor band in short lit runs (60-80 % of windows)
                 xx = q(x + w * 0.08)
-                seg = max(8.0, q(w * 0.18))
+                seg = max(12.0, q(w * 0.2))
                 while xx < x + w * 0.92 - 4:
                     if rng.random() < lit:
-                        r = (xx, yy, q(min(x + w * 0.92, xx + seg * 0.75)) - 1, yy + bh - 1)
+                        r = (xx, yy, q(min(x + w * 0.92, xx + seg - 4)) - 1, yy + bh - 1)
                         dr.rectangle(r, fill=win)
                         rects.append(r)
                     xx += seg
