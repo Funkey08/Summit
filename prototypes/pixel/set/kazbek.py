@@ -606,6 +606,13 @@ class Scene:
                            D=P('bark', 1), S=wa_[1]).get(ch_)
                 if col is not None:
                     put(land, 151 + c, 132 + r, col)
+        # a few poplars along the Terek's bank below the village (notes.md), 4-px spindles in two tones
+        for (px_, ph_) in ((273, 9), (278, 11), (283, 9)):
+            pb_ = int(150 + (px_ - 232) * 0.34 + math.sin(px_ / 11.0) * 2 - (2.5 + (px_ - 232) / 25.0)) - 1
+            for i in range(ph_):
+                wide = 1 < i < ph_ - 1
+                for xx in (range(px_ - 1, px_ + 3) if wide else range(px_, px_ + 2)):
+                    put(land, xx, pb_ - ph_ + 1 + i, gr[2] if xx <= px_ else gr[3])
         for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 4x2 fleeces
             f = -1 if i % 3 == 0 else 1
             for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 0),
