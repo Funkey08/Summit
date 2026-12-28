@@ -354,7 +354,51 @@ class Scene:
                 put(land, xx, yy, P.ramp('hay')[1] if not night else gr[1])
                 put(land, xx, yy + 1, P.ramp('hay')[2] if not night else gr[2])
 
-        # the Gergeti Trinity Church: cross-dome church (gabled body, tall drum, conical roof) and the separate
+        # the church ridge's lower face: hay parcels in different greens in perspective lane space, hedgerow
+        # and stone-wall lines at their bounds, a path, birch groves, sheep and a horse grazing
+        hyr, war = P.ramp('hay'), P.ramp('wall')
+        ub = [-2.6, -1.35, -0.7, -0.1, 0.45, 1.05, 1.8, 3.0]            # irregular parcel bounds
+        kinds = [1, 0, 2, 1, 3, 0, 2, 1]
+        mfn = vnoise2(57)
+        for x in range(74, 152):
+            for y in range(int(cr[x]) + 14, 178):
+                c0 = land[y, x]
+                if c0 not in (gr[0], gr[1], gr[2]):
+                    continue
+                if y < cr[x] + 17 + sv(x / 6.0 + 33) * 5:
+                    continue
+                # a patchwork: diagonal parcel bounds down the slope, contour-wise splits across it
+                wv = (mfn(x / 9.0, y / 9.0) - 0.5) * 3.0
+                a = x + (y - 140) * 1.1 + wv
+                cu = int((a + 400) // 17)
+                b = y - 0.42 * (x - 74) + wv * 0.6 + (cu % 3) * 2.5
+                cv = int((b + 100) // 9)
+                pi_ = cu * 7 + cv * 3
+                k = (cu * 5 + cv * 3 + (cu * cv) % 4) % 5
+                lit = c0 in (gr[0], gr[1])
+                if k == 0:
+                    c = gr[0] if lit else gr[1]
+                elif k in (1, 4):
+                    c = gr[1] if lit else gr[2]
+                elif k == 2:
+                    c = hyr[0] if lit else hyr[1]
+                else:
+                    c = gr[2] if lit else gr[3]
+                if (a + 400) % 17 < 2 and cu % 2 == 0:
+                    c = gr[3]                                            # hedgerows down the slope
+                elif (b + 100) % 9 < 1.6 and cv % 2 == 1 and k != 2:
+                    c = gr[3] if lit else gr[2]                          # field edges along the contour
+                land[y, x] = c
+        for k in range(40):                                             # a path climbing to the jeep road
+            t = k / 39.0
+            px = int(round(102 + t * 24 + math.sin(t * 5.0) * 4))
+            py = int(round(172 - t * 30))
+            if land[py, px] >= 0:
+                put(land, px, py, hyr[1] if not night else gr[1])
+                put(land, px + 1, py, hyr[2] if not night else gr[2])
+        self.hill_groves = [(82, 161, 3.0), (87, 158, 3.4), (93, 160, 2.8), (131, 151, 3.2), (136, 149, 3.6),
+                            (141, 153, 2.8), (121, 168, 3.0)]
+        self.hill_sheep = [(106, 158), (111, 160), (114, 156), (118, 161), (128, 165)]
         # bell tower to its left, a small sharp silhouette on the crest
         c0, c1 = ch
         cb = 118
@@ -494,6 +538,24 @@ class Scene:
         for (gx, gy) in ([(t[0], t[1]) for t in trees] + [(282, 150), (158, 165), (270, 146)]):
             crown(land, gx + int(rw.random() * 2), gy, 2.2 + rw.random() * 1.2, 300 + gx)
         despeckle(land, mask=land >= 0)
+        for (bx, by, rr) in self.hill_groves:                           # birch groves on the hill's face
+            for yy in range(int(by - 2 * rr - 2), by + 2):              # the grove's shadow on the grass
+                for xx in range(int(bx - rr - 1), int(bx + rr + 3)):
+                    uu, vv = (xx - bx - 1.0) / (rr + 1.2), (yy - (by - rr)) / (rr + 1.0)
+                    if uu * uu + vv * vv <= 1.0 and land[yy, xx] in (gr[0], gr[1], gr[2], P.ramp('hay')[0],
+                                                                      P.ramp('hay')[1]):
+                        land[yy, xx] = gr[3]
+            for dy in range(3):
+                put(land, bx, by - dy, P('bark', 0))
+                put(land, bx + 1, by - dy, P.ramp('wall')[1])
+            crown(land, bx, by - 2, rr, 900 + bx, ramp=[gr[0], gr[0], gr[1], gr[2]], stub=False)
+        for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 3x2 fleeces
+            f = -1 if i % 3 == 0 else 1
+            for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 1)):
+                put(land, sx + dx, sy + dy, P.ramp('wall')[cc] if not night else P.ramp('wall')[cc])
+            put(land, sx + (3 if f > 0 else -1), sy + 1, P('bark', 1))   # dark head down in the grass
+            put(land, sx + 1, sy + 2, gr[3])                             # a shadow under the fleece
+            put(land, sx + 2, sy + 2, gr[3])
 
         # 6. the near hay meadow: flowers in drifts, haystacks, cattle and a horse grazing, a crooked birch
         fg = self.fg = layer()
