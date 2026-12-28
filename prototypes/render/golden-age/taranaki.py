@@ -83,6 +83,12 @@ def pou(s, P, x, y, h, night):
                     (x + w * 0.06 * hs, my + w * 0.42 * hs), (x - w * 0.06 * hs, my + w * 0.42 * hs)]),
             "#c8402e" if not night else wood)
         by = my + w * 0.6 * hs               # hands on the belly: two dark chevrons meeting at the middle
+        # c5: the figure's silhouette -- shoulders and elbows swell out past the post -- so the pou reads as carved
+        # figures, not a post with faces painted on
+        for ex in (-1, 1):
+            col = wood if (ex < 0 or night) else g.mix(wood, dark, 0.45)
+            s.p(g.smooth_path([(x + ex * w * 0.5, by - w * 0.32 * hs), (x + ex * w * 0.68, by - w * 0.12 * hs),
+                               (x + ex * w * 0.7, by + w * 0.22 * hs), (x + ex * w * 0.5, by + w * 0.42 * hs)]), col)
         for ex in (-1, 1):
             s.p(g.path([(x + ex * w * 0.5, by), (x + ex * w * 0.06, by + w * 0.34 * hs), (x + ex * w * 0.06, by + w * 0.5 * hs),
                         (x + ex * w * 0.5, by + w * 0.18 * hs)]), dark)
