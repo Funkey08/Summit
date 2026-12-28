@@ -43,6 +43,8 @@ Ratios
   edge_near_hero, edge_middle_hero  edge density ratios (< 1 = the foreground is plainer than the mountain)
   blocky_near_hero  near blocky / hero blocky;  blocky_fg = mean blocky of middle and near (absolute)
   blocky_tiles the 3 blockiest non-overlapping 96x96 tiles of the far/middle/near land [x, y, score]: where to look
+  coarse_tiles the 3 coarsest such tiles [x, y, median px of the 9-6000 px marks there] (tiles >= 80 % foreground,
+               >= 30 % covered by marks, so open water/fills are skipped)
 Calibration (2026-12-28 pm, 4 peaks x noon/night): terrain-1228 grain_ratio 0.58-4.99, blocky_fg 0.16-0.55;
   pixel set grain_ratio 0.24-0.74, blocky_fg 0.07-0.19; terrain > pixel on both for every peak and hour.
   Validation on Denali and Everest (noon + night): blocky_fg still separates (terrain 0.22-0.38, pixel
@@ -262,11 +264,15 @@ def blocky_tiles(idx, lab, k=1, T=96, top=3):
     strl = (straight & bh).astype(np.int32) + (straight & bv)
     cand = np.zeros(idx.shape, bool)
     prim = np.zeros(idx.shape, bool)
+    amap = np.zeros(idx.shape, np.float32)      # area of the mark (9..6000 px) each px sits in, 0 elsewhere
     for v in np.unique(idx[fgm]):
         comp, n = ndi.label((idx == v) & fgm)
         if not n:
             continue
         sz = np.bincount(comp.ravel())
+        keep = (sz >= 9) & (sz <= 6000)
+        keep[0] = False
+        amap += np.where(keep[comp], sz[comp], 0).astype(np.float32)
         for j, sl in enumerate(ndi.find_objects(comp)):
             a_ = int(sz[j + 1])
             if sl is None or not 60 * k * k <= a_ <= 6000:
@@ -277,23 +283,29 @@ def blocky_tiles(idx, lab, k=1, T=96, top=3):
             if (fill >= 0.90 or abs(fill - np.pi / 4) <= 0.05 or abs(fill - 0.5) <= 0.05) and solidity(m) > 0.93:
                 prim[sl] |= m
     H, W = idx.shape
-    res = []
+    res, coarse = [], []
     for y in range(0, H - T + 1, T // 2):
         for x in range(0, W - T + 1, T // 2):
+            am = amap[y:y + T, x:x + T]
+            if (am > 0).mean() >= 0.3 and fgm[y:y + T, x:x + T].mean() >= 0.8:
+                coarse.append([x, y, float(np.median(am[am > 0]))])
             b = border[y:y + T, x:x + T].sum()
             if b < 150:
                 continue
             c = cand[y:y + T, x:x + T].sum()
             p = prim[y:y + T, x:x + T].sum() / c if c else 0.0
             res.append([x, y, round(float(0.5 * strl[y:y + T, x:x + T].sum() / b + 0.5 * p), 3)])
-    res.sort(key=lambda r: -r[2])
-    out = []
-    for r in res:                      # non-overlapping best tiles
-        if all(abs(r[0] - o[0]) >= T or abs(r[1] - o[1]) >= T for o in out):
-            out.append(r)
-        if len(out) == top:
-            break
-    return out
+
+    def best(lst):
+        lst.sort(key=lambda r: -r[2])
+        out = []
+        for r in lst:                      # non-overlapping best tiles
+            if all(abs(r[0] - o[0]) >= T or abs(r[1] - o[1]) >= T for o in out):
+                out.append(r)
+            if len(out) == top:
+                break
+        return out
+    return best(res), best(coarse)
 
 
 def objects(idx, reg, k=1):
@@ -378,7 +390,7 @@ def measure(path, label=None):
     out["blocky_near_hero"] = ratio("near", "hero", "blocky")
     fg = [R[b]["blocky"] for b in ("middle", "near") if R.get(b)]
     out["blocky_fg"] = round(float(np.mean(fg)), 3) if fg else None
-    out["blocky_tiles"] = blocky_tiles(idx, lab, k)
+    out["blocky_tiles"], out["coarse_tiles"] = blocky_tiles(idx, lab, k)
     out["seconds"] = round(time.time() - t0, 1)
     return out
 
@@ -402,6 +414,7 @@ def table(rows):
                      f"blocky fg {r['blocky_fg']} near/hero {r['blocky_near_hero']}  "
                      f"(block {r['block']}, foot {r['foot']} {r['regions_from']}, {r['seconds']} s)")
         lines.append(f"{'':32s} -> blockiest foreground tiles (x, y, score; 96x96): {r['blocky_tiles']}")
+        lines.append(f"{'':32s} -> coarsest foreground tiles (x, y, median mark px): {r['coarse_tiles']}")
     return "\n".join(lines)
 
 
