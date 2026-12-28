@@ -49,7 +49,7 @@ def PAL(mode):
         heath=P.ink("hill", 1), heath_sh=P.ink("hill", 2),
         rock=P.ink("rock", 2), rock_lit=P.ink("rock", 1), rock_sh=P.ink("rock", 3), rock_top=P.ink("rock", 0),
         scree=galib.mix(P.ink("stone", 2), P.ink("rock", 1), 0.45), road=P["trail"] if not night else P.ink("stone", 1),
-        gorse=P["flag_yellow"] if not night else P.ink("thatch", 1), gorse_sh=P.ink("thatch", 1),
+        gorse=P["flag_yellow"] if not night else P.ink("hill", 1), gorse_sh=P.ink("thatch", 1),
         gorse_bush=P.ink("conifer", 1), gorse_deep=P.ink("conifer", 2),
         stone=P.ink("stone", 1), stone_mid=galib.mix(P.ink("stone", 1), P.ink("stone", 2), 0.4), stone_sh=P.ink("stone", 2), stone_dk=P.ink("stone", 3),
         slate=P.ink("slate", 1), slate_lit=P.ink("slate", 0), slate_sh=P.ink("slate", 2),
@@ -385,22 +385,21 @@ def build(mode, W, H):
             hx0 = x + w * 0.5 if lit_left else x - 2
             s.p(path([(hx0, top + 1), (hx0 + w * 0.5 + 2, top + 1), (hx0 + w * 0.5 - rh * 0.4 if lit_left else hx0 + w * 0.5, top - rh),
                       (hx0, top - rh)]), c["slate_sh"])
-            s.p(path([(sx, top + 1), (sx + sw, top + 1 - sw * 0.2), (sx + sw * 0.6, top - rh), (sx, top - rh)]) if lit_left
-                else path([(sx + sw, top + 1), (sx, top + 1 - sw * 0.2), (sx + sw * 0.4, top - rh), (sx + sw, top - rh)]),
-                c["slate_sh"])
-            chims += [(x + 1, top - rh, w * 0.16), (x + w - 1 - w * 0.16, top - rh, w * 0.16)]
+            # (the side plane's own roof piece made slivers: the side wall ends at the eave)
+            if w >= 40 and int(x) % 2 == 0:
+                chims += [(x + w - 1 - w * 0.2, top - rh, w * 0.2)]
         for (cx_, cy_, cw) in chims:
-            cw = max(cw, galib.GRAIN_D)
-            chh = max(galib.GRAIN_D * 1.3, w * 0.2)
+            cw = max(cw, galib.GRAIN_D * 1.4)
+            chh = max(galib.GRAIN_D * 1.4, w * 0.2)
             s.rect(cx_, cy_ - chh, cw, chh + 2, c["stone_mid"])
-            s.rect(cx_ + (cw * 0.55 if lit_left else 0), cy_ - chh, cw * 0.45, chh + 2, c["stone_dk"])
+            s.rect(cx_ + (cw * 0.5 if lit_left else 0), cy_ - chh, cw * 0.5, chh + 2, c["stone_dk"])
             for q in range(0):
                 s.rect(cx_ + cw * (0.15 + 0.45 * q), cy_ - chh - 3.2, max(galib.ACCENT_D, cw * 0.25), 3.2, c["chimney"])
         # windows: one dash per bay per storey
-        sto = 3 if h < 90 else 4
-        bays = 2 if w < 50 else 3
-        ww = max(galib.GRAIN_D, w * 0.12)
-        wh = ww * 1.7
+        sto = 2 if h < 80 else 3
+        bays = 2
+        ww = max(galib.GRAIN_D * 1.3, w * 0.13)
+        wh = ww * 1.6
         if w >= 44 or c["lit"]:
             for r in range(sto):
                 yy = top + h * (r + 0.3) / sto
