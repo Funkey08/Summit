@@ -172,7 +172,7 @@ def extras(style):
         ld = ImageDraw.Draw(lay)
         cinks = [(196, 206, 226, 255), (234, 238, 246, 255), (252, 252, 250, 255)] if not night else \
             [(54, 56, 118, 255), (84, 86, 152, 255), (132, 134, 198, 255)]
-        U.lenticular(ld, W * 0.79, H * 0.17, W * 0.15, H * 0.05, cinks, np.random.default_rng(3))
+        U.lenticular(ld, W * (0.66 if night else 0.79), H * 0.17, W * 0.15, H * 0.05, cinks, np.random.default_rng(3))
         img = mo.mark("lenticular", lay, img, dict(kind="puff", period_s=40), depth="sky")
         lay = mo.layer(img)
         sky.wisps(lay, int(W * 0.55), int(W * 0.95), int(H * 0.08), [c[:3] for c in cinks], n=2, seed=5)
