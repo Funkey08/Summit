@@ -14,8 +14,14 @@ from . import forests, grain, kit
 
 
 def grow(img, ground, fx0, fx1, culture, inks, house_w=20.0, sun="left", seed=1, tiers=3, clusters=1,
-         tree=None, lane=None, field=None, night=False, lit=0.7, density=1.0, tier_rise=None, landmark=None):
+         tree=None, lane=None, field=None, night=False, lit=0.7, density=1.0, tier_rise=None, landmark=None,
+         inset=0.0, houses_out=None):
+    """inset (APP px): push every tier down into the ground so the BACK tier stands below the crest line ground(x)
+    (on a knoll, tiers step up the slope toward the crest; the crest itself stays the silhouette).
+    houses_out: optional list that receives (x, base, w) per house (for smoke, lamps, checks)."""
     W, H = img.size
+    _ground = ground
+    ground = lambda x: _ground(x) + inset * grain.scale_of(img)   # noqa: E731
     s = grain.scale_of(img)
     rng = np.random.default_rng(seed)
     dr = ImageDraw.Draw(img)
@@ -68,6 +74,8 @@ def grow(img, ground, fx0, fx1, culture, inks, house_w=20.0, sun="left", seed=1,
                     continue
                 lit_rects += kit.house(img, x, yb, ww, culture, inks, sun=sun, night=night, lit=lit, rng=rng,
                                        flip=bool(rng.random() < 0.3))
+                if houses_out is not None:
+                    houses_out.append((float(x), float(yb), float(ww)))
     # 4. a few lone roofs beyond the ends
     for side in (-1, 1):
         if rng.random() < 0.7:
