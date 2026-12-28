@@ -680,6 +680,29 @@ def build(mode, W, H):
         r = fl_.uniform(3.5, 6.5)
         s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]), J["maple"][fl_.randrange(4)])
 
+    # g-details-a c4 (lead: the near bank between the corners read empty): a rowboat pulled up on the bank (seated on
+    # its own shadow, a mooring stake and line to the water), a few drifts of fallen leaves of different sizes and a
+    # seated stone pair with tufts; objects, not stripes, so the calm foot stays open around them
+    _bx = 372
+    _by = bank_y(_bx) + 30
+    s.p(smooth_path([(_bx - 50, _by + 1), (_bx - 10, _by - 2), (_bx + 46, _by + 1), (_bx + 4, _by + 5)]), c["bank3"])
+    s.add(f'<g transform="rotate(-4 {_bx} {_by})">')
+    kj.rowboat(s, _bx, _by, 84, J["wood"], J["deep"], 377, -1)
+    s.add("</g>")
+    s.p(path([(_bx - 54, _by - 22), (_bx - 51, _by - 22), (_bx - 50, _by + 4), (_bx - 55, _by + 4)]), J["wood"][2])
+    s.p(path([(_bx - 52, _by - 16), (_bx - 40, _by - 30), (_bx - 39, _by - 29), (_bx - 51, _by - 14.5)]), J["reed2"])
+    lv_ = random.Random(4411)
+    for (cx_, n_) in [(520, 4), (610, 3), (760, 5), (905, 3), (1010, 4)]:
+        cy_ = lv_.uniform(bank_y(cx_) + 24, bank_y(cx_) + 60)
+        for q in range(n_):
+            px_, py_ = cx_ + lv_.gauss(0, 10), cy_ + lv_.gauss(0, 3)
+            r_ = lv_.uniform(2.6, 5.0)
+            ink_ = (J["maple"] if lv_.random() < 0.6 else J["cherry"])[lv_.choice((0, 1, 2))]
+            s.p(path([(px_, py_ - r_ * 0.6), (px_ + r_ * 1.3, py_), (px_, py_ + r_ * 0.6), (px_ - r_ * 1.3, py_)]), ink_)
+    kj.shore_stones(s, 838, 868, lambda x: bank_y(838) + 46, J["stone"], 61, size=(9, 14))
+    kp.tuft(s, 832, bank_y(838) + 48, 11, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 62, Lj)
+    kp.tuft(s, 874, bank_y(838) + 49, 9, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 63, Lj)
+
     # ---- the frame: a Yoshino cherry in the left corner (Yoshida's curtains of blossom over dark branches) and a
     # Japanese maple in the right corner (umbrella tiers of red leaf patches); silver grass at their feet
     # c4 (audit: spring cherry beside an autumn maple; the maple's tiers read as stair-stepped slabs): one season,
