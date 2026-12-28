@@ -546,11 +546,24 @@ def build(mode, W, H):
         body, spot, lit = gcol
         cream = dict(noon="#ecd2a0", night="#4a4a7e", dawn="#dcae8a")[mk]
         shade_ = dict(noon="#a8743a", night="#2e2e5c", dawn="#9a6448")[mk]
-        for lx in (-9, 18):   # far legs in shade
-            s.p(path([(lx - 0.5, 0), (lx, -34), (lx + 3.5, -34), (lx + 3, 0)]), shade_)
-        for lx in (-14, 13):
-            s.p(path([(lx - 0.5, 0), (lx, -34), (lx + 4, -34), (lx + 3.5, 0)]), cream)
-            s.p(path([(lx - 0.6, 0), (lx - 0.6, -2.5), (lx + 3.6, -2.5), (lx + 3.6, 0)]), spot)   # hooves
+        def leg(lx, ink, lean):
+            # c3: jointed legs (straight posts read as stilts): a thick upper leg tapering to a knee knob at mid
+            # height, a thin cannon bone, a small fetlock, slightly angled (lean) for a walking stance
+            k_ = lean * 0.5
+            pts_l = [(lx - 1.0 + lean, 0), (lx - 0.6 + k_, -15), (lx - 1.2 + k_, -17.5), (lx - 1.0, -34),
+                     (lx + 5.2, -34), (lx + 3.6 + k_, -19), (lx + 3.9 + k_, -16.5), (lx + 2.6 + lean, -2), (lx + 3.0 + lean, 0)]
+            s.p(smooth_path(pts_l), ink)
+            return lx + lean
+        for lx, ln_ in ((-9, 2.0), (18, -1.5)):   # far legs in shade
+            leg(lx, shade_, ln_)
+        for lx, ln_ in ((-14, -1.5), (13, 2.0)):
+            hx = leg(lx, cream, ln_)
+            s.p(path([(hx - 1.0, 0), (hx - 0.8, -2.5), (hx + 2.8, -2.5), (hx + 3.0, 0)]), spot)   # hooves
+            sp0 = random.Random(lx + int(gx))
+            for _ in range(3):   # a few patches on the upper leg (the dapple runs down to the knee)
+                py0 = -33 + sp0.uniform(0, 12)
+                px0 = lx + sp0.uniform(0.4, 2.6)
+                s.p(path([(px0 - 1.1, py0), (px0, py0 - 1.4), (px0 + 1.1, py0), (px0, py0 + 1.3)]), spot)
         neck_top = (34, -96) if not browse else (40, -92)
         bd = "M-18,-36 C-18,-46 -8,-50 6,-52 C16,-53 22,-50 24,-44 L22,-34 C10,-32 -6,-31 -16,-33 Z"
         nd = (f"M14,-50 C20,-64 26,-80 {neck_top[0] - 4},{neck_top[1]} L{neck_top[0] + 5},{neck_top[1] + 2} "
