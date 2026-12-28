@@ -39,6 +39,21 @@ struct AtlasView: View {
                     AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
+                    // Hover hint: the peak's climb length in one printed line under its label.
+                    if let h = hovered, h != model.atlasSlip, let l = labels.first(where: { $0.id == h }) {
+                        Text(l.minutes == model.plan.minutes ? "\(l.minutes) min · click to plan" : "\(l.minutes)-minute climb")
+                            .font(Typo.body(11, .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.ink2)
+                            .padding(.horizontal, 6)
+                            .frame(height: 18)
+                            .background(RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Palette.paper))
+                            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.rule, lineWidth: 1))
+                            .fixedSize()
+                            .position(x: min(max(l.rect.midX, 70), geo.size.width - 70), y: l.rect.maxY + 12)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
                     if let id = model.atlasSlip, let l = labels.first(where: { $0.id == id }) {
                         // The slip is laid out in the whole map area (inset a little), beside its pin.
                         PinSlipPlacement(anchor: l.point, keepClear: Self.pinBox(l.point).union(l.rect.insetBy(dx: -6, dy: -3)),
@@ -829,7 +844,7 @@ struct AtlasScaleBar: View {
                             Text("\(d)")
                                 .font(Typo.body(12, d == minutes ? .bold : .regular))
                                 .monospacedDigit()
-                                .foregroundStyle(d == minutes ? Palette.accentInk : Palette.ink2)
+                                .foregroundStyle(Palette.ink2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
