@@ -594,6 +594,46 @@ def denali(V, p, tod):
         sp += V.place(_spruce(h, int(u_ * 1000)), u_, K.ground(prof, u_) + 0.006)
     out.append(("poly", sp, spruce))
     out.append(("poly", [left, right], tundra))
+    # c22: autumn tundra life on the knolls: willow / dwarf-birch thickets in olive and gold drifts (wide flat
+    # clumps in clusters, smaller up the slope), fireweed spikes in magenta, a lit rim step along each crest
+    tr = np.random.default_rng(59)
+    rim = []
+    for prof, u0, u1 in ((pl, -0.03, 0.42), (pr, 0.6, 1.03)):
+        ru_ = np.linspace(u0, u1, 50)
+        gv = np.array([K.ground(prof, float(u_)) for u_ in ru_])
+        dv = 0.012 + 0.004 * np.sin(ru_ * 37.0)
+        rx_ = V.cv.x0 + ru_ * V.vw
+        rim.append(np.concatenate([np.stack([rx_, V.cv.y0 + gv * V.vh], 1),
+                                   np.stack([rx_[::-1], V.cv.y0 + (gv + dv)[::-1] * V.vh], 1)]))
+    out.append(("poly", rim, T(tod, "#b05a32", "#222a5c", "#6a3e52")))
+    wil, bir, fw = [], [], []
+    for prof, u0, u1, n in ((pl, 0.0, 0.36, 6), (pr, 0.64, 1.0, 6)):
+        for _ in range(n):
+            cu = tr.uniform(u0, u1)
+            gv = K.ground(prof, cu) + tr.uniform(0.025, 0.075)
+            if gv > 0.985:
+                continue
+            sz = 0.8 + 0.8 * (gv - 0.84) / 0.15
+            # one drift = a row of overlapping flat lobes lying along the slope (no single round blobs)
+            span = tr.uniform(0.04, 0.09)
+            dg = (K.ground(prof, cu + span / 2) - K.ground(prof, cu - span / 2))
+            tgt = wil if tr.random() < 0.5 else bir
+            for _k in range(9):
+                f = (_k + 0.5) / 9 - 0.5
+                u_ = cu + f * span
+                g = gv + f * dg + tr.uniform(-0.002, 0.002)
+                env = np.cos(np.pi * f) ** 0.6
+                tgt.append((V.cv.x0 + u_ * V.vw, V.cv.y0 + g * V.vh, tr.uniform(1.6, 2.4) * sz * V.k,
+                            (0.35 + 0.45 * env) * sz * V.k))
+            if tr.random() < 0.7:
+                for _k in range(int(tr.integers(10, 18))):
+                    f = tr.uniform(-0.45, 0.45)
+                    u_ = cu + f * span * 0.8
+                    g = gv + f * dg - tr.uniform(0.004, 0.012) * sz
+                    fw.append((V.cv.x0 + u_ * V.vw, V.cv.y0 + g * V.vh, 0.17 * sz * V.k, tr.uniform(0.5, 0.9) * sz * V.k))
+    out.append(("ell", wil, T(tod, "#7c5e2a", "#1c2452", "#4a3c4a")))
+    out.append(("ell", bir, T(tod, "#b98236", "#262e60", "#7a4e50")))
+    out.append(("ell", fw, T(tod, "#b8456e", "#323068", "#9a4a70")))
     lo, _ = V.mound([(-0.03, 0.93), (0.12, 0.915), (0.26, 0.95), (0.34, 1.03)])
     ro, _ = V.mound([(0.66, 1.03), (0.8, 0.95), (1.03, 0.94)])
     out.append(("poly", [lo, ro], tundra2))
