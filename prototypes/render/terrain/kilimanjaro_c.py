@@ -83,6 +83,12 @@ def _hero_tones(img, sc, lab, night):
     q1, q2 = np.percentile(lam[hero], [30, 72])
     step = np.where(lam < q1, 0, np.where(lam < q2, 1, 2)).astype(np.uint8)
     step = ndi.median_filter(step, 7)
+    for v in (0, 2):                     # no small shade / lit islands on the dome (they read as holes)
+        comp, n = ndi.label(step == v)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 10 ** 9
+            step[(sz < 1600)[comp] & (comp > 0)] = 1
     snow = hero & (mat == T.SNOW)
     rock = hero & (mat != T.SNOW)
     # steps reuse the scene's own tone inks (the label one tone darker / lighter, same material and haze), so the
