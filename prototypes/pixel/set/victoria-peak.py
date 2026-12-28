@@ -627,7 +627,8 @@ class Scene:
         bx0, by = -6, 176
         rect(img, bx0, by, bx0 + 34, by + 3, P('steel', 2))
         rect(img, bx0, by + 2, bx0 + 34, by + 3, P('hull', 1))
-        for k, c in enumerate((P('red'), P('glass', 3), P('red'), P('green'), P('glass', 2))):
+        rc = P('red') if not night else P('sail', 1)
+        for k, c in enumerate((rc, P('glass', 3), rc, P('green'), P('glass', 2))):
             rect(img, bx0 + 2 + k * 5, by - 3, bx0 + 6 + k * 5, by, c)
         rect(img, bx0 + 27, by - 9, bx0 + 29, by, P('warm', 1) if not night else P('steel', 1))   # derrick
         for i in range(8):
