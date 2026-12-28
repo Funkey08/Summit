@@ -272,7 +272,12 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)])}" fill="{c["slope2"]}"/>')
     kp.turf_texture(s, 1020, 1300, WATER - 40, WATER + 2, KI["turf_tex2"], 61, slope=-0.18, n=9, ln=(26, 50), th=(3.0, 4.0))
     s.add('</g>')
-    kp.scree(s, 1050, 1290, WATER - 22, WATER + 1, KI["scree"], 62, light=LT, n=8, s0=6, s1=10)
+    def slope_top(x, pts=slope):
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            if ax <= x <= bx:
+                return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax) + 3
+        return WATER
+    kp.scree(s, 1050, 1290, WATER - 22, WATER + 1, KI["scree"], 62, light=LT, n=8, s0=6, s1=10, top=slope_top)
     # scree at the Riffelhorn's foot (ref-5: pale talus where the crag meets the shore), graded by size
     cpts = [(x, WATER * (1 - ck) + ck * y) for x, y in npts if x <= 760]
 
@@ -352,7 +357,7 @@ def build(mode, W, H):
               night=dict(fleece="#8a8ec4", fleece2="#4a4e88", face="#0a0a1e"),
               dawn=dict(fleece="#ffe6d0", fleece2="#b8a0b0", face="#201820"))[mode]
     SH["ground_sh"] = HI["ground_sh"]
-    for (sx_, sy_, L_, f_, sd) in [(540, shore_y - 20, 22, -1, 1), (566, shore_y - 9, 19, 1, 2), (1215, WATER - 22, 15, -1, 3)]:
+    for (sx_, sy_, L_, f_, sd) in [(540, shore_y - 20, 22, -1, 1), (566, shore_y - 9, 19, 1, 2), (1232, WATER - 4, 15, -1, 3)]:
         kp.valais_sheep(s, sx_, sy_, L_, SH, sd, facing=f_, light=LT)
     # Swiss flag on a pole beside the chapel
     fx_ = 470
