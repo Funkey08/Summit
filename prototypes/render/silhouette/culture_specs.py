@@ -520,10 +520,18 @@ def _caribou(h, face=1):
     legs = [K._R(x * s, -3.8 * s, (x + 0.6) * s, 0) for x in (-3.6, -2.6, 2.4, 3.3)]
     neck = [np.array([[3 * s, -6 * s], [5.2 * s, -8.4 * s], [6.4 * s, -8.2 * s], [6.6 * s, -7.4 * s],
                       [4.6 * s, -5.0 * s]])]
-    ant = [np.array([[5.4 * s, -8.4 * s], [4.4 * s, -11.5 * s], [3.2 * s, -12.4 * s], [3.6 * s, -11.6 * s],
-                     [4.0 * s, -11.2 * s], [5.0 * s, -9.0 * s]]),
-           np.array([[5.8 * s, -8.5 * s], [6.6 * s, -11.8 * s], [7.8 * s, -12.6 * s], [7.4 * s, -11.8 * s],
-                     [6.9 * s, -11.3 * s], [6.2 * s, -8.6 * s]])]
+    def stroke(pts, w):
+        P = np.array(pts, float) * s
+        d = np.gradient(P, axis=0)
+        nrm = np.stack([-d[:, 1], d[:, 0]], 1) / (np.hypot(d[:, 0], d[:, 1])[:, None] + 1e-9)
+        ww = np.linspace(w, w * 0.45, len(P))[:, None] * s
+        return np.concatenate([P + nrm * ww, (P - nrm * ww)[::-1]])
+
+    # caribou antlers: long beams sweeping back then forward at the tips, a brow tine forward
+    ant = [stroke([(5.4, -8.3), (4.6, -9.8), (4.0, -11.4), (4.3, -12.8), (5.2, -13.6)], 0.32),
+           stroke([(4.4, -10.4), (5.6, -11.0), (6.2, -10.6)], 0.22),
+           stroke([(5.9, -8.4), (5.6, -10.0), (5.5, -11.6), (6.1, -12.9), (7.0, -13.3)], 0.3),
+           stroke([(5.7, -9.2), (6.8, -9.4), (7.2, -8.9)], 0.2)]
     out = body + legs + neck + ant
     if face < 0:
         out = [q * np.array([-1, 1]) for q in out]
