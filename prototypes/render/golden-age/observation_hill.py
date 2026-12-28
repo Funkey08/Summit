@@ -69,6 +69,8 @@ NIGHT = dict(            # the midnight sun at 21:00, on the dusk base
     light="left",
 )
 NOON["light"] = "left"
+# the midnight sun keeps fewer inks (STYLE.md night budget): blue sheds share the tan wall ramp
+NIGHT["tin"] = NIGHT["wall"]
 
 
 def pal(mode):
@@ -89,16 +91,16 @@ def tank(s, P, x, y, w, h):
 def shed(s, P, x, y, w, h, wall, seed, roof="roof"):
     """A McMurdo shed: a long flat-faced box with a very low gable, small square windows in rows."""
     return g.house(s, P, x, y, w, h, roof="gable", wall=wall, roofk=roof, pitch=0.10, eave=0.02, side=0.18,
-                   wins=max(2, int(w / 40)), door=True, seed=seed, light=-1)
+                   wins=max(1, int(w / 70)), door=True, seed=seed, light=-1)
 
 
 def containers(s, x0, y, n, rng, cols):
     """A yard row of shipping containers: coloured blocks with a darker end."""
     x = x0
     for k in range(n):
-        w = rng.choice((10, 10, 18))
+        w = rng.choice((13, 15, 22, 27))
         c = rng.choice(cols)
-        s.rect(x, y - 8, w, 8, c)
+        s.rect(x, y - 10, w, 10, c)
         x += w + rng.choice((1.5, 1.5, 7))
 
 
@@ -220,7 +222,7 @@ def build(mode, W, H):
         y = 812 - (x - 330) * 0.05
         s.rect(x, y - 52, 3.4, 52, P.deep("rock"))
         s.rect(x - 9, y - 50, 21, 3, P.deep("rock"))
-    s.p(g.path([(-10, 862), (980, 776), (982, 781), (-10, 868)]), P.ink("roof", 1))
+    s.p(g.path([(-10, 858), (980, 772), (984, 781), (-10, 868)]), P.ink("roof", 1))
     # ---- right: the shore down to the sea ice of Winter Quarters Bay, Scott Base's green huts on it
     s.p(g.path([(1120, 880), (1320, 846), (1620, 836), (1620, 846), (1330, 858), (1140, 892)]), P.ink("ice", 2))
     for (x, y, w, h, sd) in [(1330, 846, 70, 26, 21), (1410, 842, 90, 30, 22), (1510, 840, 60, 24, 23)]:
