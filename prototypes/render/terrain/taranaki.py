@@ -161,6 +161,9 @@ def extras(style, mo):
         r_ = cone & (wav < -1.25 + 0.25 * fade) & (rad < 0.24) & (fade > 0.05)
         # February: a few white snow streaks in the top gullies, just right of the summit (ref-1)
         sn = terr & (rad > 0.012) & (rad < 0.075) & (ang > 0.08) & (ang < 0.7) & (base_w > 0.975)
+        from scipy import ndimage as _ndi
+        op = np.ones((3, 3), bool)
+        g, r_, sn = (_ndi.binary_opening(m_, structure=op) for m_ in (g, r_, sn))   # no sub-2-px slivers
         arr[g] = np.array(ik["gully"], np.uint8)
         arr[r_ & ~g] = np.array(ik["rib"], np.uint8)
         arr[sn] = np.array(ik["snow"], np.uint8)

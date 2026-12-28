@@ -188,6 +188,7 @@ def extras(style, mo):
         from scipy import ndimage as _ndi
         ledge = _ndi.binary_opening(ledge, structure=np.ones((3, 3), bool))   # no sub-2-px slivers (specks)
         band = hero & (frac > 0.6) & (frac < 0.68) & (lum < 200)
+        band = _ndi.binary_opening(band, structure=np.ones((3, 3), bool))
         thin = np.zeros_like(ledge)
         arr[ledge & ~thin] = np.array(ik["ledge"], np.uint8)
         arr[band] = np.array(ik["band"], np.uint8)
@@ -216,7 +217,8 @@ def extras(style, mo):
             jx = x0 + rr.uniform(-3, 3) * ss
             # a small clump of 3 touching spires (one component: lone spires counted as specks)
             for k_, (ox, sh) in enumerate(((-tw * 0.9, 0.75), (0.0, 1.0), (tw * 0.9, 0.82))):
-                dr0.polygon([(jx + ox - tw, y0), (jx + ox, y0 - th * sh), (jx + ox + tw, y0)], fill=col)
+                dr0.polygon([(jx + ox - tw, y0), (jx + ox - tw * 0.22, y0 - th * sh), (jx + ox + tw * 0.22, y0 - th * sh),
+                             (jx + ox + tw, y0)], fill=col)
             continue
             tw = th * 0.32
             lumv = arr[y0, x0].mean()
