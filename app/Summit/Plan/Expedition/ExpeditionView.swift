@@ -704,8 +704,23 @@ struct PlanSentenceSheet: View {
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.quick), value: word)
+        // A choice made on the minutes, set-off or season slip is written into the sentence and
+        // the slip folds away (after a beat, so the choice is seen); the peak slip stays for
+        // leafing through peaks.
+        .onChange(of: model.plan.minutes) { _, _ in closeSlip(after: .length) }
+        .onChange(of: model.look) { _, _ in
+            if word == .time { closeSlip(after: .time) } else { closeSlip(after: .season) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Plan of the climb")
+    }
+
+    private func closeSlip(after w: PlanWord) {
+        guard word == w else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 320))
+            if word == w { withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = nil } }
+        }
     }
 
     private func kicker(_ m: Mountain?) -> String {
