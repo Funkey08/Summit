@@ -188,7 +188,7 @@ class Scene:
                 # calm snow mantle: smooth lower edge, broad blunt couloir tongues (depth < half width)
                 depth = 13 + (sv(x / 14.0) - 0.5) * 7 + max(0, 55 - mt[x]) * 0.3
                 tongue = max(0.0, math.cos(min(1.0, abs(u) / (gw * 1.6)) * math.pi / 2)) ** 1.5 * 7
-                for (bg_, bw_, bd_) in ((151, 12.0, 11.0), (197, 13.0, 13.0), (241, 12.0, 10.0)):   # broad snow bays
+                for (bg_, bw_, bd_) in ((151, 12.0, 11.0), (197, 15.0, 17.0), (241, 13.0, 15.0)):   # broad snow bays
                     if abs(xr - bg_) < bw_:
                         tongue = max(tongue, math.cos(abs(xr - bg_) / bw_ * math.pi / 2) ** 1.3 * bd_)
                 if d < depth + tongue:
