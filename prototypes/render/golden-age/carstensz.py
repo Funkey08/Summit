@@ -129,7 +129,7 @@ def build(mode, W, H):
         w = g.uniform(8, 16)
         s.p(path([(x, top), (x + w, top + 10), (x + w * 0.7, min(FOOT + 60, top + ln)), (x + w * 0.2, min(FOOT + 60, top + ln * 0.9))]),
             c["wall_sh"])
-        x += g.uniform(90, 160)
+        x += g.uniform(150, 230)
     # lit rib crests: thin pale planes on the light side of the ribs, broad near the summit block
     x = 380.0
     while x < 1600:
@@ -141,12 +141,12 @@ def build(mode, W, H):
         x += g.uniform(120, 180)
     # black water streaks: long thin dark stripes hanging from ledges, a few rust stains (ref-2)
     for k in range(10):
-        x = g.uniform(380, 1580)
-        top = crest_y(x) + g.uniform(60, 220)
-        ln = g.uniform(90, 300)
-        w = g.uniform(5, 9)
+        x = g.uniform(720, 1580)
+        top = crest_y(x) + g.uniform(30, 120)
+        ln = g.uniform(160, 340)
+        w = g.uniform(7, 12)
         col = c["rust"] if k % 6 == 0 else c["streak"]
-        s.p(path([(x, top), (x + w, top), (x + w * 0.6 + 2, min(FOOT, top + ln)), (x + 2, min(FOOT, top + ln * 0.95))]),
+        s.p(path([(x, top), (x + w * 0.6, top), (x + w * 1.1, min(FOOT, top + ln)), (x - w * 0.2, min(FOOT, top + ln * 0.96))]),
             col)
     # a few short broken ledges: lit steps only (a shaded underside read as floating shelves)
     for (x0, y0, x1, y1) in []:  # ledges dropped: at poster scale they read as stray white dashes
@@ -336,7 +336,7 @@ def build(mode, W, H):
             pts = [(x - r, y)]
             for k in range(n + 1):
                 a = math.pi * (1 - k / n)
-                rr = r * (1.0 - 0.18 * layer) * (1.15 if k % 2 == 0 else 0.7) * gt.uniform(0.85, 1.1)
+                rr = r * (1.0 - 0.18 * layer) * (1.12 if k % 2 == 0 else 0.76) * gt.uniform(0.85, 1.1)
                 pts.append((x + rr * math.cos(a) * 1.25 + (layer - 1) * r * 0.06 * -lt, y - rr * math.sin(a) * 1.1 - layer * 2))
             pts.append((x + r, y))
             s.p(path(pts), col)
@@ -363,7 +363,7 @@ def build(mode, W, H):
         top = 852 - (x - 1410) * 0.24 + gk.uniform(4, 14)
         s.p(path([(x, top), (x + w, top + 2), (x + w * 1.4, top + gk.uniform(90, 200)), (x + w * 0.4, top + gk.uniform(80, 180))]),
             c["wall_sh"] if gk.random() < 0.6 else c["streak"])
-        x += gk.uniform(24, 40)
+        x += gk.uniform(34, 56)
     s.p(path([(1410, 852), (1452, 846), (1500, 822), (1556, 818), (1610, 806), (1610, 813), (1556, 826), (1502, 830),
               (1454, 854), (1414, 860)]), c["wall_lit"])
     s.add("</g>")
