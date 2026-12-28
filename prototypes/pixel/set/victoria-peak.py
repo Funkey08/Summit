@@ -415,15 +415,28 @@ class Scene:
             rect(fg, tx - 5, RAIL + 2, tx + 6, RAIL + 3, P('rail', 0))
             rect(fg, tx, RAIL - 8, tx + 2, RAIL + 2, P('trunk', 0))
             self._crown(fg, tx + 1, RAIL - 13, 9, 6, B, rr)
-        # visitors at the railing (seen from behind), a few groups
+        # visitors at the railing (seen from behind): couples, a child, a photographer, a leaner
         PP = P.ramp('people')
-        for (px, c1, c2, h) in ((44, 1, 3, 10), (49, 0, 3, 11), (104, 2, 3, 10), (150, 0, 3, 11), (155, 1, 3, 9),
-                                (214, 2, 3, 10), (236, 0, 3, 11)):
-            base = RAIL + 8
-            rect(fg, px, base - h + 3, px + 3, base - 4, PP[c1])         # body
-            rect(fg, px, base - 4, px + 1, base, PP[0])                    # legs
-            rect(fg, px + 2, base - 4, px + 3, base, PP[0])
-            rect(fg, px, base - h, px + 3, base - h + 3, P('trunk', 1) if not night else PP[0])   # head (hair)
+        SPR = {
+            'man':   ('.hh.', 'hhhh', '.ss.', 'bbbb', 'bbbb', 'bbbb', 'bbbb', 'pppp', 'pp.p', 'pp.p', 'p..p'),
+            'woman': ('.hh.', 'hhhh', 'hhhh', 'bbbb', 'bbb.', 'bbbb', '.bb.', 'bbbb', '.pp.', '.p.p', '.p.p'),
+            'photo': ('.hh.', 'hhhh', 'bsss', 'bbb.', 'bbbb', 'bbbb', 'bbbb', 'pppp', 'pp.p', 'pp.p', 'p..p'),
+            'child': ('.hh.', 'hhhh', 'bbbb', 'bbbb', 'bbbb', 'pppp', 'p..p'),
+            'lean':  ('....', '.hh.', 'hhhh', 'bbbb', 'bbbbb', 'bbbb', 'bbbb', 'pppp', 'pp.p', 'pp.p', 'p..p'),
+        }
+        for (px, kind, c1) in ((42, 'man', 2), (47, 'woman', 1), (52, 'child', 0), (104, 'photo', 0),
+                               (148, 'lean', 2), (153, 'woman', 1), (212, 'man', 0), (234, 'woman', 2),
+                               (239, 'man', 1)):
+            rows = SPR[kind]
+            base = RAIL + 9
+            for j, row in enumerate(rows):
+                y = base - len(rows) + j
+                for i, ch in enumerate(row):
+                    if ch == '.':
+                        continue
+                    c = {'h': P('trunk', 2) if not night else PP[0], 's': PP[3], 'b': PP[c1],
+                         'p': PP[0]}[ch]
+                    put(fg, px + i, y, c)
         # the banyan framing the right edge: wide crown, aerial roots, thick trunk
         bx = 298
         T0, T1, T2 = P('trunk', 0), P('trunk', 1), P('trunk', 2)
@@ -480,7 +493,7 @@ class Scene:
         P, night = self.P, self.night
         Wr = P.ramp('water')
         rows = RAIL + 2 - WL
-        for y in range(WL, RAIL + 2):
+        for y in range(WL, RAIL + 9):
             t = (y - WL) / rows
             img[y, :] = Wr[0 if t < 0.12 else 1 if t < 0.35 else 2 if t < 0.65 else 3]
         # partial skyline reflection: broken vertical streaks for ~16 rows
