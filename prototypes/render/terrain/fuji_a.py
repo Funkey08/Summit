@@ -128,24 +128,36 @@ def far_roofs(img, x0, x1, ground, inks, s, nt, seed=8):
     rng = np.random.default_rng(seed)
     roof = inks["roof"]
     lit_c, sh_c = roof[2] if len(roof) > 2 else roof[1], roof[0]
-    wall = inks["wall"][0] if isinstance(inks["wall"], list) else inks["wall"]
-    wall = D.mix(wall, sh_c, 0.45)
-    for row, (dy, hh) in enumerate([(-5.5, 4.5), (0.0, 5.0)]):
-        x = x0 + rng.uniform(0, 6) * s
-        while x < x1:
-            w = rng.uniform(12, 22) * s
-            yb = ground(x + w / 2) + dy * s
-            h = hh * s * rng.uniform(0.85, 1.15)
-            if row == 1:
-                dr.rectangle([x, yb - 3.0 * s, x + w, yb], fill=wall)
-                yb -= 3.0 * s
-            pk = w * rng.uniform(0.3, 0.42)
-            dr.polygon([(x - 1.0 * s, yb), (x + w + 1.0 * s, yb), (x + w - pk * 0.6, yb - h), (x + pk * 0.6, yb - h)],
-                       fill=lit_c)
-            dr.polygon([(x + w * 0.55, yb), (x + w + 1.0 * s, yb), (x + w - pk * 0.6, yb - h)], fill=sh_c)
-            if nt and row == 1 and rng.random() < 0.6:
-                dr.rectangle([x + w * 0.2, yb + 0.6 * s, x + w * 0.2 + 4 * s, yb + 2.6 * s], fill=(255, 206, 130))
-            x += w * rng.uniform(0.82, 0.95)
+    wl = inks["wall"]
+    wall_l = wl[-1] if isinstance(wl, list) else wl
+    wall_s = D.mix(wall_l, sh_c, 0.45)
+    # 3 clusters of joined houses stepping up the shore, gaps of field/trees between (never one ribbon)
+    spans = []
+    x = x0
+    for k in range(3):
+        w_ = (x1 - x0) * rng.uniform(0.22, 0.3)
+        spans.append((x, x + w_, k))
+        x += w_ + (x1 - x0) * rng.uniform(0.06, 0.12)
+    for (a, b, k) in spans:
+        for row, (dy, hh) in enumerate([(-6.0 - 2 * k, 6.0), (-1.0 * k, 6.5)]):
+            x = a + rng.uniform(0, 4) * s
+            while x < b:
+                w = rng.uniform(14, 24) * s
+                yb = ground(x + w / 2) + dy * s
+                h = hh * s * rng.uniform(0.8, 1.25)
+                hw = rng.uniform(3.0, 5.0) * s
+                dr.rectangle([x, yb - hw, x + w * 0.7, yb], fill=wall_l)          # lit plaster front
+                dr.rectangle([x + w * 0.7, yb - hw, x + w, yb], fill=wall_s)      # shaded end wall
+                if nt and rng.random() < 0.6:
+                    dr.rectangle([x + w * 0.2, yb - hw * 0.8, x + w * 0.2 + 4 * s, yb - hw * 0.8 + 2.2 * s],
+                                 fill=(255, 206, 130))
+                yb -= hw
+                pk = w * rng.uniform(0.3, 0.42)
+                dr.polygon([(x - 1.5 * s, yb + 1.0 * s), (x + w + 1.5 * s, yb + 1.0 * s), (x + w - pk * 0.6, yb - h),
+                            (x + pk * 0.6, yb - h)], fill=lit_c)
+                dr.polygon([(x + w * 0.62, yb + 1.0 * s), (x + w + 1.5 * s, yb + 1.0 * s), (x + w - pk * 0.6, yb - h)],
+                           fill=sh_c)
+                x += w * rng.uniform(0.85, 1.05)
     return []
 
 
@@ -463,7 +475,7 @@ def extras(style, mo):
             lit += far_roofs(img, 0.04 * W, 0.20 * W, ground, far_inks, s, nt)
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
             green = [tuple(c) for c in R["_dem_forest"]]
-            lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
+            lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=13, sun=SUN, seed=9, tiers=2,
                                clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
             lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=12, sun=SUN, seed=10, tiers=1,
                                clusters=1, tree=("broadleaf", green), night=nt, lit=0.7)

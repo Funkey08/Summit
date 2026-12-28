@@ -644,12 +644,13 @@ def blossom_cloud(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, 
         _poly(dr, [(x - w * 0.46, yb + s), (x - w * 0.12, yb - w * 0.03), (x + L * w * 0.5, yb - w * 0.02),
                    (x + L * w * 0.62, yb + w * 0.035), (x + w * 0.05, yb + w * 0.07), (x - w * 0.4, yb + w * 0.05)], shadow)
     tw = max(2.0 * s, w * 0.05)
-    if w < 16 * s:                                    # far: 2-3 small clusters side by side, a trunk stub
+    if w < 16 * s:                                    # far: 2-3 small clusters side by side on a short stem
+        cy = yb - w * 0.3
         _poly(dr, [(x - tw * 0.8, yb), (x - tw * 0.6, cy), (x + tw * 0.6, cy), (x + tw * 0.8, yb)], branch)
         k = int(rng.integers(2, 4))
         for i in range(k):
-            px = x + (i - (k - 1) / 2) * w * 0.32 + rng.uniform(-0.05, 0.05) * w
-            py = cy + rng.uniform(-0.15, 0.12) * hc
+            px = x + (i - (k - 1) / 2) * w * 0.38 + rng.uniform(-0.05, 0.05) * w
+            py = cy - w * 0.12 + rng.uniform(-0.12, 0.08) * w
             r = w * rng.uniform(0.22, 0.3)
             dr.ellipse([px - r * 1.15, py - r * 0.7, px + r * 1.15, py + r * 0.75], fill=ramp[1])
             dr.ellipse([px - r * 1.1, py - r * 0.85, px + r * 1.05, py + r * 0.2], fill=ramp[2])
