@@ -136,6 +136,23 @@ def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
     s.p(" ".join(light), P[0])
 
 
+def kochia(s, x, y, r, R, seed, L=-1):
+    """A kochia (summer cypress) bush, Oishi Park: a round dome built from many small flat leaf patches (deep base,
+    mid body, lit sun-side cap), seated on a contact shadow. R = [lit, mid, shade, deep]. (x, y) = foot centre."""
+    g = random.Random(seed)
+    s.p(smooth_path([(x - r * 1.1, y + 1), (x - r * 0.3, y - 2), (x - L * r * 1.5, y + 1), (x - L * r * 0.6, y + 4), (x, y + 4)]), R[3])
+    cells = []
+    for q in range(int(r * 2.2) + 12):
+        a = g.uniform(math.pi, 2 * math.pi)
+        d = g.random() ** 0.5
+        cells.append((x + math.cos(a) * r * d, y - r * 0.15 + math.sin(a) * r * 1.05 * d, r * g.uniform(0.14, 0.24), g.randint(0, 99999)))
+    s.p(" ".join(_patch(px, py, rr, random.Random(sd), flat=0.8) for px, py, rr, sd in cells), R[2])
+    s.p(" ".join(_patch(px + L * rr * 0.2, py - rr * 0.4, rr * 0.85, random.Random(sd + 1), flat=0.8) for px, py, rr, sd in cells
+                 if py < y - r * 0.35), R[1])
+    s.p(" ".join(_patch(px + L * rr * 0.3, py - rr * 0.6, rr * 0.7, random.Random(sd + 2), flat=0.7) for px, py, rr, sd in cells
+                 if py < y - r * 0.6 and (px - x) * L > -r * 0.2), R[0])
+
+
 def susuki(s, x, y, h, grass, plume, dark, seed, n=9):
     """Japanese silver grass (Yoshida src-15 fine lines): a fountain of fine tapered blades (dark lower, pale upper)
     with buff feathery plumes as narrow drooping wedges of 3 strands."""
@@ -360,9 +377,9 @@ def minka(s, x, y, w, K, seed, L=-1, light=None, storeys=1):
                       (wx0, wy + hh / storeys * 0.22 - dep * t0)]), light if (light and g.random() < 0.8) else D)
     s.rect(gx0 + ge * 0.3, y - hh * 0.48 / storeys, ge * 0.32, hh * 0.48 / storeys, D)
     # roof: hipped lower part over both walls, eaves overhanging, corners swept up
-    ov = w * 0.1
+    ov = w * 0.13
     ey = y - hh
-    rh = w * 0.3
+    rh = w * 0.4
     A = (gx0 - ov, ey + ov * 0.2)            # front-left eave corner (swept up)
     B = (gx1 + ov * 0.3, ey + ov * 0.35)     # front corner (nearest)
     C = (lx1 + ov, ey - dep + ov * 0.1)      # far eave corner
@@ -373,7 +390,7 @@ def minka(s, x, y, w, K, seed, L=-1, light=None, storeys=1):
     s.p(path([B, (gx1 - ge * 0.05, ey - rh * 0.55), R1, R2, (C[0] + ov * 0.25, C[1] - ov * 0.35), C]), Tl[1] if f > 0 else Tl[0])
     # small gable (irimoya) on the hip end: a white triangle with a dark timber edge
     s.p(path([(R1[0] - ge * 0.16, R1[1] + rh * 0.42), R1, (R1[0] + ge * 0.16, R1[1] + rh * 0.42)]), Tm)
-    s.p(path([(R1[0] - ge * 0.12, R1[1] + rh * 0.38), (R1[0], R1[1] + rh * 0.06), (R1[0] + ge * 0.12, R1[1] + rh * 0.38)]), P[1])
+    s.p(path([(R1[0] - ge * 0.12, R1[1] + rh * 0.38), (R1[0], R1[1] + rh * 0.06), (R1[0] + ge * 0.12, R1[1] + rh * 0.38)]), Tl[2])
     # tile grain: fine horizontal lines on the long slope, parallel to the eave
     for q in range(1, 5):
         t = q / 5.0

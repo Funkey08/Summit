@@ -509,6 +509,17 @@ def build(mode, W, H):
     kj.toro(s, lx, ly, 112, J["stone"], 51, Lj, light="#ffcf6a" if night else (("#ffcf8a") if mode == "dusk" else None))
 
     # fallen maple leaves on the bank under the tree
+    # g-details-a c2: kochia bushes on the park bank (crimson in autumn, Oishi Park), seated, bigger toward the viewer
+    KO = {"noon": ["#e0603e", "#b83a30", "#7e2428", "#4e2a22"], "night": ["#4a2e5a", "#361f4a", "#24143a", "#120a24"],
+          "dusk": ["#e0604a", "#a83a3a", "#6e2430", "#3a1e26"]}[mode]
+    for k_, (kx, kdy, kr) in enumerate([(1140, 30, 14), (1172, 44, 17), (1214, 36, 15), (1262, 58, 21), (1370, 52, 19),
+                                        (40, 22, 15)]):
+        kj.kochia(s, kx, bank_y(kx) + kdy, kr, KO, 700 + k_, Lj)
+    # the lantern's foot: two seated stones and grass tufts
+    kj.shore_stones(s, lx - 50, lx - 28, lambda x: ly + 3, J["stone"], 52, size=(10, 14))
+    kj.shore_stones(s, lx + 30, lx + 46, lambda x: ly + 5, J["stone"], 53, size=(8, 11))
+    kp.tuft(s, lx - 32, ly + 5, 12, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 54, Lj)
+    kp.tuft(s, lx + 27, ly + 6, 10, [J["grass"], J["reed"], J["reed2"], J["reed2"]], 55, Lj)
     fl_ = random.Random(33)
     for _ in range(16):
         fx = fl_.uniform(1190, 1400)
