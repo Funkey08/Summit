@@ -312,6 +312,30 @@ def extras(style, *a, **k):
         return img
     return f
 
+
+# ---- night 12-28 cycle 4 (style keeper): motion for the layered look / loop GIF without changing the still: the
+# prayer flags are marked by difference (tlib.motion.mark_diff: extras with the flags vs the same extras with every
+# flag drawn as nothing, same rng draws so the geometry is identical; back + layer == the still). hour=None keeps
+# the old path (wallpaper).
+_c3_extras = extras
+
+
+def extras(style, *a, hour=None, **k):
+    full = _c3_extras(style, *a, **k)
+    if hour is None:
+        return full
+    noflags = _c3_extras(dict(style, flags=[None] * len(style["flags"])), *a, **k)
+
+    def f(img, sc, lab, ss):
+        from tlib import motion
+        A = full(img.copy(), sc, lab, ss)
+        B = noflags(img.copy(), sc, lab, ss)
+        mo = motion.Motion("everest", hour)
+        return motion.mark_diff(mo, "prayer-flags", A, B, dict(kind="sway", period_s=3.6, amp_px=1),
+                                depth="foreground")
+    return f
+
+
 def main():
     t0 = time.time()
     # cycle 14: tighter (fov 50 -> 37) with the summit left of centre, so the summit pyramid is bigger and Nuptse
@@ -320,8 +344,9 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png", extras(NIGHT))
+        T.render(sc, DAY, LAND_APP, (1280, 820), 2, f"{T.OUT}/everest-h12.00-app.png", extras(DAY, hour="h12.00"))
+        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/everest-h21.00-app.png",
+                 extras(NIGHT, hour="h21.00"))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
