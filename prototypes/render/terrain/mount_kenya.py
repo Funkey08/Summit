@@ -211,7 +211,23 @@ def extras(style):
             y = (0.7 + 0.31 * u) * H
             x = (0.47 - 0.07 * u + 0.04 * np.sin(u * 8.0) * (0.3 + u)) * W
             sp.append((x, y, u))
-        for x, y, u in sp:                                  # marsh: flat lenses along the stream
+        # marsh: one continuous sedge ribbon along the stream, its width wandering (c22: lenses read as blobs)
+        wob = [0.75 + 0.5 * rs.random() for _ in sp]
+        wob = np.convolve(np.array(wob), np.ones(5) / 5, mode="same")
+        left, right = [], []
+        for (x, y, u), wv in zip(sp, wob):
+            hw = (0.012 + 0.05 * u) * W * wv
+            left.append((x - hw, y))
+            right.append((x + hw * (0.8 + 0.3 * np.sin(u * 7)), y))
+        poly = left + right[::-1]
+        mk = _I.new("L", (W, H), 0)
+        ImageDraw.Draw(mk).polygon(poly, fill=255)
+        mk_a = (np.asarray(mk) > 127) & moor_d
+        a_m = np.asarray(img).copy()
+        a_m[mk_a] = np.asarray(marsh_c, np.uint8)
+        img = _I.fromarray(a_m)
+        dr = ImageDraw.Draw(img)
+        for x, y, u in sp[:0]:
             if rs.random() < 0.55:
                 rw, rh = (0.02 + 0.06 * u) * W * rs.uniform(0.6, 1.3), (0.004 + 0.012 * u) * H
                 if 0 <= int(y) < H and 0 <= int(x) < W and moor_d[int(y), int(x)]:
