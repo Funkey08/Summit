@@ -48,6 +48,8 @@ def build(mode, W=1600, H=520):
     kj.reeds(s, 1440, 1590, lambda x: 430, J["reed"], J["reed2"], 8, h=(20, 44))
     kj.shore_stones(s, 1000, 1240, lambda x: 470, J["stone"], 9, size=(10, 16))
     kj.rowboat(s, 1500, 500, 80, J["wood"], J["deep"], 10, -1, rower=(J["coat"], J["hat"]), refl=J["refl"])
+    kj.walker(s, 1020, 436, 60, J["coat"], J["deep"], J["deep"], "#e8c09a", L, -1, parasol=("#c8402a", J["verm"][2]))
+    kj.walker(s, 1060, 438, 56, "#8a6a8a", "#5a4a66", J["deep"], "#e8c09a", L, -1, towel=J["plaster"][0])
     return s.text()
 
 
