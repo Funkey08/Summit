@@ -266,8 +266,18 @@ def build(mode, W, H):
             continue
         sz = 4 + (y - 790) / 10.0 * rs.choice([0.5, 0.8, 1.0, 1.4])
         col = c["sage"] if rs.random() < 0.7 else c["sage_sh"]
-        s.p(smooth_path([(x - sz * 1.4, y), (x - sz, y - sz * 0.7), (x - sz * 0.2, y - sz), (x + sz * 0.7, y - sz * 0.8),
-                         (x + sz * 1.4, y)]), col)
+        # eve c4 (smooth domes read as hats/mushrooms): a low ragged sagebrush with small twiggy lobes and a shaded
+        # base, lobes from a per-bush rng so the scene's own draws stay put
+        rl = random.Random(int(x * 13 + y * 7))
+        n_ = 9
+        top_ = []
+        for j in range(n_ + 1):
+            u = j / n_
+            env = math.sin(math.pi * u) ** 0.5
+            top_.append((x - sz * 1.4 + 2.8 * sz * u, y - sz * env * (0.8 + 0.2 * (j % 2) + rl.uniform(-0.08, 0.08))))
+        s.p(path([(x - sz * 1.4, y)] + top_ + [(x + sz * 1.4, y)]), col)
+        s.p(path([(x - sz * 1.3, y), (x - sz * 0.6, y - sz * 0.32), (x + sz * 0.5, y - sz * 0.28), (x + sz * 1.3, y)]),
+            c["sage_sh"])
     # a big near boulder formation entering from the right (the classic Movie Road repoussoir, ref-1/ref-4)
     # c9: the near pile was ~2x the hills' piles over a short gap (lead: 'very large vs the others'); smaller and
     # further right so it frames the corner as the nearest pile instead of a second mountain
