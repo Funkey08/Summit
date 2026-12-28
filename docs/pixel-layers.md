@@ -141,6 +141,10 @@ pm10 `fit_routes.py` also hides the route wherever the noon frame shows the `sky
   others pinned in `masks/<peak>-fit.args`: Huayna Picchu and Mount Sinai by summit + one altitude pin along the
   drawn path, Toubkal by summit + scale with `--max-y 64` so only the final ascent over the rock/snow shows),
   Villarrica re-pinned to its redrawn crater (169,39; `--sky-to 5` because the hero layer holds the smoke plume).
+- Evening (eve c5): Kazbek by summit (218,34) + `--scale 0.12`, `--max-y 64 --min-x 160` (the data's valley loops
+  over the far range and the mist are hidden; the line climbs the west ridge and snow to the summit); Victoria Peak by
+  summit (184,58, below the masts) with `--min-x 140 --max-y 90` and a rock box on the forest right of Two IFC, so the
+  line climbs the Peak's forest and never runs over the towers' roofs or the sky.
 - The walked ink is the nearest warm colour of each palette (`nearest_warm`); without a warm colour it falls back to
   the lamp/moon cream at night (Half Dome, Denali) and to the nearest colour by day (Aoraki noon: olive).
 
