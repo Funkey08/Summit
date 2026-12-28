@@ -256,6 +256,34 @@ def silver_grass(layer, x0, x1, yb_fn, tod, s, seed=3, n=26, hmin=50, hmax=110):
                         (tx + pw * 0.4, ty + h * 0.14)], fill=plume[2 if a < 0.1 else 1])
 
 
+def jeju_horse(img, x, yb, h, coat, dark, face=1, graze=False):
+    """A Jeju pony (~1.2 m, chestnut): round barrel, short thick legs, arched neck, dark mane and tail.
+    h = withers height in canvas px; face = +1 right / -1 left; graze = head down to the grass."""
+    dr = ImageDraw.Draw(img)
+    f = face
+    lw = max(2.0, h * 0.09)
+    for lx in (-0.55, -0.38, 0.28, 0.44):                                 # legs (2+ px strokes)
+        dr.rectangle([x + f * lx * h - lw / 2, yb - 0.6 * h, x + f * lx * h + lw / 2, yb], fill=coat if lx in (-0.55, 0.28) else dark)
+    dr.ellipse([x - 0.75 * h, yb - 1.02 * h, x + 0.62 * h, yb - 0.5 * h], fill=coat)                # barrel
+    if f < 0:
+        pass
+    nx0, ny0 = x + f * 0.42 * h, yb - 0.95 * h
+    if graze:
+        hx, hy = x + f * 0.95 * h, yb - 0.18 * h
+    else:
+        hx, hy = x + f * 0.78 * h, yb - 1.42 * h
+    dr.polygon([(nx0 - f * 0.12 * h, ny0 - 0.02 * h), (nx0 + f * 0.14 * h, ny0 + 0.22 * h),
+                (hx + f * 0.02 * h, hy + 0.1 * h), (hx - f * 0.1 * h, hy - 0.06 * h)], fill=coat)          # neck
+    dr.polygon([(hx - f * 0.1 * h, hy - 0.1 * h), (hx + f * 0.3 * h, hy + (0.02 if not graze else 0.12) * h),
+                (hx + f * 0.28 * h, hy + (0.16 if not graze else 0.26) * h), (hx - f * 0.04 * h, hy + 0.14 * h)],
+               fill=coat)                                                                           # head
+    dr.line([(nx0 - f * 0.12 * h, ny0 - 0.02 * h), (hx - f * 0.1 * h, hy - 0.06 * h)], fill=dark,
+            width=int(max(2, h * 0.08)))                                                            # mane
+    tx = x - f * 0.74 * h
+    dr.polygon([(tx, yb - 0.92 * h), (tx - f * 0.12 * h, yb - 0.4 * h), (tx - f * 0.02 * h, yb - 0.38 * h),
+                (tx + f * 0.05 * h, yb - 0.85 * h)], fill=dark)                                     # tail
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     is_night = tod == "night"
@@ -301,8 +329,8 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         # Jeju horses (chestnut, ~1.2 m; drawn big at poster scale) grazing in front of the shed
         if not is_night:
-            for hx, face in ((0.46, 1), (0.50, -1), (0.535, 1)):
-                life.cow(img, hx * W, gy(hx * W) + 4 * s, 24 * s, (138, 74, 44), None, face=face)
+            for hx, face, gz in ((0.46, 1, True), (0.505, -1, False), (0.545, 1, True)):
+                jeju_horse(img, hx * W, gy(hx * W) + 4 * s, 22 * s, (150, 82, 46), (70, 40, 30), face=face, graze=gz)
         # black pines and the hareubang on the rim (right), the plan line's calm foot below
         dr = ImageDraw.Draw(img)
         black_pine(dr, 0.90 * W, gy(0.90 * W) + 8 * s, 150 * s, R[tod]["forest_pine"], r["basalt"][0], s, 1)
