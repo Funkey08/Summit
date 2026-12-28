@@ -122,7 +122,17 @@ def build(mode, W, H):
     s.p(path(_f1 + [(1600, WATER + 6), (0, WATER + 6)]), c["foot"])
     # the pyramid: east face (lit, left of the Hornli ridge) and north face (shade, right)
     hornli = [(sx + 4, sy + 6), (sx + 40, sy + 70), (sx + 95, sy + 165), (sx + 160, sy + 262), (sx + 250, sy + 360), (sx + 330, sy + 420)]
-    foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0)) for x in range(int(sx + 230), 300, -24)] + [(300, 640)]
+    # g-details-a c3 (review-c2: a jagged hanging edge over a flat slab): the face's foot reaches DOWN in broad
+    # buttress toes of different widths (cosine bumps, depth < half the width) with bays between, so the pyramid is
+    # rooted in the valley instead of cut by one line; the toes are the face's own dark lower band
+    def _toes(x):
+        d = 0.0
+        for (tx, tw, td) in [(350, 70, 26), (470, 50, 16), (600, 90, 34), (760, 60, 20), (880, 80, 30)]:
+            u = (x - tx) / tw
+            if abs(u) < 1:
+                d += td * (0.5 + 0.5 * math.cos(math.pi * u))
+        return d
+    foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0) + _toes(x)) for x in range(int(sx + 230), 300, -12)] + [(300, 640)]
     # c13: the face's left end runs down the shoulder on a slant (a vertical cut at x 300 showed once the crag was lowered)
     east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(170, 610), (40, 560), (40, sy)])
     north = path(hornli + [(sx + 560, 780), (1600, 780), (1600, sy - 10), (sx + 4, sy - 12), (sx - 6, sy - 12)])
@@ -140,8 +150,27 @@ def build(mode, W, H):
     # g-details-a: litho crayon grain down the east face's fall lines, under the snow ledges (one grain with the
     # redrawn foreground)
     import kit_posters as _kp
-    _kp.crayon(s, east, (0, sy + 40, sx + 340, sy + 480), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
-               slope=-0.17, density=0.22)
+
+    # g-details-a c3 (review-c2: the same comma stroke repeated uniformly on face, hill and water read as a stamp):
+    # the faces carry STRATA instead: long tapered bedding lenses of very different lengths and thicknesses, set in
+    # bundles with wide quiet gaps between them (the Matterhorn's gneiss beds dip gently across the east face)
+    def strata(d, box, ink, seed, slope, n, ln=(40, 220), th=(1.6, 4.5)):
+        g = random.Random(seed)
+        x0, y0, x1, y1 = box
+        out = []
+        bundles = [(g.uniform(x0, x1), g.uniform(y0, y1), g.uniform(40, 120)) for _ in range(max(3, n // 5))]
+        for k in range(n):
+            bx, by, br = bundles[k % len(bundles)]
+            x = bx + g.uniform(-br, br)
+            y = by + g.uniform(-br * 0.35, br * 0.35)
+            L_ = g.uniform(*ln) * (0.4 + 0.6 * g.random() ** 0.5)
+            a = math.atan(slope + g.uniform(-0.04, 0.04))
+            out.append(_kp._lens(x, y, x + L_ * math.cos(a), y + L_ * math.sin(a), g.uniform(*th)))
+        cid_ = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid_})">')
+        s.p(" ".join(out), ink)
+        s.add("</g>")
+    strata(east, (0, sy + 40, sx + 300, sy + 470), c["east_dark"], 701, -0.17, 46)
     # g-details-a c2: fewer, varied snow ledges, each seated on its rock step (the 30-odd identical lens slashes read
     # as pasted stickers): 9 ledges on a jittered grid, width 36-150, thickness 4-11, tilt following the strata
     def _mix(a, b, t):
@@ -166,8 +195,8 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{nc})">')
     # g-details-a: crayon grain on the shade face too (fall lines leaning down-right), under its snow bands
     _mk = [k_ for k_ in PAL if PAL[k_] is c][0]
-    _kp.crayon(s, north, (sx - 20, sy + 20, 1600, 800), dict(noon="#36467f", night="#6068a6", dawn="#40428a")[_mk], 702,
-               step=14, ln=(22, 44), wd=3.2, slope=0.55, density=0.2)
+    strata(north, (sx - 20, sy + 20, 1600, 780), dict(noon="#36467f", night="#6068a6", dawn="#40428a")[_mk], 702, 0.5, 40,
+           ln=(50, 200), th=(1.8, 4.8))
     y = sy + 30
     while y < sy + 420:
         x = sx
@@ -198,6 +227,33 @@ def build(mode, W, H):
     _wp = path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)])
     _kp.crayon(s, _wp, (330, 680, 800, WATER + 6), dict(noon="#aebfdc", night="#434b88", dawn="#9d90c0")[_mk], 705,
                step=10, ln=(14, 28), wd=3.0, slope=-0.3, density=0.35)
+    # g-details-a c3 (review-c2: the pyramid sat on a flat slab with ruler-straight edges): the face is ROOTED into
+    # the valley: rock buttress spurs run down from the face foot through the foot band (each an asymmetric shoulder:
+    # a long gentle lit flank and a short shaded drop, ending in a broad bay), pale talus aprons spill from the
+    # gullies between them, already wide where they leave the rock, with a few radial streaks
+    sp_r = random.Random(919)
+    lit_sp = c["east"] if c["light"] == "left" else c["north"]
+    sh_sp = c["east_dark"] if c["light"] == "left" else c["block"]
+    tal = _mix(c["glacier_shade"], c["east"], 0.45)
+    for (x0_, w_, dep) in []:   # c3: separate spur toes read as pasted grey humps; the face's own foot carries toes now
+        yt = 640 + 10 * math.sin(x0_ / 31.0) + 6 * math.sin(x0_ / 11.0) - 2
+        yb = yt + (WATER - yt) * dep
+        ax = x0_ - w_ * 0.25
+        if False:   # talus cones read as grey bullets/pyramids at app size (known pitfall): dropped
+            s.p(smooth_path([(ax - 14, yt), (ax + 12, yt), (ax + 46, yb), (ax - 52, yb)]), tal)
+        # the spur's toe: lit long flank + shaded short drop in the face's own darker tones, a low blunt step that
+        # breaks the face foot's straight edge (never a tall wedge)
+        lit_t = _mix(lit_sp, c["foot"], 0.45)
+        sh_t = _mix(sh_sp, c["foot"], 0.45)
+        cx_ = x0_ + w_ * 0.3
+        crest = [(x0_ + 6, yt - 3), (cx_, yt + (yb - yt) * 0.45 + sp_r.uniform(-3, 3)), (cx_ + w_ * 0.35, yb - 2)]
+        s.p(smooth_path([(x0_ - 10, yt), crest[0], crest[1], crest[2], (x0_ + w_ * 1.05, yb + 2), (x0_ - w_ * 0.2, yb + 2)]), lit_t)
+        s.p(smooth_path([crest[0], crest[1], crest[2], (x0_ + w_ * 1.05, yb + 2), (x0_ + w_ * 0.8, yt + (yb - yt) * 0.4), (x0_ + w_ * 0.45, yt)]), sh_t)
+    # lateral moraine crests curving down toward the lake (not ruled): two long low ridges with a lit crest
+    for (pts_, inkk) in [([(260, 742), (420, 730), (600, 736), (760, 752)], c["glacier_shade"]),
+                         ([(900, 748), (1040, 734), (1200, 738), (1380, 752)], _mix(c["north"], c["glacier_shade"], 0.5))]:
+        s.p(smooth_path(pts_ + [(pts_[-1][0], pts_[-1][1] + 8)] + [(x, y + 9) for x, y in pts_[::-1]]), c["foot"])
+        s.p(smooth_path(pts_ + [(x, y + 3.5) for x, y in pts_[::-1]]), inkk)
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
