@@ -1,0 +1,219 @@
+"""Matterhorn from the Riffelsee: the TERRAIN SET REFERENCE MOUNTAIN, rebuilt on tlib (STYLE.md sec. 13).
+
+Land and viewpoint from last evening's matterhorn.py (DEM cast, NearFlat Riffelhorn wrap, August snow, tarn
+mirror); new on the library: framing (summit at ~60 % of the width), house ramps by name, a Riffelalp hamlet of
+Valais chalets + Stadel granaries grown on tiers on the shore knoll (kit 'alpine': stone ground floor, larch-wood
+storeys, deep-eaved gables, lit/shade faces from the south-east sun), larch/Arolla pine stands behind each tier,
+the white Riffelalp chapel (landmark), the red Gornergrat cog train, walkers on the shore path, black-nosed
+Valais sheep, alpine choughs, cottongrass and polished boulders on the near bank, a designed night (lit windows
+60-80 %, glows, lamps, streaks in the tarn) and motion marks (banner cloud, train, water, smoke, flag, birds,
+stars, windows).
+
+Run: cd prototypes/render/terrain && TERRAIN_OUT=$NIGHT/renders/terrain nice uv run --with numpy --with pillow \
+     --with scipy --with tifffile --with imagecodecs --with pyproj python matterhorn_ref.py [app] [wall] [dawn]
+"""
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import matterhorn as MH  # noqa: E402  (land rules, NearFlat, cottongrass; its module code only defines styles)
+import motifs as M  # noqa: E402
+import terrain as T  # noqa: E402
+from tlib import forests, grain, kit, life, motion, night, palettes as P, settle, sky, water  # noqa: E402
+
+PEAK = "matterhorn"
+CULTURE = "alpine"
+SUN = "left"                     # noon sun az 140 (SE) with the view looking 267 (W): light from the frame's left
+FRAME = dict(fov=42.0, exag=1.0, summit_x=0.60, summit_y=0.27, dmax_km=40, d0=4.0)
+LAND = dict(MH.LAND)
+MATS = dict(snow="snow", rock="rock_gneiss", forest="forest_spruce", grass="meadow_alpine")
+
+
+def _pal(tod):
+    p = P.style_pal(tod, **MATS)
+    return p
+
+
+DAY = dict(MH.DAY, pal=dict(_pal("noon"), snow=[(168, 186, 222), (228, 236, 246), (254, 252, 244)]),
+           sky_grad=[(246, 238, 214), (196, 220, 234), (120, 172, 222), (72, 124, 196)], sky_stops=[0, 0.12, 0.45, 1],
+           water=P.RAMPS["noon"]["water_lake"][1], bank=P.RAMPS["noon"]["forest_spruce"][0],
+           tuft=P.RAMPS["noon"]["meadow_alpine"][0], tod="noon")
+NIGHT = dict(MH.NIGHT, tod="night", moon_xy=(0.86, 0.14))
+DAWN = dict(MH.DAWN, tod="dawn", bank=(30, 40, 44), tuft=(48, 64, 58),
+            pal=dict(MH.DAWN["pal"], forest=list(P.RAMPS["dawn"]["forest_spruce"]),
+                     grass=list(P.RAMPS["dawn"]["meadow_alpine"])))
+
+
+def knoll_line(W, H):
+    """The shore knoll's crest (canvas y per canvas x) at right: Riffelalp's meadow brought up as a poster bank."""
+    xs = np.linspace(0.58, 1.06, 64)
+    t = (xs - 0.58) / 0.48
+    y = 0.965 - 0.15 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) ** 0.6 + 0.012 * np.sin(t * 9.0)
+    return lambda x: float(np.interp(x / W, xs, y)) * H, xs, y
+
+
+def boulder(img, x, yb, w, ramp, sun="left", seed=1):
+    """A glacier-polished boulder: flat-ish top, lit face toward the sun, shade face, seated (STYLE 5.2)."""
+    rng = np.random.default_rng(seed)
+    dr = ImageDraw.Draw(img)
+    h = w * rng.uniform(0.45, 0.65)
+    k = rng.uniform(0.35, 0.6)
+    pts = [(x - w / 2, yb), (x - w * 0.42, yb - h * 0.7), (x - w * 0.1, yb - h), (x + w * 0.3, yb - h * 0.9),
+           (x + w / 2, yb - h * 0.3), (x + w * 0.45, yb)]
+    dr.polygon(pts, fill=ramp[1])
+    if sun == "left":
+        dr.polygon([(x - w / 2, yb), (x - w * 0.42, yb - h * 0.7), (x - w * 0.1, yb - h), (x - w * k * 0.2, yb - h * 0.3),
+                    (x - w * 0.15, yb)], fill=ramp[2])
+    dr.polygon([(x + w * 0.3, yb - h * 0.9), (x + w / 2, yb - h * 0.3), (x + w * 0.45, yb), (x + w * 0.2, yb)], fill=ramp[0])
+
+
+def extras(style, mo):
+    tod = style.get("tod", "noon")
+    is_night = tod == "night"
+    R = P.RAMPS[tod]
+    inks = P.culture_inks(CULTURE, tod)
+
+    def f(img, sc, lab, ss):
+        W, H = img.size
+        s = grain.scale_of(img)
+        wat = lab == T.WATER_L
+        # --- sky: banner cloud from the summit, streaming east (frame right) (motion: puff)
+        sy_ = sc.hy - sc.summit_ang * sc.ppy
+        if not is_night:
+            lay = mo.layer(img)
+            ci = R["cloud"]
+            sky.banner(lay, (sc.summit_x * W + 6 * s, sy_ + 6 * s), 150, 9, ci, toward="right", seed=4)
+            img = mo.mark("banner-cloud", lay, img, dict(kind="puff", period_s=14, path=dict(root=[sc.summit_x, sy_ / H])),
+                          depth="hero")
+            # alpine choughs over the right sky (motion: cross)
+            lay = mo.layer(img)
+            for (bx, by, sp) in [(0.80, 0.30, 14), (0.835, 0.27, 11), (0.865, 0.315, 9)]:
+                life.bird(lay, bx * W, by * H, sp * s, (34, 34, 44, 255))
+            img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=24, path=[[0.75, 0.32], [1.05, 0.24]]),
+                          depth="sky")
+        else:
+            lay = mo.layer(img)
+            sky.stars(lay, lab >= T.SKY0, 0, (250, 246, 226))       # terrain draws the stars; layer kept for twinkle
+            img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=6, rate=0.15), depth="sky")
+        # --- the near bank (left) and the knoll (right) with the hamlet
+        top, kx, ky = knoll_line(W, H)
+        knoll_ink = R["meadow_alpine"][1] if not is_night else R["meadow_alpine"][1]
+        dr = ImageDraw.Draw(img)
+        pts = [(0.58 * W, H + 4)] + [(a * W, b * H) for a, b in zip(kx, ky)] + [(1.06 * W, H + 4)]
+        dr.polygon(pts, fill=knoll_ink)
+        # the knoll's shade side (away from the sun: right flank) and a darker foot band
+        sh = [(a * W, b * H + 0.0) for a, b in zip(kx, ky) if a > 0.9] + [(1.06 * W, H + 4), (0.9 * W, H + 4)]
+        if len(sh) > 3:
+            dr.polygon(sh, fill=R["meadow_alpine"][0])
+        # larch + Arolla pine stand behind the hamlet (middle of the knoll, ragged top)
+        forests.edge_spires(img, 0.66 * W, 0.98 * W, lambda x: top(x) + 4 * s, "larch", R["forest_larch"], sun=SUN,
+                            tree_h=30, seed=7, group=(2, 5), gap=(2, 6))
+        # Gornergrat cog train on its track along the knoll's upper slope (motion: cross)
+        tr_y = lambda x: top(x) + 16 * s + (x / W - 0.7) * 10 * s   # noqa: E731
+        dr = ImageDraw.Draw(img)
+        dr.line([(0.6 * W, tr_y(0.6 * W)), (1.02 * W, tr_y(1.02 * W))], fill=R["lane"][0] if not is_night else (40, 40, 70),
+                width=int(3 * s))
+        lay = mo.layer(img)
+        ld = ImageDraw.Draw(lay)
+        tx = 0.665 * W
+        for car in range(2):
+            x0 = tx + car * 25 * s
+            yb_ = tr_y(x0 + 11 * s) - 1.5 * s
+            red = (196, 40, 36, 255) if not is_night else (70, 30, 60, 255)
+            ld.rectangle([x0, yb_ - 10 * s, x0 + 23 * s, yb_], fill=red)
+            ld.rectangle([x0, yb_ - 10 * s, x0 + 23 * s, yb_ - 8.5 * s], fill=(150, 26, 30, 255) if not is_night else (50, 24, 50, 255))
+            for wx in range(4):
+                win = (236, 238, 240, 255) if not is_night else (255, 214, 140, 255)
+                ld.rectangle([x0 + (2.5 + wx * 5) * s, yb_ - 7.5 * s, x0 + (5.5 + wx * 5) * s, yb_ - 4 * s], fill=win)
+        img = mo.mark("gornergrat-train", lay, img, dict(kind="cross", period_s=40, path=[[0.6, 0.80], [1.02, 0.80]]),
+                      depth="foreground")
+        # the hamlet: chalets + Stadel on tiers stepping up the knoll, trees behind each tier
+        houses = []
+        lit = settle.grow(img, top, 0.69, 0.95, CULTURE, inks, house_w=30, sun=SUN, seed=12, tiers=2, clusters=1,
+                          tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
+                          inset=44, tier_rise=17, houses_out=houses)
+        # the white Riffelalp chapel: the scene's one landmark, on the knoll's shoulder
+        cx_ = 0.735 * W
+        lit += kit.chapel(img, cx_, top(cx_) + 30 * s, 64 * s, P.culture_inks("alpine", tod) | dict(
+            wall=P.ramp("#f2eee4", 3, 0.12, 0.06) if not is_night else [(60, 62, 110), (96, 98, 150), (140, 142, 196)]),
+            sun=SUN, night=is_night) and []
+        # Swiss flag on a pole by the chapel (motion: flutter)
+        lay = mo.layer(img)
+        fx = 0.775 * W
+        life.flag(lay, fx, top(fx) + 30 * s, 40 * s, [(210, 36, 40, 255)] * 1, pole=(90, 90, 100, 255))
+        ld = ImageDraw.Draw(lay)
+        fh = 40 * s * 0.28
+        cxf, cyf = fx + 1.5 * s + fh * 0.75, top(fx) + 30 * s - 40 * s + fh / 2
+        ld.rectangle([cxf - fh * 0.32, cyf - fh * 0.1, cxf + fh * 0.32, cyf + fh * 0.1], fill=(250, 250, 250, 255))
+        ld.rectangle([cxf - fh * 0.1, cyf - fh * 0.32, cxf + fh * 0.1, cyf + fh * 0.32], fill=(250, 250, 250, 255))
+        img = mo.mark("swiss-flag", lay, img, dict(kind="flutter", period_s=2), depth="foreground")
+        # chimney smoke from two chalets (motion: smoke)
+        lay = mo.layer(img)
+        for (hx, hb, hw) in houses[:6:3]:
+            life.smoke(lay, hx + hw * 0.25, hb - hw * 0.95, 36 * s, (236, 236, 236) if not is_night else (90, 92, 140), seed=int(hx))
+        img = mo.mark("chimney-smoke", lay, img, dict(kind="smoke", period_s=8), depth="foreground")
+        # black-nosed Valais sheep on the knoll's lower meadow, walkers on the shore path
+        wool = (238, 232, 218) if not is_night else (96, 98, 140)
+        for i, (x, d) in enumerate([(0.905, 1), (0.925, -1), (0.94, 1), (0.88, 1)]):
+            life.sheep(img, x * W, top(x * W) + 78 * s + i * 3 * s, 9 * s, wool, (30, 28, 34) if not is_night else (14, 14, 30), face=d)
+        if not is_night:
+            lay = mo.layer(img)
+            for (x, coat, pk) in [(0.62, (200, 60, 40, 255), (40, 70, 120, 255)), (0.645, (40, 90, 160, 255), (180, 140, 60, 255))]:
+                life.person(lay, x * W, top(x * W) + 26 * s, 13 * s, coat, pack=pk)
+            img = mo.mark("walkers", lay, img, dict(kind="cross", period_s=60, path=[[0.6, 0.85], [0.7, 0.83]]), depth="foreground")
+        # --- water: broken waterline + glints (day) / streaks under lit windows (night)
+        lay = mo.layer(img)
+        water.waterline(lay, wat, R["water_lake"][2], R["water_lake"][0], seed=3)
+        if not is_night:
+            water.glints(lay, wat, 0.35 * W, (250, 250, 240), n=36, spread=0.10, seed=5)
+        else:
+            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit], (255, 210, 132), length=0.5)
+        img = mo.mark("water-shimmer", lay, img, dict(kind="shimmer", period_s=5), depth="water")
+        if is_night and lit:
+            lay = mo.layer(img)
+            night.glows(lay, lit, glow=(66, 54, 84, 160))
+            img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=7, rate=0.05), depth="foreground")
+        # --- near bank: shore bank, polished boulders, cottongrass (motion: sway)
+        img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], tufts=False)
+        rk = R["rock_granite"]
+        for i, (x, w) in enumerate([(0.08, 44), (0.13, 22), (0.47, 30), (0.53, 16), (0.3, 18)]):
+            boulder(img, x * W, H * 0.985, w * s, rk, SUN, seed=i)
+        lay = mo.layer(img)
+        lay = MH.cottongrass(lay, dict(tuft=tuple(style["tuft"]) + (255,), heads=tuple(style["heads"]) + (255,)), seed=21)
+        img = mo.mark("cottongrass", lay, img, dict(kind="sway", period_s=3, amp_px=1), depth="foreground")
+        return img
+    return f
+
+
+def scene():
+    sc = T.Scene(PEAK, **FRAME)
+    base = sc.lake if sc.lake is not None else sc.h0 - 1.7
+    sc.D = MH.NearFlat(sc.D, sc.view["lat"], sc.view["lon"], base + 2.0, **MH.NEAR)
+    return sc
+
+
+def main():
+    t0 = time.time()
+    sc = scene()
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        shots = [("h12.00", DAY), ("h21.00", NIGHT)] + ([("h06.00", DAWN)] if "dawn" in which or len(sys.argv) == 1 else [])
+        for hour, st in shots:
+            mo = motion.Motion(PEAK, hour)
+            T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.summit_y = 0.28
+        sc.cast(3840, 2400)
+        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PEAK}.png", extras(DAWN, motion.Motion(PEAK, "wall")))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
