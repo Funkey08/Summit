@@ -126,9 +126,9 @@ def autumn_crown(s, x, y, h, R, T, seed, L=-1, spread=1.3, n_limbs=5, lean=0.0):
         s.p(" ".join(_patch(px, py + rc * 0.16, r, random.Random(sd), flat=0.7) for px, py, r, sd in cells
                      if py > cy - rc * 0.1), R[3])
         s.p(" ".join(_patch(px, py, r, random.Random(sd), flat=0.7) for px, py, r, sd in cells), R[2])
-        mid = [cl for cl in cells if (cl[1] - cy) + L * (cl[0] - cx) * -0.6 < rc * 0.25]
+        mid = [cl for cl in cells if (cl[1] - cy) + L * (cl[0] - cx) * -0.6 < -rc * 0.02]
         s.p(" ".join(_patch(px - L * r * 0.1, py - r * 0.3, r * 0.9, random.Random(sd + 1), flat=0.7) for px, py, r, sd in mid), R[1])
-        lit = [cl for cl in cells if (cl[1] - cy) - L * (cl[0] - cx) * 0.7 < -rc * 0.3]
+        lit = [cl for cl in cells if (cl[1] - cy) - L * (cl[0] - cx) * 0.7 < -rc * 0.42]
         s.p(" ".join(_patch(px - L * -r * 0.15, py - r * 0.5, r * 0.75, random.Random(sd + 2), flat=0.65) for px, py, r, sd in lit), R[0])
     # a few twigs crossing the lower clusters (branches showing through the crown)
     for (cx, cy, rc) in clusters[:3]:
