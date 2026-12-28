@@ -197,10 +197,11 @@ def render(mode, out, OW, OH):
             # shade side (light from the left at noon/dusk; moon from the right at night)
             if night:
                 poly(cv, terminator(2, 0.2, 0.0005, sl + 140, -1) + [(-30, sl + 140), (-30, sy - 6)], P['snow_sh'])
-                poly(cv, terminator(70, 0.25, 0.0005, sl + 140, -1)[30:] + [(-30, sl + 140)], P['snow_sh2'])
+                poly(cv, terminator(70, 0.25, 0.0005, sl + 140, -1) + [(-30, sl + 140), (-30, sy - 6)], P['snow_sh2'])
             else:
                 poly(cv, terminator(4, 0.2, 0.0005, sl + 140, 1) + [(1330, sl + 140), (1330, sy - 6)], P['snow_sh'])
-                poly(cv, terminator(70, 0.25, 0.0005, sl + 140, 1)[30:] + [(1330, sl + 140)], P['snow_sh2'])
+                # (cycle 5: the second shade step starts at the skyline, not mid-cap, so it meets the rim without a notch)
+                poly(cv, terminator(70, 0.25, 0.0005, sl + 140, 1) + [(1330, sl + 140), (1330, sy - 6)], P['snow_sh2'])
             # crater rim notch highlight
             rect(cv, sx - 60, sy - 6, 120, 5, P['snow'])
         # lava-ridge streaks on the lower slopes (stepped light/dark wedges radiating from the summit)
