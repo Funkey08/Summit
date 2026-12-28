@@ -36,7 +36,7 @@ PAL = {
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#b8402c', '#7e2820'], hull=['#5a3a2a', '#3a261e'],
         deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#5e5246', '#463c34'],
-        people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', lamp='#4a5058', lampg='#e9e4d2',
+        people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', kite2='#3e3a36', bloom='#d0709e', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
@@ -53,7 +53,7 @@ PAL = {
         ferry=['#d8dccc', '#1f4a30', '#14301f'], sail=['#d8503a', '#8a2a22'], hull=['#24181a', '#170f12'],
         deck=['#4a4a56', '#454551', '#33333e'], rail=['#5a6070', '#262a34'],
         banyan=['#2a3a2a', '#1f2c22', '#16201a', '#0e1612'], trunk=['#2a2420', '#1f1a18', '#151210'],
-        people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', kite2='#141418', lamp='#20242c', lampg='#ffe6a0',
+        people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', kite2='#141418', bloom='#5a2a48', lamp='#20242c', lampg='#ffe6a0',
         star='#fff8e6', star2='#9aa6c8',
     ),
 }
@@ -488,6 +488,14 @@ class Scene:
             rect(fg, tx - 5, RAIL + 2, tx + 6, RAIL + 3, P('rail', 0))
             rect(fg, tx, RAIL - 8, tx + 2, RAIL + 2, P('trunk', 0))
             self._crown(fg, tx + 1, RAIL - 13, 9, 6, B, rr)
+            br = rng(tx * 3 + 1)                             # Hong Kong orchid tree (Bauhinia) blossom clusters
+            for _ in range(9):
+                bx_ = int(tx + 1 + (br.random() * 2 - 1) * 7)
+                by_ = int(RAIL - 13 + (br.random() * 2 - 1) * 4)
+                if fg[by_, bx_] in B and fg[by_, bx_ + 1] in B:
+                    rect(fg, bx_, by_, bx_ + 2, by_ + 1, P('bloom'))
+                    if br.random() < 0.5 and fg[by_ + 1, bx_] in B:
+                        put(fg, bx_, by_ + 1, P('bloom'))
         # visitors at the railing (seen from behind): couples, a child, a photographer, a leaner
         PP = P.ramp('people')
         SPR = {
