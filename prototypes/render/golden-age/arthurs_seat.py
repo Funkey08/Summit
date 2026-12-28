@@ -81,7 +81,7 @@ def build(mode, W, H):
         moon = (1380, 120)
         mopen(s, "stars", "stars")
         stars(s, random.Random(17), 170, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
-              or y > sky_y(HILL_D, x) - 8)
+              or y > sky_y(HILL_D, x) - 8 or (x < 640 and y < 360 and int(x * 7 + y) % 3 != 0))  # thin the title box
         mclose(s)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.3), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 38, "#fbf3d6")
