@@ -150,7 +150,7 @@ def extras(style):
                 x += k * r.uniform(1.6, 3.2) * dens
 
         spur_rows(c1, lambda xi: min(c2[xi], H * 0.835), 24.0, 40.0, 11, 0.75, mid)
-        spur_rows(c2, lambda xi: H * 0.835, 28.0, 44.0, 23, 0.8, mid)
+        spur_rows(c2, lambda xi: H * 0.835, 28.0, 44.0, 23, 1.5, mid)
 
         # ---- 3. Moshi town on the plain (rows y 0.835-0.94): ppm = H * 0.40 * (y/H - 0.815) / 7 ---------------
         def ppm(y):
