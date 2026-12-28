@@ -144,10 +144,14 @@ def render(mode, out, OW, OH):
             spoly(cv, [(x0 - 1, y0), (x0 + 1, y0), ((x0 + x1) / 2 + w, (y0 + y1) / 2), (x1 + w * 0.8, y1), (x1 - w * 0.8, y1),
                        ((x0 + x1) / 2 - w, (y0 + y1) / 2)], P['snow_sh'])
         # the Dablam: the hanging glacier's bulging serac front (top blends into the face, so it reads as a bulge)
-        front = [(x, 300 - (x - 686) * 0.1 + 2 * math.sin(x / 9) + 7 * math.sin(math.pi * (x - 624) / 288) + 3 * math.sin(x / 23)) for x in range(624, 912, 6)]
-        low = [(x, y + (18 + 4 * ((x // 12) % 2) + 3 * math.sin(x / 23)) * max(0.15, min(1.0, (x - 624) / 36, (906 - x) / 36))) for x, y in front]
+        front = [(x, 300 - (x - 686) * 0.1 + 7 * math.sin(math.pi * (x - 624) / 288) + 3 * math.sin(x / 23)) for x in range(624, 912, 6)]
+        # (cycle 5: no small scallops; one smooth ice-cliff front that thickens in the middle and tapers at both ends)
+        tap = [max(0.1, min(1.0, (x - 624) / 70, (906 - x) / 70)) for x, _ in front]
+        low = [(x, y + (22 + 5 * math.sin(x / 41)) * t) for (x, y), t in zip(front, tap)]
+        shadow = [(x, y + 6 * t) for (x, y), t in zip(low, tap)]
+        poly(cv, low + shadow[::-1], P['snow_sh'])
         poly(cv, front + low[::-1], P['ice_sh'])
-        poly(cv, [(x, y + 10) for x, y in front] + low[::-1], P['snow_sh2'])
+        poly(cv, [(x, min(y + 10, ly)) for (x, y), (_, ly) in zip(front, low)] + low[::-1], P['snow_sh2'])
         with Clip(cv, path_of([(842, 0), (1200, 0), (1200, 640), (842, 640)])):
             poly(cv, front + low[::-1], mix(P['snow_sh2'], P['rock'], 0.35))
         # lower face: snow apron above the rock base
