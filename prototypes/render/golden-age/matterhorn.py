@@ -125,9 +125,15 @@ def build(mode, W, H):
     # g-details-a c3 (review-c2: a jagged hanging edge over a flat slab): the face's foot reaches DOWN in broad
     # buttress toes of different widths (cosine bumps, depth < half the width) with bays between, so the pyramid is
     # rooted in the valley instead of cut by one line; the toes are the face's own dark lower band
+    def _mix0(a, b, t):
+        a, b = a.lstrip("#"), b.lstrip("#")
+        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
+
+    _TOES = [(350, 70, 26), (470, 50, 16), (600, 90, 34), (760, 60, 20), (880, 80, 30)]
+
     def _toes(x):
         d = 0.0
-        for (tx, tw, td) in [(350, 70, 26), (470, 50, 16), (600, 90, 34), (760, 60, 20), (880, 80, 30)]:
+        for (tx, tw, td) in _TOES:
             u = (x - tx) / tw
             if abs(u) < 1:
                 d += td * (0.5 + 0.5 * math.cos(math.pi * u))
@@ -137,10 +143,36 @@ def build(mode, W, H):
     east = path([(sx - 2, sy - 2)] + hornli[1:] + foot[1:] + [(170, 610), (40, 560), (40, sy)])
     north = path(hornli + [(sx + 560, 780), (1600, 780), (1600, sy - 10), (sx + 4, sy - 12), (sx - 6, sy - 12)])
     lit_e = c["light"] == "left"
+    # c3: a scree/moraine apron under the east face, from its foot down into the moraine band, so the buttress toes
+    # stand on ground (no glacier gap reading as a hanging curtain or arches); lit on the light's side, grained
+    _apr = [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0) + 4) for x in range(int(sx + 330), 290, -10)]
+    _apr_d = path(_apr + [(290, 700), (int(sx + 400), 700)])
+    s.p(_apr_d, _mix0(c["east_dark"], c["foot"], 0.55))
+    _ag = random.Random(4242)
+    _ac = s.clip(_apr_d)
+    s.add(f'<g clip-path="url(#{_ac})">')
+    for k in range(16):   # radial scree streaks of different lengths falling from the bays
+        x0_ = _ag.uniform(300, sx + 320)
+        y0_ = 640 + 10 * math.sin(x0_ / 31.0) + 6 * math.sin(x0_ / 11.0)
+        L_ = _ag.uniform(18, 50)
+        w_ = _ag.uniform(3, 7)
+        s.p(path([(x0_ - w_ * 0.3, y0_), (x0_ + w_ * 0.3, y0_), (x0_ + w_ + L_ * 0.15, y0_ + L_), (x0_ - w_ + L_ * 0.15, y0_ + L_)]),
+            _mix0(c["east"], c["foot"], 0.35) if k % 3 else _mix0(c["east_dark"], c["foot"], 0.3))
+    s.add("</g>")
     s.p(east, c["east"])
     s.p(north, c["north"])
     # darker lower band of the east face and the hooked summit block
     s.p(path([(300, sy + 330), (sx + 160, sy + 262)] + hornli[4:] + foot[1:]), c["east_dark"])
+    # c3: each buttress toe carries a lit flank on the light's side (moonlit at night), so the toes read as rock
+    # buttresses in relief, not a dark scalloped curtain over the glacier
+    _ts = -1 if c["light"] == "left" else 1
+    _tl = _mix0(c["east_dark"], c["east"], 0.6) if _ts < 0 else _mix0(c["east_dark"], c["north"], 0.28)
+    for (tx, tw, td) in _TOES:
+        fy_ = lambda x: 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0) + _toes(x)
+        xs_ = [tx + _ts * tw * k / 8 for k in range(9)]
+        outer_ = [(x_, fy_(x_)) for x_ in xs_]
+        inner_ = [(x_ - _ts * tw * 0.12 * (1 - k / 8), fy_(x_) - td * 0.9 * (1 - k / 8) - 4) for k, x_ in enumerate(xs_)]
+        s.p(path(outer_ + inner_[::-1]), _tl)
     s.p(path([(sx - 2, sy - 2), (sx - 40, sy + 62), (sx + 10, sy + 52), (sx + 40, sy + 70), (sx + 4, sy + 6)]), c["block"])
     # snow ledges: a few broad tapered near-horizontal bands broken by the rock ribs (c3 calm: fewer, thicker, wider
     # spaced -- the thin lattice read as a ruled stack of white slashes)
