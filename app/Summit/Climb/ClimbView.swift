@@ -32,8 +32,8 @@ struct ClimbView: View {
                     let block = CGRect(x: Self.printMargin, y: w.height - 250,
                                        width: min(560, w.width - 2 * Self.printMargin), height: 230)
                     // By day there is no wash at all (the user: no "white fog" in the bottom left): the
-                    // block prints in the ink the ground under it needs, with the day print's edge
-                    // treatment (`DayPrint`: one flat 1 pt offset plate, no blur). At night cream over the dusk wash.
+                    // block prints in the ink the ground under each line needs (`DayPrint.placed`, flat
+                    // inks, no edge; keyline/shadow by snapshot env). At night cream over the dusk wash.
                     let day = topInk
                     let bottomInk = dark(m, p, w, block)
                     let spans = PrintClearance.climbSpans(task: s.task)
@@ -413,8 +413,7 @@ struct ClimbPrint: View {
     var taskGap: CGFloat = 0
     /// How far the readout row sinks toward the trail line (into its empty descent).
     var tuck: CGFloat = 0
-    /// By day (no wash): a crisp 1 pt keyline in the opposite ink round every glyph (four
-    /// offset copies, no blur), so each line holds its contrast over busy ground.
+    /// By day (no wash): the day print's edge treatment (`DayPrint`; none for `placed`).
     var offsetShadow = false
     /// `DayPrint.placed`: each line's own ink (true = print ink, false = cream).
     struct Inks { var task, readout, trail, facts, footer: Bool }
@@ -512,7 +511,9 @@ enum DayPrint: String {
     /// Plain ink plus ONE flat copy 1 pt down-right in the opposite ink (a misregistered plate).
     case shadow
 
-    static let standard: DayPrint = .shadow
+    /// Placed: the best worst-1% ground contrast of the three on every measured day page, and
+    /// flat inks with no edge at all, as a printed poster would (c-ui-picked cycle 3).
+    static let standard: DayPrint = .placed
     static let current: DayPrint = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_PRINT"]
         .flatMap(DayPrint.init(rawValue:)) ?? standard
 }
@@ -542,8 +543,8 @@ struct PrintKeyline: ViewModifier {
 }
 
 /// `DayPrint.placed`: per printed line, the ink (print or cream) with the better worst-1%
-/// contrast over the ground under that line, and a small lift of the whole block (0...32 pt
-/// above the shoreline fit) when it raises the weakest line's worst contrast (relative to its
+/// contrast over the ground under that line, and a small move of the whole block (-8...12 pt
+/// from the shoreline fit) when it raises the weakest line's worst contrast (relative to its
 /// target: 4.5:1 small print, 3:1 the big readout) by at least 0.1.
 enum PrintPlacement {
     struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double }
@@ -565,7 +566,9 @@ enum PrintPlacement {
             return Result(dy: fit.dy + lift, inks: inks, score: score)
         }
         var best = eval(0)
-        for lift in stride(from: CGFloat(4), through: 32, by: 4) {
+        // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
+        // mountain's flank, which the mountain-first rule forbids.
+        for lift in stride(from: CGFloat(-8), through: 12, by: 4) where lift != 0 {
             let r = eval(lift)
             if r.score > best.score + 0.1 { best = r }
         }
