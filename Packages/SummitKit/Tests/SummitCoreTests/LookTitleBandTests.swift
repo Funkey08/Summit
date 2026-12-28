@@ -7,17 +7,17 @@ import Testing
 @Suite("Looks v2: clouds clear the title")
 struct LookTitleBandTests {
     @Test func spritesMissingTheBandStay() {
-        #expect(LayeredLook.clearTitleY(340, h: 100) == 340)
+        #expect(LayeredLook.clearTitleY(450, h: 100) == 450)
         #expect(LayeredLook.clearTitleY(0, h: 120) == 0)
     }
 
     @Test func overlappingSpritesMoveBelowOrAbove() {
-        // Cloud at 170, 122 tall: 160 down vs 172 up -> just below the band.
-        #expect(LayeredLook.clearTitleY(170, h: 122) == 330)
+        // Cloud at 170, 122 tall: 270 down vs 172 up, but up does not fit -> just below the band.
+        #expect(LayeredLook.clearTitleY(170, h: 122) == 440)
         // A small cloud grazing the band's top: up is the smaller move and fits.
         #expect(LayeredLook.clearTitleY(60, h: 80) == 40)
         // A tall cloud that cannot fit above goes below.
-        #expect(LayeredLook.clearTitleY(100, h: 200) == 330)
+        #expect(LayeredLook.clearTitleY(100, h: 200) == 440)
     }
 
     static func doc(_ clear: Bool?) -> Data {
@@ -44,7 +44,7 @@ struct LookTitleBandTests {
     @Test func driftingCloudsClearTheTitleByDefault() throws {
         let look = try LayeredLook.parse(Self.doc(nil)).clearingTitle()
         let sps = look.phases["h12.00"]?.sprites ?? []
-        #expect(sps.first { $0.name == "cloud" }?.y == 330)
+        #expect(sps.first { $0.name == "cloud" }?.y == 440)
         #expect(sps.first { $0.name == "boat" }?.y == 200)   // only drifting sprites move
     }
 
