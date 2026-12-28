@@ -186,6 +186,8 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
     a = np.asarray(img.convert("RGB"))
     nt = tod == "night"
     rf = [tuple(int(v) for v in c) for c in R["_dem_forest"]]
+    if nt:                                               # night: the stands in the house's moonlit indigo, not green
+        rf = [D.mix(c, (34, 40, 86), 0.55) for c in rf]
     haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
     ramp = [D.mix(rf[0], rf[1], 0.35), rf[1], D.mix(D.mix(rf[2], (236, 230, 160), 0.12 if not nt else 0.03), rf[1], 0.25)]
     # the shadow ink under the marks: each haze band pressed toward the forest's dark (bands keep their depth)
