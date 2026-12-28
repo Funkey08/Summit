@@ -312,15 +312,15 @@ def shore_stones(s, x0, x1, y_fn, R, seed, size=(6, 11)):
     g = random.Random(seed)
     x = x0
     while x < x1:
-        w = g.uniform(*size)
+        w = g.uniform(*size) * (1.6 if g.random() < 0.15 else 1.0)   # c4 (audit: a row of equal ovals): a few big stones
         hh = w * g.uniform(0.5, 0.75)
-        y = y_fn(x + w / 2)
+        y = y_fn(x + w / 2) + g.uniform(0, 2.2)   # seated at different depths
         s.p(smooth_path([(x - 0.5, y + 1.5), (x, y - hh * 0.6), (x + w * 0.35, y - hh), (x + w * 0.75, y - hh * 0.9), (x + w + 0.5, y - hh * 0.3),
                          (x + w + 0.5, y + 1.5)]), R[3])
         s.p(smooth_path([(x + 0.8, y + 0.5), (x + 0.8, y - hh * 0.55), (x + w * 0.35, y - hh * 0.92), (x + w * 0.72, y - hh * 0.82),
                          (x + w - 0.6, y - hh * 0.25), (x + w - 0.6, y + 0.5)]), R[1])
         s.p(smooth_path([(x + w * 0.15, y - hh * 0.6), (x + w * 0.38, y - hh * 0.88), (x + w * 0.7, y - hh * 0.8), (x + w * 0.55, y - hh * 0.55)]), R[0])
-        x += w + g.uniform(0.6, 1.8)
+        x += w + g.uniform(0.6, 1.8) + (g.uniform(6, 16) if g.random() < 0.14 else 0.0)   # and a few gaps
 
 
 def toro(s, x, y, h, S, seed, L=-1, light=None):
