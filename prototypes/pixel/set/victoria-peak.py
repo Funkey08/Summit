@@ -34,7 +34,7 @@ PAL = {
         win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a', refl='#8fb3ad',
         water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
-        deck=['#cfc6b8', '#c7beb0', '#a69e92'], rail=['#7f8790', '#4f5660'],
+        deck=['#aca396', '#a49b8e', '#857e74'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#54483e'],
         people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
@@ -365,7 +365,7 @@ class Scene:
         nz = vnoise(91)
         for y in range(RAIL + 7, H):
             for x in range(W):
-                if (x // 24 + y // 8) % 2 == 0 and y > RAIL + 9:
+                if ((x + (y // 8 % 2) * 24) // 48) % 3 == 0 and y > RAIL + 9:
                     fg[y, x] = D[1]
         rect(fg, 0, RAIL + 7, W, RAIL + 9, D[2])
         # railing: 2-row top rail, a mid rail, posts
@@ -484,16 +484,18 @@ class Scene:
         # wind lanes of lit crests over a darker trough row (2-row crests, never lone 1-row dashes)
         rr = rng(300)
         lane = vnoise(301)
-        for k in range(220):
-            y = int(WL + 6 + rr.random() * (RAIL - WL - 8))
+        for k in range(380):
+            f = rr.random() ** 0.7                      # more crests toward the viewer
+            y = int(WL + 6 + f * (RAIL - WL - 8))
             x = int(rr.random() * W)
-            if lane((x + 2.2 * y) * 0.02) < 0.5:
+            if lane((x + 2.2 * y) * 0.02) < 0.45:
                 continue
-            ln = 3 + int(rr.random() * 3) + (y - WL) // 10
+            ln = 3 + int(rr.random() * 3) + (y - WL) // 8
             if any(self._busy(x + i, y) for i in range(ln)):
                 continue
-            rect(img, x, y, x + ln, y + 1, P('crest'))
-            rect(img, x + 1, y + 1, x + ln - 1, y + 2, Wr[4] if not night else Wr[3])
+            near = y > WL + 18
+            rect(img, x, y, x + ln, y + 1, P('crest') if not near or k % 3 else Wr[1])
+            rect(img, x + 1, y + 1, x + ln - 1, y + 2 + (1 if near else 0), Wr[4] if not night else Wr[3])
         # one glitter path under the sun / moon
         ox = self.orb[0]
         gr = rng(400 + fi)
