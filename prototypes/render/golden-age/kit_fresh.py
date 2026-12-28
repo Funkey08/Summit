@@ -904,7 +904,7 @@ def jhouse(s, x, y, w, K, lt, rng, night=False, storeys=2, ground=None, lit_shar
             K["win_lit"] if lit else K["pane"])
     # roof (irimoya): eave corners E1 E2 E3, ridge R1 R2, gable triangle at the right end
     ov = w * 0.12
-    rh = w * 0.3
+    rh = w * 0.4
     E1 = (L0[0] - ov, L0[1] - H + ov * 0.25)
     E2 = (C0[0] + ov * 0.35, C0[1] - H + ov * 0.35)
     E3 = (R0[0] + ov, R0[1] - H + ov * 0.1)
