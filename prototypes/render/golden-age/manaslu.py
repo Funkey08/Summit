@@ -103,15 +103,15 @@ def build(mode, W, H):
     # ---- forested ridges framing both sides: blue pine and fir, golden larch stands (October)
     left_top = lambda x: 560 + 0.22 * x + 18 * math.sin(x / 70.0)  # noqa: E731
     right_top = lambda x: 690 - 0.18 * (x - 1100) + 10 * math.sin(x / 50.0)  # noqa: E731
-    g.forest_band(s, P, 1060, 1620, right_top, lambda x: 1030, seed=12, step=1, light=lt, gullies=0)
-    g.forest_band(s, P, -10, 640, left_top, lambda x: 1030, seed=4, step=1, light=lt, gullies=0)
-    for (cx, cy, n) in [(140, 650, 5), (1440, 690, 4)]:  # larch stands at the forest edge, crowns overlapping
+    g.forest_band(s, P, 1060, 1620, right_top, lambda x: 1030, seed=12, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
+    g.forest_band(s, P, -10, 640, left_top, lambda x: 1030, seed=4, step=1, light=lt, gullies=0, width=(18, 26), height=(18, 34), gap=(30, 80), lit_min=26)
+    for (cx, cy, n) in [(140, 650, 3), (1440, 690, 3)]:  # larch stands at the forest edge, crowns overlapping
         for k in range(n):
             g.tree(s, P, "larch", cx + (k - n / 2) * 22, cy + 40 + (k % 2) * 10, 52 + (k * 7) % 16, step=0)
     # Ribung Gompa on its forested hill just west of the village, the peak behind (ref-2): the hero landmark
     hill = [(560, 800), (640, 740), (720, 716), (800, 720), (880, 760), (920, 800)]
     s.p(g.smooth_path(hill + [(920, 820), (560, 820)]), P.ink("conifer", 1))
-    for k, x in enumerate(range(580, 900, 26)):
+    for k, x in enumerate(range(590, 900, 52)):
         yy = 800 - 70 * math.sin(math.pi * (x - 560) / 360)
         if 690 < x < 790:
             continue
@@ -130,7 +130,7 @@ def build(mode, W, H):
     for ti in range(len(ter) - 1):
         x = -10 + gt.uniform(0, 60)
         while x < 1620:
-            w = gt.uniform(140, 280) * (1 + ti * 0.3)
+            w = gt.uniform(240, 420) * (1 + ti * 0.3)
             potato = (int(x / 97) + ti) % 3 != 0 or ti == 3
             ink = [P.ink("meadow", 1), P.ink("meadow", 2)] if potato else [P.ink("earth", 0), P.ink("earth", 1)]
             xs = [x + w * u / 6 for u in range(7)]
@@ -143,14 +143,14 @@ def build(mode, W, H):
         # the terrace riser: a dry-stone wall following the edge, broken where a path climbs (two tones)
         x = -10 if ti < 3 else 99999  # no riser across the calm foot
         while x < 1620:
-            ln = gt.uniform(260, 520)
+            ln = gt.uniform(480, 900)
             xs = [x + ln * u / 10 for u in range(11)]
             th = 7 + ti * 2.0
             s.p(g.path([(xx, tedge(ti, xx) - 2) for xx in xs] + [(xx, tedge(ti, xx) + th) for xx in xs[::-1]]), P.ink("stone", 2))
             s.p(g.path([(xx, tedge(ti, xx) - 2) for xx in xs] + [(xx, tedge(ti, xx) + th * 0.5 + 1) for xx in xs[::-1]]), P.ink("stone", 1))
             x += ln + gt.uniform(26, 50)
-    lights = g.settlement(s, P, "nubri", [dict(y=800, x0=860, x1=1260, w=40, n=6, centre=1040),
-                                                 dict(y=842, x0=980, x1=1400, w=46, n=5, centre=1200)],
+    lights = g.settlement(s, P, "nubri", [dict(y=800, x0=860, x1=1260, w=40, n=5, centre=1040),
+                                                 dict(y=842, x0=980, x1=1400, w=46, n=4, centre=1200)],
                           seed=19, tree_kind="birch", lanes=False)
     # lodges with blue tin roofs (ref-2) and firewood stacked on the flat roofs
     for (hx, hy, hw) in [(1300, 888, 54), (1380, 890, 48)]:
@@ -166,7 +166,7 @@ def build(mode, W, H):
     gm = random.Random(2)
     x = mw0 + 28
     while x < mw1 - 30:  # carved mani stones set along the top, one lit band of script each
-        sw, sh = gm.uniform(22, 32), gm.uniform(10, 15)
+        sw, sh = gm.uniform(34, 46), gm.uniform(12, 16)
         s.p(g.path([(x, my0 - 40), (x + 2, my0 - 40 - sh), (x + sw - 2, my0 - 40 - sh * 0.9), (x + sw, my0 - 40)]), P.ink("wall", 0))
         s.p(g.path([(x + 4, my0 - 40 - sh * 0.55), (x + sw - 4, my0 - 40 - sh * 0.55), (x + sw - 4, my0 - 40 - sh * 0.55 + 5),
                     (x + 4, my0 - 40 - sh * 0.55 + 5)]), "#8e2a2a" if not night else P.ink("wall", 2))
@@ -195,7 +195,7 @@ def build(mode, W, H):
         for (x, y, sz, f) in [(100, 1004, 46, 1), (200, 1014, 40, -1), (1420, 1010, 38, -1)]:
             g.quadruped(s, P, x, y, sz, P.ink("wood", 3), "yak", facing=f)
             s.p(g.path([(x - f * 0.7 * sz, y - 0.98 * sz), (x + f * 0.3 * sz, y - 1.04 * sz), (x + f * 0.5 * sz, y - 0.8 * sz), (x - f * 0.6 * sz, y - 0.78 * sz)]), P.ink("wood", 1))  # one broad lit back
-    g.smoke(s, P, 1080, 760, h=40, seed=4, name="smoke")
+    # (no chimney smoke: its translucent puffs over the forest added an off-palette ink)
     if not night:
         g.birds(s, P, [(1150, 250), (1176, 238), (1200, 256)], s=8)
     else:
