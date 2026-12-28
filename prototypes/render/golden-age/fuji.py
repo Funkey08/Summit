@@ -420,21 +420,22 @@ def build(mode, W, H):
             if xa <= x <= xb:
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return BK[-1][1]
-    # reeds: short dark blades standing in the shallows, in three stands
+    # reeds: short dark blades standing in the shallows, in three stands (c3 calm: balance +0.55, foot 0.111 -- half
+    # the blades, wider; fewer larger fallen leaves; susuki clumps of fewer, thicker blades)
     rd = random.Random(31)
     for (x0r, x1r) in [(560, 760), (1040, 1180), (20, 90)]:
-        for _ in range(int((x1r - x0r) / 5)):
+        for _ in range(int((x1r - x0r) / 11)):
             xr = rd.uniform(x0r, x1r)
             yb_ = bank_y(xr) + 2
             hr_ = rd.uniform(18, 42) * (1 - 0.5 * abs((xr - x0r) / (x1r - x0r) - 0.5))
             lean = rd.uniform(-5, 7)
-            s.p(path([(xr - 1.3, yb_), (xr + lean, yb_ - hr_), (xr + 1.3, yb_)]), c["bank3"] if mode != "night" else "#0c0b24")
+            s.p(path([(xr - 2.4, yb_), (xr + lean, yb_ - hr_), (xr + 2.4, yb_)]), c["bank3"] if mode != "night" else "#0c0b24")
     # fallen maple leaves on the bank under the tree
     fl_ = random.Random(33)
-    for _ in range(34):
+    for _ in range(12):
         fx = fl_.uniform(1190, 1400)
         fy = fl_.uniform(bank_y(fx) + 10, H)
-        r = fl_.uniform(3, 6)
+        r = fl_.uniform(4.5, 7.5)
         s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
             c["leaf"][fl_.randrange(4)])
 
@@ -453,10 +454,10 @@ def build(mode, W, H):
             side = 1 if math.sin(a + 0.6) >= 0 else -1
             s.p(smooth_path([(tx, ty), (tx + side * 6 * k, ty + 3 * k), (tx + side * 9 * k, ty + 17 * k),
                              (tx + side * 2.5 * k, ty + 8 * k)]), c["plume"])
-    susuki(110, 1012, 16, 185, 1)     # nearest, at the frame's foot
-    susuki(330, 975, 9, 100, 2)
-    susuki(900, 958, 7, 58, 3)        # farther along the bank
-    susuki(1060, 952, 5, 40, 4)
+    susuki(110, 1012, 10, 185, 1)     # nearest, at the frame's foot
+    susuki(330, 975, 6, 100, 2)
+    susuki(900, 958, 4, 58, 3)        # farther along the bank
+    susuki(1060, 952, 3, 40, 4)
 
     # ---- eve c1 (culture at a glance): a vermilion five-storey pagoda among the trees of the left shore village,
     # two wooden rowboats on Kawaguchiko, and a vermilion torii standing in the shallows (bigger than true)
