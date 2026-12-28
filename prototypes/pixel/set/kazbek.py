@@ -551,7 +551,7 @@ class Scene:
             put(self.bird, bx + 1, by - 2, P.ramp('hay')[0])
             put(self.bird, bx, by - 1, col)
             put(self.bird, bx + 1, by - 1, col)
-            for (sx, sy, up) in ((120, 66, 0), (131, 61, 1), (142, 69, 0)):   # alpine swifts over the valley
+            for (sx, sy, up) in ((124, 57, 0), (134, 52, 1), (146, 59, 0)):   # alpine swifts over the valley
                 for (dx, dy) in (((0, 0), (1, 1), (2, 1), (3, 0)) if up else ((0, 1), (1, 0), (2, 0), (3, 1))):
                     put(self.bird, sx + dx, sy + dy, col)
         self.stars = star_field(5, 120, 100)
