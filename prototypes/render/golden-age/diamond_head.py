@@ -448,8 +448,8 @@ def build(mode, W, H):
     for (x, rw, hh) in lit_cap:
         s.p(path([(x + rw * 0.9, SHORE - 4 - hh * 0.98), (x + rw * 1.5, SHORE - 4 - hh * 0.75), (x + rw * 1.9, SHORE - 6),
                   (x + rw * 1.4, SHORE - 8), (x + rw * 1.1, SHORE - 4 - hh * 0.6)]), c["dome_lit"])
-    for k in range(13):
-        x = 380 + k * 46 * 2.25 + pr.uniform(-16, 16)
+    for k in range(9):
+        x = 400 + k * 46 * 3.1 + pr.uniform(-16, 16)
         if 1286 < x < 1470:
             continue
         h = pr.uniform(40, 54)
