@@ -519,6 +519,22 @@ def build(mode, W, H):
     for (cx_, cy_, w_, sd) in [(60, 980, 110, 61), (150, 1000, 60, 62), (1180, 990, 120, 63), (1270, 960, 50, 64), (1130, 896, 60, 65)]:
         kp.flower_drift(s, cx_, cy_, w_, w_ * 0.18, KI["flowers"], sd, n=int(w_ / 7), size=3.6 + (cy_ - 880) / 60)
     kp.path_strip(s, [(330, 860), (250, 872), (150, 892), (40, 922), (-20, 945)], 8, 26, KI["path"], KI["path_edge"])
+    # c2: small edge stones along the walkers' path on the left bank (outside the calm foot), graded with nearness
+    pp = [(190, 884), (150, 892), (40, 922), (-20, 945)]
+    pg = random.Random(4545)
+    for (ax, ay), (bx, by) in zip(pp, pp[1:]):
+        L_ = math.hypot(bx - ax, by - ay)
+        t_ = 0.0
+        while t_ < L_:
+            u = t_ / L_
+            px_, py_ = ax + (bx - ax) * u, ay + (by - ay) * u
+            wloc = 8 + 18 * (py_ - 860) / 85
+            side = 1 if pg.random() < 0.5 else -1
+            nx_, ny_ = -(by - ay) / L_, (bx - ax) / L_
+            sw = pg.uniform(4, 7) * (0.7 + (py_ - 860) / 120)
+            kp.boulder(s, px_ + side * nx_ * (wloc * 0.5 + sw * 0.3), py_ + side * ny_ * (wloc * 0.5 + 1) + sw * 0.2, sw, sw * 0.5,
+                       KI["rock"], 4600 + int(t_) + int(ax), light=LT, lichen=False)
+            t_ += pg.uniform(10, 22)
     kp.cairn(s, 262, 857, 40, KI["rock"], 3, light=LT)
     kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
     kp.flower_drift(s, 1100, 932, 100, 18, KI["flowers"], 52, n=12, size=4.4)
