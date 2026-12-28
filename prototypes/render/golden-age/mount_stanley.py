@@ -54,29 +54,36 @@ OVER = {
 
 
 def heather(s, P, x, yb, h, seed, lt):
-    """Giant heather (Erica johnstonii): a twisted moss-wrapped trunk, clumped rounded crowns, and pale beard lichen
-    hanging from the limbs in blunt tapering tassels (never strands thinner than the grain)."""
+    """Giant heather (Erica johnstonii): a crooked trunk forking into twisted limbs, each limb ending in a rounded
+    clumped crown a step LIGHTER than the forest wall behind (so the tree stands off it), moss on the limbs' lit
+    side, and pale beard lichen (Usnea) hanging under each crown in a few blunt drapes."""
     q = random.Random(seed)
-    trunk, moss = P.ink("earth", 2), P.ink("broadleaf", 1)
-    w = h * 0.05
-    s.p(g.smooth_path([(x - w * 1.4, yb), (x - w, yb - h * 0.4), (x + w * 0.6, yb - h * 0.7), (x + w * 1.4, yb - h * 0.7),
-                       (x + w * 1.4, yb - h * 0.4), (x + w * 1.2, yb)]), trunk)
-    s.p(g.smooth_path([(x - w * 1.4, yb), (x - w, yb - h * 0.4), (x + w * 0.6, yb - h * 0.7), (x + w * 0.2, yb - h * 0.4), (x, yb)]), moss)
-    crowns = [(x + q.uniform(-0.3, 0.3) * h, yb - h * q.uniform(0.62, 0.95), h * q.uniform(0.16, 0.24)) for _ in range(4)]
+    trunk, moss = P.ink("wood", 2), P.ink("broadleaf", 1)
+    w = h * 0.045
+    fork = (x + h * 0.04, yb - h * 0.45)
+    s.p(g.smooth_path([(x - w * 1.5, yb), (x - w * 1.2, yb - h * 0.2), (fork[0] - w, fork[1]), (fork[0] + w, fork[1]),
+                       (x + w * 0.9, yb - h * 0.2), (x + w * 1.3, yb)]), trunk)
+    s.p(g.smooth_path([(x - w * 1.5, yb), (x - w * 1.2, yb - h * 0.2), (fork[0] - w, fork[1]), (fork[0] - w * 0.2, fork[1]),
+                       (x - w * 0.4, yb - h * 0.2), (x - w * 0.5, yb)]), moss)
+    crowns = [(x - h * 0.22, yb - h * 0.78, h * 0.2), (x + h * 0.2, yb - h * 0.86, h * 0.22), (x + h * 0.02, yb - h * 1.0, h * 0.17)]
+    for (cx, cy, r) in crowns:   # twisted limbs from the fork to each crown
+        mx = (fork[0] + cx) / 2 + (cy - fork[1]) * 0.15
+        my = (fork[1] + cy) / 2
+        s.p(g.smooth_path([(fork[0] - w * 0.8, fork[1] + 4), (mx - w * 0.6, my), (cx - w * 0.5, cy + r * 0.3),
+                           (cx + w * 0.5, cy + r * 0.3), (mx + w * 0.6, my), (fork[0] + w * 0.8, fork[1] + 4)]), trunk)
     for (cx, cy, r) in crowns:
-        lobes = [(cx + math.cos(a) * r * q.uniform(0.8, 1.0), cy + math.sin(a) * r * 0.62 * q.uniform(0.8, 1.0))
+        lobes = [(cx + math.cos(a) * r * q.uniform(0.82, 1.0), cy + math.sin(a) * r * 0.62 * q.uniform(0.82, 1.0))
                  for a in [i * math.pi / 5 for i in range(10)]]
-        # beard lichen (Usnea): a pale grey-green fringe hanging under the crown, its lower edge in blunt drapes
-        fringe = [(cx - r * 0.85, cy)]
-        n = 5
-        for k in range(n + 1):
-            fx = cx - r * 0.85 + 1.7 * r * k / n
-            fringe.append((fx, cy + r * (0.6 + (0.2 if k % 2 else 0.08))))
-        fringe.append((cx + r * 0.85, cy))
-        s.p(g.path(fringe), P.ink("stone", 2))
-        s.p(g.smooth_path(lobes), P.ink("conifer", 2))
+        drapes = [(cx - r * 0.7, cy + r * 0.2)]
+        for k in range(4):
+            fx = cx - r * 0.7 + 1.4 * r * (k + 0.5) / 4
+            tip = cy + r * (0.74 if k % 2 else 0.62)
+            drapes += [(fx - r * 0.13, cy + r * 0.45), (fx - r * 0.09, tip), (fx + r * 0.09, tip), (fx + r * 0.13, cy + r * 0.45)]
+        drapes.append((cx + r * 0.7, cy + r * 0.2))
+        s.p(g.path(drapes), P.ink("stone", 1))
+        s.p(g.smooth_path(lobes), P.ink("conifer", 1))
         s.p(g.smooth_path([(cx + lt * r * 0.9, cy), (cx + lt * r * 0.6, cy - r * 0.5), (cx - lt * r * 0.1, cy - r * 0.6),
-                           (cx + lt * r * 0.2, cy - r * 0.2)]), P.ink("conifer", 1))
+                           (cx + lt * r * 0.2, cy - r * 0.2)]), P.ink("conifer", 0))
 
 
 def lobelia(s, P, x, yb, h, lt):
