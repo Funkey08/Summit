@@ -26,3 +26,8 @@ Run (from this folder):
 
 Output defaults to `/Users/fmava/overnight-runs/summit/nights/2026-12-27-eve/renders/g-contour` (override with
 `CONTOUR_OUT`). About 15 s per app image, 35 s per wallpaper.
+
+Lines (cycle 4): the default `lines: "lite"` style draws only a few light index contours on the mountain (one tone
+off the fill) and intermediates on the hero's upper slopes; no lines in sky, water or ground banks.
+`CONTOUR_LINES=full` (or `lines="full"` in a style) restores the dense look. Per-peak opt-in keys: `snowcap` (Fuji),
+`hero` (Half Dome planes), `ridge_hmin`, `contour.ceiling()` (Matterhorn title corner), `tooth()` (Ama Dablam).
