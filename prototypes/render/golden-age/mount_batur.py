@@ -114,7 +114,9 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{cid})">')
     s.p(path(shade), P.ink("scoria", 2))
     # erosion gullies: narrow at the rim, widening to a blunt foot, along the fall line
-    for (x0, lean, w1, col) in [(905, -60, 30, 1), (1050, 60, 30, 3), (820, -90, 26, 1)]:
+    # c5: the narrow gully streaks read as radial stripes; ONE broad spur face on the lit flank instead
+    s.p(path([(912, top(912) + 4), (936, top(936) + 6), (900, 360), (860, 450), (760, 470), (820, 380)]), P.ink("scoria", 1))
+    for (x0, lean, w1, col) in []:
         y0 = top(x0) + 8
         L = 220
         pts_l = [(x0 + lean * t - (3 + w1 * t) * 0.4, y0 + L * t) for t in (0, 0.3, 0.6, 1)]
@@ -142,20 +144,24 @@ def build(mode, W, H):
             y = vy + (SHORE + 2 - vy) * t
             cx = vx - 1.35 * (y - vy)   # follows the fall line down the west flank
             hw = (w0 + (w1 - w0) * t ** 0.8) / 2
-            lob = 8 * math.sin(k * 2.1) * t
+            lob = 16 * math.sin(k * 2.1) * t + 6 * math.sin(k * 4.3) * t  # c5: a ragged lobed edge
             left.append((cx - hw - lob, y - hw * 0.35))
             right.append((cx + hw + lob * 0.6, y + hw * 0.35))
         lv = path(left + right[::-1])
         s.p(lv, P.ink("lava", 1))
         lc = s.clip(lv)
         s.add(f'<g clip-path="url(#{lc})">')
-        for k in range(26):
-            by = lr.uniform(vy + 10, SHORE)
-            bx = vx - 1.35 * (by - vy) + lr.uniform(-60, 60)
-            r = 5 + (by - vy) * 0.03 + lr.uniform(0, 4)
-            s.p(path([(bx - r * 1.4, by), (bx - r, by - r * 0.7), (bx + r * 0.4, by - r * 0.8), (bx + r * 1.3, by)]),
-                P.ink("lava", 0))
-        for k in range(7):  # grass and young trees on the old lava
+        for k in range(4):  # c5: a few big blocky flow lobes (lit top, dark front), not a tiled cobble stipple
+            t = (k + 0.6) / 4.6
+            by = vy + (SHORE - vy) * t
+            bx = vx - 1.35 * (by - vy) + lr.uniform(-12, 12)
+            r = (w0 + (w1 - w0) * t) * 0.42
+            s.p(path([(bx - r * 1.3, by + r * 0.3), (bx - r * 1.0, by - r * 0.35), (bx - r * 0.2, by - r * 0.55),
+                      (bx + r * 0.7, by - r * 0.4), (bx + r * 1.2, by + r * 0.1), (bx + r * 0.9, by + r * 0.5), (bx - r * 0.6, by + r * 0.6)]),
+                P.ink("lava", 2))
+            s.p(path([(bx - r * 1.0, by - r * 0.35), (bx - r * 0.2, by - r * 0.55), (bx + r * 0.7, by - r * 0.4),
+                      (bx + r * 0.5, by - r * 0.1), (bx - r * 0.7, by - r * 0.05)]), P.ink("lava", 0))
+        for k in range(3):  # grass and young trees on the old lava
             by = lr.uniform(vy + 40, SHORE - 6)
             bx = vx - 1.35 * (by - vy) + lr.uniform(-50, 50)
             r = lr.uniform(7, 12)
@@ -209,7 +215,7 @@ def build(mode, W, H):
     k = 0
     yb = 650.0
     while yb < H:  # terraces: curved bands following the contour, a lit lip and a shaded riser, varied heights
-        th = 18 + (yb - 650) * 0.07 + tr.uniform(-3, 4)
+        th = (12 + (yb - 650) * 0.06) * tr.choice((0.6, 1.0, 1.7, 2.4)) + tr.uniform(-2, 3)  # c5: unequal widths
         bow = tr.uniform(10, 26)
         up = [(x, yb + bow * math.sin((x - 1180) / 460 * math.pi) - (x - 1180) * 0.12) for x in range(1150, 1661, 20)]
         lo = [(x, y + th) for x, y in up][::-1]
@@ -217,8 +223,9 @@ def build(mode, W, H):
             s.p(path(up + lo), P.ink("rice", 1 if k % 3 else 2))
             s.p(path(up + [(x, y + max(5, th * 0.22)) for x, y in up][::-1]), P.ink("rice", 2 if k % 3 else 3))
         else:
-            s.p(path(up + lo), P.ink("rice", 1))
-            s.p(path(up + [(x, y + max(5, th * 0.2)) for x, y in up][::-1]), P.ink("rice", 2))  # one calm riser tone
+            s.p(path(up + lo), P.ink("rice", 1 if k % 4 != 2 else 0))
+            if k % 3 == 0:  # c5: a dark riser on a few terraces only
+                s.p(path(up + [(x, y + max(5, th * 0.2)) for x, y in up][::-1]), P.ink("rice", 2))
         yb += th + 2
         k += 1
     s.add("</g>")
@@ -232,7 +239,7 @@ def build(mode, W, H):
     # wet sand along the waterline and a few lit lava stones (the foot stays calm in the middle)
     s.p(smooth_path([(560, NEAR + 12), (800, NEAR + 16), (1050, NEAR + 18), (1250, NEAR + 8), (1250, NEAR + 20),
                      (1000, NEAR + 30), (760, NEAR + 28), (560, NEAR + 22)]), P.ink("sand", 0))
-    for k, (bx_, by_, br) in enumerate([(60, 960, 22), (150, 990, 14), (1240, 970, 18), (1120, 1000, 12), (620, 930, 9)]):
+    for k, (bx_, by_, br) in enumerate([(226, 1012, 18), (20, 1000, 12), (1240, 970, 18), (1120, 1000, 12), (620, 930, 9)]):
         g.boulder(s, bx_, by_, br, P.ink("lava", 0), P.ink("lava", 2), seed=k, light=lt)
     # (a Kintamani dog would belong here; galib has no dog silhouette yet)
     s.p(path([(860, NEAR + 30), (990, NEAR + 26), (978, NEAR + 38), (872, NEAR + 40)]), P.ink("wood", 1))
@@ -288,8 +295,8 @@ def build(mode, W, H):
     s.p(path([(px - 7, py - 50), (px + 7, py - 50), (px + 4, py - 68), (px - 4, py - 68)]), P.ink("frangi", 1) if not night else P.ink("frangi", 2))
     s.rect(px - 8, py - 52, 16, 3, P.ink("frangi", 0) if not night else P.ink("frangi", 1))
     # ---- near right: a coconut palm and a frangipani (white/yellow flowers), grounded on the shore
-    g.palm(s, 1300, NEAR + 40, 400, P.ink("palm", 1), P.ink("palm", 3), P.ink("wood", 2), light=lt, seed=4, lean=-0.16)
-    g.palm(s, 1470, 800, 300, P.ink("palm", 1), P.ink("palm", 3), P.ink("wood", 2), light=lt, seed=9, lean=0.1)
+    g.palm(s, 1400, NEAR + 40, 400, P.ink("palm", 1), P.ink("palm", 3), P.ink("wood", 2), light=lt, seed=4, lean=-0.16)
+    g.palm(s, 1560, 800, 300, P.ink("palm", 1), P.ink("palm", 3), P.ink("wood", 2), light=lt, seed=9, lean=0.1)
     # a second jukung pulled up on the sand at the left, its outrigger floats resting on the beach
     s.p(path([(250, 960), (420, 952), (404, 968), (262, 972)]), P.ink("wall", 0) if not night else P.ink("wall", 2))
     s.p(path([(262, 968), (404, 964), (400, 970), (266, 974)]), P.ink("flag_blue") if not night else P.ink("wood", 2))
@@ -298,6 +305,8 @@ def build(mode, W, H):
         s.p(path([(ax - 2, 962), (ax + 2, 962), (ax + 4, 984), (ax, 984)]), P.ink("wood", 2))
     # banana plants at the bottom-left corner (near band: individual plants)
     for (bx_, by_, hh, sd) in [(70, 1030, 170, 1), (150, 1040, 130, 2)]:
+        s.p(smooth_path([(bx_ - 26, by_ + 2), (bx_ - 10, by_ - 5), (bx_ + 16, by_ - 4), (bx_ + 30, by_ + 3), (bx_, by_ + 7)]),
+            P.ink("sand", 2) if not night else P.ink("hill", 3))  # c5: contact shadow, the plant stands on the sand
         s.p(path([(bx_ - 6, by_), (bx_ - 4, by_ - hh * 0.55), (bx_ + 4, by_ - hh * 0.55), (bx_ + 6, by_)]), P.ink("palm", 2))
         br = random.Random(sd)
         for k in range(5):
@@ -328,9 +337,11 @@ def build(mode, W, H):
     if night or dawn:
         with g.mark(s, "village-lights", "lights"):
             pts = []
-            for k in range(14):
-                x = 40 + k * 22 + (k % 3) * 4
-                pts.append((x, rim_y(x) + 6 + (k % 2) * 4))
+            for (cx_, dy_, xs_) in [(44, 8, (-12, 0, 9, 20)), (166, 20, (-8, 4, 14)), (300, 4, (-16, -6, 3, 12, 22)),
+                                     (380, 26, (0, 9))]:  # c5: village clusters with gaps (a ruled string read as beads)
+                for j, ox in enumerate(xs_):
+                    pts.append((cx_ + ox, rim_y(cx_ + ox) + dy_ + (j % 2) * 5))
+            pts = pts[:14] if len(pts) >= 14 else pts + [pts[-1]] * (14 - len(pts))
             for k in range(16):
                 x = 830 + k * 31 + (k % 4) * 6
                 if 1010 < x < 1120:
