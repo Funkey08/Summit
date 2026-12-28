@@ -59,7 +59,22 @@ INKS = {
         flowers=["#9aa0d4", "#8a86b8", "#6a6aa0", "#5a64a4"],
         cotton="#a8aee0", stem="#4a4a80", smoke="#5a5e90"),
 }
-INKS["dawn"] = INKS["noon"]
+def _dawn(noon):
+    """Dawn ground: the noon ramps pulled toward the dusky violet of the dawn shade (the ground is still in the
+    valley shadow while the peak glows), accents kept."""
+    from galib import mix
+    out = {}
+    for k, v in noon.items():
+        if isinstance(v, list):
+            out[k] = [mix(c, "#4e3a6a", 0.42) for c in v]
+        elif k in ("win", "winlit"):
+            out[k] = v
+        else:
+            out[k] = mix(v, "#4e3a6a", 0.3)
+    return out
+
+
+INKS["dawn"] = _dawn(INKS["noon"])
 
 
 def _lens(x0, y0, x1, y1, wd):
