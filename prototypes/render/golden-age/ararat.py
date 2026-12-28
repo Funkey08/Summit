@@ -340,16 +340,20 @@ def build(mode, W, H):
     vc = s.clip(field)
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
-    # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
-    for k in range(-5, 7):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
-        a0 = k * 0.22   # c2: broader, fewer rows (noon edge 0.038 -> under 0.036)
-        ax = vp[0] + math.tan(a0) * 600
-        ax2 = vp[0] + math.tan(a0 + 0.1) * 600
-        s.p(path([vp, (ax, vp[1] + 600), (ax2, vp[1] + 600)]), c["vine"])
-        # the shaded side of each row (leaf mass away from the light)
-        ax3 = vp[0] + math.tan(a0 + (0.1 if lit_left else 0.0)) * 600
-        ax4 = vp[0] + math.tan(a0 + (0.064 if lit_left else 0.036)) * 600
-        s.p(path([vp, (ax4, vp[1] + 600), (ax3, vp[1] + 600)]), c["vine2"])
+    # c3 (audit + style review: converging striped rows out-shouted the hero): a few field patches of different
+    # crops split along lines toward the vanishing point -- golden wheat stubble, ONE vineyard with a few low-contrast
+    # rows, green alfalfa -- each a flat plane
+    def ray(a):
+        return vp[0] + math.tan(a) * 600
+
+    s.p(path([vp, (ray(-1.3), 1210), (ray(-0.62), 1210)]), galib.mix(c["field"][1], c["soil"], 0.3))
+    s.p(path([vp, (ray(0.34), 1210), (ray(1.3), 1210)]), galib.mix(c["vine"], c["soil"], 0.35))
+    vine_soft, vine_soft2 = galib.mix(c["vine"], c["soil"], 0.5), galib.mix(c["vine2"], c["soil"], 0.35)
+    for k in range(-2, 2):
+        a0 = k * 0.2 - 0.12
+        s.p(path([vp, (ray(a0), vp[1] + 600), (ray(a0 + 0.09), vp[1] + 600)]), vine_soft)
+        s.p(path([vp, (ray(a0 + (0.09 if lit_left else 0.0)), vp[1] + 600),
+                  (ray(a0 + (0.06 if lit_left else 0.03)), vp[1] + 600)]), vine_soft2)
     s.p(smooth_path([(700, 948), (1000, 936), (1300, 944), (1660, 932)], close=False) + " L1660,1040 L700,1040 Z",
         c["foot"])
     s.add("</g>")
