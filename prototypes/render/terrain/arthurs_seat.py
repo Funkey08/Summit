@@ -181,13 +181,13 @@ def repaint_hill(img, sc, lab, ss, style):
     lb, nb = ndi.label(gorse)
     if nb:
         sz = ndi.sum(gorse, lb, range(1, nb + 1))
-        gorse = np.isin(lb, 1 + np.nonzero(sz > 0.0004 * W * H)[0])
+        gorse = np.isin(lb, 1 + np.nonzero(sz > 0.0012 * W * H)[0])   # c2: small stands were specks
     brack = grass & ~gorse & (n < 0.0)
     brack = ndi.binary_opening(brack, iterations=max(1, int(2 * ss)))
     lb, nb = ndi.label(brack)
     if nb:
         sz = ndi.sum(brack, lb, range(1, nb + 1))
-        brack = np.isin(lb, 1 + np.nonzero(sz > 0.0006 * W * H)[0])
+        brack = np.isin(lb, 1 + np.nonzero(sz > 0.0015 * W * H)[0])
     # the crag face: columnar dolerite in vertical ribs (refs 3, 6), two inks, ribs of uneven width; its foot is
     # ragged (scree fans and grass tongues), never the level 100 m contour (c1 zoom: read as a ruler)
     qx = max(2, int(3 * ss))
@@ -308,14 +308,14 @@ def kit_inks(c):
     """The scene's sandstone/slate as kit inks (wall/roof/wood ramps dark->lit, trim, opening, accent); the
     roof's lit plane reuses the slate mid (no new ink: check.py ink budget)."""
     st, sl = c["stone"], c["slate"]
-    return dict(wall=list(st), roof=[sl[0], sl[1], sl[1]], wood=list(st),
+    return dict(wall=list(st), roof=[sl[1], sl[1], sl[1]], wood=list(st),
                 trim=c["chimney"], opening=c["window"], accent=c["chimney"],
                 lit=c.get("lit_window") or c["window"])
 
 
 # day: flat facades (taste.md: 'Victoria Peak and Diamond Head skylines were the ideal (flat facades, few colours)';
 # check.py: every small day window ringed by AA slivers was a speck); night keeps the lit window rows
-kit.CULTURES["british_day"] = dict(kit.CULTURES["british"], win="door")
+kit.CULTURES["british_day"] = dict(kit.CULTURES["british"], win="door", extras=())
 
 
 def abbey(dr, x, yb, s, c):
@@ -397,7 +397,8 @@ def tree_clump(dr, x, yb, s, c, rng):
     for cx, cy, r in crowns:
         dr.ellipse([cx - r, cy - r, cx + r, cy + r * 0.9], fill=tr[0])
     for cx, cy, r in crowns:
-        dr.ellipse([cx - r * 0.55, cy - r * 0.95, cx + r * 0.85, cy + r * 0.25], fill=tr[1])
+        if r > 0.025 * dr.im.size[1]:         # c2: small clumps stay one silhouette (body rims were specks)
+            dr.ellipse([cx - r * 0.55, cy - r * 0.95, cx + r * 0.85, cy + r * 0.25], fill=tr[1])
     for cx, cy, r in crowns:
         if r > 0.05 * dr.im.size[1]:          # c2: caps only on the big framing crowns (cap rims were specks)
             dr.ellipse([cx - r * 0.1, cy - r * 0.9, cx + r * 0.7, cy - r * 0.2], fill=tr[2])
@@ -495,7 +496,7 @@ def draw_town(img, sc, ss, style, night):
     # a gap of trees and lawns in front of the landmarks so the palace and the tent roof read
     gap = (0.33 * W, 0.70 * W)
     # the park's edge: lone trees and clumps along the hill foot behind the town (grown into the land)
-    for x in np.sort(rng.uniform(0.0, 1.0, 26)):
+    for x in np.sort(rng.uniform(0.0, 1.0, 12)):
         yb = (0.716 + rng.uniform(-0.01, 0.01)) * H
         tree_clump(dr, x * W, yb, bh(yb, H) * rng.uniform(0.18, 0.3), c, rng)
     for ti, ty in enumerate(tiers):
@@ -533,6 +534,9 @@ def draw_town(img, sc, ss, style, night):
                 tree_clump(dr, x + hgt * 0.5, yb + 0.004 * H, hgt * 0.45, c, rng)
                 x += hgt * rng.uniform(0.6, 1.0)
                 continue
+            if ti == 0 and rng.random() < 0.5:   # c2: the far tier thins out into the park (fewer speck edges)
+                x += hgt * rng.uniform(1.0, 2.0)
+                continue
             w = hgt * (rng.uniform(1.5, 2.3) if ti <= 1 else rng.uniform(0.9, 1.5))   # far tiers: fewer, wider
             # c2 (lead: scene-local tenement rows): the kit's british house in the scene's sandstone/slate inks,
             # 3-5 storeys (Old Town tenements), gable ends alternating so rows are not repeats
@@ -559,7 +563,7 @@ def draw_town(img, sc, ss, style, night):
     for k in range(int(W / (0.06 * H)) + 1):          # coursing lines
         pass
     dr.line([(0, py + 0.035 * H), (W, py + 0.035 * H)], fill=_mix(c["wall"], (0, 0, 0), 0.12), width=max(1, int(ss)))
-    for x in np.arange(0, W, 0.012 * H):
+    for x in np.arange(0, W, 0.03 * H):        # c2: sparser bars (bars over the tree crowns cut speck slivers)
         dr.line([(x, py - 0.012 * H), (x, py - 0.045 * H)], fill=c["rail"], width=max(1, int(0.9 * ss)))
     dr.line([(0, py - 0.045 * H), (W, py - 0.045 * H)], fill=c["rail"], width=max(1, int(1.2 * ss)))
     burns_monument(dr, 0.08 * W, py - 0.004 * H, 0.14 * H, c)
@@ -567,7 +571,7 @@ def draw_town(img, sc, ss, style, night):
     tree_clump(dr, 1.0 * W, py, 0.11 * H, c, np.random.default_rng(5))
     for lx in (0.33, 0.62, 0.9):
         x0 = lx * W
-        dr.line([(x0, py - 0.012 * H), (x0, py - 0.13 * H)], fill=c["rail"], width=max(2, int(1.5 * ss)))
+        dr.line([(x0, py - 0.012 * H), (x0, py - 0.13 * H)], fill=c["rail"], width=max(4, int(2.5 * ss)))
         dr.rectangle([x0 - 0.008 * H, py - 0.145 * H, x0 + 0.008 * H, py - 0.128 * H],
                      fill=c.get("lamp", c["rail"]) if night else c["rail"])
         if night:
@@ -643,6 +647,32 @@ def scene():
                    summit_y=FRAME["summit_y"], dmax_km=15, d0=120)
 
 
+def settle_aa(path, y0=0.66, share=0.0002):
+    """c2 (check.py specks 3000+ from AA slivers at every house/tree edge in the town band): every pixel of the
+    band whose colour is not one of the band's drawn inks (share >= 0.15%) takes the colour of a neighbouring
+    ink pixel, so edges stay crisp between their two inks instead of leaving off-ink slivers."""
+    im = np.asarray(Image.open(path).convert("RGB")).copy()
+    H = im.shape[0]
+    band = im[int(y0 * H):]
+    key = (band[..., 0].astype(np.int64) << 16) | (band[..., 1].astype(np.int64) << 8) | band[..., 2]
+    u, cnt = np.unique(key, return_counts=True)
+    keep = u[cnt >= share * key.size]
+    isk = np.isin(key, keep)
+    for _ in range(4):
+        if isk.all():
+            break
+        nk, nok = key.copy(), isk.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            sh = np.roll(np.roll(key, dy, 0), dx, 1)
+            shk = np.roll(np.roll(isk, dy, 0), dx, 1)
+            m = ~nok & shk
+            nk[m] = sh[m]
+            nok[m] = True
+        key, isk = nk, nok
+    band[..., 0], band[..., 1], band[..., 2] = (key >> 16) & 255, (key >> 8) & 255, key & 255
+    Image.fromarray(im).save(path)
+
+
 def main():
     t0 = time.time()
     sc = scene()
@@ -657,11 +687,14 @@ def main():
         for hour, st, nt in (("h12.00", DAY, False), ("h21.00", NIGHT, True), ("h18.00", DUSK, True)):
             ex = extras(st, nt, hour=hour)
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/arthurs-seat-{hour}-app.png", ex)
+            if hour != "h21.00":
+                settle_aa(f"{T.OUT}/arthurs-seat-{hour}-app.png", share=0.0002 if hour == "h12.00" else 0.0008)
             ex.mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
         T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/arthurs-seat.png", extras(DUSK, True))
+        settle_aa(f"{T.OUT}/wallpaper/arthurs-seat.png", share=0.0008)
     print(f"total {time.time() - t0:.0f}s  layers: {sorted(LAYERS)}")
 
 
