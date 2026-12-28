@@ -187,13 +187,13 @@ def build(mode, W, H):
         k_ = gr.choice((1, 2, 2, 3))
         base_f = gr.choice((0.42, 0.6, 0.95, 1.0, 1.05))
         for j in range(k_):
-            xs_r.append((x_, base_f * gr.uniform(0.82, 1.08)))
+            xs_r.append((x_, base_f * gr.uniform(0.82, 1.08), (j - (k_ - 1) / 2.0) * 0.16))
             x_ += gr.uniform(18, 34) * (1.4 if abs(x_ - sx) > 240 else 1.0)
         x_ += gr.uniform(70, 170) * (1.25 if abs(x_ - sx) > 240 else 0.9)
-    for x0, lf in xs_r:
+    for x0, lf, spl in xs_r:   # spl: a group fans out from the rim (no parallel comb)
         y0 = ridge_y(x0) + rb.uniform(4, 16) + (8 if abs(x0 - sx) < 200 else 0)
         ln = (ymap(560) - y0) * min(1.08, lf) * rb.uniform(0.95, 1.0)   # long spurs into the belt, short ones mid-face
-        lean = (x0 - sx) / 520.0 + rb.uniform(-0.12, 0.12)
+        lean = (x0 - sx) / 520.0 + rb.uniform(-0.12, 0.12) + spl
         wmax = (9 + 0.02 * abs(x0 - sx)) * rb.uniform(0.7, 1.6)
         in_lit = (x0 < split_x) == light_left
         sun = -1 if light_left else 1
