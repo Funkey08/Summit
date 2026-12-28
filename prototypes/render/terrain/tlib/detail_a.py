@@ -610,3 +610,391 @@ def stadel(img, x, base, w, inks, sun="left"):
     _poly(dr, [lo, apex, ro, (ro[0] - bw * 0.6, ro[1] + bw * 0.6), (apex[0], apex[1] + bw), (lo[0] + bw * 0.6, lo[1] + bw * 0.6)],
           roof[0])
     _poly(dr, [lo, apex, (apex[0], apex[1] + bw * 0.5), (lo[0] + bw * 0.3, lo[1] + bw * 0.1)], roof[2])
+
+
+# ================================================================================ Japan (Fuji, Lake Kawaguchi)
+# Grammar from Yoshida Hatsusaburo's bird's-eye maps (cherries: scalloped blossom clouds, mauve underside, dark
+# outline, forked trunk lines, planted in rows along roads), Hasui's Narusawa no Fuji (broadleaf crowns of many
+# clumps, house roofs heavier than walls) and the WPA prints (flat cast shadows, 4 tones per building).
+
+def blossom_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, branch=(70, 52, 58), lobes=None,
+                 flat=0.62):
+    """A cherry (or any cloud-crowned tree) after Hatsusaburo: a crown of scalloped bumps with a flat-ish bottom,
+    a dark outline, a grey-mauve underside band, the lit upper sun side a step lighter, 2-3 forked dark trunk
+    lines below and a couple of branch lines showing through gaps; a flat cast shadow streak on the ground.
+    ramp = [outline, underside (mauve), body, lit]."""
+    rng = rng or np.random.default_rng(int(x * 7 + yb * 3) % 2**31)
+    L = 1 if sun == "left" else -1                    # +1: shade to the right
+    hc = w * flat * 0.62                              # crown height
+    cy = yb - w * 0.42 - hc * 0.5                     # crown centre
+    if shadow is not None:                            # flat streak away from the sun (noon: short)
+        _poly(dr, [(x - w * 0.30, yb + s), (x + L * w * 0.85, yb - s), (x + L * w * 0.95, yb + w * 0.05),
+                   (x - w * 0.20, yb + w * 0.07)], shadow)
+    tw = max(2.0 * s, w * 0.05)
+    out = ramp[0]
+    # forked trunk: a short stem splitting into 2-3 limbs that run up into the crown
+    fy = yb - w * 0.22
+    dr.polygon([(x - tw, yb), (x - tw * 0.8, fy), (x + tw * 0.8, fy), (x + tw, yb)], fill=branch)
+    for dx in (-0.22, 0.04, 0.26)[: int(rng.integers(2, 4))]:
+        tx = x + dx * w + rng.uniform(-0.04, 0.04) * w
+        _poly(dr, [(x - tw * 0.7, fy + tw), (tx - tw * 0.55, cy + hc * 0.1), (tx + tw * 0.55, cy + hc * 0.1),
+                   (x + tw * 0.7, fy + tw)], branch)
+    n = lobes or int(np.clip(w / (3.2 * s), 5, 22))
+    pts = []
+    for k in range(n):                                # lobe centres on an ellipse-ish crown, flat bottom
+        a = rng.uniform(0, np.pi)                     # upper half mostly
+        rr = rng.uniform(0.25, 1.0) ** 0.6
+        px = x + np.cos(a) * w * 0.40 * rr
+        py = cy - np.sin(a) * hc * 0.42 * rr + hc * 0.12
+        r = w * rng.uniform(0.13, 0.21)
+        pts.append((px, py, r))
+    for k in range(5):                                # 3-5 big bumps along the top (Hatsusaburo scallops)
+        f = (k + 0.5) / 5
+        px = x + (f - 0.5) * w * 0.78
+        py = cy - hc * 0.30 * np.sin(np.pi * f) ** 0.7 + rng.uniform(-0.04, 0.04) * hc
+        pts.append((px, py, w * rng.uniform(0.17, 0.23)))
+    pts.sort(key=lambda p: p[1])
+    ow = max(1.6 * s, w * 0.022)                      # outline width (>= 2 app px at ss 2 once doubled)
+    for (px, py, r) in pts:                           # outline
+        dr.ellipse([px - r - ow, py - r - ow, px + r + ow, py + r * 0.92 + ow], fill=out)
+    for (px, py, r) in pts:                           # mauve underside everywhere first
+        dr.ellipse([px - r, py - r, px + r, py + r * 0.92], fill=ramp[1])
+    for (px, py, r) in pts:                           # body shifted up: the mauve band stays on the lower third
+        dr.ellipse([px - r * 0.94, py - r * 1.02, px + r * 0.94, py + r * 0.40], fill=ramp[2])
+    for (px, py, r) in pts:                           # lit cap on the sun side of the upper lobes
+        if py < cy + hc * 0.05:
+            ox = -L * r * 0.22
+            dr.ellipse([px + ox - r * 0.62, py - r * 0.98, px + ox + r * 0.52, py - r * 0.05], fill=ramp[3])
+    # branch lines through two gaps in the lower crown (>= 2 app px)
+    for k in range(2):
+        bx = x + (k - 0.5) * w * 0.34 + rng.uniform(-0.05, 0.05) * w
+        by = cy + hc * 0.18
+        _poly(dr, [(bx - tw * 0.5, by + hc * 0.2), (bx + L * w * 0.06 - tw * 0.4, by - hc * 0.05),
+                   (bx + L * w * 0.06 + tw * 0.4, by - hc * 0.05), (bx + tw * 0.5, by + hc * 0.2)], branch)
+
+
+def leaf_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, trunk=(66, 50, 40), tall=1.0):
+    """Broadleaf (maple, zelkova, oak) after Hasui: a crown of many small clumps, shade ink on the lower third,
+    two greens lit on the sun side, trunk and forked branches showing in gaps. ramp = [shade, mid, lit]."""
+    rng = rng or np.random.default_rng(int(x * 11 + yb * 5) % 2**31)
+    L = 1 if sun == "left" else -1
+    hc = w * 0.78 * tall
+    cy = yb - w * 0.30 - hc * 0.5
+    if shadow is not None:
+        _poly(dr, [(x - w * 0.3, yb + s), (x + L * w * 0.8, yb - s), (x + L * w * 0.9, yb + w * 0.05),
+                   (x - w * 0.2, yb + w * 0.07)], shadow)
+    tw = max(2.0 * s, w * 0.05)
+    _poly(dr, [(x - tw, yb), (x - tw * 0.7, cy), (x + tw * 0.7, cy), (x + tw, yb)], trunk)
+    n = int(np.clip(w / (2.6 * s), 8, 36))
+    cl = []
+    for k in range(n):
+        a = rng.uniform(0, 2 * np.pi)
+        rr = rng.uniform(0, 1) ** 0.55
+        cl.append((x + np.cos(a) * w * 0.40 * rr, cy + np.sin(a) * hc * 0.40 * rr, w * rng.uniform(0.09, 0.15)))
+    cl.sort(key=lambda p: p[1])
+    for (px, py, r) in cl:                            # shade mass (whole crown)
+        dr.ellipse([px - r * 1.15, py - r, px + r * 1.15, py + r * 1.05], fill=ramp[0])
+    for (px, py, r) in cl:                            # mid clumps, raised
+        if py < cy + hc * 0.22:
+            dr.ellipse([px - r, py - r * 1.05, px + r, py + r * 0.55], fill=ramp[1])
+    for (px, py, r) in cl:                            # lit clumps on the sun side upper half
+        if py < cy + hc * 0.05 and (px - x) * L < w * 0.12:
+            dr.ellipse([px - r * 0.8 - L * r * 0.2, py - r * 1.0, px + r * 0.6 - L * r * 0.2, py + r * 0.1], fill=ramp[2])
+    for k in range(2):                                # branches in the gaps
+        bx = x + (k - 0.5) * w * 0.3
+        _poly(dr, [(x - tw * 0.4, cy + hc * 0.25), (bx - tw * 0.4, cy - hc * 0.02), (bx + tw * 0.4, cy - hc * 0.02),
+                   (x + tw * 0.4, cy + hc * 0.25)], trunk)
+
+
+def red_pine(dr, x, yb, h, ramp, sun="left", rng=None, s=1.0, trunk=(150, 74, 50), shadow=None):
+    """Japanese red pine: a leaning red trunk with flat layered pads (ukiyo-e pine), lit tops on the sun side."""
+    rng = rng or np.random.default_rng(int(x * 3 + yb) % 2**31)
+    L = 1 if sun == "left" else -1
+    lean = rng.uniform(-0.18, 0.18) * h
+    tw = max(2.0 * s, h * 0.035)
+    if shadow is not None:
+        _poly(dr, [(x - h * 0.1, yb + s), (x + L * h * 0.5, yb), (x + L * h * 0.55, yb + h * 0.04), (x, yb + h * 0.05)], shadow)
+    _poly(dr, [(x - tw, yb), (x + lean - tw * 0.6, yb - h * 0.9), (x + lean + tw * 0.6, yb - h * 0.9), (x + tw, yb)], trunk)
+    for k in range(int(rng.integers(3, 5))):
+        f = 0.45 + 0.5 * k / 3
+        px = x + lean * f + rng.uniform(-0.25, 0.25) * h
+        py = yb - h * f
+        pw, ph = h * rng.uniform(0.18, 0.28), h * 0.07
+        _poly(dr, [(x + lean * f, py + ph * 0.6), (px, py + ph * 0.2), (px, py)], trunk)
+        dr.ellipse([px - pw, py - ph, px + pw, py + ph], fill=ramp[0])
+        dr.ellipse([px - pw * 0.9 - L * pw * 0.1, py - ph * 1.2, px + pw * 0.7 - L * pw * 0.1, py + ph * 0.2], fill=ramp[1])
+        dr.ellipse([px - pw * 0.7 - L * pw * 0.3, py - ph * 1.25, px + pw * 0.1 - L * pw * 0.3, py - ph * 0.3], fill=ramp[2])
+
+
+def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, storeys=None, kura=False):
+    """A Japanese house in three-quarter view: white plaster walls framed by dark timber posts and a timber band,
+    the long front lit, the gable end in shade (one cooler step), a grey-tiled hip-and-gable (irimoya) roof heavier
+    than the walls (front hip plane with tile-row lines, small gable triangle on the hip, dark ridge with raised
+    ends), deep eaves with a shadow band, shoji windows (lit at night), a dark door, a stone plinth and a contact
+    shadow. kura=True: a white storehouse with a plain gable roof. Returns lit window rects."""
+    rng = rng or np.random.default_rng(int(x * 5 + base * 17) % 2**31)
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    wall, wood, roof = inks["wall"], inks["wood"], inks["roof"]
+    L = 1 if sun == "left" else -1
+    st = storeys or (1 if rng.random() < 0.45 else 2)
+    wf = w * 0.66                                    # long front (lit)
+    ws = w - wf                                      # gable end receding
+    h = w * (0.26 + 0.20 * (st - 1)) * (1.15 if kura else 1.0)
+    rs = -h * 0.10                                   # perspective rise of the side's far end
+    x0 = x - w / 2
+    if L < 0:                                        # sun from the right: mirror the layout (front on the right)
+        x0 = x - w / 2 + ws
+    xf0, xf1 = x0, x0 + wf
+    if L > 0:
+        xs0, xs1 = xf1, xf1 + ws
+    else:
+        xs0, xs1 = xf0 - ws, xf0
+    yt = base - h
+    pl = max(2.0 * s, w * 0.025)
+    # contact shadow
+    dr.rectangle([min(xf0, xs0) - 2 * s, base - s, max(xf1, xs1) + 3 * s, base + 2.5 * s], fill=mix(wood[0], (20, 26, 40), 0.4))
+    # gable-end wall (shade) as a parallelogram + its gable triangle
+    if L > 0:
+        sw = [(xs0, yt), (xs1, yt + rs), (xs1, base + rs * 0.4), (xs0, base)]
+    else:
+        sw = [(xs1, yt), (xs0, yt + rs), (xs0, base + rs * 0.4), (xs1, base)]
+    _poly(dr, sw, wall[1])
+    # front wall (lit)
+    dr.rectangle([xf0, yt, xf1, base], fill=wall[2])
+    # timber: corner posts, a mid band per storey, a sill; posts every ~1/4 of the front
+    for k in range(5):
+        px = xf0 + wf * k / 4
+        dr.rectangle([px - pl * 0.5, yt, px + pl * 0.5, base], fill=wood[0])
+    for k in range(st + 1):
+        by = yt + (base - yt) * k / st
+        dr.rectangle([xf0, by - pl * 0.5, xf1, by + pl * 0.5], fill=wood[0])
+    ex = xs1 if L > 0 else xs0
+    dr.line([(ex, yt + rs), (ex, base + rs * 0.4)], fill=wood[0], width=int(round(pl)))
+    # stone plinth (grey) under the walls
+    ph = max(3 * s, h * 0.09)
+    dr.rectangle([xf0, base - ph, xf1, base], fill=mix(wall[0], (120, 120, 120), 0.4))
+    # openings: shoji (pale paper) by day, warm when lit at night; dark door on the front
+    lit_rects = []
+    ww = max(3.5 * s, wf * 0.12)
+    for k in range(st):
+        wy0 = yt + (base - yt) * (k + 0.25) / st
+        wy1 = yt + (base - yt) * (k + 0.72) / st
+        for c in ((0.18, 0.40) if k == st - 1 else (0.18, 0.43, 0.68)):
+            cx = xf0 + wf * c + (wf * 0.5 if (L < 0 and False) else 0)
+            on = night and rng.random() < lit
+            col = (255, 214, 140) if on else inks.get("opening", (52, 46, 50))
+            dr.rectangle([cx, wy0, cx + ww, wy1], fill=col)
+            if not night and not kura:                 # shoji lattice: one pale bar
+                dr.rectangle([cx, (wy0 + wy1) / 2 - s * 0.8, cx + ww, (wy0 + wy1) / 2 + s * 0.8], fill=wall[1])
+            if on:
+                lit_rects.append((cx, wy0, cx + ww, wy1))
+    dx = xf0 + wf * 0.72
+    dr.rectangle([dx, base - (base - yt) / st * 0.82, dx + max(4 * s, wf * 0.14), base], fill=mix(wood[0], (10, 10, 14), 0.3))
+    # roof: deep eave all round; front hip plane (mid grey) heavier than the walls
+    ev = w * 0.10
+    rh = h * (0.95 if not kura else 0.55)              # roof height above the eave
+    eave_y = yt - h * 0.02
+    rx0, rx1 = min(xf0, xs0) - ev, max(xf1, xs1) + ev
+    if L > 0:
+        e_l, e_r = (xf0 - ev, eave_y + ev * 0.25), (xf1 + ev * 0.5, eave_y + ev * 0.25)
+        ridge_l, ridge_r = (xf0 + wf * 0.22, eave_y - rh), (xf1 + ws * 0.35, eave_y - rh + rs * 0.6)
+        far_e = (xs1 + ev, eave_y + rs + ev * 0.2)
+    else:
+        e_l, e_r = (xf0 - ev * 0.5, eave_y + ev * 0.25), (xf1 + ev, eave_y + ev * 0.25)
+        ridge_l, ridge_r = (xs0 + ws * 0.65, eave_y - rh + rs * 0.6), (xf1 - wf * 0.22, eave_y - rh)
+        far_e = (xs0 - ev, eave_y + rs + ev * 0.2)
+    # eave shadow band on the walls
+    shc = mix(wall[0], (40, 44, 80), 0.45)
+    dr.rectangle([xf0, yt, xf1, yt + max(3 * s, h * 0.13)], fill=shc)
+    _poly(dr, [(xs0, yt), (xs1, yt + rs), (xs1, yt + rs + h * 0.13), (xs0, yt + h * 0.13)], mix(shc, (20, 20, 40), 0.2))
+    # hip plane on the gable side (shade or lit by sun side) then the front plane
+    if kura:
+        front = [e_l, e_r, (e_r[0] - ev * 0.2, ridge_l[1] + rh * 0.02), (e_l[0] + ev * 0.2, ridge_l[1] + rh * 0.02)]
+        _poly(dr, front, roof[1])
+        _poly(dr, [e_r if L > 0 else e_l, far_e, (far_e[0], far_e[1] - rh * 0.9),
+                   (e_r[0] - ev * 0.2, ridge_l[1]) if L > 0 else (e_l[0] + ev * 0.2, ridge_l[1])], roof[0])
+    else:
+        side_c = roof[0]
+        if L > 0:
+            _poly(dr, [ridge_r, e_r, far_e], side_c)
+        else:
+            _poly(dr, [ridge_l, far_e, e_l], side_c)
+        front = [e_l, e_r, ridge_r, ridge_l] if L > 0 else [e_l, e_r, ridge_r, ridge_l]
+        _poly(dr, front, roof[1])
+        # irimoya gable triangle on the hip (timber + white), sitting at the ridge's end
+        gx, gy = (ridge_r if L > 0 else ridge_l)
+        gw = ws * 0.55
+        g = [(gx, gy), (gx + L * gw * 0.15, gy + rh * 0.42), (gx - L * gw * 0.55, gy + rh * 0.42)]
+        _poly(dr, g, wall[1])
+        _poly(dr, [g[0], g[1], (g[1][0] - L * pl, g[1][1]), (gx - L * pl * 0.3, gy + pl)], wood[0])
+    # tile rows: dark lines down the front plane (every ~2.5 app px), and a lit sun-side strip near the eave
+    nrow = int(np.clip((e_r[0] - e_l[0]) / (6 * s), 3, 22))
+    for k in range(1, nrow):
+        f = k / nrow
+        xa = e_l[0] + (e_r[0] - e_l[0]) * f
+        xb = ridge_l[0] + (ridge_r[0] - ridge_l[0]) * f
+        yb_ = ridge_l[1] + (ridge_r[1] - ridge_l[1]) * f
+        dr.line([(xa, e_l[1] - 0.5), (xb, yb_ + pl)], fill=roof[0], width=max(2, int(round(s * 1.0))))
+    _poly(dr, [e_l, e_r, (e_r[0] - ev * 0.15, e_r[1] - max(3 * s, rh * 0.14)), (e_l[0] + ev * 0.15, e_l[1] - max(3 * s, rh * 0.14))],
+          roof[2])
+    # eave edge (dark fascia) and ridge cap with raised ends (onigawara)
+    dr.rectangle([e_l[0], e_l[1] - s, e_r[0], e_l[1] + pl * 0.8], fill=mix(roof[0], (0, 0, 0), 0.35))
+    rc = max(2.5 * s, rh * 0.10)
+    _poly(dr, [(ridge_l[0] - rc * 0.6, ridge_l[1] - rc * 1.4), (ridge_l[0], ridge_l[1] - rc * 0.3),
+               (ridge_r[0], ridge_r[1] - rc * 0.3), (ridge_r[0] + rc * 0.6, ridge_r[1] - rc * 1.4),
+               (ridge_r[0], ridge_r[1] + rc * 0.5), (ridge_l[0], ridge_l[1] + rc * 0.5)], mix(roof[0], (0, 0, 0), 0.3))
+    return lit_rects
+
+
+def torii_a(img, x, base, h, red, sun="left", shadow=None):
+    """A vermilion torii: two slightly splayed pillars (lit / shade side), a kasagi lintel with upswept ends in
+    two tones over a dark lintel, the nuki tie beam, a gakuzuka strut, black pillar feet, flat cast shadow.
+    red = [shade, mid, lit]."""
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    L = 1 if sun == "left" else -1
+    span = h * 0.78
+    pw = max(2.5 * s, h * 0.075)
+    if shadow is not None:
+        _poly(dr, [(x - span / 2, base + s), (x + span / 2 + L * h * 0.5, base), (x + span / 2 + L * h * 0.55, base + h * 0.05),
+                   (x - span / 2, base + h * 0.06)], shadow)
+    for k, px in enumerate((x - span / 2, x + span / 2)):
+        sp = (-1 if k == 0 else 1) * h * 0.03
+        lit_face = (k == 0) == (L > 0)
+        _poly(dr, [(px - pw / 2 + sp, base), (px - pw / 2, base - h * 0.86), (px + pw / 2, base - h * 0.86), (px + pw / 2 + sp, base)],
+              red[1] if lit_face else red[0])
+        _poly(dr, [(px - pw / 2 + sp, base), (px - pw / 2, base - h * 0.86), (px - pw / 2 + pw * 0.4, base - h * 0.86),
+                   (px - pw / 2 + pw * 0.4 + sp, base)], red[2] if lit_face else red[1])
+        dr.rectangle([px - pw * 0.6 + sp, base - h * 0.08, px + pw * 0.6 + sp, base], fill=(34, 30, 34))
+    # nuki
+    nb = max(2.5 * s, h * 0.06)
+    dr.rectangle([x - span / 2 - h * 0.12, base - h * 0.70, x + span / 2 + h * 0.12, base - h * 0.70 + nb], fill=red[1])
+    dr.rectangle([x - span / 2 - h * 0.12, base - h * 0.70 + nb * 0.6, x + span / 2 + h * 0.12, base - h * 0.70 + nb], fill=red[0])
+    dr.rectangle([x - pw * 0.4, base - h * 0.86, x + pw * 0.4, base - h * 0.70], fill=red[0])
+    # kasagi with upswept ends (two tones) over the dark shimaki
+    ky = base - h * 0.86
+    kh = max(3 * s, h * 0.08)
+    ext = span / 2 + h * 0.24
+    _poly(dr, [(x - ext, ky - kh * 1.9), (x - ext * 0.7, ky - kh * 0.9), (x, ky - kh * 0.75), (x + ext * 0.7, ky - kh * 0.9),
+               (x + ext, ky - kh * 1.9), (x + ext * 0.92, ky), (x - ext * 0.92, ky)], (40, 34, 38))
+    _poly(dr, [(x - ext * 0.9, ky + kh * 0.05), (x + ext * 0.9, ky + kh * 0.05), (x + ext * 0.86, ky + kh * 0.95),
+               (x - ext * 0.86, ky + kh * 0.95)], red[1])
+    _poly(dr, [(x - ext * 0.9, ky + kh * 0.05), (x + ext * 0.9, ky + kh * 0.05), (x + ext * 0.88, ky + kh * 0.45),
+               (x - ext * 0.88, ky + kh * 0.45)], red[2])
+
+
+def shrine(img, x, base, w, inks, red, sun="left", night=False):
+    """A small Shinto hall (nagare style) in three-quarter view: raised on a stone base, vermilion posts and rails,
+    white panels, a long sweeping grey-copper roof whose front plane runs down past the steps, chigi ridge
+    crosses, a dark eave shadow. Returns []."""
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    L = 1 if sun == "left" else -1
+    roof = inks["roof"]
+    h = w * 0.55
+    sb = h * 0.18                                         # stone base
+    dr.rectangle([x - w * 0.5, base - sb, x + w * 0.5, base], fill=(150, 146, 140) if not night else (60, 62, 96))
+    dr.rectangle([x - w * 0.5, base - sb, x + w * 0.5, base - sb + max(2 * s, sb * 0.3)], fill=(196, 192, 184) if not night else (84, 86, 124))
+    dr.rectangle([x - w * 0.55, base - s, x + w * 0.62, base + 2.5 * s], fill=(40, 46, 50))
+    yb = base - sb
+    wt = yb - h * 0.55
+    # walls: front white panels between vermilion posts, shaded end
+    xe = x + L * w * 0.32
+    dr.rectangle([x - w * 0.36, wt, x + w * 0.36, yb], fill=inks["wall"][2])
+    _poly(dr, [(xe, wt), (xe + L * w * 0.12, wt - h * 0.05), (xe + L * w * 0.12, yb - h * 0.05), (xe, yb)], inks["wall"][1])
+    pw = max(2.5 * s, w * 0.05)
+    for f in (-0.36, -0.12, 0.12, 0.36):
+        dr.rectangle([x + f * w - pw / 2, wt, x + f * w + pw / 2, yb], fill=red[1])
+    dr.rectangle([x - w * 0.38, yb - h * 0.14, x + w * 0.38, yb - h * 0.14 + pw], fill=red[0])
+    # roof: back plane short, front plane long and sweeping (curved by a 3-segment polygon)
+    ry = wt - h * 0.42
+    front = [(x - w * 0.52, ry + h * 0.06), (x + w * 0.56, ry), (x + w * 0.66, wt + h * 0.10), (x + w * 0.60, wt + h * 0.16),
+             (x - w * 0.60, wt + h * 0.20), (x - w * 0.66, wt + h * 0.13)]
+    _poly(dr, front, roof[1])
+    _poly(dr, [(x - w * 0.60, wt + h * 0.20), (x + w * 0.60, wt + h * 0.16), (x + w * 0.62, wt + h * 0.08),
+               (x - w * 0.62, wt + h * 0.12)], roof[2])
+    _poly(dr, [(x - w * 0.52, ry + h * 0.06), (x + w * 0.56, ry), (x + w * 0.56, ry + h * 0.07), (x - w * 0.52, ry + h * 0.12)],
+          mix(roof[0], (0, 0, 0), 0.3))
+    for ex in (x - w * 0.52, x + w * 0.56):               # chigi crosses
+        _poly(dr, [(ex - w * 0.08, ry - h * 0.22), (ex - w * 0.04, ry - h * 0.24), (ex + w * 0.02, ry + h * 0.04), (ex - w * 0.02, ry + h * 0.06)],
+              roof[0])
+        _poly(dr, [(ex + w * 0.08, ry - h * 0.22), (ex + w * 0.04, ry - h * 0.24), (ex - w * 0.02, ry + h * 0.04), (ex + w * 0.02, ry + h * 0.06)],
+              roof[0])
+    dr.rectangle([x - w * 0.36, wt, x + w * 0.36, wt + max(2.5 * s, h * 0.07)], fill=mix(inks["wall"][0], (30, 30, 60), 0.5))
+    return []
+
+
+def lantern(dr, x, base, h, ramp, s=1.0):
+    """A stone lantern (toro): base, post, fire box with a dark opening, a cap with upturned corners, a knob."""
+    w = h * 0.42
+    dr.rectangle([x - w * 0.45, base - h * 0.10, x + w * 0.45, base], fill=ramp[1])
+    dr.rectangle([x - w * 0.16, base - h * 0.48, x + w * 0.16, base - h * 0.10], fill=ramp[1])
+    dr.rectangle([x - w * 0.16, base - h * 0.48, x - w * 0.02, base - h * 0.10], fill=ramp[2])
+    dr.rectangle([x - w * 0.36, base - h * 0.72, x + w * 0.36, base - h * 0.48], fill=ramp[1])
+    dr.rectangle([x - w * 0.14, base - h * 0.68, x + w * 0.14, base - h * 0.52], fill=ramp[0])
+    _poly(dr, [(x - w * 0.6, base - h * 0.70), (x - w * 0.5, base - h * 0.80), (x, base - h * 0.90), (x + w * 0.5, base - h * 0.80),
+               (x + w * 0.6, base - h * 0.70)], ramp[2])
+    dr.ellipse([x - w * 0.12, base - h * 1.0, x + w * 0.12, base - h * 0.86], fill=ramp[1])
+
+
+def dab_field(img, mask, dist, nl, ppr, ramp, sun="left", seed=5, tree_m=14.0, min_h=5.0, max_h=24.0,
+              fade_km=(1.0, 9.0), haze=None, kind="round", density=1.0, rows=None):
+    """Berann/Hatsusaburo forest: on a mask already holding the shadow ink, small tree marks laid along contour
+    rows (rows: canvas array of a contour coordinate, e.g. DEM height or distance; None = screen rows), sized by
+    distance, LIT where the surface faces the sun (nl > 0.3), mid where 0-0.3, thinned on shade slopes so the
+    shadow ink dominates there. kind 'round' = broadleaf dab (2-3 lobes), 'spire' = conifer.
+    ramp = [shadow, mid, lit]."""
+    H, W = mask.shape
+    s = grain.scale_of(img)
+    rng = np.random.default_rng(seed)
+    dr = ImageDraw.Draw(img)
+    L = 1 if sun == "left" else -1
+    d = np.nan_to_num(dist, nan=1e9)
+    hpx = np.clip(tree_m * ppr / np.maximum(d, 1.0), min_h * s, max_h * s)
+    ys, xs = np.nonzero(mask)
+    if not len(ys):
+        return img
+    y = int(ys.min())
+    ymax = int(ys.max())
+    marks = []
+    cols = np.nonzero(mask.any(axis=0))[0]
+    while y <= ymax:
+        row = cols if rows is not None else np.nonzero(mask[y])[0]
+        if len(row):
+            hrow = float(np.median(hpx[y, row]))
+            step = hrow * 0.62
+            x = row[0] + rng.uniform(0, step)
+            while x <= row[-1]:
+                xi = int(x)
+                yy = y
+                if rows is not None:                 # follow the contour: shift the mark to the row's iso-line
+                    yy = int(y + rows[y, xi])
+                if 0 <= yy < H and mask[yy, xi]:
+                    n_ = nl[yy, xi]
+                    keep = 0.68 if n_ > 0.3 else (0.55 if n_ > 0.0 else 0.34)
+                    if rng.random() < keep * density:
+                        marks.append((x + rng.normal(0, step * 0.15), yy, hpx[yy, xi], n_))
+                x += step * rng.uniform(0.75, 1.3)
+            y += max(int(2 * s), int(hrow * 0.45))
+        else:
+            y += int(2 * s)
+    for (x, y, h, n_) in marks:
+        dk = d[int(y), int(np.clip(x, 0, W - 1))]
+        far = float(np.clip((dk / 1000.0 - fade_km[0]) / (fade_km[1] - fade_km[0]), 0, 1))
+        top = ramp[2] if n_ > 0.3 else ramp[1]
+        top = mix(top, ramp[1], far * 0.5)
+        mid = mix(ramp[1], ramp[0], 0.25 + far * 0.3)
+        if haze is not None:
+            top, mid = mix(top, haze, far * 0.3), mix(mid, haze, far * 0.3)
+        hh = h * rng.uniform(0.8, 1.2)
+        if kind == "spire":
+            spire(dr, x, y + hh * 0.3, hh, ramp[0], mid, top if far < 0.85 else None, L, s)
+            continue
+        r = max(1.6 * s, hh * 0.42)
+        # 2-3 lobes: a shade lobe low on the shade side, a body, a lit cap on the sun side
+        dr.ellipse([x - r * 1.05 + L * r * 0.35, y - r * 0.55, x + r * 1.05 + L * r * 0.35, y + r * 0.75], fill=ramp[0])
+        dr.ellipse([x - r, y - r * 1.0, x + r, y + r * 0.45], fill=mid)
+        if hh > 4 * s:
+            dr.ellipse([x - r * 0.85 - L * r * 0.2, y - r * 1.15, x + r * 0.35 - L * r * 0.2, y - r * 0.15], fill=top)
+    return img
