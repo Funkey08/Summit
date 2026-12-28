@@ -127,6 +127,9 @@ def inks(mode):
              mirror_a=old["mirror_a"], poncho=P["flag_red"], car1=P["flag_yellow"], car3=P["flag_blue"],
              car4=P["flag_red"], flower=P["flower"], condor=P["bird"], condor_w=P.ink("cloud", 0),
              moon=old["moon"], lamp=P["lamp"] if P.night else None)
+    if P.night:  # c2: merge minor night accents into neighbouring inks (32-bin night ink budget 6-20)
+        c.update(flower=c["poncho"], lupine=c["ichu_sh"], lupine_sh=c["ichu_sh"], horse2=c["ichu"],
+                 horse2_sh=c["ichu_sh"], water_top=c["water_bot"], mirror_tint=c["water_bot"])
     return P, c
 
 
