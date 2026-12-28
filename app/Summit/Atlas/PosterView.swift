@@ -184,11 +184,21 @@ struct PosterView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
+                // Begin as on the plan sheet: the form's one accent, a flat accent block with ink
+                // type (ink on the accent 4.8:1; cream on it read 2.5:1).
                 Button { begin(m) } label: {
-                    Text(fits ? "Begin the climb" : "Begin · \(m.minutes) min")
+                    HStack(spacing: 7) {
+                        Text(fits ? "Begin" : "Begin · \(m.minutes) min").font(Typo.body(14, .bold))
+                        Image(systemName: "arrow.right").font(.system(size: 11, weight: .heavy))
+                    }
+                    .foregroundStyle(PlanForm.ink)
+                    .padding(.horizontal, 20)
+                    .frame(height: compact ? 36 : 38)
+                    .background(Rectangle().fill(Palette.accent))
+                    .fixedSize()
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(FilledButtonStyle(fill: Palette.accent, height: compact ? 38 : 42, font: Typo.body(14, .semibold)))
-                .frame(width: 176)
+                .buttonStyle(PressableStyle())
                 .keyboardShortcut(.defaultAction)
                 .help("Begin the climb (Return)")
                 .accessibilityLabel("Begin the climb of \(m.name)")
