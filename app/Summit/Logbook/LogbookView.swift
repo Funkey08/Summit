@@ -15,8 +15,10 @@ struct LogbookView: View {
 
     /// The left page's text inset inside the paper.
     static let pageInset: CGFloat = 34
-    /// Three 150 pt stamp columns, two 18 pt gaps and the page insets.
-    static let leftPageWidth: CGFloat = 3 * 150 + 2 * 18 + 2 * pageInset
+    /// Three stamp columns (132 pt stamps in 140 pt cells), two 16 pt gaps and the page insets.
+    static let stampCell: CGFloat = 140
+    static let stampGap: CGFloat = 16
+    static let leftPageWidth: CGFloat = 3 * stampCell + 2 * stampGap + 2 * pageInset
 
     var body: some View {
         let entries = model.logbook
@@ -91,7 +93,7 @@ struct LogbookView: View {
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 10)
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 3), alignment: .leading, spacing: 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.stampCell), spacing: Self.stampGap), count: 3), alignment: .leading, spacing: 14) {
                     ForEach(Array(stamps.enumerated()), id: \.element.id) { i, e in
                         SummitStamp(name: e.name, elevation: e.elevation, date: Date(timeIntervalSince1970: e.endedAt / 1000),
                                     size: 132, angle: [-8, 5, -3, 7, -6, 2, -9, 4, -2][i % 9])
@@ -199,8 +201,10 @@ struct LogRow: View {
                         .font(Typo.hand(26, .bold)).foregroundStyle(Palette.pen).lineLimit(1)
                         .accessibilityLabel(entry.name)
                         .modifier(HandBold())
+                        // The peak's name keeps its room; a note beside it gives way first.
+                        .layoutPriority(1)
                     if entry.status == .turnedBack {
-                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentInk)
+                        Typo.handText("turned back", 19).foregroundStyle(Palette.accentInk).lineLimit(1)
                     }
                     if let note = look.note {
                         Typo.handText(note, 19).foregroundStyle(Palette.pen.opacity(0.8)).lineLimit(1)
