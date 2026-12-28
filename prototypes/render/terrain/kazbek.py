@@ -224,22 +224,22 @@ def extras(style, mo):
         cx, cy, cd = geo_px(sc, 42.66231, 44.62021)
         cy = surface_y(land, cx, cy - 40 * s, W)
         ch = 34.0 * px_m(sc, cd) * 3.5
-        st = tr(P.ramp(STONE[1], 3, 0.12, 0.06))
+        st = tr(P.ramp(STONE[1], 3, 0.12, 0.06)) if not nt else [P.mix(c, (60, 56, 90), 0.35) for c in P.ramp("#d8c49a", 3, 0.12, 0.06)]
         rf = tr(P.ramp("#4a4c54", 3, 0.10, 0.06))
         # pine plantation + birch below the church on its slope: clusters of crowns hugging the ground
         ys, xs = np.nonzero(land & (dist > 1500) & (dist < 4200) & (np.abs(np.arange(W)[None, :] - cx) < 0.16 * W)
                             & (np.arange(H)[:, None] > cy + ch * 0.25))
         if len(xs):
-            idx = rng.choice(len(xs), size=min(240, len(xs)), replace=False)
+            idx = rng.choice(len(xs), size=min(520, len(xs)), replace=False)
             pts = sorted(((xs[i], ys[i], dist[ys[i], xs[i]]) for i in idx), key=lambda t: -t[2])
             for x, y, d in pts:
-                if math.sin(x / (40 * s)) + math.sin(y / (23 * s) + x / (70 * s)) < -0.2:
+                if math.sin(x / (60 * s)) + math.sin(y / (35 * s) + x / (90 * s)) < 0.1:
                     continue
-                th = max(7 * s, 14.0 * px_m(sc, d) * 1.6)
+                th = max(9 * s, 14.0 * px_m(sc, d) * 2.0)
                 sp = "pine" if rng.random() < 0.65 else "birch"
                 forests.tree(dr, x, y + 1, th, sp if sp == "pine" else "birch", tr(PINE if sp == "pine" else BIRCH),
                              sun=SUN, rng=rng, s=s)
-        lit += gergeti_church(dr, cx, cy + 2 * s, ch, st, rf, sun=SUN, night=nt) or []
+        gergeti_church(dr, cx, cy + 2 * s, ch, st, rf, sun=SUN, night=nt)     # floodlit at night (no glow discs)
         # (c) foreground: July hay meadow bank, Gergeti's houses below it at the frame foot
         foot = lambda x: H * (0.885 + 0.03 * math.sin(x / W * 2.6 + 0.4) + 0.012 * math.sin(x / W * 8.0))  # noqa: E731
         tb = lambda x: foot(x) - 0.012 * H                                                                       # noqa: E731
@@ -275,7 +275,7 @@ def extras(style, mo):
                     yb = foot(x) + 0.03 * H + (6 + v * 70) * s
                     r = (1.4 + v * 2.0) * s
                     dr.ellipse([x - r, yb - r, x + r, yb + r * 0.7], fill=col)
-        for hx in (0.12, 0.17, 0.80):
+        for hx in (() if nt else (0.12, 0.17, 0.80)):                # stooks read as gravestones by moonlight
             x = hx * W
             yb = foot(x) + 0.03 * H + 40 * s
             hs = tr([(150, 136, 76), (190, 172, 98), (220, 204, 132)])
