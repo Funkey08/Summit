@@ -128,7 +128,13 @@ def build(mode, W, H):
     s.p(g.path(gr), P.ink("granite", 1))
     cid = s.clip(g.path(gr))
     s.add(f'<g clip-path="url(#{cid})">')
-    for cx, hw, h, lean in NEEDLES:   # each needle's shaded right flank, closing to a short gully under the tip
+    for ni, (cx, hw, h, lean) in enumerate(NEEDLES):   # shaded right flank, closing to a short gully under the tip
+        # c5: one stripe per needle in the deep ink read as an even comb; only the tallest needle of each group
+        # (Charmoz-Grépon, Blaitière, Plan, Midi) keeps its shaded flank (a half-step shade for the others pushed
+        # noon inks to 27 > 26, so they stay lit granite)
+        if ni not in (1, 4, 7, 8):
+            continue
+        ink = 3
         tx = cx + lean * hw
         ty = top(tx)
         rx = cx + hw
@@ -136,7 +142,7 @@ def build(mode, W, H):
         # the flank shade: full width under the tip, narrowing to a gully that runs on to the plinth's foot (a flat
         # end mid-face reads as a pennant, a full-width band to the foot as a ruled stripe)
         s.p(g.path([(tx, ty - 2), (rx + 4, top(rx + 4)), (rx + 3, ty + (pf - ty) * 0.5), (tx + hw * 0.45, pf + 4),
-                    (tx + hw * 0.15, pf + 4), (tx + 1, ty + (pf - ty) * 0.4)]), P.ink("granite", 3))
+                    (tx + hw * 0.15, pf + 4), (tx + 1, ty + (pf - ty) * 0.4)]), P.ink("granite", ink))
     # snow sits in the cols between the needles (ref-1): hung from the skyline at each col, deepest at the col and
     # tapering up both flanks, so it is cut by the silhouette and never floats as a lens
     sg = random.Random(5)
