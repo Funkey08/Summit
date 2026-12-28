@@ -650,7 +650,7 @@ struct PlanSentenceSheet: View {
     static let minWidth: CGFloat = 400
     static let maxWidth: CGFloat = 540
     /// The room after a word for its caret.
-    static let caretRoom: CGFloat = 12
+    static let caretRoom: CGFloat = 15
 
     private var inset: CGFloat { compact ? 28 : 34 }
     private var sentenceSize: CGFloat { compact ? 18.5 : 21 }
@@ -854,10 +854,11 @@ struct PlanSentenceSheet: View {
                 .padding(.trailing, Self.caretRoom)
                 .overlay(alignment: .trailing) {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: compact ? 7.5 : 8, weight: .bold))
+                        .font(.system(size: compact ? 8.5 : 9, weight: .heavy))
                         .foregroundStyle(on ? Palette.accent : Self.pencil)
                         .rotationEffect(.degrees(on ? 180 : 0))
-                        .padding(.trailing, 2)
+                        .offset(y: 1)
+                        .padding(.trailing, 3)
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
