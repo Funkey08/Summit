@@ -205,11 +205,14 @@ def eucalyptus(s, P, x, y, h, seed, lt=-1):
                                                                (cx + cw * 0.5, cy - ch * 0.5)]), P.ink("conifer", 1))
 
 
-def poplar(s, P, x, y, h):
-    s.p(smooth_path([(x - h * 0.09, y), (x - h * 0.11, y - h * 0.5), (x, y - h), (x + h * 0.11, y - h * 0.5),
-                     (x + h * 0.09, y)]), P.ink("conifer", 1))
-    s.p(smooth_path([(x - h * 0.09, y), (x - h * 0.11, y - h * 0.5), (x, y - h), (x - h * 0.02, y - h * 0.4)]),
-        P.ink("broadleaf", 1))
+def poplar(s, P, x, y, h, seed=0):
+    # c5 (audit-c4 #86: one poplar stamp): each tree its own width, lean and shoulder height
+    r = random.Random(seed * 13 + 5)
+    wk, ln, sh = r.uniform(0.08, 0.14), r.uniform(-0.06, 0.06) * h, r.uniform(0.4, 0.6)
+    s.p(smooth_path([(x - h * wk * 0.8, y), (x - h * wk + ln * sh, y - h * sh), (x + ln, y - h),
+                     (x + h * wk + ln * sh, y - h * sh), (x + h * wk * 0.8, y)]), P.ink("conifer", 1))
+    s.p(smooth_path([(x - h * wk * 0.8, y), (x - h * wk + ln * sh, y - h * sh), (x + ln, y - h),
+                     (x - h * 0.02 + ln * 0.4, y - h * 0.4)]), P.ink("broadleaf", 1))
 
 
 def fields(s, P):
@@ -404,7 +407,7 @@ def build(mode, W, H):
     # a farm line across the plain: poplars and eucalyptus, a hamlet with a chimney
     # c4 calm: the mid poplar pair, one eucalyptus and the right hamlet removed (whole minor elements)
     for k, x in enumerate((120, 150, 180, 1290, 1320, 1350)):
-        poplar(s, P, x, 640, 60 + 8 * (k % 3))
+        poplar(s, P, x + (k % 2) * 6, 640 + (k % 3) * 3, 52 + 9 * ((k * 7) % 4), seed=k)
     for k, x in enumerate((420, 1080, 1500)):
         eucalyptus(s, P, x, 646, 110 + 20 * (k % 2), seed=k)
     for k, (x, ramp) in enumerate([(600, "granite"), (628, "wall")]):
