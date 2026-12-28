@@ -425,9 +425,21 @@ def build(mode, W, H):
         th_ = fr.uniform(6, 10) * (0.7 + 0.3 * (y1_ - (WATER - 64)) / 56)
         y0_ = y1_ - th_
         x = -20.0 - fr.uniform(0, 80)
+        row_ph = fr.uniform(0, 6.28)
         while x < 1620:
             fw = fr.uniform(60, 210)
-            s.p(path([(x, y1_), (x + 3, y0_), (x + fw + 3, y0_), (x + fw, y1_)]), FS[fr.randrange(3)])
+            # g-details-b c4 (audit: the far shore is a flat band of ruled horizontal streaks): strips follow the
+            # rolling ground (each row undulates, corners at their own heights) and field boundaries lean in
+            # perspective toward the viewer's centre, so the patchwork reads as fields on a slope, not ruled lines
+
+            def wv(xx, yy, ph=row_ph):
+                return 2.6 * math.sin(xx / 150.0 + ph) * (yy - (WATER - 70)) / 62
+
+            lean0 = (x - 800) / 800 * th_ * 0.9
+            lean1 = (x + fw - 800) / 800 * th_ * 0.9
+            s.p(path([(x, y1_ + wv(x, y1_)), (x + 3 + lean0, y0_ + wv(x, y0_)), (x + fw * 0.5, y0_ + wv(x + fw * 0.5, y0_)),
+                      (x + fw + 3 + lean1, y0_ + wv(x + fw, y0_)), (x + fw, y1_ + wv(x + fw, y1_)),
+                      (x + fw * 0.5, y1_ + wv(x + fw * 0.5, y1_))]), FS[fr.randrange(3)])
             # a hedgerow of small crowns along part of the strip's far edge, lit cap on the sun side
             if fr.random() < 0.3:
                 hx = x + fr.uniform(0, fw * 0.4)
