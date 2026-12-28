@@ -55,7 +55,7 @@ INK = {
                   tuft_lit="#93a24a", tuft_sh="#56632c", ground_sh="#3e4a24", stem="#c9b98a",
                   tuft_head="#fbf8f0", tuft_head_sh="#d6d8de"),
         turf="#76803c", turf2="#627034", turf3="#4c5a2c", turf_far="#86884e", tex_lit="#8d9850", tex_dk="#56622e",
-        tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a", hay="#a4a256", swell="#6c7a38",
+        tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a", hay="#a4a256", swell="#6c7a38", tus_top="#70803a",
         path=dict(path="#c6b48a", path_sh="#9a8862", stone="#9a9a94", stone_lit="#cfcbbd", stone_sh="#6c7076"),
         wall=dict(stone="#8e8e88", stone_lit="#bdb9ac", stone_sh="#55585a"),
         flowers=["#2f4cb4", "#ece4d0", "#c25082", "#dcb436"], smoke="#e6e2da", smoke_sh="#c4c4cc",
@@ -75,7 +75,7 @@ INK = {
                   tuft_lit="#3e468a", tuft_sh="#10132e", ground_sh="#0a0b22", stem="#4a4a80",
                   tuft_head="#b8bce8", tuft_head_sh="#6a6ea8"),
         turf="#1a1d46", turf2="#14173a", turf3="#0e1030", turf_far="#1c1f48", tex_lit="#2c3270", tex_dk="#0b0d26",
-        tex_far="#20244e", shelf="#1a1d46", shelf2="#131638", hay="#22265a", swell="#20245a",
+        tex_far="#20244e", shelf="#1a1d46", shelf2="#131638", hay="#22265a", swell="#20245a", tus_top="#20245a",
         path=dict(path="#3a3e74", path_sh="#22254e", stone="#2a2d5e", stone_lit="#5a60a0", stone_sh="#14163a"),
         wall=dict(stone="#262a5a", stone_lit="#4a5090", stone_sh="#10122e"),
         flowers=["#3a3e80", "#7a80c0"], smoke="#4a4e88", smoke_sh="#33366a",
@@ -145,17 +145,33 @@ def build(mode, W, H):
     r2 = random.Random(31)
     ec = s.clip(east)
     s.add(f'<g clip-path="url(#{ec})">')
-    y = sy + 78
-    while y < sy + 380:
-        x = sx - 330 + r2.uniform(0, 60)
-        while x < sx + 300:
-            w = r2.uniform(40, 110)
-            t = r2.uniform(4, 8)
-            tilt = r2.uniform(-0.24, -0.1)
-            if r2.random() < 0.55:
-                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
-            x += w + r2.uniform(30, 70)
-        y += r2.uniform(28, 44)
+    # snow held on the face's strata: few, short, broken ledges of different lengths, all at the strata's one tilt,
+    # each a run of 2-4 pieces with gaps (a ledge breaks where the rock steps), in two snow tones (full snow on the
+    # upper face, a greyed snow lower down and on the short pieces); no shadow lip (it read as stickers)
+    snow2 = "#d8d0c6" if not night else "#363c78"
+    tilt = -0.17
+    y = sy + 92
+    row = 0
+    while y < sy + 360:
+        xa = sx - 300 + r2.uniform(0, 120) + (row % 2) * 70
+        while xa < sx + 260:
+            L = r2.choice((50, 80, 110, 150)) * r2.uniform(0.8, 1.15)
+            if r2.random() < 0.42:
+                pieces = r2.randint(2, 3)
+                x = xa
+                for k in range(pieces):
+                    w = L * r2.uniform(0.3, 0.6)
+                    t = r2.uniform(3.0, 5.5) * (1.0 if k else 1.2)
+                    col = c["east_snow"] if (y < sy + 230 and k == 0) or r2.random() < 0.35 else snow2
+                    yy = y + (x - xa) * tilt
+                    s.p(path([(x, yy + t * 0.4), (x + w * 0.2, yy - 0.6), (x + w, yy + w * tilt),
+                              (x + w * 0.85, yy + w * tilt + t * 0.7), (x + w * 0.35, yy + w * 0.35 * tilt + t)]), col)
+                    x += w + r2.uniform(4, 9)
+                xa = x + r2.uniform(60, 140)
+            else:
+                xa += L + r2.uniform(40, 90)
+        y += r2.uniform(52, 70)
+        row += 1
     s.add("</g>")
     nc = s.clip(north)
     s.add(f'<g clip-path="url(#{nc})">')
@@ -442,6 +458,28 @@ def build(mode, W, H):
     # the foot's middle: a calm, sparse, larger-grained crayon in a near-tone ink
     kf.ground_texture(s, 192, 1088, 880, 990, I["turf2"], seed=14, near_y=960, far_mark=(10, 2.8), near_mark=(18, 3.8),
                       density=0.10, clip_fn=lambda x, y: y > shore_y(x) + 8)
+    # the near meadow's middle, articulated at near density but calm: tussocks with lit tops in near-tone inks
+    # (steps under the edge threshold), bigger nearer, in loose drifts (never a grid), and quiet graded stones
+    TK = dict(body=I["turf2"], top=I["tus_top"], sh=I["turf2"])
+    TK3 = dict(body=I["turf3"], top=I["turf2"], sh=I["turf3"])
+    mr = random.Random(900)
+    for k in range(110):
+        x_ = mr.uniform(170, 1110)
+        y_ = mr.uniform(shore_y(x_) + 12, 988)
+        t_ = (y_ - 880) / 108
+        if mr.random() > 0.35 + 0.65 * abs(math.sin(x_ / 97.0 + 0.6 * math.sin(x_ / 41.0))):
+            continue   # drift gaps
+        kf.tussock(s, x_, y_, 10 + 26 * t_ * mr.uniform(0.7, 1.2), TK if y_ < 946 else TK3, lt, mr)
+    # a few graded stones half sunk in the turf (low contrast: path greys and turf shade)
+    SK = dict(lit=I["tex_lit"], mid=I["turf3"], shade=I["tex_dk"])
+    for k in range(7):
+        x_ = mr.uniform(200, 1100)
+        y_ = mr.uniform(shore_y(x_) + 14, 980)
+        kf.stone(s, x_, y_, 2.6 + 6 * (y_ - 880) / 108, SK, lt, mr)
+    # flower drifts along the shore strip above the calm foot (gentian, campion), then the path edges
+    for k, (xa, xb) in enumerate(((250, 360), (470, 560), (650, 740))):
+        kf.flower_drift(s, xa, xb, shore_y((xa + xb) / 2) + 8, 3, I, seed=40 + k, n=14,
+                        cols=[fl0 for fl0 in (I["flowers"][0], I["flowers"][2])] if not night else I["flowers"][:1], r=(1.8, 2.4))
     # the hikers' path along the shore, entering from the foot and running off toward the left
     kf.foot_path(s, [(110, 995), (150, 955), (215, 920), (310, 896), (430, 884), (540, 878), (640, 881)], 36, 7,
                  I["path"], seed=13, lt=lt, stones=False)

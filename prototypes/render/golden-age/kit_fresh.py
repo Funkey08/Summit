@@ -626,3 +626,26 @@ def cushion(s, x, y, w, K, lt, rng, flower=None):
                 fx, fy = lx + rng.uniform(-r * 0.4, r * 0.4), ly + rng.uniform(0, r * 0.4)
                 rr = max(ACC * 0.75, r * 0.4)
                 s.p(path([(fx - rr, fy), (fx, fy - rr), (fx + rr, fy), (fx, fy + rr * 0.8)]), flower)
+
+
+def tussock(s, x, y, w, K, lt, rng):
+    """A low tussock / turf hummock in near-tone inks (calm ground that is still articulated): a ragged mound body
+    in `body`, a lit top crescent on the light side in `top`, 2-3 blade tips standing out of the crest and a thin
+    contact shade in `sh`. Low contrast on purpose (K: body, top, sh)."""
+    h = w * rng.uniform(0.22, 0.34)
+    n = rng.randint(5, 7)
+    crest = []
+    for i in range(n + 1):
+        u = i / n
+        crest.append((x - w / 2 + w * u, y - h * math.sin(math.pi * u) ** 0.7 * rng.uniform(0.8, 1.1)))
+    s.p(path([(x - w / 2 - 2, y + 1.5), (x + w / 2 + 2, y + 1.5), (x + w / 2 - 1, y + 3), (x - w / 2 + 1, y + 3)]), K["sh"])
+    s.p(path([(x - w / 2 - 1, y + 1)] + crest + [(x + w / 2 + 1, y + 1)]), K["body"])
+    side = crest[: n // 2 + 2] if lt < 0 else crest[n // 2 - 1:]
+    s.p(path(side + [(px_, py_ + h * 0.35) for px_, py_ in side[::-1]]), K["top"])
+    for _ in range(rng.randint(2, 3)):
+        bx = x + rng.uniform(-w * 0.35, w * 0.35)
+        by = y - h * 0.8
+        bh = h * rng.uniform(0.6, 1.1)
+        a = rng.uniform(-0.5, 0.5)
+        bw = max(ACC * 0.8, w * 0.04)
+        s.p(path([(bx - bw, by + 1), (bx + math.sin(a) * bh, by - bh), (bx + bw, by + 1)]), K["top"])
