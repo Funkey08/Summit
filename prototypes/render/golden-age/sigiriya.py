@@ -44,7 +44,7 @@ def rock_top(x):
 
 
 DAY = dict(
-    rock=["#c8b8a0", "#a89880", "#7e7266", "#5a5250"],          # warm grey gneiss (lit, mid, shade, deep)
+    rock=["#d6a87c", "#b8845e", "#8c5e46", "#5e4036"],          # c5: orange-ochre gneiss (ref-4/ref-5; lit, mid, shade, deep)
     rust=["#d89060", "#b8704a", "#8e5a42"],
     mirror=["#f0a07a", "#d8805e", "#b0644c"],                    # the Mirror Wall's orange-pink plaster
     hill=["#7aa04e", "#5a8644", "#41683c", "#2c4c32"],           # forest skirt + canopy
@@ -63,7 +63,7 @@ NIGHT.update(rock=["#8c90c4", "#6c70a4", "#4c5084", "#363a68"], rust=["#7a6a98",
              laterite=["#4a3e6a", "#3c325c", "#2e284e"], water=["#3a4a8a", "#2a3a76", "#1e2c62", "#141e4c"],
              tuk=["#1e3a50", "#162e44", "#102236"])
 # night: fewer, merged inks (STYLE.md 2: 6-20 night inks): plants share one moonlit ramp, rust/monkeys the rock's
-NIGHT.update(broadleaf=NIGHT["hill"], palm=NIGHT["hill"], lawn=NIGHT["hill"][1:], tuk=NIGHT["hill"][1:],
+NIGHT.update(broadleaf=NIGHT["hill"], palm=NIGHT["hill"], lawn=[NIGHT["hill"][0]] + NIGHT["hill"][:2], tuk=NIGHT["hill"][1:],  # c5: lawn lifted a step over the jungle
              rust=NIGHT["rock"][1:], monkey=NIGHT["rock"][1:], brick=NIGHT["laterite"], wood=NIGHT["hill"][2:] + NIGHT["hill"][2:])
 OVER = {"noon": DAY, "night": NIGHT}
 
@@ -96,23 +96,22 @@ def build(mode, W, H):
         P.ink("rock", 2) if lt < 0 else P.ink("rock", 0))
     # sheet joints: long, gently curving bands across the face (ref-4), uneven spacing, tapering ends
     rg = random.Random(13)
-    for (y0, x0, x1, th, bow) in [(318, 690, 1240, 7, 10), (352, 660, 1100, 9, -8), (404, 700, 1380, 8, 14),
-                                  (446, 650, 960, 10, -6), (500, 1020, 1440, 9, 8)]:
+    for (y0, x0, x1, th, bow) in [(404, 700, 1010, 15, 12), (398, 1080, 1380, 13, 10), (452, 650, 900, 16, -6)]:  # c5
         up = [(x, y0 + bow * math.sin(math.pi * (x - x0) / (x1 - x0)) + 0.02 * (x - x0)) for x in range(x0, x1 + 1, 16)]
         lo = [(x, y + th * math.sin(math.pi * (x - x0) / (x1 - x0)) ** 0.5) for x, y in up][::-1]
         s.p(path(up + lo), P.ink("rock", 2))
     # rust-orange flaked patches: broad irregular shapes (ref-4 lower left and centre)
-    for (cx, cy, rx, ry, k) in [(740, 476, 46, 22, 0), (1010, 436, 50, 18, 1), (1300, 470, 30, 34, 1), (880, 372, 34, 12, 0)]:
-        s.p(g.blob(cx, cy, rx, ry, rg, n=9, jitter=0.22), mix(P.ink("rust", k), P.ink("rock", 1), 0.35))
+    # c5: the rust ellipses read as stickers; the fresco pocket is ONE shaded overhang cut under a bulge (ref-4)
+    s.p(smooth_path([(770, 420), (840, 413), (920, 414), (968, 421), (920, 430), (840, 432)]), P.ink("rock", 2))
     # water streaks: a few broad, soft-ended dark stains hanging from the top's overhang, varied (not a comb)
-    for (x, w, ln) in [(842, 52, 120), (1150, 70, 96), (1236, 40, 150)]:
+    for (x, w, ln) in [(780, 44, 170), (842, 52, 120), (1060, 36, 200), (1150, 70, 96), (1236, 40, 150)]:
         y0 = rock_top(x) + 2
         s.p(path([(x - w * 0.5, y0), (x + w * 0.5, y0), (x + w * 0.42, y0 + ln * 0.55), (x + w * 0.12, y0 + ln),
                   (x - w * 0.2, y0 + ln * 0.8), (x - w * 0.46, y0 + ln * 0.4)]), mix(P.ink("rock", 1), P.ink("rock", 2), 0.6))
     # the Mirror Wall gallery band: orange-pink, a third of the way up, rising slightly to the right
     mw = [(690, 512), (1180, 496)]
-    s.p(path([(680, 506), (1186, 488), (1188, 510), (682, 530)]), P.ink("mirror", 0))
-    s.p(path([(682, 522), (1188, 503), (1188, 510), (682, 530)]), P.ink("mirror", 2))
+    s.p(path([(700, 514), (760, 510), (1120, 496), (1160, 497), (1120, 502), (760, 518), (700, 520)]), P.ink("mirror", 1))  # c5
+    s.p(path([(700, 520), (760, 518), (1120, 502), (1160, 497), (1140, 506), (760, 528), (712, 530)]), P.ink("rock", 3))
     # the gallery's spiral stair cage above the band (a dark slot with a lit post)
     s.rect(960, 452, 12, 46, P.ink("rock", 3))
     s.rect(963, 452, 4, 46, P.ink("mirror", 1))
@@ -123,12 +122,12 @@ def build(mode, W, H):
     while x < 1240:
         y = rock_top(x)
         if tg.random() < 0.55:
-            r = tg.uniform(8, 14)
+            r = tg.uniform(6, 19)
             s.rect(x - 1.6, y - r * 0.9, 3.2, r * 0.9, P.ink("rock", 3))
             s.p(g.blob(x, y - r * 1.2, r, r * 0.6, tg, n=7, jitter=0.2), P.ink("hill", 1))
         else:
             s.p(smooth_path([(x - 12, y + 1), (x - 6, y - 7), (x + 6, y - 8), (x + 12, y + 1)]), P.ink("hill", 2))
-        x += tg.uniform(44, 80)  # sparser fringe (small-shape budget)
+        x += tg.uniform(28, 96)  # c5: irregular fringe spacing
     # ---- the lion's paws terrace at the north (left) foot: a brick terrace, two great paws (rounded toes, pale
     # claws) facing out, the stair rising between them into the rock
     pw = P.ink("brick", 0) if not night else P.ink("rock", 1)
@@ -141,9 +140,9 @@ def build(mode, W, H):
             P.ink("rock", 1))
     for (px, f) in [(668, -1), (762, 1)]:
         # the paw: a rounded mass rising to the leg, toes to the front (toward the viewer)
-        s.p(smooth_path([(px - 30, 556), (px - 30, 530), (px - 16, 512), (px + 4, 506), (px + 22, 516), (px + 30, 536),
-                         (px + 30, 556)]), pw)
-        s.p(smooth_path([(px + 4 * -lt, 508), (px + 22 * -lt, 516), (px + 30 * -lt, 536), (px + 30 * -lt, 556), (px + 8 * -lt, 556)]), pws)
+        s.p(path([(px - 30, 556), (px - 30, 524), (px - 24, 514), (px + 22, 512), (px + 30, 520), (px + 30, 556)]), pw)  # c5: brick block
+        s.p(path([(px + 14 * -lt, 512), (px + 22 * -lt, 512), (px + 30 * -lt, 520), (px + 30 * -lt, 556), (px + 14 * -lt, 556)]), pws)
+        s.p(path([(px - 30, 524), (px + 30, 520), (px + 30, 523), (px - 30, 527)]), pws)  # one brick course line
         for c in range(3):  # toes with pale claws
             tx = px - 18 + c * 18
             s.p(smooth_path([(tx - 9, 557), (tx - 8, 546), (tx, 541), (tx + 8, 546), (tx + 9, 557)]), pw)
@@ -159,16 +158,17 @@ def build(mode, W, H):
         x += sk.uniform(22, 40)
     pts += [(1630, 640), (1630, HOR + 20), (470, HOR + 20)]
     s.p(smooth_path(pts), P.ink("hill", 1))
-    for k in range(16):  # crowns: lit tops toward the sun, shaded undersides
+    for k in range(11):  # c5: crowns of varied sizes; lit tops on some, shaded gullies between stands
         cx = sk.uniform(580, 1560)
         cy = 560 + 30 * (abs(cx - 1060) / 520) ** 2 + sk.uniform(0, 40)
-        r = sk.uniform(22, 40)
-        s.p(g.blob(cx, cy, r, r * 0.55, sk, n=8, jitter=0.2), P.ink("hill", 2))
-        s.p(g.blob(cx + 6 * lt, cy - r * 0.25, r * 0.7, r * 0.35, sk, n=7, jitter=0.2), P.ink("hill", 0))
+        r = sk.uniform(18, 62)
+        s.p(g.blob(cx, cy, r, r * sk.uniform(0.4, 0.7), sk, n=10, jitter=0.26), P.ink("hill", 2))
+        if k % 3:
+            s.p(g.blob(cx + r * 0.2 * lt, cy - r * 0.25, r * sk.uniform(0.45, 0.8), r * 0.3, sk, n=8, jitter=0.25), P.ink("hill", 0))
     # ---- the garden: lawns either side of the red laterite axis, converging on the rock
     s.p(path([(-10, HOR), (1620, HOR), (1620, H + 10), (-10, H + 10)]), P.ink("lawn", 1))
     # mown lawn bands converging on the axis (broad perspective wedges, alternate tone): the lawn reads as a lawn
-    for k, (u0, u1) in enumerate([(-1.0, -0.78), (-0.56, -0.38), (0.42, 0.6), (0.82, 1.02)]):
+    for k, (u0, u1) in enumerate([]):  # c5: radiating lawn bands read as rays
         def lx(u, y):
             return VX + u * 1400 * (0.02 + (y - HOR) / (H - HOR))
         s.p(path([(lx(u0, HOR + 4), HOR + 4), (lx(u1, HOR + 4), HOR + 4), (lx(u1, H + 10), H + 10), (lx(u0, H + 10), H + 10)]),
@@ -232,7 +232,10 @@ def build(mode, W, H):
     # ---- the moat across the foot: still water, a laterite causeway carrying the path, a brick bank
     my0 = 930
     s.p(path([(-10, my0), (1620, my0), (1620, H + 10), (-10, H + 10)]), s.vgrad([(0, P.ink("water", 1)), (1, P.ink("water", 3))], my0, H))
-    s.p(path([(-10, my0 - 8), (1620, my0 - 8), (1620, my0), (-10, my0)]), P.ink("brick", 1))
+    bank = [(-10, my0 - 8)]
+    for (xa, dy) in [(180, -4), (420, 0), (640, -6), (1360, -2), (1500, -7), (1620, -3)]:  # c5: stepped brick bank
+        bank += [(xa, bank[-1][1]), (xa, my0 - 8 + dy)]
+    s.p(path(bank + [(1620, my0 + 2), (-10, my0 + 2)]), P.ink("brick", 1))
     cw0 = VX - 360 + (my0 - HOR) / (H - HOR) * 0
     s.p(path([(VX - 196, my0 - 8), (VX + 170, my0 - 8), (VX + 200, H + 10), (VX - 230, H + 10)]), P.ink("laterite", 1))
     s.p(path([(VX - 196, my0 - 8), (VX + 170, my0 - 8), (VX + 172, my0 - 2), (VX - 198, my0 - 2)]), P.ink("laterite", 0))
@@ -240,6 +243,9 @@ def build(mode, W, H):
         g.glints(s, P, 420, my0 + 10, H - 10, 300, 500, seed=5, name="moat-glints", n=18)
     else:
         g.moon_glitter(s, P, 1380, my0, H - 6, seed=5, n=14, spread=80)
+        with g.mark(s, "garden-lamps", "lights"):  # c5: lamps at the causeway gate and the pavilion islands
+            for (lx_, ly_) in [(VX - 200, my0 - 12), (VX + 174, my0 - 12), (VX - 150, 756), (VX + 150, 756)]:
+                g.lamp(s, P, lx_, ly_, glow=False)
     # ---- life: visitors on the axis, toque macaques on a pool kerb, a tuk-tuk at the moat road, birds
     for (px, py, ph, coat) in [(980, 790, 30, P["flag_red"]), (1030, 820, 34, P.ink("frangi", 1)), (940, 868, 40, P["flag_blue"]),
                                (560, 820, 38, P.ink("frangi", 0)), (586, 824, 36, P["flag_red"]), (1380, 800, 34, P.ink("mirror", 0))]:
