@@ -262,17 +262,38 @@ def sun_disc(svg, P, x, y, r=34):
 
 
 def moon(svg, P, x, y, r=34, crescent=True, halo=True):
-    """The night moon: a flat disc (or crescent) with one faint radial halo (the only halo allowed)."""
+    """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint radial
+    halo (the only halo allowed)."""
     if halo:
         svg.circle(x, y, r * 3.2, svg.rgrad([(0, P["moon"], 0.22), (1, P["moon"], 0)], x, y, r * 3.2))
-    svg.circle(x, y, r, P["moon"])
     if crescent:
-        svg.circle(x + r * 0.42, y - r * 0.2, r * 0.86, P["sky"][1])
+        # outer arc on the lit side, inner arc of a larger radius back: one crescent path, no painted bite
+        a = math.radians(62)
+        x1, y1 = x + r * math.cos(a), y - r * math.sin(a)
+        x2, y2 = x + r * math.cos(a), y + r * math.sin(a)
+        ri = r * 1.12
+        svg.p(f"M{x1:.1f},{y1:.1f} A{r:.1f},{r:.1f} 0 1 0 {x2:.1f},{y2:.1f} A{ri:.1f},{ri:.1f} 0 0 1 {x1:.1f},{y1:.1f} Z",
+              P["moon"])
+    else:
+        svg.circle(x, y, r, P["moon"])
 
 
 def night_sky(svg, P, seed, n=220, ymax=560, avoid=None, moon_xy=None):
+    """Stars (marked) + the moon. Sparkle stars and all stars brighter than half are kept out of the title box."""
+    g = random.Random(seed)
     with mark(svg, "stars", "stars"):
-        stars(svg, random.Random(seed), n, ymax, P["star"], avoid=avoid)
+        for _ in range(n):
+            x, y = g.uniform(0, svg.w), ymax * (g.random() ** 1.6)
+            r = g.choice([1.3, 1.5, 1.8, 2.2, 2.8])
+            a = g.uniform(0.45, 1.0)
+            if avoid and avoid(x, y):
+                continue
+            if in_title(x, y, svg.w, svg.h) and (r > 2 or a > 0.7):
+                continue
+            svg.circle(x, y, r, P["star"], f'fill-opacity="{a:.2f}"')
+            if r > 2.5:
+                svg.p(f"M{x - 7},{y} L{x},{y - 1.2} L{x + 7},{y} L{x},{y + 1.2} Z "
+                      f"M{x},{y - 7} L{x + 1.2},{y} L{x},{y + 7} L{x - 1.2},{y} Z", P["star"], f'fill-opacity="{a * 0.8:.2f}"')
     if moon_xy:
         moon(svg, P, *moon_xy)
 
@@ -351,11 +372,12 @@ def glints(svg, P, cx, y0, y1, w0, w1, seed, name="glints", n=None):
 
 
 def streaks(svg, P, lights, wy, H=None, name="streaks", seed=3):
-    """Night: one broken vertical streak in the water under each lit window/lamp (x, y_light, brightness)."""
+    """Night: one broken vertical streak in the water under each lit window/lamp: lights = [(x, y) or (x, y, brightness)]."""
     H = H or svg.h
     g = random.Random(seed)
     with mark(svg, name, "glints"):
-        for x, yl, b in lights:
+        for lt_ in lights:
+            x, yl, b = (lt_ + (1.0,))[:3]
             ln = min(H - wy, (wy - yl) * 1.6 + 30) * b
             y = wy + 3
             while y < wy + ln:
@@ -518,21 +540,24 @@ def stand_edge(x0, x1, base, seed, height=(14, 28), width=(9, 14), group=(3, 7),
     return pts
 
 
-def forest_band(svg, P, x0, x1, base, foot, seed, ramp="conifer", step=0, light=-1, gullies=3, name=None, **edge):
+def forest_band(svg, P, x0, x1, base, foot, seed, ramp="conifer", step=0, light=-1, gullies=3, name=None,
+                lit_min=10, **edge):
     """A forest stand as a band: ragged spire top (stand_edge), body down to `foot(x)`, a lit side on the sun-facing
-    tips, crownless darker gullies and a few clearings (never a flat green slab or camouflage blobs; STYLE.md 6).
-    Returns the top polyline."""
+    flanks of spires taller than `lit_min` (light=0: no lit faces), crownless darker gullies and a few clearings
+    (never a flat green slab or camouflage blobs; STYLE.md 10). Returns the top polyline."""
     top = stand_edge(x0, x1, base, seed, **edge)
     body = top + [(x1, foot(x1)), (x0, foot(x0))]
     svg.p(path(body), P.ink(ramp, step + 1))
     cid = svg.clip(path(body))
     svg.add(f'<g clip-path="url(#{cid})">')
-    # lit faces of the tips: each spire's sun side
+    # lit faces of the tips: each tall spire's sun-side half, run down into the body (never a thin sliver)
     for (ax, ay), (bx, by) in zip(top, top[1:]):
-        if by < ay - 3 and light < 0:  # rising edge = left flank, lit from the left
-            svg.p(path([(ax, ay), (bx, by), (bx, by + (ay - by) * 1.6)]), P.ink(ramp, step))
-        elif by > ay + 3 and light > 0:
-            svg.p(path([(ax, ay), (bx, by), (ax, ay + (by - ay) * 1.6)]), P.ink(ramp, step))
+        if by < ay - lit_min and light < 0:  # rising edge = left flank, lit from the left
+            d = ay - by
+            svg.p(path([(ax, ay), (bx, by), (bx, ay + d * 0.5), (ax + (bx - ax) * 0.4, ay + d * 0.5)]), P.ink(ramp, step))
+        elif by > ay + lit_min and light > 0:
+            d = by - ay
+            svg.p(path([(ax, ay), (bx, by), (bx - (bx - ax) * 0.4, by + d * 0.5), (ax, by + d * 0.5)]), P.ink(ramp, step))
     g = random.Random(seed + 7)
     for _ in range(gullies):
         # a crownless darker gully: narrow where it leaves the tips, widening to a blunt foot, never to the frame
@@ -652,9 +677,11 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
     sw = w * side                         # side wall width (perspective)
     sx = x + w if lt < 0 else x - sw      # side plane on the side away from the sun
     lit_front, shade_side = P.ink(wall, 0), P.ink(wall, 2)
+    small = w < GRAIN_D * 3               # far houses: fewer, bigger planes (no sub-grain slivers)
+    rise = 0.0 if small else sw * 0.25
     svg.rect(x, y - h, w, h, P.ink(wall, 1) if lt > 0 else lit_front)
-    svg.p(path([(sx, y - h) if lt < 0 else (sx + sw, y - h), (sx + sw, y - h - sw * 0.25) if lt < 0 else (sx, y - h - sw * 0.25),
-                (sx + sw, y - sw * 0.25) if lt < 0 else (sx, y - sw * 0.25), (sx, y) if lt < 0 else (sx + sw, y)]),
+    svg.p(path([(sx, y - h) if lt < 0 else (sx + sw, y - h), (sx + sw, y - h - rise) if lt < 0 else (sx, y - h - rise),
+                (sx + sw, y - rise) if lt < 0 else (sx, y - rise), (sx, y) if lt < 0 else (sx + sw, y)]),
           shade_side)
     e = w * eave
     rl, rs = P.ink(roofk, 0), P.ink(roofk, 2)
@@ -664,10 +691,11 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
         # the front gable triangle (eave line + ridge), roof plane running back over the side wall
         svg.p(path([(x - e, top + 1), (x + w / 2, top - ph), (x + w + e, top + 1)]), rl if lt < 0 else rs)
         bx = x + w + e if lt < 0 else x - e
-        svg.p(path([(x + w / 2, top - ph), (x + w / 2 - lt * sw, top - ph - sw * 0.25),
-                    (bx - lt * sw, top + 1 - sw * 0.25), (bx, top + 1)]), rs if lt < 0 else rl)
-        svg.p(path([(x + w * 0.12, top), (x + w / 2, top - ph * 0.72), (x + w * 0.88, top)]),
-              P.ink(wall, 1) if roof == "gable" else lit_front)  # the gable wall under the eaves
+        svg.p(path([(x + w / 2, top - ph), (x + w / 2 - lt * sw, top - ph - rise),
+                    (bx - lt * sw, top + 1 - rise), (bx, top + 1)]), rs if lt < 0 else rl)
+        if not small:
+            svg.p(path([(x + w * 0.12, top), (x + w / 2, top - ph * 0.72), (x + w * 0.88, top)]),
+                  P.ink(wall, 1) if roof == "gable" else lit_front)  # the gable wall under the eaves
     elif roof == "hip":
         ph = w * pitch * 0.8
         svg.p(path([(x - e, top + 1), (x + w * 0.25, top - ph), (x + w * 0.75, top - ph), (x + w + e, top + 1)]), rl)
@@ -700,11 +728,14 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
               f"L{x + w / 2 - r * 0.2:.1f},{top:.1f} Z", rs)
     # openings: window dashes on the front, a door
     lights = []
-    if wins and w >= GRAIN_D * 2:
+    # day: openings only on houses big enough to carry them (>= 3 GRAIN); night: lit windows on every house
+    if wins and (w >= GRAIN_D * 3 or (night and w >= GRAIN_D * 1.6)):
         ww, wh = max(ACCENT_D, w * 0.12), max(ACCENT_D, h * 0.22)
+        if w < GRAIN_D * 3:
+            wins = 1
         xs = [x + w * (k + 0.5) / wins - ww / 2 for k in range(wins)]
         lights += _wins(svg, P, xs, y - h * 0.68, ww, wh, night, rng)
-    if door and w >= GRAIN_D * 2.4:
+    if door and w >= GRAIN_D * 3:
         dw = max(ACCENT_D, w * 0.16)
         svg.rect(x + w * 0.5 - dw / 2 + rng.uniform(-0.2, 0.2) * w, y - h * 0.42, dw, h * 0.42,
                  P["win"] if night and rng.random() < 0.3 else P.deep(wall))
@@ -895,12 +926,14 @@ def settlement(svg, P, culture, tiers, seed, tree_kind=None, lanes=True, landmar
                 svg.p(path([(fx, y + 1), (fx + fw, y + 1), (fx + fw + w * 0.8, y + w * 0.6), (fx - w * 0.6, y + w * 0.6)]),
                       P.ink(fields, k % 2))
         if lanes:
-            # a lane: a wedge of worn earth along the tier (>= GRAIN thick, ragged ends), never a ruled line
+            # a lane: a short wedge of worn ground in the tier's centre (>= GRAIN thick, tapering ends), never a
+            # ruled line across the frame
             lw = max(GRAIN_D, w * 0.35)
-            la, lb = x0 + g.uniform(0, w * 2), x1 - g.uniform(0, w * 2)
-            svg.p(smooth_path([(la, y + 2), ((la + lb) / 2, y + 1 + g.uniform(-2, 2)), (lb, y + 3),
-                               (lb - w, y + 2 + lw), ((la + lb) / 2, y + 2 + lw), (la + w, y + 2 + lw * 0.8)]),
-                  P.ink("earth", 1) if not P.night else P.ink("earth", 2))
+            span = (x1 - x0) * g.uniform(0.35, 0.55)
+            la, lb = cx - span / 2, cx + span / 2
+            svg.p(smooth_path([(la, y + 3), ((la + lb) / 2, y + 1 + g.uniform(-2, 2)), (lb, y + 3),
+                               ((la + lb) / 2, y + 2 + lw)]),
+                  t.get("lane_ink") or (P.ink("meadow", 0) if not P.night else P.ink("meadow", 2)))
         # clusters
         n = t.get("n", 8)
         cl = []
@@ -989,6 +1022,8 @@ def flag(svg, P, x, y, h, colours, name="flag", vertical=True, w=None, pole=None
     pole = pole or P.deep("wood")
     w = w or h * 0.32
     fh = w * 0.66
+    if P.night:  # moonlit: the colours pressed toward the night sky (still readable, never glowing)
+        colours = [mix(c, "#1a1e52", 0.62) for c in colours]
     svg.rect(x - 1.5, y - h, 3, h, pole)
     with mark(svg, name, "flags"):
         n = len(colours)
@@ -1041,7 +1076,7 @@ def train(svg, P, x, y, cars=3, carw=46, h=16, body=None, name="train", night=No
             for j in range(4):
                 wx = cx + 5 + j * (carw - 10) / 4
                 svg.rect(wx, y - h * 0.7, (carw - 10) / 4 - 3, h * 0.32, P["win"] if P.night else mix(body, "#ffffff", 0.7))
-                lights.append((wx, y - h * 0.55, 0.6))
+                lights.append((wx, y - h * 0.55))
     return lights
 
 

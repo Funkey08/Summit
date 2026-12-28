@@ -125,38 +125,88 @@ def hairlines(lab):
     return {"v": runs(v, 0, 6), "h": runs(h, 1, 12)}
 
 
+def ink_list(a, lab):
+    """Each ink's mean colour, pixel count and centre (x, y), largest first: find the minor inks to merge."""
+    out = []
+    for i in np.unique(lab[lab >= 0]):
+        m = lab == i
+        ys, xs = np.nonzero(m)
+        c = a[m].mean(0)
+        out.append({"hex": "#" + "".join(f"{int(v):02x}" for v in c), "px": int(m.sum()),
+                    "at": [int(np.median(xs)), int(np.median(ys))]})
+    return sorted(out, key=lambda d: -d["px"])
+
+
+def night_values(a):
+    """Night land values (STYLE.md 13): L* of the land (rows below 30 %), `steps` = value clusters holding >= 3 %
+    of the land (>= 3 required), `spread` = p90 - p10, far_L (rows 30-50 %) vs near_L (rows 72-100 %)."""
+    H = a.shape[0]
+    rgb = a.astype(np.float64) / 255
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    Y = lin @ np.array([0.2126, 0.7152, 0.0722])
+    L = np.where(Y > 0.008856, 116 * np.cbrt(Y) - 16, 903.3 * Y)
+    land = L[int(H * 0.30):]
+    hist = np.bincount(np.clip(land.astype(int) // 2, 0, 50).ravel(), minlength=51).astype(float)
+    hist /= hist.sum()
+    sm = np.convolve(hist, [0.25, 0.5, 0.25], mode="same")
+    steps = 0
+    for i in range(51):
+        lo, hi = max(0, i - 2), min(51, i + 3)
+        if sm[i] == sm[lo:hi].max() and sm[lo:hi].sum() >= 0.03 and sm[i] > 0:
+            steps += 1
+    p10, p90 = np.percentile(land, [10, 90])
+    return {"steps": int(steps), "spread": round(float(p90 - p10), 1),
+            "far_L": round(float(np.median(L[int(H * 0.30):int(H * 0.50)])), 1),
+            "near_L": round(float(np.median(L[int(H * 0.72):])), 1),
+            "black_share": round(float((land < 12).mean()), 3)}
+
+
 def check(path):
     a = load(path)
     H, W = a.shape[:2]
+    night = "-h21" in path or "-h00" in path or "-h03" in path
     e = edges(a)
     lab, inks, _ = ink_map(a)
     small, specks = shapes(lab)
     t = e[: int(H * 0.35), : int(W * 0.40)].mean()
     f = e[int(H * 0.88):, int(W * 0.15): int(W * 0.85)].mean()
     bands = {k: round(float(e[int(H * a0): int(H * a1)].mean()), 4) for k, (a0, a1) in BANDS.items()}
-    return {"file": path, "inks": inks, "small_shapes": sum(small.values()), "small_by_band": small,
-            "specks": sum(specks.values()), "specks_by_band": specks, "hairlines": hairlines(lab),
-            "title_edge": round(float(t), 4), "foot_edge": round(float(f), 4), "edge": round(float(e.mean()), 4),
-            "edge_by_band": bands,
-            "flags": flags(inks, small, specks, t, f)}
+    r = {"file": path, "tod": "night" if night else "day", "inks": inks, "small_shapes": sum(small.values()),
+         "small_by_band": small, "specks": sum(specks.values()), "specks_by_band": specks, "hairlines": hairlines(lab),
+         "title_edge": round(float(t), 4), "foot_edge": round(float(f), 4), "edge": round(float(e.mean()), 4),
+         "edge_by_band": bands, "ink_list": ink_list(a, lab)}
+    if night:
+        r["night_values"] = night_values(a)
+    r["flags"] = flags(r, night)
+    return r
 
 
-# limits (STYLE.md section 13); measured on last evening's 19 noon/night images
-LIMITS = {"inks": (18, 48), "small_shapes": 900, "specks": 1200, "title_edge": 0.010, "foot_edge": 0.10}
+# limits (STYLE.md sections 2, 3, 6, 13); measured on last evening's 19 noon/night images
+LIMITS = {"day": {"inks": (15, 26), "small_shapes": 125, "specks": 800, "title_edge": 0.010, "foot_edge": 0.06},
+          "night": {"inks": (6, 16), "small_shapes": 125, "specks": 800, "title_edge": 0.015, "foot_edge": 0.06}}
 
 
-def flags(inks, small, specks, t, f):
+def flags(r, night):
+    L = LIMITS["night" if night else "day"]
     out = []
-    if not LIMITS["inks"][0] <= inks <= LIMITS["inks"][1]:
-        out.append(f"inks {inks} outside {LIMITS['inks']}")
-    if sum(small.values()) > LIMITS["small_shapes"]:
-        out.append(f"small shapes {sum(small.values())} > {LIMITS['small_shapes']}")
-    if sum(specks.values()) > LIMITS["specks"]:
-        out.append(f"specks {sum(specks.values())} > {LIMITS['specks']}")
-    if t > LIMITS["title_edge"]:
-        out.append(f"title area busy {t:.4f} > {LIMITS['title_edge']}")
-    if f > LIMITS["foot_edge"]:
-        out.append(f"foot busy {f:.4f} > {LIMITS['foot_edge']}")
+    if not L["inks"][0] <= r["inks"] <= L["inks"][1]:
+        out.append(f"inks {r['inks']} outside {L['inks']}")
+    if r["small_shapes"] > L["small_shapes"]:
+        out.append(f"small shapes {r['small_shapes']} > {L['small_shapes']}")
+    if r["specks"] > L["specks"]:
+        out.append(f"specks {r['specks']} > {L['specks']}")
+    if r["hairlines"]["v"] + r["hairlines"]["h"] > 3:
+        out.append(f"hairlines {r['hairlines']}")
+    if r["title_edge"] > L["title_edge"]:
+        out.append(f"title area busy {r['title_edge']:.4f} > {L['title_edge']}")
+    if r["foot_edge"] > L["foot_edge"]:
+        out.append(f"foot busy {r['foot_edge']:.4f} > {L['foot_edge']}")
+    nv = r.get("night_values")
+    if nv:
+        if nv["steps"] < 3:
+            out.append(f"night land value steps {nv['steps']} < 3")
+        if nv["black_share"] > 0.5:
+            out.append(f"night land black share {nv['black_share']}")
     return out
 
 
@@ -175,9 +225,11 @@ def main(argv):
         r = check(p)
         res.append(r)
         if not quiet:
+            nv = r.get("night_values")
+            nvs = f" night steps {nv['steps']} spread {nv['spread']} far {nv['far_L']} near {nv['near_L']}" if nv else ""
             print(f"{p.split('/')[-1]:34s} inks {r['inks']:3d} small {r['small_shapes']:4d} specks {r['specks']:4d} "
                   f"hair v{r['hairlines']['v']:3d} h{r['hairlines']['h']:3d} title {r['title_edge']:.4f} "
-                  f"foot {r['foot_edge']:.4f} edge {r['edge']:.4f} {'; '.join(r['flags'])}")
+                  f"foot {r['foot_edge']:.4f} edge {r['edge']:.4f}{nvs} {'; '.join(r['flags'])}")
     if out:
         with open(out, "w") as f:
             json.dump(res, f, indent=1)
