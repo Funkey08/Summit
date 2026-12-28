@@ -174,7 +174,7 @@ struct PosterView: View {
                     }
                 }
             }
-            .padding(.top, compact ? 8 : 14)
+            .padding(.top, compact ? 8 : 22)
             Spacer(minLength: 10)
             HStack(alignment: .center, spacing: 14) {
                 Text(PlanForm.coordinates(m))

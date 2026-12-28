@@ -518,15 +518,24 @@ struct RoutePanel: View {
             Image(systemName: "arrow.up.left.and.arrow.down.right")
                 .font(.system(size: 9, weight: .bold))
         }
-        .foregroundStyle(lifted ? PlanForm.paper : PlanForm.ink)
+        .foregroundStyle(PlanForm.ink)
         .padding(.horizontal, 8)
         .frame(height: 22)
         .background {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(Color.black.opacity(0.22))
-                .offset(x: 1.5, y: 1.5)
+                .offset(x: 1.5, y: lifted ? 2.5 : 1.5)
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(lifted ? PlanForm.ink : PlanForm.paper)
+                .fill(PlanForm.paper)
+        }
+        // Hovered: an accent rule under the word (the plan sheet's mark for the chosen item); the
+        // tab stays paper so it reads on dark night art too.
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Palette.accent)
+                .frame(height: 2)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 3)
+                .opacity(lifted ? 1 : 0)
         }
         .padding(8)
         .accessibilityHidden(true)
