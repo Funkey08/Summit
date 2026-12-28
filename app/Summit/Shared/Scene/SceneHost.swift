@@ -150,7 +150,10 @@ struct SceneHost: View {
                                                                                      focusX: 0.66, hourShift: hourShift,
                                                                                      season: season, fades: false)?.trail })
                                     else { return nil }
-                                    return LayeredLooks.projected(tm, crop: appCropRect(mountain))
+                                    // Clipped to the picture's land (no dashes over its sky); stubs are dropped.
+                                    let noon = images.phases.min { abs($0.hour - 12) < abs($1.hour - 12) }?.url
+                                    return LayeredLooks.projected(tm, crop: appCropRect(mountain),
+                                                                  sky: noon.flatMap { ImageLooks.skyline($0) })
                                 })
                     .overlay(alignment: .topTrailing) {
                         if posterLabel {

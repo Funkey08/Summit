@@ -354,12 +354,12 @@ def _load(path, scale):
     return _cache[key]
 
 
-TITLE_BAND = (120.0, 330.0)
+TITLE_BAND = (120.0, 440.0)
 
 
 def clear_title_y(y, h):
     """The y a drifting sprite (height h) moves to so it keeps out of the app's poster title band (canvas y
-    120-330, top left): unchanged when it misses the band, else just below it, or just above when that is the
+    120-440, top left): unchanged when it misses the band, else just below it, or just above when that is the
     smaller move and fits. Same as LayeredLook.clearTitleY in Swift."""
     top, bottom = TITLE_BAND
     if not (y < bottom and y + h > top):

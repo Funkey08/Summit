@@ -54,13 +54,21 @@ struct ClimbView: View {
                                                     focusX: Self.focusX, rect: r, progress: p)
                         }, label: "climb \(m.id)") : nil
                     let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: $0.gap, tuck: $0.tuck) } ?? fit0
-                    // Image looks by day: on busy ground (palms, rock teeth, roofs under the block; the look's
-                    // busy map) the block prints in one ink with a crisp 1 pt keyline in the opposite ink
-                    // (PrintKeyline), like the day print over autumn trees. Colour Block: busyShare is nil.
-                    let busy = day ? BackdropTone.busyShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
-                                                            focusX: Self.focusX, rect: block.offsetBy(dx: 0, dy: -fit.dy),
-                                                            progress: p) : nil
-                    let keyline = (busy ?? 0) >= BackdropTone.busyKeyline
+                    // Image looks: on busy ground (palms, rock teeth, roofs under the block; the look's busy map)
+                    // every line keeps its own placed ink and gets a crisp 1 pt keyline in the opposite ink
+                    // (PrintKeyline per line), by day and at night (cream over the dusk wash). Colour Block:
+                    // busyShare is nil.
+                    let busy = BackdropTone.busyShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                      focusX: Self.focusX, rect: block.offsetBy(dx: 0, dy: -fit.dy),
+                                                      progress: p)
+                    // Anchored moving sprites (prayer flags, banners, surf) under the block switch the keyline on
+                    // too: their motion is not in the still the busy map reads.
+                    let blockNow = block.offsetBy(dx: 0, dy: -fit.dy)
+                    let spriteUnder = BackdropTone.anchoredSprites(mountain: m, size: w, focusX: Self.focusX)?
+                        .contains { $0.intersects(blockNow) } ?? false
+                    let _ = (spriteUnder && ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil)
+                        ? FileHandle.standardError.write("sprites under climb block \(m.id)\n".data(using: .utf8)!) : ()
+                    let keyline = (busy ?? 0) >= BackdropTone.busyKeyline || spriteUnder
                     // Span order: readout, trail, facts, footer, task.
                     let inks = placed.map { r in
                         ClimbPrint.Inks(task: r.inks.count > 4 ? r.inks[4] : bottomInk, readout: r.inks[0], trail: r.inks[1],
@@ -98,7 +106,7 @@ struct ClimbView: View {
                         .frame(maxHeight: .infinity, alignment: .top)
 
                         ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck,
-                                   offsetShadow: day, inks: keyline ? nil : inks, edge: keyline ? .keyline : nil)
+                                   offsetShadow: day, inks: inks, edge: keyline ? .keyline : nil)
                             .padding(.leading, Self.printMargin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
@@ -475,8 +483,23 @@ struct ClimbPrint: View {
         return inks[keyPath: k] ? PosterTitle.printInk : PosterTitle.cream
     }
 
+    /// Busy ground with per-line inks: each row keeps its own ink and is keyed in that ink's opposite
+    /// (a cream line gets a dark keyline, a dark line a cream one) instead of one ink for the block.
+    private var lineKeyline: Bool { edge == .keyline && inks != nil }
+
+    /// The row's keyline in the opposite of its own ink (only with `lineKeyline`).
+    @ViewBuilder private func keyed<V: View>(_ v: V, _ k: KeyPath<Inks, Bool>) -> some View {
+        if lineKeyline, let inks {
+            v.modifier(PrintKeyline(on: true, darkInk: inks[keyPath: k], style: .keyline))
+        } else {
+            v
+        }
+    }
+
     var body: some View {
-        content.modifier(PrintKeyline(on: offsetShadow, darkInk: darkInk, style: edge ?? .current))
+        // A busy-ground keyline (`edge`) prints by day and at night alike; the plain day edge only by day.
+        content.modifier(PrintKeyline(on: !lineKeyline && (offsetShadow || edge == .keyline), darkInk: darkInk,
+                                      style: edge ?? .current))
             // Snapshot-only: the bare art under the block, for the contrast measures.
             .opacity(ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_NO_PRINT"] == nil ? 1 : 0)
     }
@@ -489,15 +512,15 @@ struct ClimbPrint: View {
         let left = session.remainingMs(at: model.now.timeIntervalSince1970 * 1000)
         VStack(alignment: .leading, spacing: 0) {
             if let task = session.task {
-                Text(task)
+                keyed(Text(task)
                     .font(Typo.body(17, .medium))
-                    .foregroundStyle(ink(\.task))
+                    .foregroundStyle(ink(\.task)), \.task)
                     .lineLimit(2)
                     .frame(maxWidth: 520, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, taskGap)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
+            keyed(HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(SummitFormat.elevation(pos?.elevation ?? mountain.elevation))
                     .font(.custom(PosterTitle.titleFace, size: 76))
                     .monospacedDigit()
@@ -509,26 +532,26 @@ struct ClimbPrint: View {
                     .font(Typo.body(13.5, .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(ink(\.readout))
+            .foregroundStyle(ink(\.readout)), \.readout)
             .accessibilityElement(children: .combine)
             .padding(.bottom, -tuck)
-            TrailProgress(mountain: mountain, progress: progress, rail: ink(\.trail).opacity(0.35), campAhead: ink(\.trail).opacity(0.7))
-                .frame(width: 400, height: 14)
+            keyed(TrailProgress(mountain: mountain, progress: progress, rail: ink(\.trail).opacity(0.35), campAhead: ink(\.trail).opacity(0.7))
+                .frame(width: 400, height: 14), \.trail)
                 .padding(.top, 2)
-            HStack(alignment: .firstTextBaseline, spacing: 22) {
+            keyed(HStack(alignment: .firstTextBaseline, spacing: 22) {
                 fact(SummitFormat.remaining(left), "left")
                 fact(SummitFormat.clock(hour), "local time")
                 fact(SummitFormat.elevation(mountain.elevation) + " m", "summit")
-            }
+            }, \.facts)
             .padding(.top, 12)
-            HStack(alignment: .center, spacing: 22) {
+            keyed(HStack(alignment: .center, spacing: 22) {
                 HStack(spacing: 6) {
                     Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold))
                     Text(blockedSummary).font(Typo.body(13, .semibold)).lineLimit(1)
                 }
                 .foregroundStyle(ink(\.footer))
                 HoldButton(title: "Hold to turn back", duration: 1.4, action: { model.turnBack() }, ink: ink(\.footer))
-            }
+            }, \.footer)
             .padding(.top, 8)
         }
     }

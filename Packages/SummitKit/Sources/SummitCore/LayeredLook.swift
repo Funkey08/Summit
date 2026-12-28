@@ -119,8 +119,9 @@ public struct LayeredLook: Codable, Sendable {
     /// (`titleBand`, canvas y): nil/true = on (the app default), false = drawn where the art put them.
     public var cloudsClearTitle: Bool?
 
-    /// Canvas y range of the app's poster title (top left, about y 120-330 at 2560 x 1640).
-    public static let titleBand = (top: 120.0, bottom: 330.0)
+    /// Canvas y range of the app's poster title (top left, about y 120-440 at 2560 x 1640; widened from 330 so
+    /// the title can grow past ~35 px where a cloud sat just under the old band).
+    public static let titleBand = (top: 120.0, bottom: 440.0)
 
     /// The y a drifting sprite of height `h` at `y` moves to so it stays out of `titleBand`: unchanged when it
     /// misses the band, else just below it, or just above it when that is the smaller move and fits on the

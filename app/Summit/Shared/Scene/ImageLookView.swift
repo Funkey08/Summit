@@ -176,6 +176,25 @@ enum LookRouteInk {
         let c = map(trail.point(at: pace.t))
         let r = max(4.5, 7 * scale)
         let dot = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        // A hiker whose own point does not show: by default a small outlined marker where it was last in
+        // view (the walked line ends there), or where it will come into view; `ring` = at the covered spot.
+        let seen: CGPoint? = pace.hiker == .solid || LookRoute.hiddenMark == .ring ? nil : {
+            let pts = trail.points.map { LookRoute.Point(x: $0.x, y: $0.y, t: $0.t) }
+            guard let m = LookRoute.lastSeen(t: pace.t, points: pts, shows: { trail.shows(CGPoint(x: $0, y: $1)) }),
+                  LookRoute.marksLastSeen(passed: m.passed)
+            else { return nil }
+            return map(CGPoint(x: m.x, y: m.y))
+        }()
+        if let s = seen {
+            let rs = max(3.5, 5 * scale)
+            let ring = Path(ellipseIn: CGRect(x: s.x - rs, y: s.y - rs, width: 2 * rs, height: 2 * rs))
+            let w = max(1.5, 2.0 * scale)
+            // Same crisp dark keyline as the dashes (no blur), then a pale centre and the accent ring.
+            ctx.stroke(ring, with: .color(Color(red: 0.12, green: 0.13, blue: 0.16).opacity(0.55)), lineWidth: w + 1.0)
+            ctx.fill(ring, with: .color(.white.opacity(0.9)))
+            ctx.stroke(ring, with: .color(Palette.accent), lineWidth: w)
+            return
+        }
         switch pace.hiker {
         case .solid:
             ctx.fill(dot, with: .color(Palette.accent))

@@ -251,7 +251,7 @@ bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, or
   layer (the back layer when a phase has one layer; `layers.py default_route_slot`), masked by the
   layers above that slot.
 - `cloudsClearTitle` (optional, top level, default true): every `drift` sprite with `vx` (cloud
-  belts) is moved out of the poster title's band (canvas y 120-330) when the look loads, just below
+  belts) is moved out of the poster title's band (canvas y 120-440; was 330 before cycle 4) when the look loads, just below
   it, or just above when that is the smaller move and fits (`LayeredLook.clearTitleY` = layers.py
   `clear_title_y`); the exporter's flattened stills use the same rule, so the title is fitted to the
   sky the clouds really leave free. `false` keeps the art's own y (clouds then cross the title).
