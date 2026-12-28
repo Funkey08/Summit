@@ -260,16 +260,17 @@ class Scene:
                     c = gr[0] if lit else gr[1]
                 # mown hay plots on the lower left face: pale slanted parcels with a darker uncut edge
                 u, v = x + (y - 140) * 1.4, y - 0.35 * x
-                if (d > 21 or (x < 36 and d > 6)) and x < 92 + (150 - y) * 0.9 and int(u // 22) % 3 != 1:
-                    c = gr[0] if (u % 22) > 2 else gr[2]
+                if (d > 10 or (x < 36 and d > 6)) and x < 92 + (150 - y) * 0.9 and int(u // 22) % 3 != 1:
+                    c = P.ramp('hay')[0] if (u % 22) > 2 else gr[2]       # mown, sun-dried hay plots
                 land[y, x] = c
         rs = rng(55)                                            # hay stooks on the mown plots, ~3-4 m tall
         for _ in range(60):
             x = int(4 + rs.random() * 92)
             y = int(cr[x] + 8 + rs.random() * 30)
-            if 0 <= y < H and land[y, x] == gr[0] and land[y - 3, x] == gr[0] and land[y, x + 2] == gr[0]:
-                for (dx, dy, cc) in ((0, -3, 1), (1, -3, 1), (-1, -2, 1), (0, -2, 0), (1, -2, 0), (2, -2, 1),
-                                     (-1, -1, 1), (0, -1, 0), (1, -1, 0), (2, -1, 2)):
+            hp = P.ramp('hay')[0]
+            if 0 <= y < H and land[y, x] == hp and land[y - 3, x] == hp and land[y, x + 2] == hp:
+                for (dx, dy, cc) in ((0, -3, 2), (1, -3, 2), (-1, -2, 1), (0, -2, 1), (1, -2, 2), (2, -2, 2),
+                                     (-1, -1, 1), (0, -1, 1), (1, -1, 2), (2, -1, 2)):
                     put(land, x + dx, y + dy, P.ramp('hay')[cc])
         # the pine plantation: a dark band a few px below the crest, its top edge a row of crowns
         rp = rng(51)
