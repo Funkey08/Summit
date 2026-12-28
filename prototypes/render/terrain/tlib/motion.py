@@ -98,3 +98,25 @@ def count_marks(manifest_path):
 
 def alpha_of(layer):
     return np.asarray(layer)[..., 3]
+
+
+def mark_diff(mo, name, with_img, without_img, spec, depth=None, inks=None, tol=60):
+    """Mark a moving thing that an OLD scene paints straight into the still (no own layer): render the scene's
+    extras twice, `with_img` (as the still) and `without_img` (the thing switched off); the layer is `with_img`
+    where the two differ (and, with `inks`, only pixels within `tol` RGB of the segment between the first two
+    inks: keeps a nearer ridge drawn with the thing out of the sprite). The back = `without_img` under the layer,
+    `with_img` elsewhere, so back + layer == with_img exactly: the still stays byte-identical."""
+    A = np.asarray(with_img.convert("RGB"))
+    B = np.asarray(without_img.convert("RGB"))
+    m = (A != B).any(axis=2)
+    if inks is not None and len(inks) >= 2:
+        c0, c1 = np.array(inks[0], np.float32), np.array(inks[1], np.float32)
+        d = c1 - c0
+        t = np.clip(((A.astype(np.float32) - c0) @ d) / max(1e-6, float(d @ d)), 0, 1)
+        dist = np.linalg.norm(A.astype(np.float32) - (c0 + t[..., None] * d), axis=2)
+        m &= dist < tol
+    L = np.zeros(A.shape[:2] + (4,), np.uint8)
+    L[..., :3] = A
+    L[..., 3] = m.astype(np.uint8) * 255
+    back = Image.fromarray(np.where(m[..., None], B, A), "RGB")
+    return mo.mark(name, Image.fromarray(L, "RGBA"), back, spec, depth)
