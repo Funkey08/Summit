@@ -200,7 +200,10 @@ def build(mode, W, H):
         v = g.vary(k + 90)
         top_d = [(bx, by), (bx + bw * 0.2, by - bh * 0.8 * v["k"]), (bx + bw * 0.75, by - bh * v["k"]), (bx + bw, by - 4)]
         s.p(smooth_path(top_d + [(bx + bw, 1030), (bx, 1030)]), P.ink("rock", 1))
-    for k, (bx, by, r) in enumerate([(470, 940, 26), (980, 968, 20), (1250, 920, 30)]):
+    for k, (bx, by, r) in enumerate([(470, 940, 26), (980, 968, 20), (1250, 920, 30),
+                                     # c3 polish: framing boulder heaps of Jebel ed-Deir granite at both corners
+                                     (40, 960, 86), (150, 990, 62), (-30, 1010, 70), (230, 1010, 40),
+                                     (1560, 950, 92), (1440, 990, 64), (1650, 1000, 70), (1360, 1012, 38)]):
         g.boulder(s, bx, by, r, P.ink("rock", 0), P.ink("rock", 2), seed=k + 5, light=lt)
     # broom (Retama): grey-green whippy domes
     for k, (rx, ry, rw) in enumerate([(150, 862, 90), (1450, 840, 110), (760, 930, 70)]):
