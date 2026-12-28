@@ -528,7 +528,7 @@ def build(mode, W, H):
         y_ = mr.uniform(shore_y(x_) + 14, 980)
         kf.stone(s, x_, y_, 2.6 + 6 * (y_ - 880) / 108, SK, lt, mr)
     # flower drifts along the shore strip above the calm foot (gentian, campion), then the path edges
-    for k, (xa, xb) in enumerate(((250, 360), (470, 560), (650, 740))):
+    for k, (xa, xb) in enumerate(()):   # (the shore strip lies in the calm foot: no bright drifts there)
         kf.flower_drift(s, xa, xb, shore_y((xa + xb) / 2) + 8, 3, I, seed=40 + k, n=14,
                         cols=[fl0 for fl0 in (I["flowers"][0], I["flowers"][2])] if not night else I["flowers"][:1], r=(1.8, 2.4))
     # the hikers' path along the shore, entering from the foot and running off toward the left
