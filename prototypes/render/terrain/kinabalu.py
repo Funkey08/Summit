@@ -200,12 +200,15 @@ def repaint(img, sc, lab, ss, style):
                 if 0 <= cx + i < W and anyc[cx + i]:
                     teeth[cx + i] = max(teeth[cx + i], hh * H * (1 - abs(i) / hw) ** 0.7)
         src = arr.copy()
+        crown_before = crown.copy()
         crown2 = crown.copy()
+        warp_top = np.full(W, -1, np.int64)
         for x in xs_c:
             top, bot = ctop[x], cbot[x]
             # find the crown foot: the forest below; stretch rows [top, bot] to [top', bot]
             span = bot - top
             new_top = int(round(bot - span * s[x] - teeth[x]))
+            warp_top[x] = new_top
             ys = np.arange(new_top, bot + 1)
             sy = bot - (bot - ys) / max(1e-6, (bot - new_top) / max(1, span))
             sy = np.clip(np.round(sy).astype(int), top, bot)
@@ -213,6 +216,8 @@ def repaint(img, sc, lab, ss, style):
             arr[ys[okc], x] = src[sy[okc], x]
             crown2[ys[okc], x] = True
         crown = crown2
+        # the trail exporter maps route points and its mask through the same row warp (c22)
+        sc.crown_warp = (crown_before, ctop.copy(), cbot.copy(), warp_top)
     # ---- near farm belt: contour market-garden terraces, forest in gullies / on ridge tops
     rel = h - ndi.gaussian_filter(h, 0.035 * W)
     grad_y = np.abs(np.gradient(h, axis=0))
@@ -262,6 +267,7 @@ def repaint(img, sc, lab, ss, style):
     arr[fst & (nt < 2)] = _mix(fi[0], hz, 0.04)
     arr[fst & (nt == 2)] = _mix(fi[1], hz, 0.04)
     out = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    sc.paint_base = np.asarray(out).copy()       # trail exporter: the repaint is land, not a motif
     return out, beds, row
 
 

@@ -92,6 +92,8 @@ def capture(pid):
             cap.scp, cap.lab = scp, lab.copy()
             out = extras(img.copy(), scp, lab, ss_) if extras else img
             cap.after = np.asarray(out).copy()
+            if getattr(scp, "paint_base", None) is not None:   # c22: a whole-land repaint is land, not a motif
+                cap.before = scp.paint_base
             return out
         os.makedirs(SCRATCH, exist_ok=True)
         return orig(sc, style, m, out_size, ss, os.path.join(SCRATCH, f"{pid}-noon.png"), ex, log)
@@ -148,6 +150,37 @@ def project(sc, idx, lat, lon, h):
     return X, Y, Y0, d
 
 
+def warp_mask(scp, m):
+    """c22: a peak that stretches its crown upward (kinabalu) moves the mask's crown rows the same way."""
+    cw = getattr(scp, "crown_warp", None)
+    if cw is None:
+        return m
+    crown, ctop, cbot, wtop = cw
+    out = m.copy()
+    for x in np.nonzero(wtop >= 0)[0]:
+        top, bot, nt = ctop[x], cbot[x], wtop[x]
+        ys = np.arange(nt, bot + 1)
+        sy = bot - (bot - ys) * (bot - top) / max(1, bot - nt)
+        sy = np.clip(np.round(sy).astype(int), top, bot)
+        ok = crown[sy, x]
+        out[ys[ok], x] = m[sy[ok], x]
+    return out
+
+
+def warp_y(scp, X, Y):
+    cw = getattr(scp, "crown_warp", None)
+    if cw is None:
+        return Y
+    crown, ctop, cbot, wtop = cw
+    Y = Y.copy()
+    for i in range(len(X)):
+        x = int(round(X[i]))
+        if 0 <= x < len(wtop) and wtop[x] >= 0 and ctop[x] - 2 <= Y[i] <= cbot[x]:
+            top, bot, nt = ctop[x], cbot[x], wtop[x]
+            Y[i] = bot - (bot - Y[i]) * (bot - nt) / max(1, bot - top)
+    return Y
+
+
 def mask_of(cap, lat, lon, d, vis, radius):
     from scipy.ndimage import binary_opening
     from scipy.spatial import cKDTree
@@ -164,6 +197,7 @@ def mask_of(cap, lat, lon, d, vis, radius):
     q = np.nan_to_num(q, nan=1e12)
     dd, _ = tree.query(q, distance_upper_bound=radius)
     m[ys[np.isfinite(dd)], xs[np.isfinite(dd)]] = True
+    m = warp_mask(scp, m)
     painted = np.abs(cap.after.astype(np.int16) - cap.before.astype(np.int16)).max(axis=2) > 6
     m &= ~painted
     m = binary_opening(m, iterations=2)
@@ -201,6 +235,7 @@ def main():
         sc0 = cap.sc0
         lat, lon, h, t = route_ground(pid, sc0)
         X, Y, Y0, d = project(sc0, cap.idx, lat, lon, h)
+        Yw = warp_y(sc, X, Y)
         # visibility vs the drawn cast (before squash): hidden if the cast hits nearer ground at that pixel
         xi = np.clip(np.round(X).astype(int), 0, sc0.W - 1)
         yi = np.clip(np.round(Y0).astype(int), 0, sc0.H - 1)
@@ -209,7 +244,7 @@ def main():
         vis = inside & ~np.isnan(hit) & (hit >= d - np.maximum(250.0, 0.04 * d))
         f = cap.out_size[0] / sc0.W
         pts = [[round(float(x * f + 0.5 * f - 0.5), 1), round(float(y * f + 0.5 * f - 0.5), 1), round(float(tt), 4)]
-               for x, y, tt in zip(X, Y, t)]
+               for x, y, tt in zip(X, Yw, t)]
         rad = RADIUS.get(pid, RADIUS["default"])
         mask = mask_of(cap, lat, lon, d, vis, rad)
         # stretches the cast hides (behind a nearer ridge of the same massif, e.g. Everest's Western Cwm behind
