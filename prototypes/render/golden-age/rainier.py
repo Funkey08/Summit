@@ -527,7 +527,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.plants_drift(s, "lupine", 290, 900, 170, 40, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 21, n=11, floor=bank_y)
     kr.plants_drift(s, "paintbrush", 500, 905, 120, 12, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=6, floor=bank_y)
     # two hikers on the boardwalk (bigger than true is fine) and a black-tailed deer grazing beyond the knoll
-    kr.deer(s, 690, 920, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
+    kr.deer(s, 690, bank_y(690) + 5, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
     coats = KI["coats"]
     kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
     kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
