@@ -95,8 +95,8 @@ def mudbrick(s, P, x, y, w, h, lt, lights, seed):
     if rg.random() < 0.35 and w > 30:
         rw = w * 0.4
         s.rect(x + w * 0.1, y - h - rw * 0.7, rw, rw * 0.7, front)
-        s.rect(x + w * 0.1 - 1, y - h - rw * 0.7, rw + 2, 5, P.ink("earth", 3))
-    if w >= g.GRAIN_D * 3:
+        pass  # c3 (roof-room lip line = small shape) s.rect(x + w * 0.1 - 1, y - h - rw * 0.7, rw + 2, 5, P.ink("earth", 3))
+    if P.night or w >= 46:  # c3: day openings only on the bigger houses (grain budget)
         n = 2 if (w > 34 and P.night) else 1   # by day one opening per house (grain budget)
         for k in range(n):
             wx = x + w * (k + 0.5) / n - 3.2
@@ -213,8 +213,8 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{vc})">')
     s.p(smooth_path([(-40, 700), (300, 680), (700, 690), (1100, 676), (1660, 660), (1660, 900), (-40, 900)]), P.ink("meadow", 1))
     road = [(-40, 668), (200, 650), (420, 640), (640, 652), (900, 646), (1150, 632), (1400, 626), (1660, 618)]
-    s.add(f'<path d="{smooth_path([(x, y + 9) for x, y in road], close=False)}" stroke="{P.ink("earth", 3)}" '
-          f'stroke-width="10" fill="none"/>')   # the road's shaded embankment (>= grain, one shape)
+    s.add(f'<path d="{smooth_path([(x, y + 9) for x, y in road], close=False)}" stroke="{P.ink("earth", 2)}" '
+          f'stroke-width="16" fill="none"/>')   # the road's shaded embankment (c3: one mid step, thicker band)
     s.add(f'<path d="{smooth_path(road, close=False)}" stroke="{P.ink("stone", 1) if not P.night else P.ink("stone", 2)}" '
           f'stroke-width="10" fill="none" stroke-linecap="round"/>')
     s.add("</g>")
@@ -224,8 +224,10 @@ def build(mode, W, H):
             col = col if not P.night else g.mix(col, "#1a1e52", 0.6)
             s.rect(bx, by - 15, w, 13, col)
             s.rect(bx, by - 15, w, 3, g.mix(col, "#ffffff", 0.4))
-            for j in range(int(w / 9)):
+            for j in (range(int(w / 9)) if P.night else []):
                 s.rect(bx + 3 + j * 9, by - 11, 5.5, 4, P["win"] if P.night else g.mix(col, "#ffffff", 0.6))
+            if not P.night:  # c3: by day the windows are one pale band (dashes were small shapes)
+                s.rect(bx + 3, by - 11, w - 6, 4, g.mix(col, "#ffffff", 0.6))
             s.circle(bx + 8, by - 1, 3.2, P.deep("rock"))
             s.circle(bx + w - 8, by - 1, 3.2, P.deep("rock"))
             if P.night:
@@ -271,17 +273,17 @@ def build(mode, W, H):
         s.p(smooth_path([(cx - r * 0.9 * (-lt), cy - 2), (cx - r * 0.6 * (-lt), cy - r * 0.5), (cx, cy - r * 0.68), (cx, cy - 2)]),
             P.ink("meadow", 1))
     if not P.night:
-        for _ in range(14):
+        for _ in range(8):  # c3: fewer, bigger drifts (grain)
             px = rg.uniform(560, 1560)
             py = lerp_pts(NEAR, px) + rg.uniform(40, 200)
-            for q in range(3):
-                s.circle(px + q * 7 - 7, py + (q % 2) * 3, 6.4, P["flag_red"])
+            for q in range(5):
+                s.circle(px + q * 8 - 16, py + (q % 2) * 4, 7.6, P["flag_red"])
     with g.mark(s, "flock", "animals"):
         wool = P.ink("wall", 0) if not P.night else P.ink("wall", 2)
         for (sx_, sy_, sc, f) in [(900, 862, 22, 1), (950, 876, 20, -1), (1010, 860, 22, 1), (980, 900, 24, 1),
                                   (1060, 884, 20, -1), (1130, 870, 22, 1), (860, 900, 24, -1)]:
             g.quadruped(s, P, sx_, sy_, sc, wool, kind="sheep", facing=f)
-            s.rect(sx_ + f * 0.6 * sc - 3, sy_ - 0.8 * sc, 6, 7, P.deep("earth"))   # dark face
+            pass  # c3: (dark face rects were small shapes)
         g.quadruped(s, P, 1200, 880, 16, P.deep("wood"), kind="goat", facing=-1)
     g.person(s, P, 790, 880, 52, coat="#6a3a2a" if not P.night else P.ink("earth", 3), pack=False, light=lt)
     s.rect(800, 830, 3, 52, P.deep("wood"))           # the shepherd's crook

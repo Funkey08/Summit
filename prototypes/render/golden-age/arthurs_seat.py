@@ -69,7 +69,7 @@ def PAL(mode):
 
 def R(x, y):
     """ref-1 pixel -> poster frame (summit at 1000,170)."""
-    return ((x - 540) * 1.75 + 1000, (y - 62) * 3.0 + 170)
+    return ((x - 540) * 1.75 + 1000, (y - 62) * 2.4 + 170)
 
 
 # the whole hill's skyline traced from ref-1: Whinny Hill, Hunter's Bog saddle, the Lion's Head, the Haunch
@@ -115,8 +115,8 @@ def build(mode, W, H):
     # rock knuckles stand a little above the smooth hill skyline, so they are drawn first and the hill under them
     def knuckles(x):
         k = 0.0
-        for (cx, hh, ww) in [(SX - 58, 4, 44), (SX - 18, 7, 44), (SX + 18, 9, 40), (SX + 52, 5, 36),
-                             (SX + 140, 4, 56)]:
+        for (cx, hh, ww) in [(SX - 64, 5, 38), (SX - 24, 10, 34), (SX + 14, 14, 50), (SX + 54, 7, 28),
+                             (SX + 140, 5, 60)]:
             u = abs(x - cx) / (ww / 2)
             if u < 1:
                 k = max(k, hh * math.cos(u * math.pi / 2) ** 0.6)
@@ -159,33 +159,37 @@ def build(mode, W, H):
         and narrow clefts inside it (never separate prongs against the sky)."""
         g = random.Random(seed)
         top = [(float(x), crown_top(x) - 1) for x in range(int(x0), int(x1) + 1, 4)]
+        # the foot: one slanting point per broad step (no columnar teeth)
         ft = []
         x = float(x1)
         while x > x0:
-            w = min(x - x0, g.uniform(14, 26))
+            w = min(x - x0, g.uniform(34, 62))
             d = max(4.0, depth(x - w / 2)) * g.uniform(0.8, 1.05)
-            ft += [(x, sky_y(HILL_D, x) + d), (x - w, sky_y(HILL_D, x - w) + d)]
+            ft.append((x - w * g.uniform(0.3, 0.7), sky_y(HILL_D, x - w / 2) + d))
             x -= w
-        ft.append((x0, sky_y(HILL_D, x0) + 2))
+        ft = [(x1, sky_y(HILL_D, x1) + 2)] + ft + [(x0, sky_y(HILL_D, x0) + 2)]
         body = top + ft
         s.p(path(body), c["rock"])
         cid = s.clip(path(body))
         s.add(f'<g clip-path="url(#{cid})">')
-        x = x0 + g.uniform(0, 8)
-        while x < x1:
-            w = g.uniform(22, 40)
-            d = depth(x + w / 2) + 6
-            yt = crown_top(x) - 4
-            if lit_left:
-                s.p(path([(x, yt), (x + w * 0.55, crown_top(x + w * 0.55) - 4), (x + w * 0.5 - 3, yt + d + 20),
-                          (x - 3, yt + d + 20)]), c["rock_lit"])
-            else:
-                s.p(path([(x + w * 0.45, crown_top(x + w * 0.45) - 4), (x + w, crown_top(x + w) - 4),
-                          (x + w + 3, yt + d + 20), (x + w * 0.5 + 3, yt + d + 20)]), c["rock_lit"])
-            ex = x + w * (0.8 if lit_left else 0.1)
-            s.p(path([(ex, crown_top(ex) + 6), (ex + 6.5, crown_top(ex) + 8), (ex - 10 * lt, crown_top(ex) + d + 20),
-                      (ex - 18 * lt, crown_top(ex) + d + 20)]), c["rock_sh"])
+        # a few unequal broken facets: each a lit plane on the knuckle's sun side whose foot is a slanting ledge
+        # (bedding dips gently), a short shaded cleft at some joints, never full-height strips
+        x = x0 + g.uniform(0, 6)
+        k = 0
+        while x < x1 - 8:
+            w = min(x1 - x, g.uniform(26, 40) if k % 2 else g.uniform(52, 86))
+            d = depth(x + w / 2) + 4
+            a, b = (x, x + w * 0.66) if lit_left else (x + w * 0.34, x + w)
+            tp = [(xx, crown_top(xx) - 4) for xx in [a + (b - a) * t / 6 for t in range(7)]]
+            dd = d * g.uniform(0.55, 0.95)
+            tilt = g.uniform(4, 12)
+            s.p(path(tp + [(b - 3 * lt, crown_top(b) + dd - tilt), (a, crown_top(a) + dd + tilt)]), c["rock_lit"])
+            if k % 3 != 1:
+                ex = x + w if lit_left else x
+                s.p(path([(ex - 4, crown_top(ex) + 3), (ex + 4, crown_top(ex) + 3),
+                          (ex - 8 * lt, crown_top(ex) + dd * 0.7)]), c["rock_sh"])
             x += w
+            k += 1
         s.add("</g>")
 
     # the summit knob with the crags of its steep west face running down the left flank (ref-1), shallow on the east
@@ -253,49 +257,44 @@ def build(mode, W, H):
         return 336 - 0.03 * (x - 1100)
 
     def ch(x):
-        return max(0.0, foot(x) - sky_y(CRAGS_D, x))
+        # the cliff grows out of the rising slope at its south end (zero height there), full height toward the prow
+        return max(0.0, foot(x) - sky_y(CRAGS_D, x)) * ss((x - 1050) / 190.0)
 
-    xs = [x for x, _ in CRAGS_D if 1088 <= x <= 1548]
-    # the scree apron first (pale), seated on the slope: a continuous band under the whole cliff, tongues down
+    xs = [x for x, _ in CRAGS_D if 1050 <= x <= 1548]
+    # the scree apron first, seated on the slope and joined to it: ragged tongues of unequal length
     gg = random.Random(9)
     apr_top = [(x, sky_y(CRAGS_D, x) + ch(x) - 2) for x in xs if ch(x) > 2]
     apr_bot = []
-    for x, y in apr_top[::-1]:
-        tongue = 10 + 14 * (0.5 + 0.5 * math.sin(x / 23.0 + 1.3)) * gg.uniform(0.7, 1.1)
-        apr_bot.append((x, y + 16 + tongue * min(1, ch(x) / 40)))
+    for i, (x, y) in enumerate(apr_top[::-1]):
+        if i % 4:
+            continue
+        tongue = gg.choice([6, 12, 20]) * gg.uniform(0.8, 1.2)
+        apr_bot.append((x, y + 10 + tongue * min(1, ch(x) / 50)))
     s.p(smooth_path(apr_top + apr_bot), c["scree"])
-    # the Radical Road: a pale terrace along the apron's foot, then down the slope toward Holyrood (left)
-    rd = [(1530, foot(1530) + 40), (1400, foot(1400) + 42), (1250, foot(1250) + 40), (1120, foot(1120) + 34),
-          (1040, 378), (960, 430), (900, 470)]
-    s.add(f'<path d="{smooth_path(rd, close=False)}" stroke="{c["road"]}" stroke-width="6.5" '
+    # the Radical Road: only its lower run, slanting down the slope toward Holyrood (no ruled underline)
+    rd = [(1180, foot(1180) + 30), (1100, 372), (1030, 400), (960, 440), (900, 476)]
+    s.add(f'<path d="{smooth_path(rd, close=False)}" stroke="{c["road"]}" stroke-width="6" '
           f'stroke-linecap="round" fill="none"/>')
-    # the cliff: one body from the skyline to a ragged foot (buttress toes), tallest at the prow
+    # the cliff: ONE dark wall from the skyline to a ragged foot, tallest at the prow
     top_pts = [(x, sky_y(CRAGS_D, x) - 1) for x in xs]
     toe = []
     for x in xs[::-1]:
-        toe.append((x, sky_y(CRAGS_D, x) + ch(x) + (3 if int(x / 37) % 2 else -2)))
+        toe.append((x, sky_y(CRAGS_D, x) + ch(x)))
     s.p(path(top_pts + toe), c["rock"])
     cliff = path(top_pts + toe)
     kc = s.clip(cliff)
     s.add(f'<g clip-path="url(#{kc})">')
-    # broad lit buttresses of varied width with narrow shaded gullies between (no barcode), leaning with the dip
-    cg = random.Random(5)
-    x = 1086
-    while x < 1540:
-        w = cg.uniform(46, 96)
-        gap = cg.uniform(10, 22)
-        yt = sky_y(CRAGS_D, x) - 6
-        yb = foot(x) + 10
+    # a few broad lit facets of unequal width with slanting edges and a ledge foot (bedding dips south); the dark
+    # wall shows between them as gaps of different widths (never a barcode)
+    for (fa, fw, fd, lean) in [(1080, 196, 0.5, 44), (1300, 54, 0.7, 30), (1376, 128, 0.42, 48)]:
+        yt = sky_y(CRAGS_D, fa) - 6
+        yb = sky_y(CRAGS_D, fa) + max(ch(fa + fw / 2), 12) * fd
         if lit_left:
-            s.p(path([(x, yt), (x + w * 0.62, yt), (x + w * 0.56 - 6, yb), (x - 4, yb)]), c["rock_lit"])
+            q = [(fa, yt), (fa + fw, sky_y(CRAGS_D, fa + fw) - 6), (fa + fw - lean, yb - 6), (fa - lean * 0.3, yb + 4)]
         else:
-            s.p(path([(x + w * 0.38, yt), (x + w, yt), (x + w - 6, yb), (x + w * 0.44 - 4, yb)]), c["rock_lit"])
-        gx = x + w + gap * 0.3
-        s.p(path([(gx, yt), (gx + gap * 0.5, yt), (gx + gap * 0.3 - 4, yb), (gx - gap * 0.2 - 6, yb)]), c["rock_sh"])
-        x += w + gap
-    # the cliff-top lip: a lit edge along the whole skyline (the sill's top), and the prow's lit north face
-    lip = [(x, y) for x, y in top_pts if ch(x) > 14]
-    s.p(path(lip + [(x, y + 7) for x, y in lip[::-1]]), c["rock_top"])
+            q = [(fa, sky_y(CRAGS_D, fa) - 6), (fa + fw, sky_y(CRAGS_D, fa + fw) - 6), (fa + fw + lean * 0.3, yb + 4),
+                 (fa + lean, yb - 6)]
+        s.p(path(q), c["rock_lit"])
     s.add("</g>")
     # the prow: the steep north end, a shaded face falling from the cliff top to the slope
     px_ = 1500
@@ -321,8 +320,27 @@ def build(mode, W, H):
             sx = (x + r * 0.1, x + r) if lit_left else (x - r, x - r * 0.1)
             s.p(smooth_path([(sx[0], cy - r * 0.6), (sx[1], cy - r * 0.2), (sx[1], cy + r * 0.4), (sx[0], cy + r * 0.4)]), sh)
             x += r * gg.uniform(1.1, 1.6)
-    s.rect(-30, 560, 1700, 470, c["tree_sh"])
-    crowns(582, -20, 1660, 30, 1, c["tree"], c["tree_sh"])
+    def tree_mass(cx, base, w, h, seed, under=True):
+        """A stand of broadleaves as ONE ragged mass: dark body, a lit crown side toward the sun, 3-5 lobes."""
+        gg = random.Random(seed)
+        n = gg.randint(3, 5)
+        lobes = []
+        for i in range(n):
+            t = (i + 0.5) / n
+            r = h * gg.uniform(0.45, 0.62) * (0.75 + 0.25 * math.sin(math.pi * t))
+            lobes.append((cx - w / 2 + w * t + gg.uniform(-4, 4), base - r * gg.uniform(0.9, 1.25), r))
+        for (lx, ly, r) in lobes:
+            s.p(blob(lx, ly, r * 1.15, r, gg, n=8, jitter=0.12), c["tree_sh"])
+        s.p(path([(cx - w / 2 - 2, base + (40 if under else 4)), (cx - w / 2, lobes[0][1]), (cx + w / 2, lobes[-1][1]),
+                  (cx + w / 2 + 2, base + (40 if under else 4))]), c["tree_sh"])
+        for (lx, ly, r) in lobes:
+            s.p(blob(lx + lt * r * 0.3, ly - r * 0.25, r * 0.75, r * 0.6, gg, n=7, jitter=0.14), c["tree"])
+
+    # the park's wooded foot behind the town: an uneven dark woodland edge (never a ruled band), a few stands
+    wood = [(-30, 574)] + [(x, 574 + 10 * math.sin(x / 90.0) + 6 * math.sin(x / 37.0 + 1)) for x in range(0, 1700, 40)]
+    s.p(smooth_path(wood, close=False) + " L1700,1040 L-30,1040 Z", c["tree_sh"])
+    for (tx_, tw_, th_, sd_) in [(60, 220, 40, 41), (520, 160, 34, 42), (1300, 260, 40, 43), (1560, 140, 36, 44)]:
+        tree_mass(tx_, 586, tw_, th_, sd_)
     # Holyrood Palace (grey stone, round corner towers with conical caps), left of centre
     px0, py0 = 300, 590
     s.rect(px0, py0 - 40, 180, 40, c["stone"])
@@ -352,7 +370,7 @@ def build(mode, W, H):
     # ---------------------------------------------------------------- the Old Town grown on tiers
     P = c["P"]
 
-    def tenement(x, y, w, h, g, crow, front_ink):
+    def tenement(x, y, w, h, g, crow, front_ink, wins=True):
         """A sandstone tenement: lit front plane, shaded side plane away from the light, slate roof (ridge or a
         crow-stepped gable to the front), chimney stacks with pots, window dashes by storey."""
         sw = w * 0.3
@@ -388,7 +406,7 @@ def build(mode, W, H):
             # (the side plane's own roof piece made slivers: the side wall ends at the eave)
             if w >= 40 and int(x) % 2 == 0:
                 chims += [(x + w - 1 - w * 0.2, top - rh, w * 0.2)]
-        for (cx_, cy_, cw) in chims:
+        for (cx_, cy_, cw) in (chims if wins else []):
             cw = max(cw, galib.GRAIN_D * 1.4)
             chh = max(galib.GRAIN_D * 1.4, w * 0.2)
             s.rect(cx_, cy_ - chh, cw, chh + 2, c["stone_mid"])
@@ -396,17 +414,17 @@ def build(mode, W, H):
             for q in range(0):
                 s.rect(cx_ + cw * (0.15 + 0.45 * q), cy_ - chh - 3.2, max(galib.ACCENT_D, cw * 0.25), 3.2, c["chimney"])
         # windows: one dash per bay per storey
-        sto = 2 if h < 80 else 3
+        sto = 2
         bays = 2
         ww = max(galib.GRAIN_D * 1.3, w * 0.13)
         wh = ww * 1.6
-        if w >= 44 or c["lit"]:
+        if wins and (c["lit"] or g.random() < 0.55):
             for r in range(sto):
                 yy = top + h * (r + 0.3) / sto
                 xs_ = [x + w * (q + 0.5) / bays - ww / 2 for q in range(bays)]
                 galib._wins(s, P, xs_, yy, ww, wh, P.night, g)
 
-    def tier(y, x0, x1, wr, hr, seed, gaps, crow_share=0.35, spire=None):
+    def tier(y, x0, x1, wr, hr, seed, gaps, crow_share=0.35, spire=None, wins=True, kmax=5):
         g = random.Random(seed)
         x = x0
         items = []
@@ -415,8 +433,8 @@ def build(mode, W, H):
                 b = [bb for aa, bb in gaps if aa <= x <= bb][0]
                 x = b + 0.5
                 continue
-            # a cluster of 2-5 tenements of different heights, then a close (gap)
-            k = g.randint(2, 5)
+            # a cluster of 2-kmax tenements of different heights, then a close (gap)
+            k = g.randint(2, kmax)
             for _ in range(k):
                 w = g.uniform(*wr)
                 h = g.uniform(*hr)
@@ -425,12 +443,10 @@ def build(mode, W, H):
                 if x >= x1:
                     break
             x += g.uniform(wr[0] * 0.4, wr[0] * 0.9)
-        # trees in the closes behind the row
-        crowns(y - hr[0] * 0.45, x0, x1, wr[0] * 0.7, seed + 50, c["tree2"], c["tree_sh"])
         for (xx, w, h, crow, r) in items:
             if spire and xx <= spire[0] <= xx + w:
                 continue
-            tenement(xx, y + g.uniform(-3, 3), w, h, g, crow, c["stone"] if r < 0.6 else c["stone_mid"])
+            tenement(xx, y + g.uniform(-3, 3), w, h, g, crow, c["stone"] if r < 0.6 else c["stone_mid"], wins=wins)
         if spire:
             tx, tw, th = spire
             s.rect(tx, y - th, tw, th + 60, c["stone"])
@@ -444,33 +460,49 @@ def build(mode, W, H):
             for px2 in (tx - 3, tx + tw - 3):
                 s.p(path([(px2, y - th - 6), (px2 + 3, y - th - 22), (px2 + 6, y - th - 6)]), c["stone_mid"])
 
-    tier(644, 420, 1500, (30, 40), (40, 66), 7, gaps=[(700, 740), (1110, 1150)], crow_share=0.0,
-         spire=(1010, 22, 92))
-    tier(704, -20, 1360, (34, 50), (58, 92), 8, gaps=[(250, 290), (560, 610), (880, 930)], crow_share=0.35)
-    crowns(744, 440, 860, 30, 5, c["tree2"], c["tree_sh"])
-    tier(758, -20, 470, (46, 64), (76, 116), 9, gaps=[(180, 214)], crow_share=0.4)
-    tier(762, 840, 1340, (46, 64), (72, 110), 10, gaps=[(1060, 1100)], crow_share=0.4)
+    tier(644, 420, 1500, (100, 150), (40, 58), 7, gaps=[(700, 760), (1110, 1170)], crow_share=0.0,
+         spire=(1010, 22, 92), wins=False, kmax=3)
+    tree_mass(735, 640, 70, 40, 31)
+    tree_mass(1140, 640, 70, 36, 32)
+    tier(704, -20, 1360, (80, 118), (60, 90), 8, gaps=[(250, 300), (560, 640), (880, 940)], crow_share=0.3,
+         wins=False, kmax=4)
+    tree_mass(275, 700, 60, 44, 33)
+    tree_mass(600, 704, 90, 50, 34)
+    tree_mass(910, 700, 70, 46, 35)
+    tier(758, -20, 470, (70, 96), (80, 116), 9, gaps=[(180, 230)], crow_share=0.4)
+    tree_mass(650, 770, 200, 60, 36)
+    tier(762, 840, 1340, (70, 96), (76, 110), 10, gaps=[(1060, 1110)], crow_share=0.4)
+    tree_mass(205, 762, 60, 50, 37)
+    tree_mass(1085, 766, 60, 50, 38)
 
-    # ---------------------------------------------------------------- foreground: the wooded slope, Regent Road's
-    # parapet, the Burns Monument, a sycamore at the right edge, people at the parapet
-    s.p(smooth_path([(-30, 780), (400, 770), (900, 786), (1300, 774), (1650, 786)], close=False)
-        + " L1650,1040 L-30,1040 Z", c["tree_sh"])
-    crowns(802, -20, 1660, 44, 3, c["tree"], c["tree_sh"])
-    # the road and its parapet (calm foot)
-    s.rect(-30, 900, 1700, 140, c["parapet_sh"])
-    s.rect(-30, 936, 1700, 110, c["setts"])
-    s.rect(-30, 860, 1700, 44, c["parapet"])
-    s.rect(-30, 860, 1700, 8, c["parapet_sh"])
-    for k in range(0, 1700, 90):
-        s.rect(k - 30, 868, 3, 36, c["parapet_sh"])
+    # ---------------------------------------------------------------- foreground: Calton Hill's own slope with
+    # gorse and its gravel path, a short stretch of Regent Road's parapet (people leaning on it), the Burns
+    # Monument, a sycamore at the right edge
+    ground = [(-30, 842), (300, 850), (700, 846), (1100, 852), (1650, 838)]
+    s.p(smooth_path(ground, close=False) + " L1650,1040 L-30,1040 Z", c["grass_mid"] if mode == "night" else c["grass_sh"])
+    tree_mass(560, 852, 260, 50, 39, under=False)
+    tree_mass(1060, 856, 230, 46, 40, under=False)
+    s.p(smooth_path([(-30, 900), (400, 886), (800, 894), (1200, 884), (1650, 896)], close=False)
+        + " L1650,1040 L-30,1040 Z", c["grass"] if mode == "night" else c["grass_mid"])
+    # the gravel path curving down the slope toward the viewer
+    s.p(smooth_path([(780, 892), (860, 890), (900, 940), (960, 1040), (820, 1040), (800, 960), (760, 900)]), c["road"])
+    # the parapet: a short coped stretch stepping down once, people leaning on it
+    for (a, b, top) in [(560, 860, 862), (860, 1250, 872)]:
+        s.rect(a, top, b - a, 30, c["parapet"])
+        s.rect(a - 4, top - 6, b - a + 8, 8, c["parapet_sh"])
+        s.rect(a, top + 22, b - a, 8, c["parapet_sh"])
     if c["lit"]:
         mopen(s, "lights", "lights")
-        for lx in (160, 620, 1080, 1460):
-            galib.glow(s, lx, 820, 60, c["lit"], 0.35)
+        for lx in (600, 1210):
+            galib.glow(s, lx, 812, 40, c["lit"], 0.3, steps=2)
         mclose(s)
-    for lx in (160, 620, 1080, 1460):  # cast-iron street lamps
-        s.rect(lx - 2, 820, 4, 50, c["rail"])
-        s.p(path([(lx - 7, 820), (lx + 7, 820), (lx + 4, 806), (lx - 4, 806)]), c["lit"] or c["rail"])
+    for lx in (600, 1210):  # two cast-iron street lamps on the parapet
+        s.rect(lx - 2, 812, 4, 52, c["rail"])
+        s.p(path([(lx - 7, 812), (lx + 7, 812), (lx + 4, 798), (lx - 4, 798)]), c["lit"] or c["rail"])
+    # gorse in flower on Calton Hill's slope (left corner and right, under the sycamore)
+    gorse(-40, 940, 250, 54, 21, -0.05)
+    gorse(1290, 948, 330, 58, 22, 0.03)
+    gorse(400, 980, 150, 40, 23, 0.0)
     # the Burns Monument: a Greek round temple (columns, a stepped base and a ribbed cupola)
     bx, by = 320, 862
     s.rect(bx - 70, by - 30, 140, 30, c["mon_sh"])
@@ -499,12 +531,16 @@ def build(mode, W, H):
         s.add(f'<g clip-path="url(#{cid})">')
         s.p(blob(cx_ + lt * r * 0.32, cy_ - r * 0.32, r, r * 0.8, sg_, n=8, jitter=0.16), c["tree"])
         s.add("</g>")
-    # people at the parapet looking at the hill
-    for k, (hx, sc) in enumerate([(700, 1.0), (730, 0.95), (1180, 1.05)]):
+    # people at the parapet looking at the hill, a walker with a dog coming up the path
+    for k, (hx, hy, sc) in enumerate([(700, 902, 1.0), (730, 902, 0.95), (1180, 912, 1.05), (880, 960, 1.25)]):
         col = c["person"][k % 3]
-        hy = 900
         s.p(path([(hx - 8 * sc, hy), (hx - 6 * sc, hy - 40 * sc), (hx + 6 * sc, hy - 40 * sc), (hx + 8 * sc, hy)]), col)
         s.circle(hx, hy - 46 * sc, 6 * sc, c["skin"])
+    with galib.mark(s, "dog", "people"):
+        dx_, dy_ = 916, 962
+        s.p(path([(dx_, dy_ - 14), (dx_ + 24, dy_ - 15), (dx_ + 30, dy_ - 22), (dx_ + 36, dy_ - 20), (dx_ + 33, dy_ - 12),
+                  (dx_ + 26, dy_ - 9), (dx_ + 26, dy_), (dx_ + 21, dy_), (dx_ + 20, dy_ - 8), (dx_ + 6, dy_ - 8),
+                  (dx_ + 5, dy_), (dx_, dy_), (dx_ - 1, dy_ - 9), (dx_ - 8, dy_ - 18)]), c["rail"])
     # gulls (moving)
     mopen(s, "birds", "birds")
     if mode != "night":
