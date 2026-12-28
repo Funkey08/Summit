@@ -428,11 +428,15 @@ enum SnapshotRunner {
 
     private static func renderFrames(_ spec: String, dir: URL) async {
         let parts = spec.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-        guard parts.count == 2, parts[0] >= 1, parts[1] > 0 else {
-            print("frames: SUMMIT_SNAPSHOT_FRAMES must be n,fps (got \(spec))")
+        guard (2...4).contains(parts.count), parts[0] >= 1, parts[1] > 0 else {
+            print("frames: SUMMIT_SNAPSHOT_FRAMES must be n,fps[,start[,span]] (got \(spec))")
             return
         }
+        // n frames at look time start + i * step: step = 1 / fps, or span / n with a span (seconds of look time
+        // spread over the n frames, e.g. the 144 s loop as a time-lapse that loops seamlessly at any n).
         let n = Int(parts[0]), fps = parts[1]
+        let start = parts.count >= 3 ? parts[2] : 0
+        let step = parts.count == 4 && parts[3] > 0 ? parts[3] / Double(n) : 1 / fps
         let out = dir.appendingPathComponent("frames")
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let model = freshModel()
@@ -441,11 +445,11 @@ enum SnapshotRunner {
             model.startClimb(at: Date().addingTimeInterval(-0.4 * Double(mt.minutes) * 60))
             model.now = Date()
         }
-        LookClock.shared.frozen = 0
+        LookClock.shared.frozen = start
         await render(RootView().environment(model), name: "frames/settle", dir: dir) { host, _ in
             var times: [Double] = []
             for i in 0..<n {
-                LookClock.shared.frozen = Double(i) / fps
+                LookClock.shared.frozen = start + Double(i) * step
                 try? await Task.sleep(for: .milliseconds(30))
                 host.layoutSubtreeIfNeeded()
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
