@@ -116,7 +116,7 @@ def repaint(img, sc, lab, ss, style):
     fi = ink("forest", ft)
     arr[far_rock] = fi[far_rock]
     # hero granite: broken ledges on the east wall
-    hero_rock = terr & (mat == T.ROCK) & (d <= 2200)
+    hero_rock = terr & (mat == T.ROCK) & (d <= 2200) & ((d >= 900) | (h >= 2480))
     # (c1: tlib ledges at period 16 read as scratches on this small face; the DEM tones carry the structure)
     # vegetated strips down the granite wall (ref-1: grey slabs between green fall-line strips), from a
     # vertically stretched smooth noise (cells ~2% W wide, ~9% H tall) so they run down the face, never stripes
@@ -132,7 +132,10 @@ def repaint(img, sc, lab, ss, style):
     lit_r = hero_rock & (tone == 2) & ~veg
     arr[lit_r] = ink("rock", np.ones_like(tone))[lit_r]
     # the saddle: terraces (contour treads 3 m high) and the plaza (flattest lawn), dry-stone walls at each step
-    near = terr & (mat == T.GRASS) & (d < 900)
+    lowrow = (np.arange(H) > 0.655 * H)[:, None]
+    up_g = terr & (mat == T.GRASS) & ((h >= 2480) | (d >= 900) | ~lowrow)   # grass on the horn -> cloud forest
+    arr[up_g] = ink("forest", tone)[up_g]
+    near = terr & ((mat == T.GRASS) | (mat == T.ROCK)) & (h < 2480) & (d < 900) & lowrow
     flat = near & (np.nan_to_num(sc.slope, nan=90) < 7)
     flat = ndi.binary_opening(flat, iterations=int(3 * ss))
     lb, nb = ndi.label(flat)
@@ -275,6 +278,19 @@ def extras(style, mo):
         ik = inks(tod)
         img, near, plaza = repaint(img, sc, lab, ss, style)
         dr = ImageDraw.Draw(img)
+        # Huchuy (Una) Picchu: the small dark forested cone at the horn's front-left foot (refs 1, 2, 6); the
+        # DEM smooths it into the saddle, so it is painted (lit side toward the sun, a few granite knuckles)
+        pal = style["pal"]
+        cx_, top_, base_, hw_ = 0.455 * W, 0.535 * H, 0.70 * H, 0.08 * W
+        us = np.linspace(-1, 1, 41)
+        prof = [(cx_ + u * hw_, top_ + (base_ - top_) * (abs(u) ** 2.2)) for u in us]
+        dr.polygon(prof + [(cx_ + hw_, base_ + 0.02 * H), (cx_ - hw_, base_ + 0.02 * H)], fill=pal["forest"][0])
+        lit_side = [p for p, u in zip(prof, us) if u <= 0.1]
+        dr.polygon(lit_side + [(cx_ - hw_ * 0.05, base_), (cx_ - hw_, base_ + 0.02 * H)], fill=pal["forest"][1])
+        for kx, ky, kw in ():
+            gx, gy = cx_ + kx * hw_, top_ + ky * (base_ - top_)
+            dr.polygon([(gx - kw * W, gy + 0.03 * H), (gx, gy), (gx + kw * W * 0.7, gy + 0.03 * H)],
+                       fill=pal["rock"][1])
         rng = np.random.default_rng(17)
         d = np.nan_to_num(sc.dist, nan=1e9)
         # (a) cloud wisps in the Urubamba gorge (left) and under the far ridges (right): moving -> own layer.
