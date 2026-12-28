@@ -193,6 +193,19 @@ def build(mode, W, H):
             fw = r2.uniform(8, 15)
             edge += [(fx + fw, line), (fx, line - r2.uniform(17, 36)), (fx - fw, line + 1)]
         x -= gap
+    # c3 polish (hero blockiness: the glacier tongues' sides were long straight edges): break each long side into
+    # stepped shoulders (a midpoint pushed a few units across the edge), with its own rng so the tongues stay put
+    rn = random.Random(808)
+    dense = [edge[0]]
+    for (xa, ya), (xb, yb) in zip(edge, edge[1:]):
+        L = math.hypot(xb - xa, yb - ya)
+        if L > 26 and min(ya, yb) > cf((xa + xb) / 2) + 60:
+            nx, ny = -(yb - ya) / L, (xb - xa) / L
+            for u in (0.38, 0.66):
+                o = rn.uniform(2.5, 6) * (1 if rn.random() < 0.5 else -1)
+                dense.append((xa + (xb - xa) * u + nx * o, ya + (yb - ya) * u + ny * o))
+        dense.append((xb, yb))
+    edge = dense
     snow = path([(1620, -10)] + edge + [(-20, -10)])
     # lit faces of the rock cleavers between the tongues (light from the right): each cleaver's right half is a paler
     # rock from its crest line to the next tongue, kinked once, so the rock reads as ridges, not one flat block
