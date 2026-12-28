@@ -128,7 +128,7 @@ def render(sc, st, ss, out_size, path, glyphs=(), post=None):
     # c5: on snow the band steps read as stripes: snow (judged on the day ramp, so night snow counts too) takes the
     # smooth ramp colour instead of the stepped band
     hyc = ramp(st.get("snow_hyps", st["hyps"]), hb)
-    snow_w0 = np.clip((hyc.min(axis=-1) - 185.0) / 25.0, 0, 1) * (terr if st.get("snow_nolines", True) else 0)
+    snow_w0 = np.clip((hyc.min(axis=-1) - 150.0) / 55.0, 0, 1) * (terr if st.get("snow_nolines", True) else 0)
     del hyc
     if snow_w0.any():
         col = mix(col, ramp(st["hyps"], h), snow_w0)
