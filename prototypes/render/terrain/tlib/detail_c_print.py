@@ -50,6 +50,19 @@ def inks_of(a, land, k, accents=8):
     sat = [j for j in np.argsort(-c) if chroma[j] >= 70 and j not in order and c[j] >= 12]
     order += sat[:accents]
     order += [j for j in np.argsort(-c) if j not in order][:max(0, k - len(order))]
+    # distinct colours: a bin far (> 40 RGB) from every chosen ink keeps its own ink (dark larch timber must not
+    # become the dark forest green); up to `accents` more
+    chosen = ub[order].astype(np.float32)
+    extra = 0
+    for j in np.argsort(-c):
+        if extra >= accents or c[j] < 20:
+            break
+        if j in order:
+            continue
+        if np.sqrt(((chosen - ub[j]) ** 2).sum(1)).min() > 40:
+            order.append(j)
+            chosen = np.vstack([chosen, ub[j][None].astype(np.float32)])
+            extra += 1
     pix = a[land].astype(np.float64)
     cents = []
     for j in order:
