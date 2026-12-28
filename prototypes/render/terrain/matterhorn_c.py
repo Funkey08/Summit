@@ -28,7 +28,7 @@ PEAK = "matterhorn"
 LAND = MH.LAND
 DAY = dict(MH.DAY)
 NIGHT = T.moonlit_indigo(dict(MH.NIGHT), moon_light=False, sun_az=140, sun_alt=40, tone_edges=[0.45, 0.8])
-NIGHT = dict(NIGHT, moon_path_style="shimmer")
+NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.87, 0.13))   # moon kept in frame at the 0.60 framing
 LIT = -1                     # sun az 140 behind the viewer's left (view az 266): every item lit on its left
 
 
@@ -178,7 +178,7 @@ def extras(style):
             con = float(np.clip(0.85 - d / 2500, 0.3, 0.7))
             g0 = gcol(y, x)
             rk = inks.ramp("rock")
-            kn = 0.5 if night else 1.0
+            kn = 0.3 if night else 1.0
             # loose stones paler than the dark wall they fell from (gneiss grey), lit facet toward the sun
             rr = [D.mix(g0, rk[1], 0.6 * kn), D.mix(g0, rk[2], 0.72 * kn), D.mix(g0, rk[3], 0.85 * kn)]
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
