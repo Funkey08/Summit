@@ -57,7 +57,8 @@ struct AtlasView: View {
                     if let id = model.atlasSlip, let l = labels.first(where: { $0.id == id }) {
                         // The slip is laid out in the whole map area (inset a little), beside its pin.
                         PinSlipPlacement(anchor: l.point, keepClear: Self.pinBox(l.point).union(l.rect.insetBy(dx: -6, dy: -3)),
-                                         label: l.rect, margin: 10) {
+                                         label: l.rect, margin: 10,
+                                         area: Self.slipArea(map: rect, in: geo.size)) {
                             AtlasSlip(id: id, close: { closeSlip() })
                                 .contentShape(Rectangle())
                                 .onTapGesture {}
@@ -121,6 +122,14 @@ struct AtlasView: View {
     /// The box a pin draws in (the slip never covers it).
     static func pinBox(_ p: CGPoint) -> CGRect {
         CGRect(x: p.x - 9, y: p.y - 10, width: 18, height: 18)
+    }
+
+    /// The slip stays over the printed map: its width inset 10 pt, its height a little taller (24 pt above,
+    /// 4 pt below) so a tall slip still fits at 1100 pt; never outside the map's space.
+    static func slipArea(map r: CGRect, in size: CGSize) -> CGRect {
+        let x0 = max(10, r.minX + 10), x1 = min(size.width - 10, r.maxX - 10)
+        let y0 = max(4, r.minY - 24), y1 = min(size.height - 4, r.maxY + 4)
+        return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
 
     private func closeSlip() {
@@ -594,6 +603,8 @@ struct PinSlipPlacement: Layout {
     var keepClear: CGRect
     var label: CGRect
     var margin: CGFloat
+    /// Where the slip may go (the printed map, a little extended); nil = the whole container inset by margin.
+    var area: CGRect? = nil
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
@@ -603,7 +614,8 @@ struct PinSlipPlacement: Layout {
         guard let v = subviews.first else { return }
         let s = v.sizeThatFits(.unspecified)
         let k = keepClear.offsetBy(dx: bounds.minX, dy: bounds.minY)
-        let r = Self.frame(size: s, keepClear: k, area: bounds.insetBy(dx: margin, dy: margin))
+        let r = Self.frame(size: s, keepClear: k, area: area.map { $0.offsetBy(dx: bounds.minX, dy: bounds.minY) }
+                           ?? bounds.insetBy(dx: margin, dy: margin))
         v.place(at: r.origin, proposal: ProposedViewSize(s))
         // The tag string runs from the pin to an eyelet (subview 4) on the slip's near edge: subviews 1 and 2
         // (rising right / rising left) go up from the pin's head and over the pin's label when the label sits
