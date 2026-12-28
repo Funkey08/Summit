@@ -2,12 +2,14 @@
 
 Usage (in prototypes/render/terrain):
   uv run --with numpy --with pillow --with scipy python detail_crops.py IMG --out DIR [--before IMG] [--prefix NAME]
-         [--bands near,middle,far,hero]
+         [--bands near,middle,far,hero] [--tiles]
 
-Writes DIR/<prefix>-<band>-<x0>.png: three windows per band across the frame (x 0-460, 410-870, 820-1280),
+Writes DIR/<prefix>-<band>-x<x0>.png: three windows per band across the frame (x 0-460, 410-870, 820-1280),
 each scaled 2x (nearest, so app pixels stay crisp) with red ticks + labels every 100 frame px on the top and
 left margins; every file is <= 960 px wide, so vision_analyze shows it unscaled. With --before, the same window
 of the before image is stacked above (BEFORE) the image (AFTER). Bands are taken from IMG (the after image).
+--tiles adds DIR/<prefix>-tile<i>-<score>.png: the 3 blockiest 96x96 foreground tiles of IMG (detail.py
+blocky_tiles) with 48 px of context, 2x.
 """
 import os
 import sys
@@ -64,6 +66,9 @@ def main():
     before = opt("--before")
     prefix = opt("--prefix", "detail")
     bands = opt("--bands", "near,middle").split(",")
+    tiles = "--tiles" in args
+    if tiles:
+        args.remove("--tiles")
     img = args[0]
     os.makedirs(out_dir, exist_ok=True)
     im = load(img)
@@ -72,6 +77,12 @@ def main():
     lab, foot, src = detail.region_map(img, sk, 820, 1280)
     bim = load(before) if before else None
     written = []
+    windows = []
+    if tiles:                                   # the 3 blockiest 96x96 foreground tiles, 48 px of context around
+        r = detail.measure(img)
+        for i, (x, y, s) in enumerate(r["blocky_tiles"]):
+            x0, y0 = max(0, x - 48), max(0, y - 48)
+            windows.append((f"tile{i + 1}-{s:.2f}", x0, y0, min(1280, x + 144), min(820, y + 144)))
     for b in bands:
         reg = lab == detail.REGIONS.index(b) + 1
         rows = np.nonzero(reg.any(1))[0]
@@ -79,7 +90,9 @@ def main():
             continue
         y0, y1 = int(rows.min()), int(rows.max()) + 1
         for x0 in XS:
-            x1 = min(1280, x0 + WIN)
+            windows.append((f"{b}-x{x0}", x0, y0, min(1280, x0 + WIN), y1))
+    for name, x0, y0, x1, y1 in windows:
+        if True:
             if bim is not None:
                 top = ticked(bim, x0, y0, x1, y1, "BEFORE")
                 bot = ticked(im, x0, y0, x1, y1, "AFTER")
@@ -88,11 +101,11 @@ def main():
                 pair.paste(bot, (0, top.height + 6))
                 res = pair
             else:
-                res = ticked(im, x0, y0, x1, y1, b.upper())
-            p = os.path.join(out_dir, f"{prefix}-{b}-x{x0}.png")
+                res = ticked(im, x0, y0, x1, y1, name.split("-")[0].upper())
+            p = os.path.join(out_dir, f"{prefix}-{name}.png")
             res.save(p)
             written.append(p)
-            print(p, res.size, f"band {b} rows {y0}-{y1} ({src}, foot {foot})")
+            print(p, res.size, f"window {name} x {x0}-{x1} y {y0}-{y1} ({src}, foot {foot})")
     return written
 
 
