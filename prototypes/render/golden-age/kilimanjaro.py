@@ -421,7 +421,7 @@ def build(mode, W, H):
     gr2 = random.Random(5150)
     gpal = [[A["banana"][0], A["banana"][1], A["banana"][2], A["forest"][3], A["forest"][4]],
             [A["coffee"][0], A["coffee"][1], A["coffee"][2], A["forest"][3], A["forest"][4]]]
-    for _ in range(64):
+    for _ in range(64 if mode != "night" else 0):   # (night: the dark belt keeps its value steps)
         cx_, cy_ = gr2.uniform(-10, 1610), gr2.uniform(fb0 + 10, fb1 - 4)
         k_ = (cy_ - fb0) / max(1.0, fb1 - fb0)
         pal_ = gpal[gr2.random() < 0.45]
@@ -458,7 +458,7 @@ def build(mode, W, H):
     # c4 polish: the hedge read as an empty dark strip at 2x; it now carries broken runs of lit grove crowns
     gr3 = random.Random(5151)
     hx3 = -10.0
-    while hx3 < 1610:
+    while hx3 < 1610 and mode != "night":
         run = gr3.uniform(30, 120)
         if gr3.random() < 0.7:
             pal_ = gpal[gr3.random() < 0.4]
