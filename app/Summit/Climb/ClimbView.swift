@@ -42,7 +42,7 @@ struct ClimbView: View {
                                                             focusX: Self.focusX, rect: PrintClearance.scanRect(w), progress: p),
                         window: w, spans: spans, tucks: [0, 8, 12], label: "climb \(m.id)")
                     let placed = day && DayPrint.current == .placed
-                        ? PrintPlacement.place(spans: spans, fit: fit0, window: w, extremes: { r in
+                        ? PrintPlacement.place(spans: spans, fit: fit0, window: w, widths: [400, 400, 370, 450, PrintClearance.taskWidth(s.task)], extremes: { r in
                             BackdropTone.extremes(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                   focusX: Self.focusX, rect: r, progress: p)
                         }, label: "climb \(m.id)") : nil
@@ -140,6 +140,12 @@ enum PrintClearance {
     static func scanRect(_ w: CGSize) -> CGRect {
         CGRect(x: ExpeditionView.Layout.margin, y: max(0, w.height - 280),
                width: min(520, w.width - 2 * ExpeditionView.Layout.margin), height: 170)
+    }
+
+    /// The task line's printed width (one line; two lines fill the 520 pt column).
+    static func taskWidth(_ task: String?) -> CGFloat {
+        guard let task, let f = NSFont(name: "AvenirNext-Medium", size: 17) else { return 300 }
+        return min(520, (task as NSString).size(withAttributes: [.font: f]).width + 8)
     }
 
     static func twoLines(_ task: String?) -> Bool {
@@ -550,13 +556,16 @@ enum PrintPlacement {
     struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double }
 
     static func place(spans: [PrintClearance.Span], fit: PrintClearance.Fit, window w: CGSize,
-                      bigGroup: Int = 1, extremes: (CGRect) -> (lo: Double, hi: Double)?, label: String) -> Result {
+                      bigGroup: Int = 1, widths: [CGFloat] = [], extremes: (CGRect) -> (lo: Double, hi: Double)?,
+                      label: String) -> Result {
         let x = ClimbView.printMargin, width = min(500, w.width - 2 * x)
         func eval(_ lift: CGFloat) -> Result {
             var inks: [Bool] = [], score = Double.infinity
-            for s in spans {
+            for (i, s) in spans.enumerated() {
                 let off = fit.dy + lift - (s.group >= 1 ? fit.tuck : 0) + (s.group == 2 ? fit.gap : 0)
-                let r = CGRect(x: x, y: w.height - (s.hi + off), width: width, height: s.hi - s.lo)
+                // Each line's own printed width: a wide box judged the ink by ground the line never covers.
+                let lw = i < widths.count ? min(width, widths[i]) : width
+                let r = CGRect(x: x, y: w.height - (s.hi + off), width: lw, height: s.hi - s.lo)
                 guard let e = extremes(r) else { inks.append(true); continue }
                 let dark = BackdropTone.contrast(PosterTitle.printInkLuminance, e.lo)
                 let cream = BackdropTone.contrast(PosterTitle.creamLuminance, e.hi)
