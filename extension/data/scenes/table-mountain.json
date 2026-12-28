@@ -1146,6 +1146,85 @@
           "x": 290
         }
       ]
+    },
+    {
+      "type": "bank",
+      "name": "afg-nearsand",
+      "ink": "mat.sand",
+      "mix": [
+        "leaf.fynbos.0",
+        0.12
+      ],
+      "scale": 30,
+      "points": [
+        [
+          300,
+          960.0
+        ],
+        [
+          400,
+          900.0
+        ],
+        [
+          490,
+          868.0
+        ],
+        [
+          620,
+          858.0
+        ],
+        [
+          760,
+          862.0
+        ],
+        [
+          880,
+          874.0
+        ],
+        [
+          980,
+          905.0
+        ],
+        [
+          1060,
+          960.0
+        ]
+      ]
+    },
+    {
+      "type": "clump",
+      "on": "afg-nearsand",
+      "x": 600,
+      "n": 3,
+      "spread": 70,
+      "scale": 34,
+      "sink": [
+        3,
+        12
+      ],
+      "species": "dune"
+    },
+    {
+      "type": "rocks",
+      "on": "afg-nearsand",
+      "seed": 3,
+      "species": [
+        [
+          "rock/boulder-c",
+          null,
+          1
+        ]
+      ],
+      "at": [
+        [
+          760,
+          26
+        ]
+      ],
+      "sink": [
+        2,
+        8
+      ]
     }
   ]
 }
