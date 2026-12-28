@@ -312,11 +312,12 @@ def scene(pr, tod, d):
         pr.poly(k, bank, v)
     # lavender rows (violet = blue+red tints) receding along the bank: uneven lengths and gaps (an even row of
     # slabs read as a dashed road marking at night)
-    for (x0, w) in [(300, 64), (382, 98), (500, 44), (562, 120), (700, 70), (784, 52)]:
-        row = [(x0, LB + 6), (x0 + w, LB + 6), (x0 + w - 4, LB + 14), (x0 + 4, LB + 14)]
-        pr.poly("R", row, 0.55 if not night else 0.45)
-        pr.poly("Y", row, 0.0)
-        pr.poly("B", row, 0.5 if not night else 0.85)
+    # (lavender rows dropped: at app size, as slabs, pills or bead rows, they read as a dashed line on the bank)
+    for (x0, w) in []:
+        inks_ = {}
+        for k, v in inks_.items():
+            for j, bx_ in enumerate(range(int(x0 + 5), int(x0 + w - 3), 12)):  # separate domed lavender bushes
+                pr.ellipse(k, bx_, LB + 10 - (j % 2), 5.0, 6.5, v)
     # pampas grass (susuki): key stems, plumes as ochre/paper leaves (yellow alone, blue knocked out)
     def susuki(cx, base, hgt, n, seed):
         r = random.Random(seed)
