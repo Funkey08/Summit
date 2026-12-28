@@ -474,6 +474,45 @@ def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, tufts=None):
 
 
 # ---------------------------------------------------------------------------------------------- life
+def hiker(dr, x, y, s, inks, rng, lit=-1, ground=None, jacket=0, face=1, stride=0.0):
+    """A walking hiker (4 tones): legs mid-stride (far leg in shade, knee bent), boots, a jacket with a lit side
+    and a shaded back, a day pack with a lit flap, an arm swinging a trekking pole, a head with a sun hat."""
+    jk = inks.ramp("jacket")[jacket % 3]
+    jk_l = mix(jk, (255, 240, 220), 0.3) if not inks.night else mix(jk, D.MOON_EDGE, 0.35)
+    jk_d = mix(jk, (20, 20, 50), 0.4)
+    pants, skin, blk = inks.ink("pack"), inks.ink("skin"), inks.ink("black")
+    pk = mix(inks.ramp("jacket")[(jacket + 1) % 3], (40, 40, 60), 0.35)
+    if ground is not None:
+        ground_shadow(dr, x, y, s * 0.6, ground, lit, h=max(S_MIN * 0.5, s * 0.04))
+    hip = (x, y - s * 0.47)
+    st = 0.13 + 0.05 * stride
+    for k, c in ((-1, mix(pants, (0, 0, 0), 0.3)), (1, pants)):          # far leg (shade) first
+        knee = (x + face * k * s * st * 0.6 + face * s * 0.03, y - s * 0.24)
+        foot = (x + face * k * s * st, y - s * 0.02)
+        taper(dr, hip, knee, max(4.0, s * 0.1), max(4.0, s * 0.08), c)
+        taper(dr, knee, foot, max(4.0, s * 0.08), max(4.0, s * 0.07), c)
+        poly(dr, blob(foot[0] + face * s * 0.03, foot[1], max(S_MIN * 0.6, s * 0.06), max(S_MIN * 0.5, s * 0.03),
+                      6, rng, 0.1, flat=y), blk)
+    sh = (x + face * s * 0.05, y - s * 0.82)
+    poly(dr, [(hip[0] - s * 0.11, hip[1] + 3), (sh[0] - s * 0.12, sh[1]), (sh[0] + s * 0.12, sh[1] + 2),
+              (hip[0] + s * 0.11, hip[1] + 3)], jk)
+    poly(dr, [(hip[0] + lit * s * 0.11, hip[1] + 3), (sh[0] + lit * s * 0.12, sh[1] + 1),
+              (sh[0] + lit * s * 0.03, sh[1]), (hip[0] + lit * s * 0.02, hip[1] + 2)], jk_l)
+    # pack on the back (away from the walking direction)
+    bx = sh[0] - face * s * 0.16
+    poly(dr, blob(bx, y - s * 0.66, s * 0.1, s * 0.17, 9, rng, 0.06), pk)
+    poly(dr, blob(bx + lit * s * 0.03, y - s * 0.78, s * 0.07, s * 0.05, 6, rng, 0.06), mix(pk, (255, 250, 235), 0.3))
+    # swinging arm + pole
+    hand = (sh[0] + face * s * 0.16, y - s * 0.5)
+    taper(dr, (sh[0] + face * s * 0.04, sh[1] + s * 0.04), hand, max(4.0, s * 0.08), max(4.0, s * 0.06), jk_d)
+    band(dr, hand, (hand[0] + face * s * 0.12, y), 4.0, mix(blk, pants, 0.4))
+    # head + hat
+    hx, hy = sh[0] + face * s * 0.02, sh[1] - s * 0.09
+    poly(dr, blob(hx, hy, s * 0.07, s * 0.08, 8, rng, 0.05), skin)
+    poly(dr, blob(hx, hy - s * 0.06, s * 0.11, max(S_MIN * 0.5, s * 0.025), 7, rng, 0.05), mix(pants, (220, 200, 160), 0.5))
+    poly(dr, blob(hx - face * s * 0.005, hy - s * 0.09, s * 0.06, s * 0.04, 6, rng, 0.05), mix(pants, (220, 200, 160), 0.35))
+
+
 def photographer(dr, x, y, s, inks, rng, lit=-1, ground=None, jacket=1, face=1):
     """A photographer at a tripod facing the mountain: straight legs, jacket with a lit side, cap, arms to the
     camera, a dark camera body on three splayed legs."""

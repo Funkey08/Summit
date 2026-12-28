@@ -406,9 +406,13 @@ def near_bank(img, sc, ytop, inks, night, style):
         for k, u in enumerate((0.62, 0.66)):
             i = int(u * 13)
             x, y, _ = pts[i]
-            items.append((y + 1, "walker", x + k * 30, y + 2, 70.0, k))
+            items.append((y + 1, "walker", x + k * 44, y + 2, 84.0 - 6 * k, k))
     x, y, _ = pts[4]
     items.append((y + 2, "photo", x, y + 2, 74.0, 1))
+    # keep the trail clear in front of the people (flowers there hid the hikers)
+    ppl = [(it[2], it[3]) for it in items if it[1] in ("walker", "photo")]
+    items[:] = [it for it in items if not (it[1] in U.FLOWERS and
+                                           any(abs(it[2] - px) < 46 and it[3] > py - 12 for px, py in ppl))]
     # ---- life: a deer grazing at the right rise, a jay on the big boulder (day)
     x = 0.82 * W
     items.append((float(ytop[int(x)]) + 40, "deer", x, float(ytop[int(x)]) + 40, 120.0, 0))
@@ -436,7 +440,7 @@ def near_bank(img, sc, ytop, inks, night, style):
             if r[4] >= 150 and not night:
                 U.jay(dr, r[2] + 10, r[3] - r[4] * 0.55, 34, inks, rr, LIT, face=-1)
         elif k == "walker":
-            D.walker(dr, r[2], r[3], r[4], inks, rr, LIT, g, jacket=r[5] * 2, face=1, pole=True)
+            U.hiker(dr, r[2], r[3], r[4], inks, rr, LIT, g, jacket=r[5] * 2, face=1, stride=float(r[5]))
         elif k == "photo":
             U.photographer(dr, r[2], r[3], r[4], inks, rr, LIT, g, jacket=1, face=1)
         elif k == "deer":
