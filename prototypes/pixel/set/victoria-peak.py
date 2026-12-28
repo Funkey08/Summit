@@ -177,8 +177,21 @@ class Scene:
                         h = 2 + int(rr.random() * 2)
                         rect(img, x, y - h, x + w, y, S[1] if not self.night else S[2])
                         img[y - h:y, x] = S[0] if not self.night else S[1]
-                        if self.night and rr.random() < 0.55:
+                        roll = rr.random()
+                        if self.night and roll < 0.55:
                             put(self.lights, x + (1 if w > 2 else 0), y - h + 1, P('win'))
+        # building clusters on the high ground: Peak houses around Victoria Gap, Mount Kellett, Pok Fu Lam side
+        for (ccx, n, spread) in ((126, 9, 12), (156, 7, 9), (232, 6, 8), (276, 8, 10)):
+            for _ in range(n):
+                x = int(ccx + (rr.random() * 2 - 1) * spread)
+                y = int(self.ridge[x] + 4 + rr.random() * 9)
+                w = 2 + int(rr.random() * 3)
+                h = 2 + int(rr.random() * 2)
+                rect(img, x, y - h, x + w, y, S[1] if not self.night else S[2])
+                rect(img, x, y - h, x + 1, y, S[0] if not self.night else S[1])
+                roll = rr.random()
+                if self.night and roll < 0.6:
+                    put(self.lights, x + 1, y - h + 1, P('win'))
         # radio masts on the summit hump
         sx = 186
         st = int(self.ridge[sx])
