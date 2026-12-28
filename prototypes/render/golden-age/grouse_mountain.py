@@ -231,14 +231,28 @@ def build(mode, W, H):
                 xx = x + hr.uniform(0, 20)
                 while xx < x + run - 12:
                     n = hr.randint(2, 5)
+                    hs = []
                     for j in range(n):
                         w, h = hr.uniform(8, 11), hr.uniform(6, 8)
-                        yb = yb_of(xx)
-                        s.rect(xx, yb - h, w + 0.6, h + 2, c["house"])
-                        s.p(path([(xx - 1.5, yb - h), (xx + w / 2, yb - h - 4.5), (xx + w + 1.5, yb - h)]), c["roof"])
-                        if night and hr.random() < 0.7:
-                            s.rect(xx + 2.5, yb - h + 2.5, 3.2, 2.6, c["win"])
+                        hs.append((xx, w, h, yb_of(xx)))
                         xx += w
+                    # one facade polygon and one roof polygon per cluster (no seams between touching houses)
+                    top = []
+                    for (hx_, w, h, yb) in hs:
+                        top += [(hx_, yb - h), (hx_ + w, yb - h)]
+                    x_end = hs[-1][0] + hs[-1][1]
+                    s.p(path(top + [(x_end, hs[-1][3] + 2), (hs[0][0], hs[0][3] + 2)]), c["house"])
+                    roof = []
+                    for (hx_, w, h, yb) in hs:
+                        roof += [(hx_ - (1.5 if hx_ == hs[0][0] else 0), yb - h), (hx_ + w / 2, yb - h - 4.5)]
+                    roof.append((x_end + 1.5, hs[-1][3] - hs[-1][2]))
+                    roof += [(hx_ + w, yb - h + 1.5) for (hx_, w, h, yb) in hs[::-1]][:1] + \
+                            [(hx_, yb - h + 1.5) for (hx_, w, h, yb) in hs[::-1]]
+                    s.p(path(roof), c["roof"])
+                    if night:
+                        for (hx_, w, h, yb) in hs:
+                            if hr.random() < 0.7:
+                                s.rect(hx_ + 2.5, yb - h + 2.5, 3.2, 2.6, c["win"])
                     xx += hr.uniform(16, 40)
             x += run + hr.uniform(10, 50)
 
