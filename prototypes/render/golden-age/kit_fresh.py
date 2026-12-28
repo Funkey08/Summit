@@ -603,3 +603,25 @@ def cow(s, x, y, L, K, lt, rng, facing=1, grazing=False):
     s.p(path([(tx, by - h * 0.3), (tx - f * L * 0.06, by + h * 0.2), (tx - f * L * 0.04, by + h * 0.5), (tx + f * L * 0.01, by - h * 0.1)]),
         K["dark"])
     s.p(smooth_path([(x - L * 0.5, y + 1), (x, y - 1.5), (x + L * 0.6, y + 1), (x, y + 3)]), K["ground_sh"])
+
+
+def cushion(s, x, y, w, K, lt, rng, flower=None):
+    """An alpine cushion plant (moss campion, saxifrage): a low mound of 5-8 small lobes in two greens with a lit
+    rim on the light side, optionally dotted with flowers in one colour. K keys: tuft_lit, tuft_sh."""
+    n = rng.randint(5, 8)
+    lobes = []
+    for i in range(n):
+        u = (i + 0.5) / n
+        lx = x - w / 2 + w * u + rng.uniform(-1.5, 1.5)
+        lh = w * 0.32 * math.sin(math.pi * u) ** 0.6 + 1.5
+        lobes.append((lx, y - lh, w / n * 0.9))
+    s.p(path([(x - w / 2 - 1, y + 1)] + [(lx, ly) for lx, ly, _ in lobes] + [(x + w / 2 + 1, y + 1)]), K["tuft_sh"])
+    for lx, ly, r in lobes:
+        if (lx < x) == (lt < 0):
+            s.p(path([(lx - r, ly + r * 0.6), (lx - r * 0.3, ly - r * 0.25), (lx + r * 0.6, ly), (lx, ly + r * 0.7)]), K["tuft_lit"])
+    if flower:
+        for lx, ly, r in lobes:
+            if rng.random() < 0.7:
+                fx, fy = lx + rng.uniform(-r * 0.4, r * 0.4), ly + rng.uniform(0, r * 0.4)
+                rr = max(ACC * 0.75, r * 0.4)
+                s.p(path([(fx - rr, fy), (fx, fy - rr), (fx + rr, fy), (fx, fy + rr * 0.8)]), flower)

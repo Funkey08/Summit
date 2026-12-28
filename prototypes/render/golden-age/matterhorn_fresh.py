@@ -455,6 +455,15 @@ def build(mode, W, H):
     kf.boulder(s, 150, 905, 44, 20, R, lt, random.Random(2))
     kf.boulder(s, 1170, 948, 112, 46, R, lt, random.Random(3), cracks=2)
     kf.boulder(s, 1255, 930, 60, 30, R, lt, random.Random(4))
+    # alpine cushions (moss campion pink, gentian blue, plain saxifrage) at the sides of the near meadow, bigger nearer
+    cr_ = random.Random(800)
+    for k in range(16):
+        side = k % 2
+        x_ = cr_.uniform(0, 185) if side == 0 else cr_.uniform(1095, 1250)
+        y_ = cr_.uniform(shore_y(x_) + 14, 985)
+        t_ = (y_ - 870) / 110
+        fc = cr_.choice([fl[2], fl[0], None]) if not night else cr_.choice([fl[1], None])
+        kf.cushion(s, x_, y_, 12 + 16 * t_, R, lt, cr_, flower=fc)
     # cotton grass clumps: big near the sides, smaller toward the middle
     for k, (x_, y_, h_, n_) in enumerate([(40, 952, 70, 5), (1100, 942, 74, 6), (1240, 905, 46, 4)]):
         kf.cotton_grass(s, x_, y_, h_, R, random.Random(400 + k), n=n_, lt=lt)
