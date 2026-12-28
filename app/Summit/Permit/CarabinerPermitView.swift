@@ -233,6 +233,7 @@ struct CarabinerPermitView: View {
                         .truncationMode(.tail)
                         // the stamp lands at the line's right end: the task stops short of it
                         .padding(.trailing, Self.stampRoom)
+                        .accessibilityLabel(model.plan.task.isEmpty ? "No task" : "For \(model.plan.task)")
                 }
             }
             .padding(.horizontal, PlanForm.margin)
