@@ -69,7 +69,7 @@ def PAL(mode):
 
 def R(x, y):
     """ref-1 pixel -> poster frame (summit at 1000,170)."""
-    return ((x - 540) * 1.75 + 1000, (y - 62) * 3.0 + 170)
+    return ((x - 540) * 1.75 + 1000, (y - 62) * 2.4 + 170)
 
 
 # the whole hill's skyline traced from ref-1: Whinny Hill, Hunter's Bog saddle, the Lion's Head, the Haunch
