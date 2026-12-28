@@ -115,6 +115,11 @@ struct CarabinerPermitView: View {
                               y: Self.rest.y + (Self.clipPos.y - Self.rest.y) * q)
                 gate = gateOpening(at: pos)
                 turn = turning(at: pos)
+            } else if let s = model.snapshotClipSettle {
+                // Snapshot frames of the snap-over: on the sling, the gate shutting with a small settle.
+                pos = Self.clipPos; clipped = true
+                gate = CGFloat(max(0, cos(s * .pi / 2)))
+                turn = 7 * cos(s * 2.5 * .pi) * exp(-3 * s)
             }
         }
     }

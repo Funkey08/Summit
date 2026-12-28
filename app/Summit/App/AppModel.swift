@@ -464,6 +464,8 @@ final class AppModel {
     @ObservationIgnored var snapshotClip: Double?
     /// Snapshot only: the carabiner already clipped (the permit issued).
     @ObservationIgnored var snapshotClipped = false
+    /// Snapshot only (motion GIF frames): the carabiner on the sling, its gate this far through the settle (0...1).
+    @ObservationIgnored var snapshotClipSettle: Double?
     /// Snapshot hook: the logbook opens in edit mode.
     @ObservationIgnored var snapshotLogbookEditing = false
     @ObservationIgnored var snapshotCreditsShown = false

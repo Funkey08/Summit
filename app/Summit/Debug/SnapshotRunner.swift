@@ -214,6 +214,20 @@ enum SnapshotRunner {
         case .framed: shots += framedShots
         default: break
         }
+        // SUMMIT_SNAPSHOT_CLIPGIF=1: only the carabiner clip as motion frames (rest -> sling -> gate settles -> issued).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_CLIPGIF"] != nil {
+            var frames: [(String, (AppModel) -> Void)] = []
+            for i in 0...9 {
+                let q = 1 - pow(1 - Double(i) / 9, 2)
+                frames.append((String(format: "clip-%02d", i), { m in m.snapshotClip = q; m.openPermitForPlan() }))
+            }
+            for i in 1...6 {
+                let s = Double(i) / 6
+                frames.append((String(format: "clip-%02d", 9 + i), { m in m.snapshotClipSettle = s; m.openPermitForPlan() }))
+            }
+            frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
+            shots = frames
+        }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
             shots = shots.filter { s in only.contains { s.0.hasPrefix($0) } }
