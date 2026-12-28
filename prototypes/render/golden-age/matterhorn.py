@@ -313,6 +313,23 @@ def build(mode, W, H):
         s.p(path([(x0 + 22, y0 - t1), (x0 + L * 0.8, y0 + L * dip - t1 * 0.5), (x0 + L, y0 + L * dip), (x0, y0)]), K["bed"])
     for (lx, ly, lw, lh) in [(80, 300, 40, 26), (210, 440, 30, 22)]:
         s.p(blob(lx, ly, lw / 2, lh / 2, gb, n=7, jitter=0.3), K["lichen"])
+    # c2 polish (ref-4/ref-5: the Riffelhorn's serpentinite is broken into many short beds and steps, not a few big
+    # planes): a field of short bedding steps dipping right, each a lit top over a dark undercut, graded in length,
+    # with lichen flecks on a few; own rng so the planes above stay put
+    gb2 = random.Random(7707)
+    for k_ in range(90):
+        y0 = gb2.uniform(40, 760)
+        x0 = gb2.uniform(-20, min(740, 80 + (y0 - 40) * 1.1))  # the crag widens downward: keep steps on the rock
+        L = gb2.uniform(28, 90) * (0.7 + 0.5 * max(0, y0) / 800)
+        dip = 0.42 + gb2.uniform(-0.08, 0.08)
+        t1 = gb2.uniform(7, 11)
+        t2 = gb2.uniform(6, 10)
+        s.p(path([(x0 + 4, y0 + 2), (x0 + L, y0 + L * dip + 2), (x0 + L - 10, y0 + L * dip + t2), (x0 + 8, y0 + t2 + 2)]),
+            K["deep"] if k_ % 3 else K["shade"])
+        s.p(path([(x0 + 10, y0 - t1), (x0 + L * 0.85, y0 + L * dip - t1 * 0.6), (x0 + L, y0 + L * dip), (x0, y0)]),
+            K["bed"] if k_ % 4 else K["lit"])
+        if k_ % 7 == 0:
+            s.p(blob(x0 + L * 0.4, y0 + L * dip * 0.4 - t1 * 0.3, 7, 4, gb2, n=6, jitter=0.3), K["lichen"])
     for (tx0, ty0, tl) in [(420, 690, 160), (600, 740, 160), (250, 740, 140)]:  # turf benches near the shore
         s.p(smooth_path([(tx0, ty0), (tx0 + tl * 0.5, ty0 + tl * 0.18), (tx0 + tl, ty0 + tl * 0.42), (tx0 + tl * 0.4, ty0 + tl * 0.34)]),
             K["turf"])
