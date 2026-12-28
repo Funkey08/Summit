@@ -23,7 +23,7 @@ NOON = dict(
     person="#2f3440", jacket="#d0452f", jacket2="#2f63b8", bike="#2a2a30", lizard="#3a5a3a", lamp="#5f6672",
     shadow=(30, 26, 48), shadow_alpha=80,
     cone_lit="#7a5e52", rust="#8a4a32", rust2="#6a3a2a", pine="#3f5a3a", pine2="#2f4630", trail="#c8b48c",
-    heli="#b8bca8", cloud="#fbfaf4",
+    heli="#b8bca8", cloud="#fbfaf4", taji_lit="#e2685a",
 )
 NIGHT = dict(NOON,
     sky0="#2f3b69", sky1="#25305a", sky2="#1b2447", sun="#f4e8c2", sun2="#f4e8c2",
@@ -34,7 +34,7 @@ NIGHT = dict(NOON,
     person="#0f1014", jacket="#5c2530", jacket2="#24386a", bike="#0c0c10", lizard="#141a14", lamp="#f5c75a",
     shadow=(4, 6, 16), shadow_alpha=120,
     cone_lit="#26273f", rust="#2a2028", rust2="#201820", pine="#141a1a", pine2="#101414", trail="#5a5e78",
-    heli="#3a3e4c", cloud="#3b4775",
+    heli="#3a3e4c", cloud="#3b4775", taji_lit="#4a2430",
 )
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
@@ -55,13 +55,35 @@ def cone(n=900):
 
 
 def tajinaste(sc, x, y, h, p):
-    w = h * 0.13
-    spire = [(x - w, y - h * 0.18), (x - w * 0.95, y - h * 0.6), (x - w * 0.6, y - h * 0.88), (x, y - h), (x + w * 0.6, y - h * 0.88),
-             (x + w * 0.95, y - h * 0.6), (x + w, y - h * 0.18)]
-    sc.add(scallop(x, y - h * 0.08, w * 2.0, h * 0.09, lobes=9, depth=0.25), p["stem"], sh=1.5)
+    """Tajinaste rojo: a narrow, round-topped cone of red florets on a silver-green leaf rosette."""
+    w = h * 0.12
+    spire = [(x - w, y - h * 0.16), (x - w * 0.98, y - h * 0.55), (x - w * 0.75, y - h * 0.82), (x - w * 0.42, y - h * 0.95),
+             (x, y - h), (x + w * 0.42, y - h * 0.95), (x + w * 0.75, y - h * 0.82), (x + w * 0.98, y - h * 0.55),
+             (x + w, y - h * 0.16)]
+    ros = []
+    for i in range(9):
+        a = math.pi * (0.08 + 0.84 * i / 8)
+        L = w * 2.2
+        ros.append([(x - w * 0.3, y), (x + math.cos(a) * L - 2, y - math.sin(a) * L * 0.55),
+                    (x + math.cos(a) * L + 2, y - math.sin(a) * L * 0.55), (x + w * 0.3, y)])
+    sc.add(ros, p["heli"] if "heli" in p else p["stem"], sh=1.2)
     sc.add(spire, p["taji"], sh=1.8)
-    sc.add([[(x - w * 0.5, y - h * (0.3 + 0.16 * k)), (x, y - h * (0.36 + 0.16 * k)), (x + w * 0.5, y - h * (0.3 + 0.16 * k))]
-            for k in range(4)], p["taji2"])
+    # florets: offset rows of small dark notches, a lit column of paler florets on the sun side
+    fl, lit = [], []
+    rows = int(h / 9)
+    for k in range(rows):
+        t = 0.2 + 0.72 * k / max(1, rows - 1)
+        yy = y - h * t
+        half = w * (1.0 - max(0.0, t - 0.55) * 1.6)
+        n = 3 if half > w * 0.5 else 2
+        for j in range(n):
+            xx = x - half * 0.7 + (j + 0.5 * (k % 2)) * (1.4 * half / max(1, n - 0.5))
+            if abs(xx - x) > half * 0.85:
+                continue
+            fl.append([(xx - 2.2, yy), (xx, yy + 2.6), (xx + 2.2, yy), (xx, yy + 1.0)])
+        lit.append([(x + half * 0.35, yy - 1.5), (x + half * 0.7, yy), (x + half * 0.35, yy + 1.5)])
+    sc.add(fl, p["taji2"])
+    sc.add(lit, p["taji_lit"])
 
 
 def retama(sc, x, y, r, p, seed=0):
