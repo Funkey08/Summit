@@ -179,6 +179,11 @@ grid, so the grain is set here and measured:
 - Lanes and fields first, then trees **behind** each tier, then houses in **clusters of 2-5 on 2-3 stepped
   tiers**, denser toward the centre, thinning to lone roofs. Never rows of identical icons, never specks.
   Grounded: every house on its ground line (`ground(x)`), nothing floating, drawing order back to front.
+- **Far and city bands** (a town across a loch or bay, a city under the peak): `kit.town_band(img, x0, x1,
+  base_fn, h, inks, sun, night, lit, seed)`: joined flat facades of varied width/height in 2 wall inks, a
+  roof line, no day windows under 14 app px of height, night windows in aligned 2x2 px rows. Never hundreds of
+  1-2 px specks (Grouse, Ben Nevis cycle 1) and never a grid of separate boxes each with windows (Arthur's
+  Seat, McMurdo cycle 1): the Victoria Peak / Diamond Head band is the measure.
 
 ## 8. People, animals, life (`tlib.life`)
 - 3-6 kinds of life per scene at poster scale: people (walkers 5-14 px, hiker with pack), animals of the place
