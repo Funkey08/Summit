@@ -272,7 +272,7 @@ def extras(style):
             lay = mo.layer(img)
             ld = ImageDraw.Draw(lay)
             for (x, y, pm) in lamps:
-                r = max(6.0, pm * 1.1)
+                r = float(np.clip(pm * 0.5, 5.0, 8.0))
                 ld.ellipse([x - r * 2.2, y - r * 1.6, x + r * 2.2, y + r * 1.6], fill=(140, 110, 110, 110))
                 ld.ellipse([x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6], fill=(255, 214, 140, 255))
             img = mo.mark("town-lights", lay, img, dict(kind="twinkle", period_s=5, rate=0.1), depth="foreground")
