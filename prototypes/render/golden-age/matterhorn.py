@@ -149,8 +149,10 @@ def build(mode, W, H):
             if rng.random() < 0.55:
                 # g-details-a: each snow ledge sits on its rock step: a dark underside strip under the snow
                 # (the bare slashes read as pasted white stickers)
+                _bt = sy + 330 + (sy + 262 - (sy + 330)) * (x - 300) / max(1.0, (sx + 160) - 300)
                 s.p(path([(x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t), (x, y + t * 0.5),
-                          (x + 1.5, y + t * 0.5 + 3.4), (x + w * 0.5, y + w * 0.5 * tilt + t + 3.8), (x + w - 2, y + w * tilt + t * 0.3 + 2.4)]), c["east_dark"])
+                          (x + 1.5, y + t * 0.5 + 3.4), (x + w * 0.5, y + w * 0.5 * tilt + t + 3.8), (x + w - 2, y + w * tilt + t * 0.3 + 2.4)]),
+                    c["block"] if y > _bt - 4 else c["east_dark"])
                 s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
             x += w + rng.uniform(30, 70)
         y += rng.uniform(28, 44)
