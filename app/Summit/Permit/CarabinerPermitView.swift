@@ -41,7 +41,7 @@ struct CarabinerPermitView: View {
     private static let rest = CGPoint(x: permitW + 98, y: 132)
     private static let restTurn: Double = -16
     /// Let go within this distance of the sling and it clips.
-    private static let snapRadius: CGFloat = 74
+    private static let snapRadius: CGFloat = 40
 
     var body: some View {
         let m = pending.mountain
@@ -269,9 +269,10 @@ struct CarabinerPermitView: View {
 
     private func distance(_ p: CGPoint) -> CGFloat { hypot(p.x - Self.clipPos.x, p.y - Self.clipPos.y) }
 
-    /// The gate starts to open within ~170 pt of the sling and is fully open inside the snap radius.
+    /// The gate starts to open once the carabiner has moved a tenth of the way and is fully open inside the snap radius.
     private func gateOpening(at p: CGPoint) -> CGFloat {
-        min(1, max(0, (170 - distance(p)) / (170 - Self.snapRadius)))
+        let start = 0.9 * distance(Self.rest)
+        return min(1, max(0, (start - distance(p)) / (start - Self.snapRadius)))
     }
 
     /// The carabiner turns upright as it nears the sling.
