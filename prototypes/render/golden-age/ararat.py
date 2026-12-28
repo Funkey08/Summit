@@ -46,7 +46,7 @@ PAL = {
         plain_far="#1e2450", plain="#1a2048", field=["#20264e", "#181e44", "#1e2450", "#161c40", "#262c58"],
         poplar="#0e1230", poplar_sh="#0a0d26",
         hill="#3a3660", hill_sh="#2a2850", hill_dk="#1c1c3e", ledge="#4a4670",
-        stone="#c08a52", stone_sh="#7a5a48", stone_dk="#3a3050", roof_c="#5a4048", slit="#ffd27a",
+        stone="#7a7096", stone_sh="#4e4670", stone_dk="#3a3050", roof_c="#5a4048", slit="#ffd27a",
         soil="#24244a", vine="#141838", vine2="#10132e",
         house=["#3a3a62", "#2c2c52"], roof=["#22264a", "#2a2040", "#1e2a40"],
         sheep="#6a6c98", sheep_sh="#4a4c7a", dark="#0c0c20", skin="#4a4060",
@@ -428,8 +428,12 @@ def build(mode, W, H):
     # the small chapel of St Gregory; stone lit from the scene's light, slits and arched doors
     def wall_seg(x0, x1, yb, h):
         s.rect(x0, yb - h, x1 - x0, h, c["stone"])
-        for k in range(int((x1 - x0) / 14)):  # crenels as a row of small notches: the parapet
-            s.rect(x0 + 4 + k * 14, yb - h - 4, 7, 4, c["stone"])
+        for k in range(int((x1 - x0) / 30)):  # c3: fewer, broader merlons (the notch comb was a row of specks)
+            s.rect(x0 + 6 + k * 30, yb - h - 6, 14, 6, c["stone"])
+        # c3: the wall turns away from the light at its far end (a shaded return plane), shade along its foot
+        rw = (x1 - x0) * 0.16
+        rx = x1 - rw if lit_left else x0
+        s.rect(rx, yb - h - 6, rw, h + 6, c["stone_sh"])
         s.rect(x0, yb - 6, x1 - x0, 6, c["stone_sh"])
 
     def tower(x, yb, r, h):
@@ -442,7 +446,7 @@ def build(mode, W, H):
 
     yb = 690
     if c["win"]:
-        galib.glow(s, 500, 620, 260, "#ffc060", 0.22)
+        pass  # c3: no floodlight disc over the monastery (audit: orange mass + halo); only windows and the gate are lit
     wall_seg(240, 760, yb, 44)
     # the church: nave and transepts with gables, an octagonal drum and the conical dome; cross on top
     cx0 = 520
