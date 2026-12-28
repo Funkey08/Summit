@@ -110,6 +110,19 @@ def build(mode, W, H):
     flank = [(SX + 4 * sg, SY), (SX + 70 * sg, SY + 40), (SX + 150 * sg, SY + 100), (SX + 190 * sg, SY + 170),
              (SX + 170 * sg, SY + 240), (SX + 110 * sg, SY + 230), (SX + 50 * sg, SY + 150), (SX + 24 * sg, SY + 70)]
     s.p(smooth_path(flank), c["grass_sh"])
+    # c-6: the worn footpath from Holyrood up the Hunter's Bog side to the summit (ref-1 shows the paths), with two
+    # walkers on it; it narrows with distance
+    trail = [(330, 640), (440, 588), (560, 552), (640, 508), (676, 462), (700, 424), (760, 392), (826, 360),
+             (858, 316), (905, 272), (962, 236), (SX - 40, SY + 30)]
+    for (a, b, wdt) in [(0, 6, 5.4), (5, len(trail), 3.6)]:
+        s.add(f'<path d="{smooth_path(trail[a:b], close=False)}" stroke="{c["road"]}" stroke-width="{wdt}" '
+              f'stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+    with galib.mark(s, "walkers", "people"):
+        for (wx, wy, hh, col) in [(700, 426, 16, c["person"][1]), (905, 274, 13, c["person"][0])]:
+            s.rect(wx - 2.6, wy - hh, 5.2, hh * 0.72, col)
+            s.rect(wx - 2.2, wy - hh * 0.3, 1.8, hh * 0.3, c["rail"])
+            s.rect(wx + 0.4, wy - hh * 0.3, 1.8, hh * 0.3, c["rail"])
+            s.circle(wx, wy - hh - 2.4, 2.6, c["skin"])
     # the Lion's Head: a rocky crown grown out of the grass (ragged lower edge), lit and shaded faces, ledges
     rg = random.Random(4)
     # c-3 (crop: the crown read as a pasted hat with a stub): the crown's top IS the skyline between its shoulders,
