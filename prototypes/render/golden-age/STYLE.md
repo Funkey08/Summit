@@ -170,6 +170,13 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   `render_set(..., layers=True)` writes them to `<out>/layers/<peak>/<hour>/` for Track M's layered format.
 - Motion design: drifting cloud belts, water glints, smoke, flags, birds, trains or cable cars, boats, twinkling
   stars and windows. Not allowed: moving mountains, swaying land.
+- **App export (summit-looks/2)**: `export_looks.py <scene> [--gif $NIGHT/media]` (GA_OUT set) writes
+  `assets/looks/golden-age/<peak>/` (back = static picture, one sprite per mark with the motion of its group, the
+  route from `<peak>-trail.json`, a `near` layer only where the trail mask hides the route; phases noon + night +
+  dawn/dusk where rendered; loop 7.2 s), validates with seams and writes the noon/night loop GIFs. A sprite keeps
+  only the pixels the full picture shows (occluded parts are cut), so motions stay small (bob/twinkle/breathe);
+  marks must hold ONLY the moving thing (no ground under a train, no house under its lit windows), and the static
+  picture must look finished without them. Override per mark with `MOTION = {name: {...}}` in the scene.
 
 ## 13. Night (designed, never a darkened day)
 - Own palette (`palette("night")`), the moon on the side the facets are lit from (or the shading turns into long
