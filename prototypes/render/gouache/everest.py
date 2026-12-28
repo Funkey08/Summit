@@ -143,14 +143,22 @@ def render(mode, out, OW, OH):
         poly(cv, yb + [(x, y + 15 + 3 * math.sin(x / 17)) for x, y in yb[::-1]], band)
         with Clip(cv, path_of([(746, 148), (900, 300), (900, 520), (792, 520), (770, 300)])):
             poly(cv, yb + [(x, y + 15 + 3 * math.sin(x / 17)) for x, y in yb[::-1]], band2)
-        # snow on ledges, slanting with the strata, light on the left face, shade on the right
+        # snow on ledges (cycle 5): ~9 long thin ledges in loose rows along the strata, low contrast
+        # (30 short dashes read as confetti); the old rng draws are kept so later draws stay put
         er = R(8)
         for k in range(30):
-            y0 = er.uniform(176, 320)
-            x0 = er.uniform(640, 860)
-            L = er.uniform(10, 26)
-            c = P['snow'] if x0 < 752 else P['snow_sh']
-            spoly(cv, [(x0, y0), (x0 + L, y0 + L * 0.3), (x0 + L - 2, y0 + L * 0.3 + 3), (x0 - 1, y0 + 2.6)], c)
+            er.uniform(176, 320), er.uniform(640, 860), er.uniform(10, 26)
+        lr8 = R(81)
+        for row, y0 in enumerate([184, 206, 232, 258, 286, 312]):
+            for j in range(2 if row < 4 else 1):
+                half = (y0 - 148) * 0.95
+                x0 = 746 + lr8.uniform(-half, half * 0.6) if j == 0 else 746 + lr8.uniform(-half * 0.2, half * 0.7)
+                L = lr8.uniform(34, 62)
+                yy = y0 + lr8.uniform(-4, 4)
+                c = mix(P['snow'], P['rock'], 0.22) if x0 + L * 0.5 < 752 + (yy - 148) * 0.35 else mix(P['snow_sh'], P['rock2'], 0.25)
+                top_e = [(x0 + L * t, yy + L * t * 0.3) for t in [i / 6 for i in range(7)]]
+                bot_e = [(x, y + 2.6 * math.sin(math.pi * i / 6) ** 0.3) for i, (x, y) in enumerate(top_e)][::-1]
+                spoly(cv, top_e + bot_e, c)
         # thin snow lip along the south-east ridge
         poly(cv, [(746, 148), (772, 168), (806, 196), (842, 230), (880, 266), (874, 268), (838, 236), (802, 202), (770, 174)], P['snow_sh'])
     # summit plume: a flat stepped banner blowing right (east)
