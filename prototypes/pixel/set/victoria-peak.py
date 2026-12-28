@@ -233,6 +233,15 @@ class Scene:
             w = 3 + int(rr.random() * 3)
             h = 7 + int(rr.random() * 12)
             towers.append((y, x, w, h))
+        lr = rng(59)                                         # the left hump: Mid-Levels climbing under Mount Cameron
+        for k in range(26):
+            x = int(lr.random() * 70)
+            y = int(102 + lr.random() * 22)
+            h = 7 + int(lr.random() * 9)
+            w = 3 + int(lr.random() * 3)
+            h = min(h, int(y - max(self.ridge[x:x + w + 1]) - 4))   # stay below the ridge
+            if h >= 4:
+                towers.append((y, x, w, h))
         towers.sort()
         for (y, x, w, h) in towers:
             far = y < 118
