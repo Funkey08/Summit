@@ -93,7 +93,7 @@ def build(mode, W, H):
     WATER = 640.0
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
-        moon = (1330, 130)
+        moon = (1180, 120)  # c3: moved left so its glitter falls on open water, not behind the right tree island
         stars(s, random.Random(29), 240, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
@@ -343,7 +343,7 @@ def build(mode, W, H):
     # (c7: the random pale day streaks were dropped: they read as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
-        moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
+        moon_path(s, 1160, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
 
     # ---- near bank (g-details-a-rainier): the Reflection Lakes shore as the posters draw it. A meadow bank rising
     # into both corners (calm low strip in the middle), tree islands of fir and hemlock spires on the knolls,
