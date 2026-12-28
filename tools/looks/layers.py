@@ -241,6 +241,13 @@ class LookExport:
         self.route = dict(slot=slot, points=[[round(p[0], 1), round(p[1], 1), round(p[2], 4)] for p in pts])
         return self
 
+    def set_route_from_trail(self, path, slot):
+        """The route from a method's 1280x820 trail export (`summit-trail/1`, e.g. terrain's
+        <peak>-trail.json or a v1 look's trail.json), scaled x2 to the canvas."""
+        with open(path) as fh:
+            pts = json.load(fh)["points"]
+        return self.set_route([[p[0] * 2, p[1] * 2, p[2]] for p in pts if len(p) >= 3], slot)
+
     def set_loop(self, seconds):
         self.loop = float(seconds)
         return self
@@ -607,9 +614,6 @@ def demo(root):
     src = os.path.join(repo, "assets", "looks", "golden-age", "fuji")
     out = os.path.join(root, "demo-motion", "fuji")
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(src, "trail.json")) as fh:
-        trail = json.load(fh)["points"]
-    rp = [[x * 2, y * 2, t] for x, y, t in trail]
     rng = np.random.default_rng(7)
     for phase, light, shade in (("noon", (250, 244, 226, 255), (214, 222, 230, 255)),
                                 ("night", (120, 134, 170, 255), (84, 96, 136, 255))):
@@ -635,7 +639,7 @@ def demo(root):
                    for _ in range(40)]
             ex.add_sprite("stars", _star(4), motion={"type": "twinkle", "points": pts, "period": 4.5,
                                                      "min": 0.2, "max": 1.0}, z="back")
-        ex.set_route(rp, slot="back")
+        ex.set_route_from_trail(os.path.join(src, "trail.json"), slot="back")
         ex.set_loop(144)
         ex.write(out)
     return out

@@ -271,6 +271,7 @@ ex.add_layer("back", back_rgb, opaque=True)             # full 2560x1640 array o
 ex.add_layer("near", near_rgba)                         # full size; auto-cropped to its alpha bbox
 ex.add_sprite("cloud", cloud_rgba, motion={"type": "drift", "x": -560, "y": 170, "vx": 3120 / 72, "period": 72}, z="back")
 ex.set_route([[1630, 960], [1436, 220]], slot="back")  # [x, y] (t by arc length) or [x, y, t]
+# or ex.set_route_from_trail("<renders>/fuji-trail.json", slot="middle")  # a 1280x820 trail export, x2
 ex.write("assets/looks/golden-age/fuji")                # merges with the peak's other phases
 print(validate("assets/looks/golden-age/fuji", seam=True))
 preview_gif("assets/looks/golden-age/fuji", "fuji.gif", seconds=9, fps=11, phase="h12.00", scale=0.5)
