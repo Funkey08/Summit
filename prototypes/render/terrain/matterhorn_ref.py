@@ -80,6 +80,57 @@ def boulder(img, x, yb, w, ramp, sun="left", seed=1):
     dr.polygon([(x + w * 0.3, yb - h * 0.9), (x + w / 2, yb - h * 0.3), (x + w * 0.45, yb), (x + w * 0.2, yb)], fill=ramp[0])
 
 
+def turf_life(img, lab, R, tod, s, seed=31):
+    """The shore turf at left (the weakest region in c1: flat green slabs): glacier boulders in clusters of 2-5 and
+    patches of yellow Geum / blue gentian on the DEM's own grass, sized by depth (STYLE 4.2: middle band = clusters,
+    near = single stones), never on rock or water. Drawn after the print so they belong to the land's inks."""
+    from scipy import ndimage as ndi
+    H, W = lab.shape
+    g0 = 1 + (T.GRASS * 3) * T.NH
+    grass = (lab >= g0) & (lab < g0 + 3 * T.NH)
+    grass = ndi.binary_erosion(grass, iterations=int(6 * s))
+    grass[:, int(0.52 * W):] = False
+    grass[: int(0.62 * H)] = False
+    rng = np.random.default_rng(seed)
+    ys, xs = np.nonzero(grass)
+    if not len(ys):
+        return img
+    dr = ImageDraw.Draw(img)
+    rk = R["rock_granite"]
+    for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
+        cy, cx = ys[ci], xs[ci]
+        depth = (cy / H - 0.62) / 0.3                    # 0 far .. 1 near
+        n = int(rng.integers(2, 5))
+        for _ in range(n):
+            x = cx + rng.normal(0, 12 * s)
+            y = cy + rng.normal(0, 2.5 * s)
+            if not (0 <= int(y) < H and 0 <= int(x) < W) or not grass[int(y), int(x)]:
+                continue
+            w = s * (10 + 10 * depth) * rng.uniform(0.7, 1.3)
+            boulder(img, x, y, w, rk, SUN, seed=int(x))
+    if tod in ("noon", "dawn"):
+        # flower meadows as soft-edged PATCHES (a tint of the turf, a few 3-px heads inside), never loose confetti
+        gr = R["meadow_alpine"]
+        flow = [(236, 196, 48), (96, 110, 210)] if tod == "noon" else [(196, 170, 96), (110, 104, 170)]
+        for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
+            cy, cx = ys[ci], xs[ci]
+            col = flow[int(rng.random() < 0.3)]
+            tint = P.mix(gr[1], col, 0.35)
+            pw = s * rng.uniform(26, 60)
+            for _ in range(5):
+                ox, oy = rng.normal(0, pw * 0.25), rng.normal(0, pw * 0.05)
+                rw, rh = pw * rng.uniform(0.25, 0.45), pw * rng.uniform(0.05, 0.09)
+                if grass[int(np.clip(cy + oy, 0, H - 1)), int(np.clip(cx + ox, 0, W - 1))]:
+                    dr.ellipse([cx + ox - rw, cy + oy - rh, cx + ox + rw, cy + oy + rh], fill=tint)
+            for _ in range(int(rng.integers(3, 7))):
+                x = cx + rng.normal(0, pw * 0.22)
+                y = cy + rng.normal(0, pw * 0.04)
+                if 0 <= int(y) < H and 0 <= int(x) < W and grass[int(y), int(x)]:
+                    r = 1.6 * s
+                    dr.rectangle([x - r, y - r, x + r, y + r], fill=col)
+    return img
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     is_night = tod == "night"
@@ -96,6 +147,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         wat = lab == T.WATER_L
+        img = turf_life(img, lab, R, tod, s)
         # --- sky: banner cloud from the summit, streaming east (frame right) (motion: puff)
         sy_ = sc.hy - sc.summit_ang * sc.ppy
         if not is_night:
