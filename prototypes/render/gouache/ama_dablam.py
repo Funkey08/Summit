@@ -164,11 +164,14 @@ def render(mode, out, OW, OH):
     with Clip(cv, smooth_path(spur)):
         poly(cv, [(1000, 420), (1120, 372), (1220, 340), (1300, 326), (1300, 700), (900, 700)], P['spur2'])
         sr2 = R(9)
-        for _ in range(140):
+        for k in range(140):  # (cycle 5: a third of them, nearer the spur's tone; 140 dark dots read as leopard spots)
             x = sr2.uniform(0, W)
             top = 620 - (x / W) * 290
             y = sr2.uniform(top + 8, 650)
-            oval(cv, x, y, sr2.uniform(3, 7), sr2.uniform(2, 3.5), P['shrub'] if sr2.random() < 0.7 else P['spur3'])
+            rx, ry = sr2.uniform(3, 7), sr2.uniform(2, 3.5)
+            c = P['shrub'] if sr2.random() < 0.7 else P['spur3']
+            if k % 3 == 0:
+                oval(cv, x, y, rx * 1.6, ry, mix(c, P['spur'] if x < 1000 else P['spur2'], 0.45))
         # dark fir and rhododendron forest on the lower spur (one band with crown tips, not blobs)
         tips = []
         x = -20
