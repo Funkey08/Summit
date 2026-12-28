@@ -236,8 +236,8 @@ def build(mode, W, H):
                 crown += [(x - rr * 0.7, y - rr * 1.5 * k_), (x, y - rr * 2.0 * k_), (x + rr * 0.7, y - rr * 1.5 * k_)]
             crown += [(xs[-1] + rr, y)]
             s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns
-            s.p(g.path([(xs[0] - rr, y), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr, y)]),
-                P.ink("broadleaf", 3))                # the darker row edge (leaves in shade at the foot of the row)
+            s.p(g.path([(xs[0] - rr * 1.15, y + 5), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 1.15, y + 5)]),
+                P.ink("broadleaf", 3))                # the darker row foot, covering the crown's closing curve (c5c)
     pass
     # Jeju horses (small, chestnut) on the pasture -- marked: they graze/move
     with g.mark(s, "horses", "animals"):
