@@ -250,7 +250,7 @@ def extras(style, mo):
             okl = (h > 200) & (h < 540) & (d > 2400) & (d < 4200) & (lab < T.SKY0)
             ly, lx = np.nonzero(okl)
             if len(ly):
-                for i in rng.choice(len(ly), size=min(40, len(ly)), replace=False):
+                for i in rng.choice(len(ly), size=min(28, len(ly)), replace=False):
                     r = ss * 1.5
                     dr.rectangle([lx[i] - r, ly[i] - r, lx[i] + r, ly[i] + r], fill=night.WINDOW)
         for (x, y, dd, hh) in pts:
@@ -356,6 +356,11 @@ def extras(style, mo):
             lay = mo.layer(img)
             water.streaks(lay, wat, lights[:10] + [((a + c) / 2, b) for a, b, c, dd in win_lit[::90]],
                           night.WINDOW, length=0.5)
+            # grain: the library's streak dashes are 1 canvas px tall; thicken to 2 app px (no hairlines)
+            from PIL import Image as _I
+            la_ = np.asarray(lay)
+            la_ = np.maximum.reduce([la_, np.roll(la_, 1, 0), np.roll(la_, 2, 0), np.roll(la_, 3, 0)])
+            lay = _I.fromarray(la_, "RGBA")
             img = mo.mark("tower-streaks", lay, img, dict(kind="shimmer", period_s=4), depth="water")
             dr = ImageDraw.Draw(img)
         # --- the promenade deck: dark deck band with railing, lamps and visitors (foot stays calm) ---------
