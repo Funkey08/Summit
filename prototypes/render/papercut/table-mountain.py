@@ -22,7 +22,7 @@ NOON = dict(
     city="#e9e4da", city2="#d3ccc0", tower="#f2efe8", tower2="#c9cdd3", glass="#8fa9c0", crane="#6f7f92", stadium="#f6f4ef",
     sea_far="#3f7aa6", sea_mid="#4f95b3", sea_near="#5fb3bc", cap="#f4f8f8", hull="#2f3440", hull_red="#a8402f",
     foam="#f7f9f8", wet="#c9b99a", sand="#eadcbc", sand2="#e0cfa9", rock="#2e3036",
-    restio="#8a8a4a", restio2="#6f7040", fig="#c0508a", scrub="#7f8f6e",
+    restio="#8a8a4a", restio2="#6f7040", fig="#c0508a", scrub="#7f8f6e", protea="#e07888", protea_c="#f4e6d6",
     kite1="#e0452f", kite2="#f0c43a", kite3="#2f63b8", line="#4a4a50", person="#2f3440", wetsuit="#1f2a3a",
     gull="#f6f6f2", gull2="#5a5f66", window="#5f6672", lamp="#5f6672",
     shadow=(22, 30, 58), shadow_alpha=80,
@@ -35,7 +35,7 @@ NIGHT = dict(NOON,
     city="#2a2c3a", city2="#24262f", tower="#33364a", tower2="#2a2d3d", glass="#f5c75a", crane="#2a2d3d", stadium="#c9c8d8",
     sea_far="#1c2648", sea_mid="#1f2a50", sea_near="#243258", cap="#6f7fa6", hull="#101218", hull_red="#3a1a20",
     foam="#8a97b8", wet="#2e3040", sand="#3a3c4c", sand2="#33354a", rock="#121318",
-    restio="#22241e", restio2="#1c1e18", fig="#3a2238", scrub="#20241c",
+    restio="#22241e", restio2="#1c1e18", fig="#3a2238", scrub="#20241c", protea="#4a2a3a", protea_c="#5a5260",
     kite1="#5c2530", kite2="#7a6a34", kite3="#24386a", line="#121216", person="#0f1014", wetsuit="#0f1014",
     gull="#8a8fa0", gull2="#2a2e38", window="#f5c75a", lamp="#f5c75a",
     shadow=(4, 6, 16), shadow_alpha=120,
@@ -295,6 +295,24 @@ def build(p, night):
     sc.add(band(ex, ey, H + 20), p["sand2"], sh=3)
     for i, x in enumerate((1120, 1180, 1236, 1268)):
         restio(sc, x, float(np.interp(x, ex, ey)) + 6, 40 + i * 3, p, seed=i + 7)
+    # king proteas (South Africa's national flower) among the restios
+    for x, yb, r in ((146, float(np.interp(146, dx, dy)) + 4, 15), (1152, float(np.interp(1152, ex, ey)) + 4, 17),
+                     (1208, float(np.interp(1208, ex, ey)) + 6, 13)):
+        top = yb - r * 2.2
+        sc.add([(x - 1.5, yb), (x - 1.2, top + r * 0.6), (x + 1.2, top + r * 0.6), (x + 1.5, yb)], p["restio2"], sh=1)
+        sc.add([[(x, yb - r * 0.7), (x - r * 0.9, yb - r * 1.1), (x - r * 0.2, yb - r * 0.9)],
+                [(x, yb - r * 0.9), (x + r * 0.9, yb - r * 1.3), (x + r * 0.2, yb - r * 1.05)]], p["restio2"], sh=1)
+        bracts = []
+        for k in range(9):
+            a = math.pi * (1.05 + 0.9 * k / 8)
+            L = r * (1.05 if k % 2 == 0 else 0.85)
+            bracts += [(x + math.cos(a - 0.2) * r * 0.55, top + r * 0.55 + math.sin(a - 0.2) * r * 0.35),
+                       (x + math.cos(a) * L, top + r * 0.5 + math.sin(a) * L),
+                       (x + math.cos(a + 0.2) * r * 0.55, top + r * 0.55 + math.sin(a + 0.2) * r * 0.35)]
+        cup = [(x - r * 0.75, top + r * 0.3)] + bracts + [(x + r * 0.75, top + r * 0.3), (x + r * 0.45, top + r * 1.05),
+                                                          (x - r * 0.45, top + r * 1.05)]
+        sc.add(cup, p["protea"], sh=1.5)
+        sc.add(circle(x, top + r * 0.15, r * 0.5, n=20, ry=r * 0.4), p["protea_c"])
     # calm foot
     fy = 800 + 2 * np.sin(bx / 60.0)
     sc.add(band(bx, fy, H + 20), p["sand2"], sh=2)
