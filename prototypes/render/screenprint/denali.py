@@ -310,18 +310,19 @@ def scene(pr, tod, d):
 
         def P(u, v):
             return (x + u * s, base - v * s * f)
-        body = [P(-30, 24), P(-30, 40), P(-20, 48), P(0, 50), P(12, 58), P(20, 56), P(26, 46), P(26, 26), P(-24, 22)]
+        body = [P(-34, 30), P(-33, 40), P(-26, 46), P(-12, 47), P(4, 50), P(14, 60), P(22, 58), P(28, 48), P(28, 28),
+                P(18, 23), P(-24, 23), P(-32, 26)]
         pr.poly("K", body, 1.0 if not mirror else 0.45)
-        neck = [P(20, 48), P(34, 56), P(40, 50), P(30, 38)]
+        neck = [P(20, 52), P(32, 54), P(38, 46), P(28, 36)]
         pr.poly("K", neck, 1.0 if not mirror else 0.45)
-        head = [P(34, 56), P(42, 54), P(54, 42), P(54, 36), P(46, 36), P(38, 46)]
+        head = [P(30, 54), P(38, 53), P(50, 45), P(58, 39), P(57, 33), P(49, 34), P(40, 40), P(32, 44)]
         pr.poly("K", head, 1.0 if not mirror else 0.45)
-        pr.poly("K", [P(42, 42), P(46, 40), P(44, 30), P(41, 32)], 1.0 if not mirror else 0.45)  # bell
-        for lu in (-22, -14, 16, 22):
-            pr.poly("K", [P(lu - 2.5, 22), P(lu + 2.5, 22), P(lu + 2, 0), P(lu - 2, 0)], 1.0 if not mirror else 0.45)
-        # palmate antlers
-        for side in (-1, 1):
-            ant = [P(36, 58), P(36 + side * 14, 66), P(36 + side * 22, 64), P(36 + side * 18, 58), P(38, 56)]
+        pr.poly("K", [P(36, 42), P(40, 40), P(38, 30), P(35, 32)], 1.0 if not mirror else 0.45)  # bell
+        for lu in (-24, -15, 16, 23):
+            pr.poly("K", [P(lu - 2.6, 24), P(lu + 2.6, 24), P(lu + 1.8, 0), P(lu - 1.8, 0)], 1.0 if not mirror else 0.45)
+        # palmate antlers: a broad palm sweeping back and one forward, with short tines on the rims
+        for ant in ([P(35, 52), P(27, 60), P(18, 66), P(20, 70), P(25, 67), P(27, 72), P(31, 66), P(34, 71), P(38, 58)],
+                    [P(39, 53), P(45, 62), P(51, 70), P(54, 66), P(56, 71), P(58, 64), P(52, 58), P(44, 52)]):
             pr.poly("K", ant, 1.0 if not mirror else 0.45)
     moose(430, PY + 54, 1.5)
     moose(430, PY + 54, 1.5, mirror=True)
