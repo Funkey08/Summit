@@ -52,7 +52,7 @@ PAL = {
         ridge="#3e5a3a", ridge_sh="#2c4430", ridge_lit="#4f6a40", hill="#34502e", hill_sh="#243a24",
         shore="#c8b48a", water_top="#b8cce0", water_bot="#8aa8c8", mirror_tint="#a8c0dc", mirror_a=0.45,
         rush="#6e7a3a", rush_sh="#525e2c",
-        paramo="#c2a050", paramo2="#a8883e", paramo3="#8e7034", ichu="#e2c46a", ichu_sh="#a88a40",
+        paramo="#c2a050", paramo2="#927e38", paramo3="#8e7034", ichu="#e2c46a", ichu_sh="#a88a40",
         chuq="#5a6a3a", chuq_sh="#3e4a2c", flower="#f08a24", lupine="#6a5ac8", lupine_sh="#4a3e9a",
         horse="#6a3e28", horse_sh="#4a2a1c", horse2="#d8ccb8", horse2_sh="#a89a88", mane="#2a1c16",
         poncho="#c42c2a", poncho_sh="#8e1e22", hat="#3a2e28", skin="#a8704a",
@@ -66,7 +66,7 @@ PAL = {
         ridge="#1a2438", ridge_sh="#121a2c", ridge_lit="#202c43", hill="#141e30", hill_sh="#0e1626",
         shore="#4a4a72", water_top="#2a3a74", water_bot="#18255a", mirror_tint="#1a2860", mirror_a=0.5,
         rush="#1e2840", rush_sh="#161e34",
-        paramo="#34324e", paramo2="#2a2a44", paramo3="#22223a", ichu="#5e5a78", ichu_sh="#3a3854",
+        paramo="#2c2a46", paramo2="#24223c", paramo3="#1c1c34", ichu="#3c3a5e", ichu_sh="#2a2846",
         chuq="#20283e", chuq_sh="#161c30", flower="#8a6a52", lupine="#3a3a74", lupine_sh="#2a2a5a",
         horse="#2a2236", horse_sh="#1c1628", horse2="#5a5a7a", horse2_sh="#3e3e5c", mane="#120e1c",
         poncho="#4a2a44", poncho_sh="#341e36", hat="#141020", skin="#3a2e3e",
@@ -80,7 +80,7 @@ PAL = {
         ridge="#3e4a3a", ridge_sh="#2c3630", ridge_lit="#525840", hill="#323e2e", hill_sh="#242e24",
         shore="#c0a088", water_top="#e8b8a8", water_bot="#a890b8", mirror_tint="#d0a8b0", mirror_a=0.45,
         rush="#6a6a3a", rush_sh="#4e4e2e",
-        paramo="#c09050", paramo2="#a27840", paramo3="#866036", ichu="#eab468", ichu_sh="#a87a40",
+        paramo="#c09050", paramo2="#86663a", paramo3="#866036", ichu="#eab468", ichu_sh="#a87a40",
         chuq="#525a3a", chuq_sh="#3a402c", flower="#f08a34", lupine="#7a5ab8", lupine_sh="#5a3e90",
         horse="#6a3a2a", horse_sh="#4a2820", horse2="#dcc4b4", horse2_sh="#a88e88", mane="#2a1a18",
         poncho="#c42c2a", poncho_sh="#8e1e22", hat="#3a2a28", skin="#a06848",
@@ -126,7 +126,7 @@ def cone(s, c):
             ln.append((xx, yy))
             sh.append((xx + w, yy + 2))
         s.p(path(ln + sh[::-1]), c["ash_sh"] if x > SX - 40 else c["gully"])
-        x += r.uniform(40, 110) if abs(x - SX) < 500 else r.uniform(80, 170)
+        x += r.uniform(40, 110) if abs(x - SX) < 500 else r.uniform(130, 240)
 
     # the scoria band: maroon under the ice, ragged lower edge
     def band(depth0, depth1, seed):
