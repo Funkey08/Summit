@@ -93,6 +93,13 @@ def extras(style):
         ytop = bank_top(W, H)
         under_bank = np.arange(H)[:, None] >= ytop[None, :] - 4
         items = []                                         # (dist, fn)
+        sx_ = W / 1280.0
+
+        def in_crag(y, x):                                 # the Riffelhorn (app x 0-330, y 240-600)
+            return x < 330 * sx_ and 240 * sx_ < y < 600 * sx_
+
+        def in_slope(y, x):                                # the green slope right of it (app x 300-560, y 480-590)
+            return 300 * sx_ < x < 560 * sx_ and 470 * sx_ < y < 600 * sx_
 
         def gcol(y, x):
             return tuple(int(v) for v in arr[min(H - 1, y + 2), x])
@@ -108,7 +115,7 @@ def extras(style):
             rr = local_ramp(c0, con, night)
             sz = float(np.clip(0.55 * ppm(sc, d), 9, 40))
             seed = int(x * 31 + y)
-            if d < 700 and slope[y, x] < 34:
+            if d < 700 and slope[y, x] < 34 and seed % 5 == 0:
                 items.append((d, lambda dr, x=x, y=y, sz=sz, rr=rr, seed=seed:
                               D.tuft(dr, x, y, sz, rr, np.random.default_rng(seed), LIT)))
             else:
@@ -148,6 +155,8 @@ def extras(style):
         face = rock & (dist < 2200) & (slope > 30)
         ys, xs = sample(rng, face, 20, lambda y, x: np.clip((20.0 / np.maximum(11.0 * ppm(sc, dist[y, x]), 20)) ** 2, 0, 0.25))
         for y, x in zip(ys, xs):
+            if in_crag(y, x) or in_slope(y, x):
+                continue
             d = float(dist[y, x])
             w = float(np.clip(6.0 * ppm(sc, d), 24, 80))
             if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
@@ -162,6 +171,8 @@ def extras(style):
         far = rock & (dist >= 2200) & (dist < 4500) & (slope > 15) & (hgt < 3200)
         ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.18))
         for y, x in zip(ys, xs):
+            if in_crag(y, x) or in_slope(y, x):
+                continue
             d = float(dist[y, x])
             w = float(np.clip(12.0 * ppm(sc, d), 14, 34))
             if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
@@ -173,6 +184,8 @@ def extras(style):
             & (hgt < 3100)
         ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.06))
         for y, x in zip(ys, xs):
+            if in_slope(y, x):
+                continue
             d = float(dist[y, x])
             w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
             con = float(np.clip(0.85 - d / 2500, 0.3, 0.7))
@@ -193,6 +206,55 @@ def extras(style):
             items.append((d, lambda dr, x=x, y=y, s=s, g=g, tt=tt, seed=int(x * 13 + y * 7):
                           D.boulder(dr, x, y, s, _HazeInks(inks, tt), np.random.default_rng(seed), LIT, g, "rock",
                                     tufts=local_ramp(g, 0.8, night))))
+
+        # ---- the Riffelhorn as a crag: lit ledges/top planes on the sun-facing rock, shade bands under them,
+        # broken uneven lengths, a few fall-line ribbons tapering down (lead fault a) --------------------------
+        crag = rock.copy()
+        crag[:, int(330 * sx_):] = False
+        crag[:int(240 * sx_)] = False
+        crag[int(600 * sx_):] = False
+        if crag.any():
+            serp = inks.ramp("serp")
+            kn = 0.55 if night else 1.0
+            cys, cxs = sample(rng, crag & (tone >= 1), 30, lambda y, x: np.full(len(y), 0.42))
+            for y, x in zip(cys, cxs):
+                g0 = gcol(y, x)
+                L = float(rng.choice([40, 60, 90, 130, 170]) * rng.uniform(0.8, 1.2))
+                x0, x1 = int(x - L * 0.4), int(x + L * 0.6)
+                if x0 < 0 or x1 >= W or not (crag[y, x0] and crag[y, x1]):
+                    L *= 0.5
+                    x0, x1 = int(x - L * 0.4), int(x + L * 0.6)
+                    if x0 < 0 or x1 >= W or not (crag[y, x0] and crag[y, x1]):
+                        continue
+                lt = D.mix(g0, serp[3], 0.55 * kn)
+                sh = D.mix(g0, (10, 14, 26), 0.3)
+                tl = float(rng.uniform(-0.12, 0.25))
+                th = float(rng.uniform(7, 14))
+                seed = int(x * 7 + y)
+                items.append((float(dist[y, x]) - 1, lambda dr, x0=x0, x1=x1, y=y, lt=lt, sh=sh, tl=tl, th=th, seed=seed:
+                              _crag_ledge(dr, x0, x1, y, th, tl, lt, sh, np.random.default_rng(seed))))
+            # a few fall-line ribbons from lit tops, tapering down
+            rys, rxs = sample(rng, crag & (tone == 2), 90, lambda y, x: np.full(len(y), 0.5))
+            for k, (y, x) in enumerate(zip(rys[:5], rxs[:5])):
+                g0 = gcol(y, x)
+                Lr = float(rng.uniform(70, 170))
+                yb = int(min(H - 1, y + Lr))
+                if not crag[yb, x]:
+                    continue
+                lt = D.mix(g0, serp[2], 0.5 * kn)
+                items.append((float(dist[y, x]) - 0.5, lambda dr, x=x, y=y, yb=yb, lt=lt, seed=k:
+                              _ribbon(dr, x, y, yb, lt, np.random.default_rng(seed))))
+        # ---- the green slope: a few graded scree aprons instead of scattered dashes (lead fault b) ----------
+        for (ax, ay, aw) in [(380, 540, 70), (470, 520, 55), (520, 570, 45)]:
+            x, y = int(ax * sx_), int(ay * sx_)
+            if not terr[y, x]:
+                continue
+            g0 = gcol(y, x)
+            rk = inks.ramp("rock")
+            kn = 0.3 if night else 1.0
+            rr = [D.mix(g0, rk[1], 0.6 * kn), D.mix(g0, rk[2], 0.72 * kn), D.mix(g0, rk[3], 0.85 * kn)]
+            items.append((float(dist[y, x]), lambda dr, x=x, y=y, w=aw * sx_, rr=rr, g=g0:
+                          _apron(dr, x, y, w, rr, g, np.random.default_rng(int(x)))))
 
         # ---- life: sheep on the far-shore flats, walkers on the shore path --------------------------------
         flat = terr & (mat == T.GRASS) & ~under_bank & (slope < 14) & (dist > 70) & (dist < 500)
@@ -347,6 +409,38 @@ def extras(style):
     return fn
 
 
+def _crag_ledge(dr, x0, x1, y, th, tilt, lit, shade, rng):
+    """A crag ledge: an uneven lit top plane (broken edge, thick at one end) over a shade band of its own length."""
+    L = x1 - x0
+    n = 6
+    top = [(x0 + L * i / (n - 1), y + tilt * (L * i / (n - 1) - L / 2) + rng.uniform(-2, 2)) for i in range(n)]
+    prof = [th * (0.35 + 0.65 * math.sin(math.pi * (0.15 + 0.85 * i / (n - 1))) * rng.uniform(0.7, 1.1))
+            for i in range(n)]
+    D.poly(dr, [(a, b + 2) for a, b in top] + [(a + 3, b + p * 1.9) for (a, b), p in reversed(list(zip(top, prof)))],
+           shade)
+    D.poly(dr, top + [(a, b + p * 0.7) for (a, b), p in reversed(list(zip(top, prof)))], lit)
+
+
+def _ribbon(dr, x, y, yb, col, rng):
+    """A fall-line ribbon (lit rib) tapering down from a lit top, slightly wandering."""
+    n = 6
+    pts = [(x + rng.normal(0, 4) * i / n, y + (yb - y) * i / (n - 1)) for i in range(n)]
+    w = [max(4.0, 14 * (1 - i / (n - 1)) + 4) for i in range(n)]
+    D.poly(dr, [(px - wi / 2, py) for (px, py), wi in zip(pts, w)] +
+           [(px + wi / 2, py) for (px, py), wi in reversed(list(zip(pts, w)))], col)
+
+
+def _apron(dr, x, y, w, ramp, ground, rng):
+    """A scree apron: a pale fan of ground, stones graded by size (small at the top, bigger at the foot)."""
+    D.poly(dr, D.blob(x, y + w * 0.1, w * 0.7, w * 0.22, 12, rng, 0.2), D.mix(ground, ramp[1], 0.35))
+    for i in range(12):
+        t = rng.random()
+        sx = x + rng.normal(0, w * 0.22 * (0.5 + t))
+        sy = y - w * 0.05 + t * w * 0.28
+        r = max(D.S_MIN * 1.3, w * 0.06 * (0.5 + 1.3 * t))
+        D.stone(dr, sx, sy, r, ramp, rng, LIT, ground)
+
+
 class _HazeInks(D.Inks):
     def __init__(self, base, t):
         super().__init__(base.night, base.haze)
@@ -367,8 +461,19 @@ def near_bank(img, sc, ytop, inks, night, style):
         turf = [D.mix(c, (10, 12, 34), 0.35) for c in turf[:3]] + [turf[3]]
     lip = [(0, H)] + [(x, float(ytop[x])) for x in range(0, W, 8)] + [(W - 1, float(ytop[-1])), (W, H)]
     # dark peat lip (water's edge), then the turf body in two tone bands following the bank
-    D.poly(dr, [(x, y + 6) for x, y in lip[1:-1]] + [(W, H), (0, H)], D.mix(turf[0], (10, 14, 30), 0.45))
-    D.poly(dr, [(x, y + 16) for x, y in lip[1:-1]] + [(W, H), (0, H)], turf[1])
+    # broken bank edge (lead fault d): the wet peaty lip in separate segments of uneven length and depth, the
+    # turf body behind, then the turf's darker lower band
+    D.poly(dr, [(x, y + 4) for x, y in lip[1:-1]] + [(W, H), (0, H)], turf[1])
+    wet = D.mix(turf[0], (10, 14, 30), 0.45)
+    xx = 0.0
+    while xx < W:
+        L = rng.uniform(40, 150)
+        x1 = min(W - 1.0, xx + L)
+        seg = [(a, float(ytop[int(a)])) for a in np.linspace(xx, x1, 8)]
+        th = rng.uniform(5, 12)
+        D.poly(dr, [(a, b + 2) for a, b in seg] + [(a, b + 2 + th * math.sin(math.pi * i / 7))
+                                                   for i, (a, b) in reversed(list(enumerate(seg)))], wet)
+        xx = x1 + rng.uniform(30, 110)
     D.poly(dr, [(x, y + 16 + 0.35 * (H - y)) for x, y in lip[1:-1]] + [(W, H), (0, H)], turf[0])
 
     def dist_of(y):
@@ -385,8 +490,8 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = yb
         while y < H + 10:
             s = float(np.clip(0.17 * pm(y), 14, 90))
-            if rng.random() < 0.3:
-                rows.append((y, "tuft", x + rng.normal(0, 8), y, s))
+            if rng.random() < 0.16:
+                rows.append((y, "tuft", x + rng.normal(0, 8), y, s * 1.3))
             y += s * rng.uniform(0.7, 1.1)
     # sunny hummocks: a few broad, ragged lit swells one half-step above the turf (not lenses)
     for _ in range(16):

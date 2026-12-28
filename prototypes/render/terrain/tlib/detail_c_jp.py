@@ -177,9 +177,9 @@ def _crown_clusters(dr, cx, cy, rx, ry, n, ramp, rng, lit, rmin, flat=False, gap
         poly(dr, blob(px, py, rr * 0.86, rr * 0.7, 9, rng, 0.22), ramp[1])
     for py, px, rr in cl:
         side = (px - cx) * -lit / max(1.0, rx) - (py - cy) / max(1.0, ry)
-        if side > -0.2 and rr * 0.5 >= S_MIN * 0.6:
+        if side > -0.2 and rr * 0.55 >= S_MIN:
             poly(dr, blob(px + lit * rr * 0.22, py - rr * 0.22, rr * 0.55, rr * 0.42, 8, rng, 0.22), ramp[2])
-        if side > 0.5 and len(ramp) > 3 and rr * 0.3 >= S_MIN * 0.5:
+        if side > 0.5 and len(ramp) > 3 and rr * 0.3 >= S_MIN:
             poly(dr, blob(px + lit * rr * 0.35, py - rr * 0.35, rr * 0.3, rr * 0.24, 7, rng, 0.2), ramp[3])
 
 
