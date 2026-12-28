@@ -414,7 +414,26 @@ def deer(svg, x, y, s, I, seed, facing=1, light=1, grazing=False):
     bl = s * 1.15
     svg.p(smooth_path([(x - bl * 0.55, y + 1), (x, y - s * 0.03), (x + bl * 0.55, y + 1), (x, y + s * 0.06)]), I["deep"])
     lw = max(A * 1.0, s * 0.055)
-    for (lx, k) in [(-0.38, 0.0), (-0.3, 0.1), (0.3, 0.0), (0.38, -0.1)]:
+    # c4 b2 (lead: the deer read as a wooden table): jointed legs from deer photos: hind legs with a thick thigh,
+    # a hock bent backward and a thin cannon; front legs with a forearm, a knee and a slim cannon; the far pair
+    # darker and set a step back, hooves pointed
+    for (lx, far, hind) in [(-0.34, True, True), (0.3, True, False), (-0.4, False, True), (0.36, False, False)]:
+        px_ = x + f * lx * bl + (f * s * 0.03 if far else 0)
+        ink = I["dark"] if far else I["mid"]
+        if hind:
+            j = [(px_ + f * s * 0.06, y - s * 0.62, lw * 2.2), (px_ - f * s * 0.08, y - s * 0.3, lw * 0.9),
+                 (px_ - f * s * 0.02, y - s * 0.04, lw * 0.6)]
+        else:
+            j = [(px_, y - s * 0.58, lw * 1.5), (px_ + f * s * 0.02, y - s * 0.28, lw * 0.85),
+                 (px_ + f * s * 0.01, y - s * 0.04, lw * 0.6)]
+        foot = (j[-1][0] + f * s * 0.02, y)
+        lpts = [(jx - jw, jy) for (jx, jy, jw) in j] + [(foot[0] - lw * 0.5, foot[1])]
+        rpts = [(jx + jw, jy) for (jx, jy, jw) in j] + [(foot[0] + lw * 0.5, foot[1])]
+        svg.p(path(lpts + rpts[::-1]), ink)
+        svg.p(path([(foot[0] - lw * 0.6, y - s * 0.05), (foot[0] + lw * 0.6, y - s * 0.05),
+                    (foot[0] + f * lw * 1.0, y), (foot[0] - lw * 0.6, y)]), I["deep"])
+    if False:
+      for (lx, k) in [(-0.38, 0.0), (-0.3, 0.1), (0.3, 0.0), (0.38, -0.1)]:
         px_ = x + f * lx * bl
         ink = I["dark"] if k else I["mid"]
         svg.p(path([(px_ - lw, y - s * 0.55), (px_ + lw, y - s * 0.55), (px_ + lw * 0.6 + f * k * s * 0.1, y),
@@ -433,8 +452,9 @@ def deer(svg, x, y, s, I, seed, facing=1, light=1, grazing=False):
     hx, hy = (nx + f * s * 0.22, ny - s * 0.5) if not grazing else (nx + f * s * 0.35, y - s * 0.2)
     svg.p(smooth_path([(nx - f * s * 0.14, ny + s * 0.02), (nx + f * s * 0.16, ny + s * 0.2), (hx + f * s * 0.07, hy + s * 0.1),
                        (hx - f * s * 0.06, hy - s * 0.04), (nx - f * s * 0.04, ny - s * 0.12)]), I["mid"])
-    svg.p(smooth_path([(nx + f * s * 0.02, ny + s * 0.12), (nx + f * s * 0.14, ny + s * 0.18), (hx + f * s * 0.06, hy + s * 0.14),
-                       (hx + f * s * 0.02, hy + s * 0.1)]), I["lit"] if f == light else I["dark"])
+    # c4 b2: the full-length dark neck strip read as a scarf; a pale throat patch under the jaw instead (mule deer)
+    svg.p(smooth_path([(hx + f * s * 0.02, hy + s * 0.12), (hx + f * s * 0.1, hy + s * 0.16), (hx + f * s * 0.03, hy + s * 0.3),
+                       (hx - f * s * 0.03, hy + s * 0.2)]), I["lit"])
     svg.p(path([(hx - f * s * 0.08, hy - s * 0.06), (hx + f * s * 0.28, hy + s * 0.04), (hx + f * s * 0.27, hy + s * 0.1),
                 (hx - f * s * 0.02, hy + s * 0.12)]), I["mid"])
     svg.p(blob(hx + f * s * 0.28, hy + s * 0.07, s * 0.035, s * 0.03, g, n=6, jitter=0.05), I["dark"])

@@ -161,6 +161,7 @@ def build(mode, W, H):
     sx, sy = min(pts, key=lambda p: p[1])
     # snow above a ragged line: long glacier tongues (Nisqually, Wilson, Kautz) with rock ribs between
     r2 = random.Random(6)
+    r3 = random.Random(4409)  # c4 b2: fin habits
     edge = []
     ribs = []
     x = 1610.0
@@ -175,15 +176,39 @@ def build(mode, W, H):
         tip = r2.uniform(10, 34) * (r2.uniform(0.3, 0.7) if r2.random() < 0.4 else 1.0)
         tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
         # asymmetric shoulder: a long gentle rise on the shaded (left) side, a short steep drop on the lit side
-        edge.append((x + 8, line + 6))
-        edge.append((tpx + 2, tpy))
-        edge.append((x - 10, line - tip * 0.45))
-        edge.append((x - 22, line + 4))
+        # c4 b2 (lead: the fins at y 300-420 read as a row of near-identical pyramids): each fin gets its own habit
+        # from ref-1 (own rng so the tongues stay put): a pyramid, a notched double crest, a long low ramp, a
+        # stepped crest, a blunt flat-topped buttress; widths vary 0.7-1.6x
+        hab = r3.choice(("pyr", "notch", "ramp", "step", "flat"))
+        wk = r3.uniform(0.7, 1.6)
+        # and its own height: some fins sink to low knobs above the forest, some stand tall into the snow
+        line += r3.choice((-28, -10, 0, 22, 48, 70))
+        tpx, tpy = x - (x - sx) * tip / 900.0, line - tip
+        edge.append((x + 8 * wk, line + 6))
+        if hab == "pyr":
+            edge.append((tpx + 2, tpy))
+        elif hab == "notch":
+            edge.append((tpx + 6 * wk, tpy + tip * 0.15))
+            edge.append((tpx + 1, tpy + tip * 0.38))
+            edge.append((tpx - 5 * wk, tpy - tip * 0.1))
+        elif hab == "ramp":
+            edge.append((tpx + 4, tpy + tip * 0.35))
+            edge.append((x - 30 * wk, line - tip * 0.25))
+        elif hab == "step":
+            edge.append((tpx + 3, tpy))
+            edge.append((tpx - 4 * wk, tpy + tip * 0.08))
+            edge.append((tpx - 7 * wk, tpy + tip * 0.32))
+            edge.append((x - 16 * wk, line - tip * 0.3))
+        else:
+            edge.append((tpx + 7 * wk, tpy + tip * 0.2))
+            edge.append((tpx - 6 * wk, tpy + tip * 0.12))
+        edge.append((x - 10 * wk, line - tip * 0.45))
+        edge.append((x - 22 * wk - (12 if hab == "ramp" else 0), line + 4))
         gap = r2.uniform(120, 250)
         fx = x - gap * r2.uniform(0.42, 0.58)
         floor = 508.0  # the forest wall's tops
         if r2.random() < 0.85 or abs(fx - sx) < 380:
-            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400)
+            fw = r2.uniform(40, 64) * max(0.6, 1 - abs(fx - sx) / 1400) * r3.uniform(0.75, 1.45)
             depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
             lean = (fx - sx) * 0.12
             ribs.append((fx, fw, lean, line, tpx, tpy))

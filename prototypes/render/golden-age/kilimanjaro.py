@@ -178,13 +178,21 @@ def build(mode, W, H):
         i = min(len(ridge) - 1, max(0, int(round(x0 / 4))))
         return ymap(ridge[i])
     split_x = sx + 40 if light_left else sx - 30
+    # c4 b2 (lead: the ribs read as evenly spaced parallel combing): ribs come in groups (a close pair or triple,
+    # then a wide open slope), and each group has its own length: long spurs run into the belt, short ones
+    # stop on the upper face (ref-1/ref-6: the barrancos cut the face unevenly)
     xs_r, x_ = [], 230.0
+    gr = random.Random(4471)
     while x_ < 1480:
-        xs_r.append(x_)
-        x_ += (58 if abs(x_ - sx) < 240 else 92) * rb.uniform(0.6, 1.5)
-    for x0 in xs_r:
+        k_ = gr.choice((1, 2, 2, 3))
+        base_f = gr.choice((0.42, 0.6, 0.95, 1.0, 1.05))
+        for j in range(k_):
+            xs_r.append((x_, base_f * gr.uniform(0.82, 1.08)))
+            x_ += gr.uniform(18, 34) * (1.4 if abs(x_ - sx) > 240 else 1.0)
+        x_ += gr.uniform(70, 170) * (1.25 if abs(x_ - sx) > 240 else 0.9)
+    for x0, lf in xs_r:
         y0 = ridge_y(x0) + rb.uniform(4, 16) + (8 if abs(x0 - sx) < 200 else 0)
-        ln = (ymap(560) - y0) * rb.uniform(0.72, 1.08)   # most spurs run into the cloud belt (no feet mid-face)
+        ln = (ymap(560) - y0) * min(1.08, lf) * rb.uniform(0.95, 1.0)   # long spurs into the belt, short ones mid-face
         lean = (x0 - sx) / 520.0 + rb.uniform(-0.12, 0.12)
         wmax = (9 + 0.02 * abs(x0 - sx)) * rb.uniform(0.7, 1.6)
         in_lit = (x0 < split_x) == light_left
@@ -220,6 +228,37 @@ def build(mode, W, H):
         s.p(path([p0, (p0[0] + L_ * 0.15, p0[1] - th), (p1[0] - L_ * 0.1, p1[1] - th * 0.8), p1,
                   (p1[0] - L_ * 0.2, p1[1] + th * 0.6), (p0[0] + L_ * 0.25, p0[1] + th * 0.5)]),
               KI_["kibo_bench"] if light_left else KI_["kibo_rib_sh"])
+    # c4 b2: value structure (ref-1/ref-6): a few deep shade gullies (barrancos) of unequal length between the rib
+    # groups, widest a third down, and the heath-moorland band under the cloud belt (warm, hazy, ragged top with
+    # darker heath clumps), so the dome reads lit face / gully / moor instead of one combed purple
+    gz = random.Random(733)
+    for gx0, gl in [(610, 0.55), (760, 0.9), (905, 0.4), (1160, 0.75), (1330, 0.95), (470, 0.7)]:
+        gy0 = ridge_y(gx0) + 14
+        gln = (ymap(560) - gy0) * gl
+        glean = (gx0 - sx) / 560.0
+        in_lit = (gx0 < split_x) == light_left
+        gcol = c["shade"] if in_lit else KI_["kibo_rib_sh"]
+        lft, rgt = [], []
+        for k in range(9):
+            t = k / 8
+            cx_ = gx0 + glean * gln * t + 3 * math.sin(t * 5 + gx0)
+            ww = (2 + 7 * math.sin(math.pi * min(1.0, t * 1.3)) ** 0.8) * gz.uniform(0.8, 1.2)
+            lft.append((cx_ - ww * 0.6, gy0 + gln * t))
+            rgt.append((cx_ + ww * 0.4, gy0 + gln * t))
+        s.p(path(lft + rgt[::-1]), gcol)
+    mz = random.Random(907)
+    moor = dict(noon=("#7a6c8c", "#64587a"), night=("#2a2a62", "#222256"), dawn=("#8a6a88", "#6e5474"))[mode]
+    top_ = []
+    for xi in range(-10, 1620, 12):
+        yt = max(ridge_y(min(1599, max(0, xi))) + 12, ymap(508) + 6 * math.sin(xi / 47.0) + mz.uniform(-3, 3))
+        top_.append((xi, yt))
+    s.p(path(top_ + [(1620, ymap(600)), (-10, ymap(600))]), moor[0])
+    for _ in range(40):
+        hx = mz.uniform(0, 1600)
+        hy = max(ridge_y(min(1599, max(0, hx))) + 16, ymap(512) + mz.uniform(0, 30))
+        hw, hh = mz.uniform(10, 26), mz.uniform(2.5, 4.5)
+        s.p(path([(hx, hy), (hx + hw * 0.2, hy - hh), (hx + hw * 0.6, hy - hh * 0.8), (hx + hw, hy),
+                  (hx + hw * 0.5, hy + hh * 0.5)]), moor[1])
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
     # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
@@ -508,6 +547,40 @@ def build(mode, W, H):
     # the plain's perspective (small and tight far, longer near), and a few far umbrella thorns at their depth
     import kit_photos as kp_
     kp_.turf_texture(s, 230, 1400, 760, 900, c["plain2"], 211, slope=-0.01, n=46, ln=(18, 60), th=(2.2, 3.6), grow=1.8)
+    # c4 b2 (lead: the near savanna y 640-820 is a large empty tan plain): from the Moshi/Amboseli plain photos,
+    # dry-grass drifts in three tones (sun-bleached crests, the plain, darker swales) lying along the perspective,
+    # a cattle path worn pale from the boma across the plain, all kept above the calm foot (y > 902 in the middle)
+    mk0 = [k_ for k_ in PAL if PAL[k_] is c][0]
+    pale = dict(noon="#e2c47a", night="#403e6e", dawn="#d89a6a")[mk0]
+    swale = dict(noon="#b48c4a", night="#262450", dawn="#9a5e42")[mk0]
+    dz = random.Random(4127)
+    for _ in range(120):
+        y_ = dz.uniform(782, 1010)
+        x_ = dz.uniform(-20, 1600)
+        if 220 < x_ < 1380 and y_ > 896:
+            continue
+        if 360 < x_ < 600 and 820 < y_ < 870:   # the boma stands there
+            continue
+        dep = (y_ - 760) / 140.0
+        L_ = dz.uniform(40, 110) * (0.6 + dep)
+        th = dz.uniform(2.0, 4.0) * (0.6 + dep * 0.8)
+        col = pale if dz.random() < 0.45 else swale
+        sl = -0.012 + dz.uniform(-0.01, 0.01)
+        pts_ = [(x_, y_)]
+        for k in range(1, 6):
+            t = k / 6
+            pts_.append((x_ + L_ * t, y_ + sl * L_ * t - th * math.sin(math.pi * t) * dz.uniform(0.7, 1.2)))
+        pts_.append((x_ + L_, y_ + sl * L_))
+        pts_.append((x_ + L_ * 0.6, y_ + sl * L_ * 0.6 + th * 0.35))
+        pts_.append((x_ + L_ * 0.25, y_ + sl * L_ * 0.25 + th * 0.3))
+        s.p(path(pts_), col)
+    cpath = [(592, 858), (700, 866), (820, 874), (960, 872), (1060, 880), (1130, 886)]
+    lpts, rpts = [], []
+    for i, (px_, py_) in enumerate(cpath):
+        w_ = 1.4 + i * 0.5
+        lpts.append((px_, py_ - w_))
+        rpts.append((px_, py_ + w_ * 0.8))
+    s.p(smooth_path(lpts + rpts[::-1]), pale)
     for (tx_, ty_, th_, sd_) in [(402, 768, 36, 82), (1408, 790, 48, 84)]:
         KA.umbrella_thorn(s, tx_, ty_, th_, KI_["thorn"], sd_, light=fsun, spread=1.15)
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
@@ -614,6 +687,25 @@ def build(mode, W, H):
     if False:
         giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
         giraffe(1095, 892, 1.05, False, False)
+    # c4 b2: stones with shadows scattered in loose groups over the mid plain, and a second herd grazing by the
+    # cattle path (sized for their depth like the boma herd), all above the calm foot
+    stI = dict(noon=dict(lit="#c88a5a", mid="#9a6440", shade="#6e4630", ground_sh="#a9813f", blade="#9a7a3e"),
+               night=dict(lit="#4a4880", mid="#302e5e", shade="#1e1c44", ground_sh="#141334", blade="#262450"))
+    stI["dawn"] = stI["noon"]
+    sz = random.Random(5521)
+    for (gx_, gy_, n_) in [(300, 830, 3), (655, 892, 2), (985, 846, 4), (1150, 858, 2), (1330, 900, 3),
+                           (260, 950, 3), (1440, 960, 2), (640, 812, 2)]:
+        for _ in range(n_):
+            yy = gy_ + sz.uniform(-5, 5)
+            KA.field_stone(s, gx_ + sz.uniform(-22, 22), yy, (3 + (yy - 790) * 0.06) * sz.uniform(0.7, 1.4),
+                           stI[mk], sz.randint(0, 9999), light=fsun)
+    if mk != "night":
+        herd2 = dict(noon=[("#8a5a36", "#5e3a22"), ("#e8dcc4", "#b8a68a"), ("#3a2a22", "#241a16")],
+                     dawn=[("#7a4a38", "#4e2e26"), ("#d8b8a0", "#a8887a"), ("#3a2228", "#24161a")])[mk]
+        for i, (hx2, hy2, fc) in enumerate([(742, 876, -1), (774, 884, 1), (808, 872, -1)]):
+            cc_, cs_ = herd2[i]
+            KA.zebu(s, hx2, hy2, 21 + (hy2 - 860) * 0.15, dict(coat=cc_, coat_sh=cs_, horn="#e8e0cc", hoof="#2a1e18",
+                                                               ground_sh=c["plain2"]), 90 + i, facing=fc)
     # g-details-b c3: the near plain is never empty (ref-4, Commons Moshi roadside photos): dry tufts graded by
     # depth on both side banks (calm foot kept in the middle), a few laterite stones seated in the grass, villagers
     # walking the red track with loads on their heads
