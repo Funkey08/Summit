@@ -601,7 +601,7 @@ def extras(style, mo):
             smask = lab >= T.SKY0
             smask[: int(0.30 * H), : int(0.45 * W)] = False             # the title box stays calm
             sky.stars(lay, smask, 70, (240, 236, 220), seed=4)
-            img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
+            img = mo.mark("bright-stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
         else:
             lay = mo.layer(img)
             layer_birds(lay, [(0.74 * W, 0.16 * H, 12 * u), (0.78 * W, 0.19 * H, 9 * u), (0.82 * W, 0.15 * H, 10 * u)],
