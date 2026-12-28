@@ -67,7 +67,7 @@ def _dawn(noon):
     out = {}
     for k, v in noon.items():
         if isinstance(v, list):
-            out[k] = [mix(c, "#5a3a62", 0.35) for c in v]
+            out[k] = [mix(c, "#5a3a62", 0.45) for c in v]   # c3: dawn ground in the valley shadow (0.35 stayed noon-green)
         elif isinstance(v, tuple):
             out[k] = tuple(mix(c, "#f0b090", 0.3) for c in v)
         elif k in ("win", "winlit"):
