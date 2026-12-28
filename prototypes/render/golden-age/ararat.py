@@ -216,7 +216,7 @@ def build(mode, W, H):
 
     def hi_d():
         """c-6: one paler lit plane along the lit ridge (the dome turns toward the light; adds the lit rock step)."""
-        xr = list(range(566, int(SUMMIT[0]) - 40, 6)) if lit_left else list(range(int(SUMMIT[0]) + 150, 1600, 6))
+        xr = list(range(566, int(SUMMIT[0]) - 40, 6)) if lit_left else list(range(int(SUMMIT[0]) + 150, 1612, 6))
         top = [(x, sky_y(gp, x) - 4) for x in xr]
         far = (lambda x: (xr[-1] - x) / (xr[-1] - xr[0])) if lit_left else (lambda x: (x - xr[0]) / (xr[-1] - xr[0]))
         # thin at the summit end, widening down the ridge until its foot runs into the plain (no lens edge)
