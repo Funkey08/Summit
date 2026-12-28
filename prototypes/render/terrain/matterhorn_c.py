@@ -259,7 +259,7 @@ def extras(style):
                 a2[c2] = a2[c2] * 0.45 + m1 * 0.55
             img = Image.fromarray(np.clip(a2, 0, 255).astype(np.uint8))
             img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=90, step=0.12,
-                               mask=crag, tones_min=0, L_range=(30, 90), lip=0.22, width=(10.0, 6.0),
+                               mask=crag, tones_min=0, L_range=(40, 110), lip=0.12, width=(10.0, 6.0),
                                shade_k=0.8)
             for k, (y, x) in enumerate(zip(rys[5:12], rxs[5:12])):
                 g0 = gcol(y, x)
