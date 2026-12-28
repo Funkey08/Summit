@@ -59,7 +59,8 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1141, 217)  # eve c4: app (1050, 110), right of the cone, out of the title sky
         with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+            stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
+                  or (x < 556 and y < 410 and int(x * 7 + y * 13) % 4 != 0))   # c4: the title area keeps a few stars only
         galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         s.circle(*moon, 46, "#fbf3d6")
     if mode == "dusk" and False:  # c14: the low band of flat sun-lit sky strips read as stickers; dropped

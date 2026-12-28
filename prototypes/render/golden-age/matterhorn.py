@@ -68,7 +68,8 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1150, 262)  # eve c1: inside the reframed view (k 1.25 about y 700)
         with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+            stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
+                  or (x < 512 and y < 427 and int(x * 7 + y * 13) % 4 != 0))   # c4: the title area keeps a few stars only
         galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=40, phase=0.5, tilt=180)  # G-s1 c5: a half moon lit from the right (set stamp: one crescent/disc everywhere)
     if mode == "noon" and BANNER:
