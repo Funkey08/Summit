@@ -617,7 +617,7 @@ def build(mode, W, H):
     # the stone pine framing the left corner
     # g-details-a c4 (audit: the padded clumps read as a Japanese/umbrella pine): a Zermatt larch in drooping tiers
     import kit_posters_alps as kpa
-    kpa.larch_near(s, 70, 956, 300, K["larch"], K["trunk"], 861, L, w=0.3, tiers=13)
+    kpa.larch_near(s, 74, 956, 310, K["larch"], K["trunk"], 861, L, w=0.4, tiers=14)
     kp.rock(s, 168, 906, 74, 40, K, 862, L, cracks=3)
     kp.rock(s, 248, 902, 34, 18, K, 863, L, cracks=1)
     kp.rock(s, 1196, 962, 150, 50, K, 864, L, tufts=False, cracks=3)
