@@ -19,7 +19,10 @@ HYPS_NIGHT = [(0, (40, 46, 70)), (300, (34, 48, 64)), (700, (60, 66, 100)), (108
 
 DAY = dict(
     step=50, hyps=HYPS_DAY, sun_az=40, sun_alt=38, sub=True, occ_ratio=1.3, occ_add=400,
-    shade=(90, 96, 160), light=(255, 246, 224), shade_amt=0.55, light_amt=0.3,
+    shade=(62, 70, 130), light=(255, 246, 224), shade_amt=0.68, light_amt=0.3, lam_mid=0.7,
+    # c4: Signal Hill / Lion's Head / the city slopes (nearer than the table) one value darker, so the pale
+    # sandstone table stands out against them
+    calm_near=dict(frac=0.93, h_min=60, col=(58, 88, 64), amt=0.38),
     haze=(196, 212, 232), haze_km=[10, 15, 22], haze_amt=[0.0, 0.08, 0.14, 0.2],
     line_mul=0.7, index_mul=0.58, lw=0.85, lw_index=1.25, ridge_mul=0.55, line_alpha=0.9, sky_steps=14,
     sky=[(70, 130, 206), (88, 146, 212), (110, 162, 218), (134, 178, 224), (160, 196, 228), (188, 212, 232),
@@ -31,9 +34,10 @@ DAY = dict(
     city=[(236, 232, 222), (210, 206, 200), (186, 182, 182)], ship=(50, 54, 64), ship_red=(170, 50, 44),
     kite=[(220, 60, 50), (240, 190, 40), (40, 120, 200)], foam=(250, 250, 246),
     g_wall=(246, 244, 238), g_roof_jp=[(150, 150, 156), (176, 92, 64)], g_pampas=(196, 160, 96),
-    g_pampas_stem=(150, 120, 70), cloth=(250, 250, 248), cloth_shade=(190, 198, 216))
+    g_pampas_stem=(150, 120, 70), cloth=(240, 242, 245), cloth_shade=(150, 162, 190))
 
 NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=300, sun_alt=35,
+             calm_near=dict(frac=0.93, h_min=60, col=(20, 26, 46), amt=0.4), dune_top=(30, 40, 52),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              haze=(52, 60, 108), haze_amt=[0.0, 0.06, 0.1, 0.14],
              line_mul=1.25, line_add=(14, 22, 34), index_mul=1.45, index_add=(30, 40, 60), ridge_mul=1.0,
@@ -132,9 +136,7 @@ def tablecloth_pour(img, st, terr, W, H, u):
     d.polygon(P(top, pour), fill=cs + (255,))
     shade_top = pour - (8 + 5 * lob) * u * taper     # the underside band follows each lobe
     d.polygon(P(top, shade_top), fill=cl + (255,))
-    # two thin flow lines down the pour, the cloud drawn like the map
-    for k in (0.35, 0.7):
-        d.line(list(zip(xs, rim + (pour - rim) * k * 0.8)), fill=cs + (255,), width=max(1, int(1.0 * u)))
+    # (c4: the two flow lines were dropped: no lines in the cloud, the grey-blue underside carries the form)
     img = img.convert("RGBA")
     img.alpha_composite(over)
     return img.convert("RGB")
@@ -171,6 +173,15 @@ def bank(img, sc, st, ss, terr, wat):
     # beach: a raised pale sand bank with contour lines, a foam line at the water's edge
     xs = list(range(0, W + 8, 4))
     top = [crest(x / W) * H for x in xs]
+    # c4: low dunes with fynbos tops behind the beach cottages, so they stand on sand, not in the bay
+    for cx, hw, hh in [(0.13, 0.15, 30), (0.9, 0.13, 30)]:
+        pts = []
+        for x in range(int((cx - hw) * W), int((cx + hw) * W) + 4, 4):
+            t = (x / W - cx) / hw
+            b = (0.5 + 0.5 * math.cos(math.pi * max(-1.0, min(1.0, t)))) ** 0.8
+            pts.append((x, crest(x / W) * H - hh * u * b + 2 * u))
+        d.polygon(pts + [(pts[-1][0], H), (pts[0][0], H)], fill=st.get("dune_top", (118, 140, 84)))
+        d.polygon([(x, y + 5 * u) for x, y in pts] + [(pts[-1][0], H), (pts[0][0], H)], fill=st["bank_hi"])
     d.line([(x, t - 3 * u) for x, t in zip(xs, top)], fill=st["foam"], width=max(1, int(2 * u)))
     c_hi, c_lo = st["bank_hi"], st["bank_lo"]
     d.polygon([(0, H)] + list(zip(xs, top)) + [(W, H)], fill=c_hi)
@@ -200,11 +211,12 @@ def bank(img, sc, st, ss, terr, wat):
 
 def glyphs():
     g = []
-    for i, (k, fx, dy, s) in enumerate([("house_jp", 0.075, 0.02, 1.8), ("house_jp", 0.135, 0.03, 2.0),
-                                         ("pampas", 0.2, 0.034, 1.6), ("pampas", 0.865, 0.036, 1.5),
-                                         ("house_jp", 0.92, 0.026, 1.9), ("house_jp", 0.965, 0.018, 1.5),
-                                         ("protea", 0.245, 0.04, 2.2), ("protea", 0.275, 0.028, 1.6),
-                                         ("protea", 0.81, 0.042, 2.1), ("protea", 0.835, 0.026, 1.5)]):
+    # c4: houses and proteas stand on the beach crest (bases above the calm bottom 90 px)
+    for i, (k, fx, dy, s) in enumerate([("house_jp", 0.075, -0.024, 1.8), ("house_jp", 0.135, -0.033, 2.0),
+                                         ("pampas", 0.2, 0.01, 1.6), ("pampas", 0.865, 0.01, 1.5),
+                                         ("house_jp", 0.92, -0.033, 1.9), ("house_jp", 0.965, -0.018, 1.5),
+                                         ("protea", 0.245, 0.012, 2.2), ("protea", 0.275, 0.006, 1.6),
+                                         ("protea", 0.81, 0.012, 2.1), ("protea", 0.835, 0.005, 1.5)]):
         g.append(dict(kind=k, fx=fx, fy=crest(fx) + dy, size=s, check=False, seed=i + 1))
     return g
 
