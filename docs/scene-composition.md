@@ -347,6 +347,8 @@ against the plain behind, which often shares its ink. Vary the edge and the kind
 foreground.
 `"tint"` on an item (e.g. `"mat.cinder"`, `"mat.ash"`, `"mat.moraine"`) paints that item's rock in the
 place's own rock colour (species tints only reach foliage); a cairn takes `tint` the same way.
+A species entry's tint may also name a cloth colour, `["tent/dome-a", "cloth.4", 1]` (0 blue, 1 white, 2 red,
+3 green, 4 yellow): it colours the cloth of a tent or flag (Vinson's base camp is yellow and red, as ALE's are).
 ```json
 { "type": "foreground", "side": "left", "rise": 100, "reach": 0.38, "ink": "ground2",
   "items": [{ "asset": "tree/snow-gum", "h": 230, "x": 50 }, { "asset": "rock/granite-pile-a", "h": 60, "x": 190 },
