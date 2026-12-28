@@ -243,6 +243,7 @@ def tea_hut(img, x, base, w, B, night_, lit_out):
 
 def summit_chapel(img, sx, sy, u, B, night_, lit_out):
     """Holy Trinity chapel (granite, gable roof, small belfry) and the small mosque beside it on the knob."""
+    u = u * 1.45                                   # poster scale: the summit landmark must read at 1280
     d = _D(img)
     w, h = 16 * u, 8 * u
     x0 = sx - w * 0.9
@@ -504,7 +505,7 @@ def extras(style, mo):
         else:
             for i, (k, c) in enumerate([(4, 0), (7, 1), (11, 2)]):
                 a, b = pts[k], pts[k + 1]
-                life.person(img, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 7 * u, L["coat"][c], skin=L["skin"],
+                life.person(img, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 9 * u, L["coat"][c], skin=L["skin"],
                             face=1 if b[0] > a[0] else -1)
         # near ground
         ntop = near_slabs(img, W, H, R, u, rng)
