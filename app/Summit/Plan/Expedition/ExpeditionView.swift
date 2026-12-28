@@ -740,9 +740,16 @@ struct PlanSentenceSheet: View {
         return min(max(w, 60), textWidth - 30)
     }
 
+    /// The set-off words, in the slip's own terms (the clock time stays on the poster's caption).
     private func setOffPhrase(_ f: PeakFacts?) -> String {
-        if model.look.timeOfDay == .real { return "on the real schedule" }
-        return "at \(f?.setOff ?? "")"
+        switch model.look.timeOfDay {
+        case .real: "on the real schedule"
+        case .dawn: "at dawn"
+        case .morning: "in the morning"
+        case .afternoon: "in the afternoon"
+        case .evening: "in the evening"
+        case .night: "at night"
+        }
     }
 
     private func plain(_ s: String) -> some View {
