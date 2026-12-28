@@ -70,6 +70,22 @@ def conifer(s, x, y, h, K, lt, rng, kind="arolla", lean=0.0):
         shoulder_r = (cx + tw_ * 0.45, ty - th * 0.25 + rng.uniform(-1, 1))
         poly = [top, shoulder_r, rtip] + under[::-1][1:-1] + [ltip, shoulder_l]
         s.p(path(poly), K["shade"])
+        if h > 120 and tw_ > 14:
+            # a big near tree: each tier breaks into drooping branch sprays (sub-masses hanging below the tier,
+            # darker toward the trunk), so the silhouette is ragged and the tier never reads as one blade
+            for side in (-1, 1):
+                for j in range(2):
+                    u = 0.45 + 0.35 * j + rng.uniform(-0.06, 0.06)
+                    bx_ = cx + side * tw_ * u
+                    by_ = ty + d * (0.5 + 0.5 * u) + th * 0.15
+                    bw_ = tw_ * rng.uniform(0.22, 0.32)
+                    spray = [(bx_ - bw_, by_ - th * 0.2), (bx_ + side * bw_ * 0.2, by_ - th * 0.35), (bx_ + bw_, by_ - th * 0.15),
+                             (bx_ + bw_ * 0.6, by_ + th * 0.25), (bx_ + side * bw_ * 0.9, by_ + th * 0.5),
+                             (bx_, by_ + th * 0.3), (bx_ - bw_ * 0.7, by_ + th * 0.35)]
+                    s.p(path(spray), K["deep"] if j == 0 else K["shade"])
+                    if (side < 0) == (lt < 0):
+                        s.p(path([(bx_ - bw_ * 0.8, by_ - th * 0.18), (bx_ + side * bw_ * 0.2, by_ - th * 0.33), (bx_ + bw_ * 0.8, by_ - th * 0.12),
+                                  (bx_, by_ + th * 0.02)]), K["mid"])
         # lit half: the light side of the tier, upper part, with a ragged inner edge
         if lt < 0:
             lp = [top, (cx + tw_ * 0.08, ty - th * 0.15), (cx - tw_ * 0.15, ty + d * 0.35), ltip, shoulder_l]
@@ -397,16 +413,21 @@ def tuft(s, x, y, h, K, lt, rng, blades=None):
 
 
 def flower_drift(s, x0, x1, ycen, ydep, K, seed, n, cols, r=(1.3, 2.2), slope=0.0):
-    """A drift of tiny flowers: a lens-shaped cloud of small 4-point marks in 1-2 colours, denser in the middle."""
+    """A drift of flowers in clumps: a few clump centres along a lens, each 3-6 small 4-point marks of ONE colour
+    around a common foot (real alpine flowers grow in cushions), denser in the middle; never an even confetti."""
     rng = random.Random(seed)
-    for _ in range(n):
-        u = rng.random()
-        x = x0 + (x1 - x0) * u
-        spread = ydep * math.sin(math.pi * u) ** 0.7
-        y = ycen + slope * (x - x0) + rng.gauss(0, 0.35) * spread
-        rr = rng.uniform(*r)
+    nc = max(2, n // 5)
+    for _ in range(nc):
+        u = 0.5 + rng.gauss(0, 0.22)
+        u = min(0.97, max(0.03, u))
+        cx = x0 + (x1 - x0) * u
+        cy = ycen + slope * (cx - x0) + rng.gauss(0, 0.3) * ydep * math.sin(math.pi * u) ** 0.7
         col = rng.choice(cols)
-        s.p(path([(x - rr, y), (x, y - rr * 1.1), (x + rr, y), (x, y + rr * 0.8)]), col)
+        for _ in range(rng.randint(3, 6)):
+            x = cx + rng.gauss(0, 3.2)
+            y = cy + rng.gauss(0, 1.6)
+            rr = rng.uniform(*r)
+            s.p(path([(x - rr, y), (x, y - rr * 1.1), (x + rr, y), (x, y + rr * 0.8)]), col)
 
 
 def cotton_grass(s, x, y, h, K, rng, n=5, lt=-1):

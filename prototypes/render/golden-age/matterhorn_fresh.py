@@ -58,7 +58,7 @@ INK = {
         tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a",
         path=dict(path="#c6b48a", path_sh="#9a8862", stone="#9a9a94", stone_lit="#cfcbbd", stone_sh="#6c7076"),
         wall=dict(stone="#8e8e88", stone_lit="#bdb9ac", stone_sh="#55585a"),
-        flowers=["#3a5ad0", "#f2ead8", "#d84a8a", "#f0c030"], smoke="#e6e2da", smoke_sh="#c4c4cc",
+        flowers=["#2f4cb4", "#ece4d0", "#c25082", "#dcb436"], smoke="#e6e2da", smoke_sh="#c4c4cc",
         bird="#2a2c40", flag_r="#d22a2a", flag_w="#ffffff", pole="#4a3a34",
     ),
     "night": dict(
@@ -185,6 +185,21 @@ def build(mode, W, H):
         x_ = 620 + k * 70 + r_.uniform(-20, 20)
         kf.stone(s, x_, fg(x_) + r_.uniform(10, 30), r_.uniform(4.0, 5.0), dict(lit=I["crag_ledge"], mid=I["scree"],
                                                                                shade=I["scree_sh"]), lt, r_)
+    # the bench's middle-ground life: a zigzag path, rock outcrops seated in turf, clumps of stone pine and larch
+    kf.foot_path(s, [(1010, 737), (930, 744), (860, 741), (790, 750), (720, 756), (660, 762)], 3.2, 5.0, I["path"], seed=33,
+                 stones=False, lt=lt)
+    RB = dict(I["rock"], lit=I["crag_ledge"], mid=I["scree"], shade=I["scree_sh"], deep=I["crag_sh"])
+    for k, (bx, by, bw, bh) in enumerate([(780, 740, 24, 9), (1080, 735, 28, 10), (1190, 744, 20, 8), (905, 756, 18, 7)]):
+        kf.boulder(s, bx, by, bw, bh, RB, lt, random.Random(140 + k), tufts=False, lichen=False, cracks=1 if bw > 35 else 0)
+    FB = I["forest"]
+    for k, (cx0, cy0, n, hh) in enumerate([(640, 750, 5, 22), (700, 744, 3, 18), (850, 736, 4, 20), (1130, 728, 4, 19),
+                                          (1240, 724, 3, 18)]):
+        r_ = random.Random(150 + k)
+        for j in range(n):
+            x_ = cx0 + j * hh * 0.42 + r_.uniform(-3, 3)
+            kk = "larch" if r_.random() < 0.25 else "arolla"
+            kf.conifer(s, x_, cy0 + r_.uniform(-2, 2) + (j % 2) * 3, hh * r_.uniform(0.8, 1.15), I["larch"] if kk == "larch" else FB,
+                       lt, r_, kind=kk)
 
     # ================================================================ NEW: the left hill (crag + forest)
     hill = [(x, hill_top(x)) for x in range(-10, 711, 6)]
@@ -279,6 +294,11 @@ def build(mode, W, H):
     H_ = I["house"]
     hrng = random.Random(81)
     gyf = lambda x: WATER - 40 + 0.0004 * (x - 330) ** 2      # shelf ground (approx.)
+    # the Riffelberg hotel on the far bench (stone storeys, slab roof; after the mirror so it does not reflect as a box)
+    HS = dict(I["house"], wood_lit=I["house"]["wall_lit"], wood_sh=I["house"]["wall_sh"])
+    kf.chalet(s, 1000, 738, 26, HS, lt, random.Random(160), night=night, storeys=2, facing=-1)
+    for j, (x_, h_) in enumerate(((1024, 20), (1034, 16), (976, 18))):
+        kf.conifer(s, x_, 741 + j, h_, I["forest"], lt, random.Random(170 + j), kind="arolla")
     # the shore shelf (drawn after the mirror: its mirrored lens read as a flat green slab on the water)
     s.p(smooth_path(SHELF[0]), I["shelf"])
     s.p(smooth_path([(360, WATER - 40), (450, WATER - 32), (520, WATER - 18), (560, WATER + 4), (470, WATER + 4), (430, WATER - 18)]),
@@ -336,11 +356,9 @@ def build(mode, W, H):
     # shore lip strip over the feet of the shelf (wet stones and turf at the waterline)
     lip = [(80, WATER + 3)] + [(x, WATER - 1 - 2.5 * abs(math.sin(x / 9.0))) for x in range(90, 571, 6)] + [(570, WATER + 3)]
     s.p(path(lip), I["crag_deep"])
-    for k in range(18):
+    for k, (x_, rr_) in enumerate([(118, 5.2), (128, 3.6), (236, 4.8), (318, 5.6), (330, 3.6), (309, 3.4), (452, 4.6), (538, 5.0)]):
         r_ = random.Random(200 + k)
-        if r_.random() < 0.45:
-            continue
-        kf.stone(s, 95 + k * 26 + r_.uniform(-12, 12), WATER + 1.5, r_.uniform(3.6, 5.4),
+        kf.stone(s, x_, WATER + 1.5, rr_,
                  dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"], shade=I["path"]["stone_sh"]), lt, r_)
     # the right shore lip
     s.p(path([(1010, WATER + 3), (1030, WATER - 1), (1300, WATER - 2), (1300, WATER + 3)]), I["crag_deep"])
@@ -355,12 +373,18 @@ def build(mode, W, H):
     # wet-stone shoreline under the turf edge
     s.p(path([(x, shore_y(x) - 2 + 2 * math.sin(x / 7.0)) for x in range(-10, 1311, 10)] + [(1310, 990), (-10, 990)]),
         I["crag_deep"])
-    for k in range(40):
+    # shore stones in clusters (a big one with 1-2 small neighbours), uneven gaps: never a dotted row
+    sr = random.Random(300)
+    xs_ = []
+    x_ = sr.uniform(0, 30)
+    while x_ < 1300:
+        xs_.append((x_, sr.uniform(5.0, 7.5)))
+        for _ in range(sr.randint(0, 2)):
+            xs_.append((x_ + sr.choice((-1, 1)) * sr.uniform(8, 14), sr.uniform(3.4, 4.6)))
+        x_ += sr.uniform(60, 170)
+    for k, (x_, rr_) in enumerate(xs_):
         r_ = random.Random(300 + k)
-        if r_.random() < 0.4:
-            continue
-        x_ = -5 + k * 33 + r_.uniform(-14, 14)
-        kf.stone(s, x_, shore_y(x_) + 1, r_.uniform(4.2, 6.5), dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"],
+        kf.stone(s, x_, shore_y(x_) + 1, rr_, dict(lit=I["path"]["stone_lit"], mid=I["path"]["stone"],
                                                                    shade=I["path"]["stone_sh"]), lt, r_)
     s.p(path([(x, shore_y(x) + 3 + 2.5 * math.sin(x / 13.0) + 1.5 * math.sin(x / 5.0)) for x in range(-10, 1311, 8)]
              + [(1310, 990), (-10, 990)]), I["turf"])
@@ -399,7 +423,9 @@ def build(mode, W, H):
         y_ = tr.uniform(shore_y(x_) + 10, 975)
         t = (y_ - 870) / 100
         if 240 < x_ < 1060 and y_ > 905:
-            continue     # keep the foot's middle calm
+            # the foot's middle: a few quiet tufts in near-tone inks (calm, but never an empty field)
+            kf.tuft(s, x_, y_, 7 + 8 * t, dict(R, tuft_lit=I["tex_lit"], tuft_sh=I["turf3"]), lt, tr)
+            continue
         kf.tuft(s, x_, y_, 6 + 12 * t, R, lt, tr)
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
     F = I["forest"]
