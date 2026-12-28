@@ -414,6 +414,18 @@ def near_bank(img, sc, ytop, inks, night, style):
         c1 = D.mix(turf[0], turf[1], 0.34)
         c2 = D.mix(turf[0], (8, 12, 20), 0.2)
         D.turf_patch(dr, x, y, sz, [c2, c1] if r4.random() < 0.5 else [c1, c2], np.random.default_rng(int(x + y)))
+    # turf body between the lip and the foot: broad sun/shade swells (one value step, low contrast)
+    r5 = np.random.default_rng(4042)
+    for _ in range(80):
+        x = r5.uniform(0, W)
+        lo_ = float(ytop[int(x)]) + 20
+        if lo_ >= 0.88 * H:
+            continue
+        y = r5.uniform(lo_, 0.88 * H)
+        sz = float(np.clip(0.3 * pm(y), 30, 80)) * r5.uniform(0.7, 1.3)
+        c1 = D.mix(turf[1], turf[2], 0.4)
+        c2 = D.mix(turf[1], turf[0], 0.4)
+        D.turf_patch(dr, x, y, sz, [c2, c1] if r5.random() < 0.5 else [c1, c2], np.random.default_rng(int(x * 3 + y)))
     for _ in range(60):
         x = r4.uniform(0.03, 0.97) * W
         y0 = float(ytop[int(x)]) + 16
