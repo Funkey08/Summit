@@ -152,8 +152,9 @@ def build(mode, W, H):
     def depth(x):
         dome = 250 * math.exp(-((x - (SX + 80)) / 300.0) ** 2) + 90 * math.exp(-((x - 1180) / 170.0) ** 2)
         d = 1 + (dome + 24) / (1 + math.exp(-(x - 596) / 18.0))
+        d *= min(1.0, max(0.05, (x - 596) / 50.0))   # Tacul's left flank above the Midi col: a shallow mantle, never down to the forest
         return d / (1 + math.exp((x - 1075) / 16.0)) + 1
-    cap = g.snow_cap(s, top, 580, 1146, depth, P.ink("snow", 0), seed=4, tongue=(6, 16), width=(50, 100), gap=(40, 70))
+    cap = g.snow_cap(s, top, 596, 1146, depth, P.ink("snow", 0), seed=4, tongue=(6, 16), width=(50, 100), gap=(40, 70))
     cid = s.clip(g.path(cap))
     s.add(f'<g clip-path="url(#{cid})">')
     # spur by spur, light from the left: the summit's right face runs from the skyline (summit -> Bosses col) down

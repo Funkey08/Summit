@@ -643,7 +643,7 @@ def snow_cap(svg, top, x0, x1, depth, ink, seed, step=4, tongue=(6, 22), width=(
         edge += [(x, top(x) + d), (x - w * 0.25, top(x - w * 0.25) + d + g.uniform(*tongue)),
                  (x - w * 0.7, top(x - w * 0.7) + d + g.uniform(*tongue)), (x - w, top(x - w) + d)]
         x -= w + g.uniform(*gap)
-    edge = [(max(x0, ex), ey) for ex, ey in edge] + [(x0, top(x0) + depth(x0))]
+    edge = [((ex, ey) if ex >= x0 else (x0, top(x0) + depth(x0))) for ex, ey in edge] + [(x0, top(x0) + depth(x0))]
     poly = up + edge
     svg.p(path(poly), ink)
     return poly
