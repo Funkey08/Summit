@@ -119,18 +119,27 @@ def build(mode, W, H):
                      (1226, 312), (1254, 338), (1284, 360), (1316, 366), (1348, 388), (1392, 396), (1430, 384),
                      (1462, 392), (1500, 412), (1546, 406), (1610, 424), (1610, 640), (1170, 640), (1120, 540),
                      (1080, 470), (1050, 400), (1026, 330), (1010, 262)]), c["snow_sh"])
-    # the dark rock band under the summit plateau (notes, ref-1): one broad calm band, thinning at both ends,
-    # lit at its left end, in shade beyond the dome's terminator
-    top, bot = [], []
-    for k in range(0, 31):
-        x = 790 + k * 11.5
-        t = k / 30
-        th = 46 * math.sin(math.pi * t) ** 0.45
-        yt = crest_y(x) + 36 + 2 * math.sin(k * 0.7)
-        top.append((x, yt))
-        bot.append((x, yt + th + 3 * math.sin(k * 1.3) * math.sin(math.pi * t)))
-    s.p(smooth_path(top + bot[::-1]), c["rock"])
-    s.p(smooth_path(top[:12] + [(x, y - 4) for x, y in bot[:12]][::-1]), c["rock_lit"])
+    # the dark rock band under the summit plateau (notes, ref-1): three angular segments split by snow gullies,
+    # a stepped top edge (snow ledges above), blunt ribs running down into the snow below; lit left of the
+    # dome's terminator, in shade right of it (a single smooth band read as a floating log)
+    gb = random.Random(19)
+    for (xa, xb) in [(780, 900), (914, 1032), (1046, 1170)]:
+        top, bot = [], []
+        n = 8
+        for k in range(n + 1):
+            t = k / n
+            x = xa + (xb - xa) * t
+            base_y = 258 + 0.3 * (crest_y(x) - 216)
+            edge = min(1.0, 3.2 * min(t, 1 - t) + 0.15)
+            top.append((x, base_y + (3 if k % 2 else -2) + (1 - edge) * 10))
+            rib = 16 if k % 3 == 1 else 0
+            bot.append((x + gb.uniform(-3, 3), base_y + 10 + (26 + rib) * edge))
+        col = c["rock_lit"] if xb < 1010 else c["rock"]
+        s.p(path(top + bot[::-1]), col)
+        if xa < 1010 < xb:  # the terminator crosses this segment: its right part in shade
+            sh = [(x, y) for x, y in top if x >= 1004]
+            sb = [(x, y) for x, y in bot if x >= 1004]
+            s.p(path([(1004, 256)] + sh + sb[::-1] + [(1000, 296)]), c["rock"])
     # rock on the steep steps of the right-hand buttresses: bands hung from the skyline (they never float),
     # one value step under the shaded snow, not black
     for (xa, xb, dep) in [(1104, 1166, 40), (1222, 1292, 46), (1312, 1396, 34), (1494, 1550, 26)]:
@@ -302,8 +311,16 @@ def build(mode, W, H):
     # stubble fields of harvested barley and their stone walls (autumn), laid first
     for (x0, y0, x1, y1, sk) in [(260, 760, 520, 752, 0.02), (560, 772, 800, 766, -0.01), (120, 812, 400, 806, 0.0),
                                  (440, 800, 700, 796, 0.01)]:
-        s.p(path([(x0, y0), (x1, y1), (x1 + 20, y1 + 26), (x0 - 10, y0 + 28)]), c["stubble"], 'fill-opacity="0.75"')
-        s.p(path([(x0 - 10, y0 + 28), (x1 + 20, y1 + 26), (x1 + 20, y1 + 28), (x0 - 10, y0 + 30)]), c["dzong_sh"])
+        fq = [(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 2), (x1, y1), (x1 + 16, y1 + 24), ((x0 + x1) / 2 + 6, (y0 + y1) / 2 + 27),
+              (x0 - 8, y0 + 26)]
+        s.p(path(fq), c["stubble"], 'fill-opacity="0.5"')
+        for k in range(1, 4):  # stubble rows: faint furrows following the field
+            t = k / 4
+            s.p(path([(x0 - 8 * t, y0 + 26 * t), (x1 + 16 * t, y1 + 24 * t), (x1 + 16 * t, y1 + 24 * t + 1.4),
+                      (x0 - 8 * t, y0 + 26 * t + 1.4)]), c["grass"], 'fill-opacity="0.8"')
+        # a low field-stone wall along the lower edge, broken into stretches
+        s.p(path([(x0 - 8, y0 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 29),
+                  (x0 - 8, y0 + 29)]), c["dzong_sh"])
     # sheaf stacks on the stubble
     for (x, y) in [(330, 774), (380, 772), (610, 784), (200, 826), (520, 816)]:
         s.p(smooth_path([(x - 5, y), (x - 4, y - 7), (x, y - 10), (x + 4, y - 7), (x + 5, y)]), c["grass"])
@@ -381,12 +398,12 @@ def build(mode, W, H):
         gm = random.Random(2)
         x = x0 + 24
         while x < x0 + w - 36:
-            sw = gm.uniform(18, 30)
-            sh = gm.uniform(16, 26)
+            sw = gm.uniform(22, 34)
+            sh = gm.uniform(10, 16)
             yb = y0 - 30 + gm.uniform(-2, 4)
-            lean = gm.uniform(-5, 5)
-            s.p(smooth_path([(x, yb), (x + lean - 1, yb - sh * 0.7), (x + lean + sw * 0.3, yb - sh),
-                             (x + lean + sw * 0.75, yb - sh * 0.95), (x + lean + sw, yb - sh * 0.6), (x + sw, yb)]), c["mani"])
+            lean = gm.uniform(-4, 4)
+            s.p(path([(x, yb), (x + lean, yb - sh * 0.8), (x + lean + sw * 0.2, yb - sh), (x + lean + sw * 0.85, yb - sh * 0.92),
+                      (x + lean + sw, yb - sh * 0.6), (x + sw, yb)]), c["mani"])
             s.p(path([(x + 4 + lean * 0.5, yb - sh * 0.55), (x + sw - 4 + lean * 0.5, yb - sh * 0.55),
                       (x + sw - 4 + lean * 0.5, yb - sh * 0.55 + 1.6), (x + 4 + lean * 0.5, yb - sh * 0.55 + 1.6)]), c["band"])
             x += sw + gm.uniform(4, 10)
