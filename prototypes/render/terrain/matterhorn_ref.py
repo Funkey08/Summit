@@ -153,7 +153,7 @@ def extras(style, mo):
         if not is_night:
             lay = mo.layer(img)
             ci = R["cloud"]
-            sky.banner(lay, (sc.summit_x * W + 10 * s, sy_ + 20 * s), 130, 20, ci, toward="right", seed=4)
+            sky.banner(lay, (sc.summit_x * W + 8 * s, sy_ + 22 * s), 105, 26, ci, toward="right", seed=4)
             img = mo.mark("banner-cloud", lay, img, dict(kind="puff", period_s=14, path=dict(root=[sc.summit_x, sy_ / H])),
                           depth="hero")
             # alpine choughs over the right sky (motion: cross)
@@ -207,7 +207,7 @@ def extras(style, mo):
                           depth="middle")
         # the hamlet: chalets + Stadel on tiers stepping up the knoll, trees behind each tier
         houses = []
-        lit = settle.grow(img, top, 0.76, 0.97, CULTURE, inks, house_w=38, sun=SUN, seed=12, tiers=2, clusters=1,
+        lit = settle.grow(img, top, 0.75, 0.93, CULTURE, inks, house_w=42, sun=SUN, seed=12, tiers=2, clusters=1,
                           tree=("spruce", R["forest_spruce"]), lane=R["lane"][1], night=is_night, lit=0.72,
                           inset=58, tier_rise=24, houses_out=houses)
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
