@@ -482,7 +482,7 @@ def build(mode, W, H):
     # framing stone pine at the right edge (Cardinaux: an articulated dark framing silhouette)
     F = I["forest"]
     FK = dict(lit=F["mid"], mid=F["shade"], shade=F["deep"], deep=I["crag_deep"], trunk=F["trunk"])
-    kf.conifer(s, 1262, 975, 270, FK, lt, random.Random(600), kind="arolla", lean=-0.02)
+    kf.conifer(s, 1272, 978, 280, FK, lt, random.Random(600), kind="arolla", lean=-0.02)
 
     # ---- birds (motion) over the lake
     with galib.mark(s, "birds", "birds"):

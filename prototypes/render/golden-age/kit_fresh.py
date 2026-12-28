@@ -47,10 +47,12 @@ def conifer(s, x, y, h, K, lt, rng, kind="arolla", lean=0.0):
         th = (h * (1 - trunk_h) / nt) * rng.uniform(1.35, 1.8)
         cx = x + lean * h * (1 - (y - ty) / h * 0.2) * ((y - ty) / h)
         tiers.append((cx, ty, tw_, th))
+    drawn = tiers[0]
     # draw bottom-up: each tier = a drooping mass (shoulder at the trunk, tips hanging lower and outward)
     for i, (cx, ty, tw_, th) in enumerate(tiers):
         if tw_ < 2.5:
             continue
+        drawn = (cx, ty, tw_, th)
         if kind == "larch" and i % 3 == 1 and rng.random() < 0.6:
             tw_ *= 0.7      # larch: airy, irregular whorls
         d = droop * th
@@ -101,7 +103,7 @@ def conifer(s, x, y, h, K, lt, rng, kind="arolla", lean=0.0):
                 cp = [(cx + tw_ * 0.25, ty - th * 0.38), shoulder_r, rtip, (cx + tw_ * 0.62, ty - th * 0.02)]
             s.p(path(cp), K["lit"])
     # ragged spire tip
-    cx, ty, tw_, th = tiers[-1]
+    cx, ty, tw_, th = drawn          # the tip grows from the last DRAWN tier (a skipped top left a floating needle)
     tip_h = h * 0.10
     s.p(path([(cx - 2.2, ty - th * 0.3), (cx + lean * 4, ty - th * 0.3 - tip_h), (cx + 2.2, ty - th * 0.3)]), K["shade"])
     if lt < 0:
