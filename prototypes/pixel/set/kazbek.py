@@ -174,7 +174,7 @@ class Scene:
                 gully_tongue = (0.38 - rv) * 80 if rv < 0.38 else 0
                 rib_rock = rv > 0.6 and y > 40 + (0.8 - rv) * 30 # rock ribs through the upper snow
                 named = False
-                for (rx_, rw_, ry_) in ((204.0, 1.3, 43), (227.0, 1.6, 41), (238.0, 1.2, 47), (196.0, 1.0, 50)):
+                for (rx_, rw_, ry_) in ((204.0, 1.3, 43), (227.0, 1.6, 41), (238.0, 1.2, 47)):
                     if y > ry_ + sv(y / 3.0 + rx_) * 2 and abs(xr - rx_) < rw_ * (1 + (y - ry_) / 20.0):
                         named = True                             # named rock ribs reaching up toward the top
                 if ((y < sline and not rib_rock) or (y < sline + gully_tongue)) and not named:
@@ -194,6 +194,19 @@ class Scene:
                     if y > 84 + sv(xr / 4.0 + 19) * 10:          # the lower flanks in cloud shadow
                         c = rk[1] if (flank_lit and lit) else rk[2]
                 land[y, x] = c
+        # clean the cone: drop rock crumbs in the snow and snow crumbs on the rock, and 1-px lit snow slivers
+        from pixlib.forest import drop_small as _drop
+        cone = np.zeros((H, W), dtype=bool)
+        cone[:, 116:] = True
+        rockm = np.isin(land, rk) & cone
+        snowm = np.isin(land, sn) & cone
+        land[rockm & ~_drop(rockm, 10)] = sn[1]
+        land[snowm & ~_drop(snowm, 10)] = rk[1]
+        for _ in range(2):
+            for y in range(H):
+                for x in range(117, W - 1):
+                    if land[y, x] == sn[0] and land[y, x - 1] == sn[1] and land[y, x + 1] == sn[1]:
+                        land[y, x] = sn[1]
         # the Gergeti glacier tongue spilling from the left flank, grey-white, a calm tapered tongue
         for y in range(54, 88):
             t = (y - 54) / 34.0
