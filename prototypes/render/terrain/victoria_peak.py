@@ -315,7 +315,7 @@ def extras(style, mo):
                                  crown=hp * 0.04)
             lights.append((x, yb - hp * 0.5))
         # low waterfront blocks along the island's shore (one calm band, flat facades)
-        xs_ = np.arange(0, W, 26 * ss)
+        xs_ = np.arange(0, W, 34 * ss)
         for x in xs_:
             if shore[min(W - 1, int(x))] >= H:
                 continue
