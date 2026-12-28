@@ -168,7 +168,7 @@ def render(mode, out, OW, OH):
             for x in range(-20, 1340, 6):
                 y = y0 + amp * math.sin(x / 55 + ph) + 0.00012 * (x - sx) ** 2
                 for tx, dep, wd in tg:
-                    y += dep * math.exp(-((x - sx - tx) / wd) ** 2)
+                    y += dep * 0.85 * math.exp(-((x - sx - tx) / (wd * 1.35)) ** 2)
                 bp.append((x, y))
             cv.drawPath(path_of([(-20, -20)] + bp + [(1340, -20)]), __import__('gouache').paint(c))
         # snow cap with rounded tongues (no spikes)
@@ -180,7 +180,7 @@ def render(mode, out, OW, OH):
             dx = x - sx
             y = sl + 0.00016 * dx * dx
             for tx, dep, wd in tongues:
-                y += dep * math.exp(-((dx - tx) / wd) ** 2)
+                y += dep * 0.85 * math.exp(-((dx - tx) / (wd * 1.35)) ** 2)  # broad, shallow tongues (narrow ones read as drips)
             se.append((x, y))
         snow_path = smooth_path([(-40, -20)] + se + [(1330, -20)])
         cv.drawPath(snow_path, __import__('gouache').paint(P['snow']))
