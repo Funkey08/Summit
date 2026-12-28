@@ -171,7 +171,7 @@ def extras(style):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
         mor = terr & ((mat == T.ROCK) | (mat == T.GRASS)) & ~under_bank & (slope > 14) & (slope < 38) & (dist < 1800) \
             & (hgt < 3100)
-        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.1))
+        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.06))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
