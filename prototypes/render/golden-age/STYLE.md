@@ -230,3 +230,8 @@ file until they are merged into galib (galib names are only added, never renamed
   `settlement`/`house` return).
 - Snow lying between needles drawn as separate patches floats as white pills; hang it from the skyline at each col
   (deepest at the col, tapering up both flanks) and leave some cols bare.
+- Splitting a dome's one shade face into two skyline-hung faces leaves the lit rib between them as a narrow white
+  blade pointing down (reads as a tongue/zebra); keep one broad face per side unless the rib is >= 1/3 of the face.
+- A snow mantle hung from a steeply falling skyline (a ramp into a col) runs down as a white wall; taper its depth
+  to ~0 over the first 50 units (`depth(x) *= clamp((x - x0) / 50)`), and galib.snow_cap no longer clamps a tongue
+  into a vertical edge at x0.
