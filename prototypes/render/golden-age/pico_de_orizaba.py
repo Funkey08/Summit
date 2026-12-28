@@ -168,7 +168,9 @@ def eucalyptus(s, P, x, y, h, seed, lt=-1):
             py += ch * 0.1 * r.uniform(0, 1)          # lobes hang below
         pts.append((px, py))
     s.p(smooth_path(pts), P.ink("broadleaf", 1))
-    s.p(smooth_path([p for p in pts if p[0] > cx - cw * 0.1] + [(cx + cw * 0.05, cy + ch * 0.6)]), P.ink("conifer", 1))
+    # the shaded side: a crescent on the right (c3 polish: a split through the middle read as a folded leaf)
+    s.p(smooth_path([p for p in pts if p[0] > cx + cw * 0.3] + [(cx + cw * 0.45, cy + ch * 0.5),
+                                                               (cx + cw * 0.5, cy - ch * 0.5)]), P.ink("conifer", 1))
 
 
 def poplar(s, P, x, y, h):
@@ -194,9 +196,21 @@ def fields(s, P):
             ua, ub = bounds[k], bounds[k + 1]
             kind = kinds[(k + sh) % len(kinds)]
             ramp, step = kind[:-1], int(kind[-1])
-            q = [(vx + ua * (ya - HOR + 6), ya), (vx + ub * (ya - HOR + 6), ya), (vx + ub * (yb - HOR + 6), yb),
-                 (vx + ua * (yb - HOR + 6), yb)]
-            s.p(path(q), P.ink(ramp, step))
+            # c3 polish: each plot its own top/bottom (a worn lane shows where they part) and some plots split
+            # across into two crops, so the row lines never run straight across the plain (read as a ruled grid)
+            pa = ya + (r.uniform(-7, 0) if ri > 0 else 0)      # overlap only: a gap left a thin dark rule
+            pb = yb
+
+            def quad(y0_, y1_):
+                return [(vx + ua * (y0_ - HOR + 6), y0_), (vx + ub * (y0_ - HOR + 6), y0_),
+                        (vx + ub * (y1_ - HOR + 6), y1_), (vx + ua * (y1_ - HOR + 6), y1_)]
+            if ri > 0 and r.random() < 0.45:
+                ym = pa + (pb - pa) * r.uniform(0.35, 0.65)
+                k2 = kinds[(k + sh + 3) % len(kinds)]
+                s.p(path(quad(pa, ym)), P.ink(ramp, step))
+                s.p(path(quad(ym, pb)), P.ink(k2[:-1], int(k2[-1])))
+            else:
+                s.p(path(quad(pa, pb)), P.ink(ramp, step))
             plots.append((ri, ua, ub, ya, yb, kind))
     # maize stooks on the stubble fields of the middle rows (small teepees, irregular)
     for (ri, ua, ub, ya, yb, kind) in plots:
