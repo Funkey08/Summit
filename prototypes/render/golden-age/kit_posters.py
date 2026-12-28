@@ -72,7 +72,7 @@ def _lens(x0, y0, x1, y1, wd):
             f"Q{mx - 2 * nx:.1f},{my - 2 * ny:.1f} {x0:.1f},{y0:.1f} Z")
 
 
-def crayon(s, d, box, ink, seed, step=11.0, ln=(16, 30), wd=2.3, slope=-0.18, density=0.7, fade=None):
+def crayon(s, d, box, ink, seed, step=11.0, ln=(16, 30), wd=3.0, slope=-0.18, density=0.7, fade=None):
     """Lithographic crayon grain: short slanted strokes of a second ink (designed, on a jittered grid, never noise)
     clipped to the area `d`. `slope` = dy/dx of the strokes (follow the land), `fade(x, y)` -> 0..1 keeps a share."""
     g = random.Random(seed)
@@ -190,6 +190,21 @@ def tiered_conifer(s, x, y, h, R, T, seed, L=-1, w=0.36, tiers=None, trunk=True)
     g = random.Random(seed)
     n = tiers or max(3, min(9, int(h / 9)))
     hw = h * w
+    if h < 30:
+        # mid-distance tree: ONE notched silhouette (shade) + its sun half (lit); per-tier wings would break into
+        # sub-grain flecks at this size (check.py small shapes / specks)
+        right = [(x, y - h - 3)]
+        for i in range(n):
+            t = (i + 1) / n
+            yt = y - h + h * t
+            ww = hw * (0.3 + 0.7 * t) * g.uniform(0.85, 1.1)
+            right += [(x + ww, yt + g.uniform(-0.5, 1.0)), (x + ww * 0.62, yt - h / n * 0.25)]
+        right = right[:-1] + [(x + hw * 0.4, y + 1)]
+        left = [(2 * x - px, py) for px, py in right[1:][::-1]]
+        s.p(path(right + left), R[2])
+        half = right if L > 0 else [(2 * x - px, py) for px, py in right]
+        s.p(path(half + [(x, y + 1)]), R[0])
+        return
     if trunk:
         s.p(path([(x - max(1.4, h * 0.02), y + 1), (x, y - h * 0.97), (x + max(1.4, h * 0.02), y + 1)]), T[2])
     for i in range(n):
@@ -327,7 +342,7 @@ def stone_wall(s, x0, x1, y_fn, h, K, seed):
     s.p(path(pts + [(x, y - h) for x, y in pts[::-1]]), R[2])
     x = x0 + 2
     while x < x1 - 3:
-        sw = g.uniform(5, 9)
+        sw = g.uniform(8, 13)
         y = y_fn(x)
         s.p(smooth_path([(x, y - h * 0.45), (x + sw * 0.2, y - h - 0.8), (x + sw * 0.8, y - h - 0.5), (x + sw, y - h * 0.5)]), R[0] if g.random() < 0.7 else R[1])
         x += sw + g.uniform(0.5, 2)
@@ -376,8 +391,8 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
         k = (y - H - yy) / (ph * 0.92) if yy < y - H else 0
         half = w / 2 * (1 - max(0, k))
         if half > 4:
-            lines.append(path([(x + w / 2 - half, yy), (x + w / 2 + half, yy), (x + w / 2 + half, yy + 1.8), (x + w / 2 - half, yy + 1.8)]))
-        yy -= g.uniform(5.0, 6.5)
+            lines.append(path([(x + w / 2 - half, yy), (x + w / 2 + half, yy), (x + w / 2 + half, yy + 2.4), (x + w / 2 - half, yy + 2.4)]))
+        yy -= g.uniform(7.0, 8.5)
     if lines:
         s.p(" ".join(lines), Tm[3])
     # masonry edge shade under the timber (the overhang of the upper storey)
@@ -395,7 +410,8 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
             wins.append((x + w * k - ww / 2, yw - ww / 2))
     wins.append((x + w * 0.22, y - hb * 0.62))
     for wx, wy in wins:
-        s.rect(wx - 1.2, wy - 1.2, ww + 2.4, ww + 2.4, K["frame"])
+        if w >= 30:   # frames only where they stay >= 2 px (small chalets: plain dark openings)
+            s.rect(wx - 1.6, wy - 1.6, ww + 3.2, ww + 3.2, K["frame"])
         litw = night and g.random() < 0.72
         s.rect(wx, wy, ww, ww, K["winlit"] if litw else K["win"])
         if litw and lights is not None:

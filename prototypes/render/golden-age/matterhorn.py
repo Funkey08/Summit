@@ -134,6 +134,11 @@ def build(mode, W, H):
     rng = random.Random(31)
     ec = s.clip(east)
     s.add(f'<g clip-path="url(#{ec})">')
+    # g-details-a: litho crayon grain down the east face's fall lines, under the snow ledges (one grain with the
+    # redrawn foreground)
+    import kit_posters as _kp
+    _kp.crayon(s, east, (sx - 360, sy + 40, sx + 340, sy + 440), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
+               slope=-0.17, density=0.3)
     y = sy + 78
     while y < sy + 380:
         x = sx - 330 + rng.uniform(0, 60)
@@ -142,6 +147,10 @@ def build(mode, W, H):
             t = rng.uniform(4, 8)
             tilt = rng.uniform(-0.24, -0.1)
             if rng.random() < 0.55:
+                # g-details-a: each snow ledge sits on its rock step: a dark underside strip under the snow
+                # (the bare slashes read as pasted white stickers)
+                s.p(path([(x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t), (x, y + t * 0.5),
+                          (x + 1.5, y + t * 0.5 + 3.4), (x + w * 0.5, y + w * 0.5 * tilt + t + 3.8), (x + w - 2, y + w * tilt + t * 0.3 + 2.4)]), c["east_dark"])
                 s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
             x += w + rng.uniform(30, 70)
         y += rng.uniform(28, 44)
@@ -228,7 +237,7 @@ def build(mode, W, H):
     kp.stand(s, 0, 300, lambda x: htop(x) + 70 + 0.05 * x, (16, 26), K["spruce"], K["trunk"], 811, L, gaps=[(110, 140), (220, 236)])
     kp.stand(s, 230, 560, lambda x: htop(x) + 46, (13, 22), K["spruce"], K["trunk"], 812, L, gaps=[(330, 352), (450, 470)])
     kp.stand(s, 20, 210, lambda x: htop(x) + 150, (18, 28), K["larch"], K["trunk"], 813, L, gaps=[(90, 112)])
-    kp.stand(s, 520, 700, lambda x: min(htop(x) + 30, WATER - 6), (11, 18), K["larch"], K["trunk"], 814, L, gaps=[(600, 618)])
+    kp.stand(s, 520, 700, lambda x: min(htop(x) + 30, WATER - 6), (14, 20), K["larch"], K["trunk"], 814, L, gaps=[(600, 618)], density=0.8)
 
     slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
     sd = path(slope)
@@ -284,7 +293,7 @@ def build(mode, W, H):
     kp.chalet(s, 214, 733, 22, K, 871, L, night, 2, lights)
     kp.church_z(s, 300, 729, 28, K, 872, L, night, lights)
     kp.chalet(s, 420, 733, 21, K, 873, L, night, 2, lights)
-    kp.path_ribbon(s, [(364, WATER + 1), (356, 754), (344, 744), (334, 735)], 5, 3, K["earth"][1], K["earth"][0])
+    kp.path_ribbon(s, [(352, WATER + 2), (343, 755), (332, 744), (318, 736), (314, 731)], 11, 3, K["earth"][2] if not night else K["earth"][1])
     kp.chalet(s, 170, 758, 28, K, 874, L, night, 2, lights, smokes)
     kp.chalet(s, 258, 759, 25, K, 875, L, night, 2, lights)
     kp.stadel(s, 372, 757, 15, K, 876, L)
