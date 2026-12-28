@@ -97,6 +97,42 @@ def _seed_for(idx, n=3):
     return s
 
 
+def tooth(img, sc, st, ss, terr, wat):
+    """c4: the DEM summit (smeared by the summit lift) reads as a round gumdrop; the photo's top is a sharp tooth with a
+    very steep right ridge and a longer left arm. Re-sample the top ~11% of the frame row by row toward the tip with a
+    stronger squeeze on the right (sky rows are a vertical gradient, so sampling sky within the same row is seamless)."""
+    from PIL import Image as _I
+    a = np.asarray(img).astype(np.float32)
+    H, W = terr.shape
+    x0, x1 = int((sc.summit_x - 0.12) * W), int((sc.summit_x + 0.12) * W)
+    rows = np.nonzero(terr[:, x0:x1].any(1))[0]
+    if not len(rows):
+        return img
+    yt = int(rows[0])
+    xt = float(np.mean(np.nonzero(terr[yt + 2, x0:x1])[0]) + x0)
+    L = int(st.get("tooth_L", 0.13) * H)
+    ar, al = st.get("tooth_r", 1.8), st.get("tooth_l", 0.45)
+    lean = st.get("tooth_lean", 0.014) * W            # the tip leans right: steep right ridge, longer left arm
+    xs = np.arange(W, dtype=np.float32)
+    dx = np.abs(xs - xt) / W
+    wfall = np.clip((0.16 - dx) / 0.12, 0, 1)
+    wfall = wfall * wfall * (3 - 2 * wfall)          # smoothstep: the squeeze fades out away from the tooth
+    out = a.copy()
+    for y in range(max(0, yt - 2), min(H, yt + L)):
+        f = (1.0 - (y - yt) / L) ** 1.6
+        xc = xt + lean * f
+        s = 1.0 + np.where(xs > xc, ar, al) * f * wfall
+        src = xt + (xs - xc) * s
+        src = np.clip(src, 0, W - 1)
+        for c in range(3):
+            out[y, :, c] = np.interp(src, xs, a[y, :, c])
+    return _I.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+def post(img, sc, st, ss, terr, wat):
+    return bank(tooth(img, sc, st, ss, terr, wat), sc, st, ss, terr, wat)
+
+
 def bank(img, sc, st, ss, terr, wat):
     from PIL import ImageDraw
     W, H = img.size
@@ -131,13 +167,13 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/ama-dablam-h12.00-app.png", glyphs(), bank)
-        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/ama-dablam-h21.00-app.png", glyphs(), bank)
+        C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/ama-dablam-h12.00-app.png", glyphs(), post)
+        C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/ama-dablam-h21.00-app.png", glyphs(), post)
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.summit_y = 0.21
         sc.cast(3840, 2400)
-        C.render(sc, DAWN, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/ama-dablam.png", glyphs(), bank)
+        C.render(sc, DAWN, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/ama-dablam.png", glyphs(), post)
     print(f"total {time.time() - t0:.0f}s")
 
 
