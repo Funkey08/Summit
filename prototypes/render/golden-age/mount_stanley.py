@@ -42,7 +42,7 @@ def top(x):
 
 
 OVER = {
-    "noon": dict(sky=["#5a7aa8", "#8aa4c4", "#bccad8", "#dfe4e6"], rock=g.ramp_from("#4a4c58"),
+    "noon": dict(sky=["#5a7aa8", "#8aa4c4", "#bccad8", "#dfe4e6"], rock=g.ramp_from("#3a3c48"),
                  conifer=g.ramp_from("#2e4a34"), meadow=g.ramp_from("#a0a048", spread=0.3), earth=g.ramp_from("#8a6a3a"),
                  broadleaf=g.ramp_from("#4e6a3a"), water=g.ramp_from("#7a5a3a"), far=g.ramp_from("#7a8aa0", n=3),
                  cloud=["#f4f4f0", "#dcdfe2", "#b8bec8", "#98a0b0"], tin=g.ramp_from("#3a7a4a")),
@@ -85,7 +85,7 @@ def heather(s, P, x, yb, h, seed, lt):
             tip = cy + r * q.uniform(0.6, 1.15)
             drapes += [(fx - r * 0.13, cy + r * 0.42), (fx - r * 0.02, tip), (fx + r * 0.06, tip - r * 0.08), (fx + r * 0.13, cy + r * 0.45)]
         drapes.append((cx + r * 0.75, cy + r * 0.15))
-        s.p(g.path(drapes), P.ink("stone", 1))
+        s.p(g.path(drapes), P.ink("broadleaf", 0))   # c5: moss-green beards (pale stone read as icicles)
         s.p(g.smooth_path(lobes), P.ink("conifer", 1))
         s.p(g.smooth_path([(cx + lt * r * 0.9, cy), (cx + lt * r * 0.6, cy - r * 0.5), (cx - lt * r * 0.1, cy - r * 0.6),
                            (cx + lt * r * 0.2, cy - r * 0.2)]), P.ink("conifer", 0))
@@ -216,7 +216,7 @@ def build(mode, W, H):
     s.p(g.smooth_path(plateau), P.ink("snow", 0))
     s.p(g.smooth_path([(575, 575), (640, 482), (662, 504), (620, 572), (560, 618), (500, 612), (540, 586)]), P.ink("snow", 2))
     s.p(g.smooth_path([(250, 610), (420, 548), (520, 520), (470, 560), (330, 610), (230, 650)]), P.ink("snow", 1))
-    for (rx, ry, rw, rh) in [(398, 652, 46, 26), (196, 718, 40, 22), (520, 606, 34, 20)]:
+    for (rx, ry, rw, rh) in [(398, 652, 46, 26), (196, 718, 40, 22)]:
         s.p(g.path([(rx - rw / 2, ry + rh * 0.5), (rx - rw * 0.3, ry - rh * 0.4), (rx + rw * 0.05, ry - rh * 0.6),
                     (rx + rw * 0.45, ry - rh * 0.1), (rx + rw / 2, ry + rh * 0.5)]), P.ink("rock", 2))
         s.p(g.path([(rx - rw / 2, ry + rh * 0.5), (rx - rw * 0.3, ry - rh * 0.4), (rx + rw * 0.05, ry - rh * 0.6),
