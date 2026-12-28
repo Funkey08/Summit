@@ -50,7 +50,7 @@ def day_style(tod="noon"):
         sky=[(226, 230, 222)] * 8, haze=(176, 196, 208), haze_amt=[0.0, 0.14, 0.26, 0.45], snow_haze=0.2,
         pal=P.style_pal(tod, **MATS),
         water=P.RAMPS[tod]["water_sea"][1], water_mix=0.86, water_dark=0.95, ripple=(214, 232, 230),
-        ripple_every=40, tod=tod,
+        ripple_every=110, tod=tod,
     )
 
 
@@ -215,7 +215,7 @@ def extras(style, mo):
         okm = (h > 30) & (h < 260) & (d > 2000) & (d < 3600)
         okm[:, :int(0.04 * W)] = False
         ys, xs = np.nonzero(okm)
-        sl = rng.choice(len(ys), size=min(95, len(ys)), replace=False) if len(ys) else []
+        sl = rng.choice(len(ys), size=min(72, len(ys)), replace=False) if len(ys) else []
         pts = sorted([(int(xs[i]), int(ys[i]), float(d[ys[i], xs[i]]), float(h[ys[i], xs[i]])) for i in sl],
                      key=lambda t: -t[2])
         res = [(236, 232, 220), (224, 218, 204), (206, 210, 212)] if not nt else [(54, 54, 96), (48, 48, 88), (40, 42, 80)]
@@ -251,7 +251,8 @@ def extras(style, mo):
         km = math.degrees(1.0 / d_s) * sc.ppy * 1.4
         mast = (70, 74, 84) if not nt else (30, 30, 60)
         for off, mh in ((-6, 40), (8, 55), (22, 32)):
-            dr.line([(sx + off * km, sy + 4 * km), (sx + off * km, sy - mh * km)], fill=mast, width=4)
+            mx_ = 2 * round((sx + off * km) / 2)
+            dr.rectangle([mx_ - 2, sy - mh * km, mx_ + 1, sy + 4 * km], fill=mast)
             if nt:
                 dr.ellipse([sx + off * km - 2 * ss, sy - mh * km - 2 * ss, sx + off * km + 2 * ss,
                             sy - mh * km + 2 * ss], fill=(255, 70, 60))
@@ -369,6 +370,28 @@ def scene():
     return T.Scene(PEAK, **FRAME)
 
 
+def unsliver(path):
+    """Grain (STYLE sec. 4): towers drawn back to front leave 1-app-px slivers of a building behind peeking
+    between two nearer ones; a pixel that differs from both side neighbours (> 40 luma) while those two agree
+    takes their colour. Scene-local post pass on the saved app image."""
+    from PIL import Image
+    im = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
+    L = im @ np.array([30, 59, 11]) // 100
+    c, lf, rt = L[:, 1:-1], L[:, :-2], L[:, 2:]
+    m = (np.abs(c - lf) > 40) & (np.abs(c - rt) > 40) & (np.abs(lf - rt) < 14) & (np.sign(c - lf) == np.sign(c - rt))
+    # only vertical runs (>= 4 rows) are slivers; lone dots (stars, lights) stay
+    from scipy import ndimage as ndi
+    comp, n = ndi.label(m, structure=np.array([[0, 1, 0], [0, 1, 0], [0, 1, 0]]))
+    if n:
+        sz = np.bincount(comp.ravel())
+        m = (sz >= 4)[comp] & m
+    out = im.copy()
+    ys, xs = np.nonzero(m)
+    out[ys, xs + 1] = im[ys, xs]
+    Image.fromarray(out.astype(np.uint8)).save(path)
+    print(f"    unsliver: {int(m.sum())} px")
+
+
 def main():
     t0 = time.time()
     sc = scene()
@@ -379,6 +402,7 @@ def main():
         for hour, st, land in shots[:1] if "noon" in which else shots:
             mo = motion.Motion(PEAK, hour)
             T.render(sc, st, land, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            unsliver(f"{T.OUT}/{PEAK}-{hour}-app.png")
             mo.save(T.OUT, scale_to=(1280, 820))
     if "wall" in which:
         sc.cast(3840, 2400)
