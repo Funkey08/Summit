@@ -149,13 +149,16 @@ struct MenuChoice: View {
                     } else {
                         Palette.sand
                         Canvas { ctx, size in
+                            // The dot map centred over the route panel, as on the Atlas page (it sat
+                            // against the tile's left edge with the bottom row touching the panel).
+                            let ox = ((size.width - (13 * 13 + 6)) / 2).rounded(), oy = 8.0
                             for i in 0..<14 { for j in 0..<6 where (i * 7 + j * 3) % 5 != 0 {
-                                ctx.fill(Path(CGRect(x: 18 + Double(i) * 13, y: 10 + Double(j) * 9, width: 6, height: 6)), with: .color(Palette.land))
+                                ctx.fill(Path(CGRect(x: ox + Double(i) * 13, y: oy + Double(j) * 9, width: 6, height: 6)), with: .color(Palette.land))
                             } }
                             var tri = Path()
-                            tri.move(to: CGPoint(x: 120, y: 34)); tri.addLine(to: CGPoint(x: 126, y: 24)); tri.addLine(to: CGPoint(x: 132, y: 34))
+                            tri.move(to: CGPoint(x: ox + 102, y: oy + 24)); tri.addLine(to: CGPoint(x: ox + 108, y: oy + 14)); tri.addLine(to: CGPoint(x: ox + 114, y: oy + 24))
                             ctx.fill(tri, with: .color(Palette.accent))
-                            ctx.fill(Path(roundedRect: CGRect(x: size.width - 110, y: size.height - 26, width: 100, height: 18), cornerRadius: 3),
+                            ctx.fill(Path(roundedRect: CGRect(x: size.width - 110, y: size.height - 21, width: 100, height: 15), cornerRadius: 3),
                                      with: .color(Palette.panel))
                         }
                     }
