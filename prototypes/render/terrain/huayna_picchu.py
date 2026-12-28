@@ -31,7 +31,7 @@ SUN = "left"
 # the data lifts the DEM (GLO-30 loses the horn) with a 120 m falloff, which makes a broad bell; the photos show a
 # narrow horn, so this scene lifts with a tighter falloff (scene-local, the catalog is untouched)
 T.PEAKS[PEAK] = dict(T.PEAKS[PEAK], lift_sigma=75.0)
-FRAME = dict(fov=50.0, exag=0.9, summit_x=0.60, summit_y=0.2, dmax_km=30, d0=40.0)
+FRAME = dict(fov=50.0, exag=0.9, summit_x=0.60, summit_y=0.2, dmax_km=5.5, d0=40.0)
 
 LAND = dict(
     # cloud forest from the river (2,000 m) to the summit; bare granite only on the sheerest faces; mown kikuyu on
@@ -350,7 +350,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         if tod != "night":
             lay = mo.layer(img)
-            for bx, by, bs in ((0.74, 0.30, 9), (0.78, 0.27, 7)):      # condors over the gorge
+            for bx, by, bs in ((0.80, 0.17, 9), (0.84, 0.145, 7)):     # condors over the gorge (in open sky)
                 life.bird(lay, bx * W, by * H, bs * ss, (40, 40, 48))
             img = mo.mark("condors", lay, img, dict(kind="cross", period_s=30, path=[[0.7, 0.3], [1.05, 0.22]]),
                           depth="sky")
