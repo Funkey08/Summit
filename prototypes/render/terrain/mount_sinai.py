@@ -145,6 +145,42 @@ def dykes(img, lab, ink, sx, sy, u, crack=None):
     return Image.fromarray(arr)
 
 
+def domes(img, lab, R, u, sx, sy):
+    """Jebel Musa is a cluster of rounded granite domes, not a pyramid: under every skyline bump a lit dome cap
+    (sun side) with a shade crescent on the far side, and 1-2 exfoliation sheets (concentric arcs) below it in
+    the crack ink. Clipped to land; the summit knob gets the cleanest cap."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    sk = skyline(lab)
+    sks = ndi.uniform_filter1d(sk, max(3, int(6 * u)))
+    win = int(46 * u)
+    lit = Image.new("L", img.size, 0)
+    shd = Image.new("L", img.size, 0)
+    crk = Image.new("L", img.size, 0)
+    dl, ds, dc = ImageDraw.Draw(lit), ImageDraw.Draw(shd), ImageDraw.Draw(crk)
+    for x in range(win, W - win, int(4 * u)):
+        seg = sks[x - win:x + win]
+        if sks[x] > seg.min() + 0.5 or sks[x] > 0.66 * H:
+            continue
+        drop = min(sks[x - win], sks[x + win]) - sks[x]
+        if drop < 10 * u:
+            continue
+        r = min(win, drop * 1.6)
+        y = sks[x]
+        dl.ellipse([x - r, y - 0.02 * r, x + r * 0.55, y + r * 0.9], fill=255)
+        ds.chord([x - r * 0.1, y - 0.02 * r, x + r * 1.05, y + r * 1.0], -80, 80, fill=255)
+        for k, f in enumerate((1.25, 1.7)):
+            dc.arc([x - r * f, y + r * 0.15 * k, x + r * f, y + r * (0.9 + 0.55 * f)], 200, 330, fill=255,
+                   width=int(3 * u))
+    land = lab < T.SKY0
+    arr = np.asarray(img).copy()
+    rk = R["rock_sinai"]
+    arr[(np.asarray(lit) > 0) & land] = rk[2]
+    arr[(np.asarray(shd) > 0) & land] = rk[0]
+    arr[(np.asarray(crk) > 0) & land] = P.mix(rk[0], R["dyke"], 0.35)
+    return Image.fromarray(arr)
+
+
 def camel_path(sx, sy, W, H):
     """The Camel Path: from the wadi at the lower left, zigzags up the east (left) flank to Elijah's Basin,
     then the last 750 steps up the summit knob. Points in canvas px, bottom -> top."""
@@ -218,6 +254,23 @@ def wadi(img, W, H, S, u):
     return top
 
 
+def wadi_lip(img, top, W, H, rk, u, rng):
+    """The talus where the massif meets the wadi floor: a broken band of boulders along the floor's back edge
+    (lit tops toward the sun, shade sides), so the sand lies IN the valley instead of floating as a plate."""
+    d = _D(img)
+    x = 0.60 * W
+    while x < W:
+        r = rng.uniform(7, 17) * u
+        y = top(x) + rng.uniform(-2, 7) * u
+        d.ellipse([x - r, y - r * 0.9, x + r, y + r * 0.5], fill=rk[1])
+        d.chord([x - r, y - r * 0.9, x + r, y + r * 0.5], -70, 110, fill=rk[0])
+        d.ellipse([x - r * 0.8, y - r * 0.85, x + r * 0.1, y - r * 0.35], fill=rk[2])
+        x += r * rng.uniform(1.4, 3.6) + (rng.uniform(20, 60) * u if rng.random() < 0.3 else 0)
+    # the slope edge on the left: the sand runs out against the near granite
+    d.polygon([(0.585 * W, H * 0.80), (0.63 * W, top(0.63 * W) - 2 * u), (0.64 * W, H * 0.86), (0.60 * W, H * 0.90)],
+              fill=rk[1])
+
+
 def monastery(img, cx, base, w, B, R, sun, night_, lit_out, rng):
     """Saint Catherine's: battered granite fortress walls (seen from above, the far wall higher on the slope),
     the basilica's grey lead gable, the orange-tiled north wing, the white bell tower and the minaret side by
@@ -233,10 +286,11 @@ def monastery(img, cx, base, w, B, R, sun, night_, lit_out, rng):
         gb = base - depth * 0.4 + rng.uniform(-3, 3) * s
         forests.tree(d.d, gx, gb, (26 + rng.uniform(0, 14)) * s, "cypress", R["cypress"], sun=sun, rng=rng, s=s)
     for k in range(4):
-        ox = x0 - 30 * s + k * 8 * s
-        ob = base + 2 * s
-        d.ellipse([ox - 4 * s, ob - 7 * s, ox + 4 * s, ob], fill=R["shrub"][0])
-        d.ellipse([ox - 3.5 * s, ob - 7 * s, ox + 1 * s, ob - 2.5 * s], fill=R["shrub"][1])
+        ox = x0 - 30 * s + k * 9 * s + rng.uniform(-2, 2) * s
+        ob = base + 2 * s + rng.uniform(-4, 3) * s
+        rr = rng.uniform(3.0, 5.0) * s
+        d.ellipse([ox - rr, ob - 1.7 * rr, ox + rr, ob], fill=R["shrub"][0])
+        d.ellipse([ox - rr * 0.9, ob - 1.7 * rr, ox + rr * 0.25, ob - 0.6 * rr], fill=R["shrub"][1])
     # far wall (top of the enclosure), then the courtyard roofs, then the front wall
     d.polygon([(x0 + 4 * s, base - hf - depth), (x1 - 4 * s, base - hf - depth - 3 * s),
                (x1 - 4 * s, base - hf - depth + 6 * s), (x0 + 4 * s, base - hf - depth + 7 * s)], fill=B["wall"][1])
@@ -383,15 +437,17 @@ def extras(style, mo):
         sx, sy = sc.summit_x * W, sc.summit_y * H
         sc.paint_base = np.asarray(img).copy()
         lit = []
+        # domes(): tried at 05:00, the caps read as small hats on the bumps; kept out
         img = dykes(img, lab, R["dyke"], sx, sy, u, crack=P.mix(R["rock_sinai"][0], R["dyke"], 0.35))
         # the path, huts, the summit
         pts = camel_path(sx, sy, W, H)
         draw_path(img, pts, L["path"], u)
         for i in (2, 6, 10):
-            tea_hut(img, pts[i][0] + 6 * u, pts[i][1] + 2 * u, 12 * u, B, is_night, lit)
+            tea_hut(img, pts[i][0] + 8 * u, pts[i][1] + 2 * u, 17 * u, B, is_night, lit)
         summit_chapel(img, sx, sy, u, B, is_night, lit)
         # the wadi and the monastery at the lower right (poster licence: real bearing at the frame edge)
         wtop = wadi(img, W, H, R["sand"], u)
+        wadi_lip(img, wtop, W, H, R["rock_sinai"], u, np.random.default_rng(12))
         monastery(img, 0.80 * W, wtop(0.80 * W) + 30 * u, 165 * u, B, R, SUN, is_night, lit, rng)
         # pilgrims on the path (day) / the night ascent's headlamps
         if is_night or tod == "dawn":
