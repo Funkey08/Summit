@@ -374,20 +374,25 @@ def bank(pr, tod):
                 pr.poly(k, g, 0.0)
             pr.poly("Y", g, 0.4)
             pr.poly("B", g, 0.12)
-    for (dx, dy, body, head) in [(560, 790, {"K": 0.85}, {"K": 0.9}), (604, 796, {"R": 0.9, "Y": 0.7, "K": 0.25}, {})]:
-        bx, by = dx, dy
-        pr.line("B", [(bx - 40, by + 9), (bx + 16, by + 9)], 1.4, 0.0 if night else 0.35)
-        pr.poly("K" if not body.get("R") else "R", [(bx - 16, by), (bx + 12, by - 2), (bx + 15, by + 6), (bx - 14, by + 7)], 1.0)
+    for (dx, dy, body, head) in [(548, 790, {"K": 0.85}, {"K": 0.9}), (606, 798, {"R": 0.9, "Y": 0.7, "K": 0.25}, {})]:
+        S_ = 1.5  # drawn 1.5x so the pair reads at app size
+
+        def D(u, v):
+            return (dx + u * S_, dy + v * S_)
+        pr.line("B", [D(-40, 9), D(16, 9)], 1.4, 0.0 if night else 0.35)
+        hull = [D(-19, -4), D(-10, -5), D(2, -6), D(10, -5), D(15, 0), D(14, 5), D(-12, 6), D(-17, 2)]
+        pr.poly("K" if not body.get("R") else "R", hull, 1.0)
         for k, v in body.items():
-            pr.poly(k, [(bx - 16, by), (bx + 12, by - 2), (bx + 15, by + 6), (bx - 14, by + 7)], v)
-        pr.line("K", [(bx + 9, by - 1), (bx + 11, by - 12)], 3.2, 0.9)
+            pr.poly(k, hull, v)
+        pr.line("K" if not body.get("R") else "R", [D(9, -3), D(10.5, -10)], 5.0 * S_, 0.9)
+        hx_, hy_ = D(11.5, -12.5)
         if head:
-            pr.ellipse("K", bx + 12, by - 14, 5, 4.4, 0.95)
+            pr.ellipse("K", hx_, hy_, 4.6 * S_, 3.6 * S_, 0.95)
         else:
             for k in ("B", "R", "Y", "K"):
-                pr.ellipse(k, bx + 12, by - 14, 5, 4.4, 0.0)
-            pr.ellipse("K", bx + 12, by - 14, 5, 4.4, 0.08)
-        pr.poly("Y" if not night else "K", [(bx + 16, by - 15), (bx + 22, by - 13), (bx + 16, by - 11)], 0.9)
+                pr.ellipse(k, hx_, hy_, 4.6 * S_, 3.6 * S_, 0.0)
+            pr.ellipse("K", hx_, hy_, 4.6 * S_, 3.6 * S_, 0.08)
+        pr.poly("Y" if not night else "K", [D(15.5, -13.5), D(20, -12), D(15.5, -11)], 0.9)
     # a kererū (wood pigeon) on a flax stalk: green back, white breast
     kx, ky = 216, 700
     pr.ellipse("B", kx, ky, 11, 8, 1.0)
