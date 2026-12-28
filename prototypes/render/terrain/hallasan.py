@@ -277,7 +277,7 @@ def extras(style, mo):
         else:
             sky.cloud_belt(lay, -0.05 * W, 0.36 * W, sy + 150 * s, 20 * s, r["cloud"], SUN, seed=4, lobe=16)
         a = np.asarray(lay).copy()                       # the belt hides behind nearer ground (oreum, plain)
-        a[int(sy + 156 * s):, :int(0.45 * W), 3] = 0     # no stray foot lines under the belts
+        a[int(sy + 151 * s):, :int(0.45 * W), 3] = 0     # no stray foot lines under the belts
         a[int(sy + 134 * s):, int(0.75 * W):, 3] = 0
         terr_near = (lab >= 1) & (lab < T.WATER_L) & (np.nan_to_num(sc.dist, nan=1e12) < 11000)
         a[terr_near, 3] = 0
@@ -320,6 +320,8 @@ def extras(style, mo):
             mat, tone, hz = _decode(lab)
             terr = (lab >= 1) & (lab < T.WATER_L)
             ys, xs = np.nonzero(terr & (mat == T.GRASS) & (np.nan_to_num(sc.dist, nan=0) > 2000))
+            far_from_pines = (np.abs(xs - 0.9 * W) > 50 * s) & (np.abs(xs - 0.06 * W) > 50 * s)
+            ys, xs = ys[far_from_pines], xs[far_from_pines]
             for i in rng.choice(len(ys), size=min(9, len(ys)), replace=False) if len(ys) else []:
                 x, y = xs[i], ys[i]
                 d2.rectangle([x - 1.5 * s, y - 1.5 * s, x + 1.5 * s, y + 1.5 * s], fill=night.WINDOW + (255,))
