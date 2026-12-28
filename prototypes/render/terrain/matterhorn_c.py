@@ -146,10 +146,10 @@ def extras(style):
         # ---- rock: strata ledges on faces, scree on moraine slopes, boulders ------------------------------
         rock = terr & (mat == T.ROCK) & ~under_bank
         face = rock & (dist < 2200) & (slope > 30)
-        ys, xs = sample(rng, face, 20, lambda y, x: np.clip((20.0 / np.maximum(11.0 * ppm(sc, dist[y, x]), 20)) ** 2, 0, 0.4))
+        ys, xs = sample(rng, face, 20, lambda y, x: np.clip((20.0 / np.maximum(11.0 * ppm(sc, dist[y, x]), 20)) ** 2, 0, 0.25))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
-            w = float(np.clip(9.0 * ppm(sc, d), 28, 110))
+            w = float(np.clip(6.0 * ppm(sc, d), 24, 80))
             if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
                 continue
             con = float(np.clip(0.8 - d / 3000, 0.25, 0.6))
@@ -180,7 +180,7 @@ def extras(style):
             rk = inks.ramp("rock")
             kn = 0.5 if night else 1.0
             # loose stones paler than the dark wall they fell from (gneiss grey), lit facet toward the sun
-            rr = [D.mix(g0, rk[1], 0.3 * kn), D.mix(g0, rk[2], 0.45 * kn), D.mix(g0, rk[3], 0.6 * kn)]
+            rr = [D.mix(g0, rk[1], 0.6 * kn), D.mix(g0, rk[2], 0.72 * kn), D.mix(g0, rk[3], 0.85 * kn)]
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
                           D.scree(dr, x, y, w, inks, rr, np.random.default_rng(seed), 6, LIT, g)))
         bld = terr & ~under_bank & (dist > 60) & (dist < 900) & (slope < 32) & ((mat == T.GRASS) | (mat == T.ROCK))
@@ -280,7 +280,11 @@ def extras(style):
             fy = ground_y(hx - 1.9 * u, hy + int(0.3 * u))
             fpts = [(hx - 2.0 * u + i * 0.42 * u, ground_y(hx - 2.0 * u + i * 0.42 * u, hy + int(0.32 * u)) + 6)
                     for i in range(8)]
-            hamlet_items.append((fy + 40, lambda dr: D.fence(dr, fpts, u * 0.17, inks, rng, LIT)))
+            # keep only the run of posts that stands on dry ground near the hamlet's row (never into the lake)
+            fpts = [p for p in fpts if 0 <= p[0] < W and not wat[int(min(H - 1, p[1])), int(p[0])]
+                    and abs(p[1] - (hy + 0.32 * u)) < 0.4 * u]
+            if len(fpts) >= 3:
+                hamlet_items.append((fy + 40, lambda dr: D.fence(dr, fpts, u * 0.17, inks, rng, LIT)))
             hamlet_items.sort(key=lambda t: t[0])
 
         # ---- draw far to near ----------------------------------------------------------------------------
@@ -418,7 +422,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         rows.append((y, "flower", x, y, 0.06 * pm(y), int(rng.integers(0, 3))))
     rows.sort(key=lambda r: r[0])
     # the foot under the plan line stays calm: no tufts, flowers or cotton grass in the bottom 9 % of the frame
-    rows = [r for r in rows if r[1] in ("boulder", "path", "cairn") or r[0] < 0.91 * H]
+    rows = [r for r in rows if r[1] in ("boulder", "path", "cairn", "cotton") or r[0] < 0.91 * H]
     tufts = [turf[0], turf[1], turf[2]]
     for r in rows:
         k = r[1]
