@@ -263,7 +263,7 @@ def scene(pr, tod, d):
     else:
         pr.poly("R", refl, 0.25)
     msnow = [(x, min(LB, y)) for x, y in mir(snow)]
-    pr.poly("R", msnow, 0.0 if not night else 0.55)
+    pr.poly("R", msnow, (0.25 if tod == "dusk" else 0.0) if not night else 0.55)
     pr.poly("B", msnow, 0.3 if not night else 0.6)
     # the forest skirt's mirror under the far shore: a dark green strip with a crowned lower edge
     fr = random.Random(12)
