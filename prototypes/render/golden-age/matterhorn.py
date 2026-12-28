@@ -41,8 +41,8 @@ PAL = {
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
         # g-details-b c4 (audit: the night east face is a flat black silhouette): the shade face lifted to a dark
         # moonlit-sky value so its strata, couloirs and ledges read, still darker than the sky behind it
-        east="#1a1d4a", east_mid="#14173f", east_dark="#0f1136", east_snow="#5c64a4", east_snow2="#363c78", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
-        block="#12143a", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
+        east="#14173d", east_mid="#0f1134", east_dark="#0b0d2c", east_snow="#5660a0", east_snow2="#2c3168", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
+        block="#0f1133", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
         lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, streak="#f1e2ad",
@@ -204,7 +204,7 @@ def build(mode, W, H):
                 continue
             nseg = lg.choice((1, 2, 2, 3, 3, 4))
             for q in range(nseg):
-                L = lg.uniform(6, 34) if lg.random() < 0.5 else lg.uniform(30, 80)
+                L = lg.uniform(14, 34) if lg.random() < 0.5 else lg.uniform(30, 80)
                 if g_ < 40:
                     L *= 1.3
                 L *= 0.6 + 0.5 * depth
