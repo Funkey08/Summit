@@ -128,7 +128,7 @@ def inks(mode):
     old = PAL[mode]
     over = {}
     for ramp, (mid, _) in RAMPS.items():
-        over[ramp] = g.ramp_from(old[mid], n=len(g._BASE[mode][ramp]), spread=0.22 if mode == "night" else 0.42)
+        over[ramp] = g.ramp_from(old[mid], n=len(g._BASE[mode][ramp]), spread={"night": 0.22, "dawn": 0.32}.get(mode, 0.42))
     if mode != "night":
         over.update(flag_blue="#74acdf", flag_yellow="#f6b40e")
     P = g.palette(mode, **over)
