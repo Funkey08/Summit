@@ -249,12 +249,12 @@ def build(mode, W, H):
         while x < hi_i * 4.0:
             i = int(x / 4)
             y = nup(x, ymap(ridge3[i])) + rr.uniform(2, 10)
-            ln = rr.uniform(70, 280) * scale * (0.6 if rr.random() < 0.35 else 1.0)
-            w = rr.uniform(6, 15) * scale
+            # eve c4 (shared: Nuptse's flutes read as spiky fingers): fewer, broader, shorter flutes, no forks
+            ln = rr.uniform(70, 280) * scale * (0.6 if rr.random() < 0.35 else 1.0) * 0.5
+            w = rr.uniform(6, 15) * scale * 1.9
             flute(x, y, ln, w, lean, c["near_shade"], rr)
-            if rr.random() < 0.25:  # a fork part-way down
-                flute(x + lean * ln * 0.4 + rr.choice([-1, 1]) * 4, y + ln * 0.4, ln * 0.45, w * 0.6, lean - 0.1, c["near_shade"], rr)
-            x += rr.uniform(14, 40) / scale
+            rr.random()  # (the old fork draw, kept so later draws stay put)
+            x += rr.uniform(14, 40) / scale * 2.4
     s.add("</g>")
 
     # ---- a sea of cloud filling the Khumbu valley (ref-4): a flat sheet whose top heaves into a few broad,
