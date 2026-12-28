@@ -201,7 +201,11 @@ def build(p, night):
     # Changtse / Lho La on the left: a pale snowy sheet over the same cut, so only the pyramid is dark
     win = (ex > cx - 420) & (ex < cx - 200)
     js = int(np.argmax(np.where(win, ey, -1e9)))
-    ltop = np.where(ex <= ex[js], ey, np.maximum(ey, ey[js] + (ex - ex[js]) * 1.1))
+    # the West Shoulder's thin dark strip above Nuptse's crest read as a seam: keep the pale sheet on the ridge
+    # until the pyramid shows as a broad dark face, then cut steeply
+    xj = ex[js] + min(210.0, (cx - ex[js]) * 0.6)
+    yj = float(np.interp(xj, ex, ey))
+    ltop = np.where(ex <= xj, ey, np.maximum(ey, yj + (ex - xj) * 2.6))
     lft = ltop < 719
     sc.add(band(ex[lft], ltop[lft], 720.0), p["far"])
     lft = ex <= ex[js]
