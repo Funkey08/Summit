@@ -523,7 +523,12 @@ def build(mode, W, H):
     tree_strip()
 
     # ---- lake with the mirrored mountain
-    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
+    # g-details-b c4 (audit: a dark-blue hard-edged diagonal slab on the lake at lower left with no source): that
+    # slab was the bare lake gradient's dark foot showing beyond the mirrored flank; the water under the mirror is
+    # now the SKY mirrored (row WATER + d shows the sky at WATER - d), so the open water beside the cone's
+    # reflection is the reflected sky, as on the photos, and the flank's mirror edge is soft in value
+    sky_m = [(1 - o, col) for o, col in reversed(c["sky"])]
+    s.rect(0, WATER, W, H - WATER, s.vgrad(sky_m, WATER, 2 * WATER))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
 
