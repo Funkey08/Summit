@@ -86,6 +86,8 @@ struct AtlasSheet: View {
                 if !m.custom, let code = m.countryCode, !code.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap - 1) {
                         KickerFlag(code: code)
+                            // A hairline edge, so white-field flags (Japan) keep their shape on the paper.
+                            .overlay { Rectangle().strokeBorder(PlanForm.ink.opacity(0.3), lineWidth: 0.5) }
                         Text(m.country).formLabel(size: 10.5)
                     }
                     .fixedSize()
