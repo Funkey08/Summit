@@ -325,6 +325,28 @@ def build(mode, W, H):
     # ---- lake with the mirrored mountain
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    # g-details-a c2: the far shore's wooded band as rows of small Hasui tree domes (src-20: rounded clumps, lit top,
+    # darker underside; a few autumn-red and blossom-pink dabs among them), smaller and paler toward the back row;
+    # drawn after the mirror so the water keeps the calm wooded reflection
+    dr_ = random.Random(808)
+    DOME = {"noon": ("#4a6c5e", "#35524a", "#2a4442"), "night": ("#1e2250", "#171a42", "#121536"),
+            "dusk": ("#4e4a72", "#3e3a62", "#302c52")}[mode]
+    AUT = {"noon": (("#9a4a3a", "#bc6a48"), ("#b88a96", "#d6aab2")), "night": (("#221a40", "#2c2450"), ("#2a2852", "#34325e")),
+           "dusk": (("#8a4448", "#a85a52"), ("#a8788e", "#c494a4"))}[mode]
+    for row, (yb0, rmin, rmax) in enumerate([(684, 4, 7), (694, 5, 9), (703, 6, 11)]):
+        x = -10 + dr_.uniform(0, 10)
+        while x < 1620:
+            r = dr_.uniform(rmin, rmax)
+            yb = yb0 + dr_.uniform(-4.5, 4.5) + 3 * math.sin(x / 57.0 + row)
+            u_ = dr_.random()
+            body, cap = AUT[0] if u_ < 0.04 else (AUT[1] if u_ < 0.065 else (DOME[1], DOME[0]))
+            ink = body
+            s.p(smooth_path([(x - r, yb), (x - r * 0.85, yb - r * 0.6), (x - r * 0.2, yb - r * 1.05), (x + r * 0.5, yb - r * 0.9),
+                             (x + r, yb - r * 0.3), (x + r, yb)]), ink)
+            s.p(smooth_path([(x - r * 0.7, yb - r * 0.55), (x - r * 0.2, yb - r * 1.0), (x + r * 0.45, yb - r * 0.85),
+                             (x + r * 0.1, yb - r * 0.55)]), cap)
+            s.p(path([(x - r, yb), (x + r, yb), (x + r * 0.8, yb + 1.6), (x - r * 0.8, yb + 1.6)]), DOME[2])
+            x += r * dr_.uniform(1.3, 2.2) * (3.0 if dr_.random() < 0.08 else 1.0)
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
 
     # ---- the villages themselves (not mirrored; see c18 note above): ~1.5 km away, a 7 m house ~10 px with roof
