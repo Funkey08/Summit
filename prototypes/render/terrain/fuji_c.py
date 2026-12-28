@@ -75,8 +75,10 @@ def extras(style):
     def fn(img, sc, lab, ss):
         t0 = time.time()
         P.set_land(lab, ss)
-        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=540, step=0.14, tones_min=0, snow_clear=14.0,
-                           slope_min=16.0, L_range=(16, 54), lip=0.13, width=(8.0, 6.0), shade_k=0.94)
+        # cycle 4: few strike-following broken ledges (no uniform dashes), calm DEM tone steps
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=70, step=0.14, tones_min=0, snow_clear=14.0,
+                           slope_min=16.0, L_range=(40, 110), lip=0.1, width=(6.0, 4.0), shade_k=0.95, strike=True)
+        pre_items = img.copy()
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -151,8 +153,8 @@ def extras(style):
                 x = int(xx)
                 y = int(np.clip(row_y + rng.integers(-3, 4), 0, H - 1))
                 d = float(dist[y, x])
-                h = float(np.clip(16.0 * ppm(sc, d), 14, 46))
-                step = h * rng.uniform(0.45, 0.7)
+                h = float(np.clip(16.0 * ppm(sc, d), 30, 54))       # cycle 4: no crowns under ~11 app px (carpet)
+                step = h * rng.uniform(0.55, 0.85)
                 if belt[y, x] and stands[y, x]:
                     edge = stand_n[y, x] < 0.48                  # ragged stand edges thin out
                     if not (edge and rng.random() < 0.5):
@@ -166,15 +168,16 @@ def extras(style):
                         else:
                             kind = "pine" if (stand_n[y, x] > 0.62 and rng.random() < 0.35) else "broad"
                         seed = int(x * 31 + y * 7)
-                        if kind == "pine":
-                            items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed:
-                                          J.redpine(dr, x, y, h * 1.2, inks, np.random.default_rng(seed), LIT, None, t)))
-                        elif kind == "cherry":
+                        rmp = D.hazed(inks, inks.ramp(kind if kind != "cherry" else "broad"), t)
+                        if kind == "maple":          # cycle 4: maples as crowns with a clear shade and lit cap
+                            rmp = [D.mix(rmp[0], (50, 16, 24), 0.4), rmp[1], D.mix(rmp[2], (255, 214, 150), 0.35)]
+                        if kind == "cherry":
                             items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed:
                                           J.cherry(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t)))
-                        else:
-                            items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed, kind=kind:
-                                          J.broadleaf(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t, kind)))
+                        else:                    # cycle 4: crowns as 3-tone domes fused into stands (no fragments)
+                            items.append((d, lambda dr, x=x, y=y, h=hh * (1.15 if kind == "pine" else 1.0), r_=rmp,
+                                          seed=seed, nar=(kind == "pine"):
+                                          _stand_crown(dr, x, y, h, r_, np.random.default_rng(seed), nar)))
                 xx += step
                 hrow = h
             yy += max(6, int((hrow or 16) * 0.38))
@@ -297,8 +300,23 @@ def extras(style):
             img = mo.mark("birds", lay, img, dict(kind="cross", period_s=30, path=[[0.2, 0.44], [0.5, 0.36]]),
                           depth="sky")
         mo.save(T.OUT, scale_to=(1280, 820))
+        under = np.arange(H)[:, None] >= ytop[None, :] - 4
+        P.set_scope(pre_items, img, lab, dist, HERO_DMIN, near_d=300.0, item_d=HERO_DMIN, exclude=under, ss=ss)
         return img
     return fn
+
+
+def _stand_crown(dr, x, y, h, ramp, rng, narrow=False):
+    """Cycle 4 (lead fault: the forest belt read as camouflage with red smears): one crown of a stand as a
+    seated dome in three tones (shade underside, mid body, lit cap on the sun side), every part >= 3 app px,
+    so neighbouring crowns fuse into a stand silhouette with a row of lit crowns along its top."""
+    rx = h * (0.36 if narrow else 0.52)
+    ry = h * (0.55 if narrow else 0.42)
+    cy = y - ry
+    D.poly(dr, D.blob(x, cy, rx, ry, 9, rng, 0.16, flat=y), ramp[1])
+    D.poly(dr, D.blob(x - LIT * rx * 0.25, y - ry * 0.45, rx * 0.8, ry * 0.5, 8, rng, 0.15, flat=y), ramp[0])
+    D.poly(dr, D.blob(x + LIT * rx * 0.28, cy - ry * 0.3, max(8.0, rx * 0.55), max(7.0, ry * 0.45), 7, rng, 0.15),
+           ramp[2])
 
 
 def near_bank(img, sc, ytop, inks, night, style):
@@ -373,7 +391,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         cx_ = rng.uniform(0.02, 0.98) * W
         yl = float(ytop[int(cx_)])
         cy_ = yl + rng.uniform(18, max(24.0, 0.96 * H - yl))
-        if cy_ > 0.97 * H:
+        if cy_ > 0.9 * H:                     # cycle 4: the foot stays calm
             continue
         for _k in range(int(rng.integers(4, 9))):
             s_ = float(np.clip(0.2 * pm(cy_), 14, 70)) * rng.uniform(0.7, 1.3)
@@ -381,6 +399,33 @@ def near_bank(img, sc, ytop, inks, night, style):
             y_ = cy_ + rng.normal(0, s_ * 0.25)
             rows.append((y_, "tuft", x_, y_, s_))
     # walkers
+    # cycle 4 (near bank was flat dark turf): broad low-contrast tone patches on the calm foot (one value step),
+    # tussock clumps and stone groups between the lip and the foot; own rng so earlier draws stay put
+    r4 = np.random.default_rng(4041)
+    for _ in range(70):
+        x = r4.uniform(0, W)
+        lo_ = max(float(ytop[int(x)]) + 30, 0.8 * H)
+        if lo_ >= 0.915 * H:
+            continue
+        y = r4.uniform(lo_, 0.915 * H)
+        sz = float(np.clip(0.4 * pm(min(y, H - 1)), 40, 110)) * r4.uniform(0.7, 1.3)
+        c1 = D.mix(turf[0], turf[1], 0.34)
+        c2 = D.mix(turf[0], (8, 12, 20), 0.2)
+        D.turf_patch(dr, x, y, sz, [c2, c1] if r4.random() < 0.5 else [c1, c2], np.random.default_rng(int(x + y)))
+    for _ in range(60):
+        x = r4.uniform(0.03, 0.97) * W
+        y0 = float(ytop[int(x)]) + 16
+        if y0 > 0.9 * H:
+            continue
+        y = r4.uniform(y0, 0.905 * H)
+        s = float(np.clip(0.15 * pm(y), 12, 64))
+        for j in range(int(r4.integers(3, 7))):
+            yy = y + r4.normal(0, s * 0.12)
+            rows.append((yy, "tuft", x + r4.normal(0, s * 0.55), yy, s * r4.uniform(0.75, 1.25)))
+        if r4.random() < 0.4:
+            for j in range(int(r4.integers(1, 4))):
+                rows.append((y + 3, "stone", x + r4.normal(0, s * 0.8), y + 3 + r4.normal(0, 3),
+                             s * r4.uniform(0.45, 0.8)))
     for k, u in enumerate([0.55, 0.6]):
         i = int(u * 11)
         x, y, _ = pts[i]
@@ -403,6 +448,15 @@ def near_bank(img, sc, ytop, inks, night, style):
         rr = np.random.default_rng(int(r[0] * 7) + int(r[2] if not isinstance(r[2], list) else 0))
         if k == "path":
             D.path(dr, r[2], inks, rr)
+            # cycle 4: the lane's edge: a worn darker rut and pebbles along both edges
+            pr = inks.ramp("path")
+            for (x, y, w) in r[2][1:-1]:
+                D.poly(dr, D.blob(x + rr.normal(0, w * 0.12), y + w * 0.05, w * 0.22, w * 0.04, 6, rr, 0.2),
+                       D.mix(pr[0], pr[1], 0.5))
+                for sgn in (-1, 1):
+                    if rr.random() < 0.6:
+                        D.stone(dr, x + rr.normal(0, w * 0.3), y + sgn * w * 0.15 + 2, max(8.0, w * 0.08),
+                                inks.ramp("rock"), rr, LIT, g)
         elif k == "stone":
             D.stone(dr, r[2], r[3], r[4], inks.ramp("rock"), rr, LIT, g)
         elif k == "boulder":
