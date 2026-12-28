@@ -100,7 +100,13 @@ def grove_mass(dr, x0, x1, ybase, h, inks, rng, lit=-1, t=0.0, plants=0, ground=
     for lx, ly, r in lobes:
         side = (lx - (x0 + x1) / 2) * lit / max(1.0, span)
         if r * 0.7 >= S_MIN * 1.3:
-            poly(dr, blob(lx + lit * r * 0.3, ly - r * 0.25, r * 0.75, r * 0.5, 8, rng, 0.25), bn[1])
+            # the clump's lit leaves as 2 drooping paddles (banana blades), not a round cap
+            for sgn in (1, -1):
+                a = -math.pi / 2 + sgn * rng.uniform(0.7, 1.2)
+                L = r * rng.uniform(1.0, 1.3)
+                p0 = (lx + lit * r * 0.15, ly - r * 0.35)
+                p1 = (p0[0] + math.cos(a) * L, p0[1] + math.sin(a) * L + L * 0.35)
+                taper(dr, p0, p1, max(S_MIN, r * 0.5), max(S_MIN * 0.8, r * 0.25), bn[1] if sgn * lit > 0 else bn[0])
         if side > -0.15 and r * 0.4 >= S_MIN * 1.1:
             poly(dr, blob(lx + lit * r * 0.45, ly - r * 0.45, r * 0.42, r * 0.28, 7, rng, 0.2), bn[2])
     # torn frond tips breaking the top outline (two segments with a tear)

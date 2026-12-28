@@ -506,7 +506,7 @@ def extras(style):
     return fn
 
 
-def clean_specks(path, min_px=9, passes=3, target_inks=46):
+def clean_specks(path, min_px=9, passes=5, target_inks=46):
     """Speck clean-up after the app downsample (NOT a print pass: no ink mapping of the image, no folding of
     designed marks): map land to the image's own kept inks as check.py does, find one-ink islands under `min_px`
     (anti-alias crumbs where 3+ inks meet), and give each crumb pixel the colour of its nearest pixel outside
