@@ -402,11 +402,14 @@ struct CarabinerPermitView: View {
 struct CarabinerMark: View {
     var gate: CGFloat
     var shadow = false
+    /// On pale paper (the Settings glyph) the aluminium gate is printed a step darker, or it vanishes.
+    var onPaper = false
 
     static let body = Palette.accent
     static let shade = Color(hex: 0xC94A22)
     static let alloy = Color(hex: 0xD9DCE1)
     static let alloyDeep = Color(hex: 0x8A909A)
+    static let alloyInk = Color(hex: 0x5F6570)
 
     var body: some View {
         GeometryReader { geo in
@@ -422,10 +425,10 @@ struct CarabinerMark: View {
                 CarabinerBody().stroke(Self.body, style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
                 CarabinerSpineShade().stroke(Self.shade, style: StrokeStyle(lineWidth: 4 * s, lineCap: .round))
                 CarabinerNotch().stroke(Self.shade, style: StrokeStyle(lineWidth: 2.2 * s, lineCap: .round))
-                CarabinerGate(open: gate).stroke(Self.alloy, style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round))
-                CarabinerGate(open: gate, inner: true).stroke(Self.alloyDeep, style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round))
+                CarabinerGate(open: gate).stroke(onPaper ? Self.alloyDeep : Self.alloy, style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round))
+                CarabinerGate(open: gate, inner: true).stroke(onPaper ? Self.alloy : Self.alloyDeep, style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round))
                 // the gate's hinge rivet
-                Circle().fill(Self.alloyDeep)
+                Circle().fill(onPaper ? Self.alloyInk : Self.alloyDeep)
                     .frame(width: 5 * s, height: 5 * s)
                     .position(x: 50 * s, y: 90 * s)
             }

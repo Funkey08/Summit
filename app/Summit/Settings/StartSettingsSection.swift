@@ -67,7 +67,7 @@ struct StartChoice: View {
     @ViewBuilder private var glyph: some View {
         switch gesture {
         case .carabiner:
-            CarabinerMark(gate: 0)
+            CarabinerMark(gate: 0, onPaper: true)
                 .frame(width: 26, height: 44)
         case .tear:
             // the pack tag just torn along its perforation: a stub left on the pack, a jagged gap,
