@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, cloud_mass, rasterise, APP, WALL, OUT
+from galib import glow  # stepped crisp halo rings (soft radial glows are banned)
 
 PAL = {
     "noon": dict(
@@ -357,7 +358,7 @@ def build(mode, W, H):
             wy = yb - h * 0.66
             lit = c.get("moon") and gh.random() < 0.7
             if lit:
-                s.circle(wx + 2.5, wy + 2.5, 7, s.rgrad([(0, c["win"], 0.35), (1, c["win"], 0)], wx + 2.5, wy + 2.5, 7))
+                glow(s, wx + 2.5, wy + 2.5, 7, c["win"], a0=0.25, steps=1)
             s.p(path([(wx - 1, wy - 0.5), (wx + 6, wy - 0.5), (wx + 5, wy + 5.5), (wx, wy + 5.5)]),
                 c["win"] if (lit or not c.get("moon")) else c["parapet"])
         if w > 26:
@@ -410,7 +411,7 @@ def build(mode, W, H):
     if c.get("moon"):  # night: lamps by the yard gates and the tent door glow (STYLE 13: lamps where people live)
         mo(s, "village-lamps", "lights")
         for (lx, ly) in [(95, 694), (392, 736), (688, 720), (1336, 742)]:  # beside doors
-            s.circle(lx, ly, 12, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], lx, ly, 12))
+            glow(s, lx, ly, 12, c["lamp"], a0=0.3, steps=1)
             s.circle(lx, ly, 2.6, c["lamp"])
         mc(s, "village-lamps")
     # a whitewashed chorten beside the village (maroon spire tip)

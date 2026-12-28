@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, cloud_mass, rasterise, APP, WALL, OUT
+from galib import glow  # stepped crisp halo rings (soft radial glows are banned)
 
 PAL = {
     "noon": dict(
@@ -354,7 +355,7 @@ def build(mode, W, H):
     if c["lamp"]:  # the lit tents glow (a moving mark: they flicker), the mess-tent door is lit
         mo(s, "camp-lights", "lights")
         for (gx, gy, gr_) in glows:
-            s.circle(gx, gy, gr_, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], gx, gy, gr_))
+            glow(s, gx, gy, gr_, c["lamp"], a0=0.3, steps=2)
         s.rect(mx0 + 12, my0 - 10, 10, 10, c["lamp"])
         mc(s, "camp-lights")
     # the flag on its pole by the mess tent (Indonesian red over white)
