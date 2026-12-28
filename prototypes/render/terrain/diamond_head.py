@@ -23,7 +23,22 @@ from PIL import ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
-from tlib import life, motion  # noqa: E402
+from tlib import life, motion, palettes as P  # noqa: E402
+
+# ---- named ramps (STYLE.md sec. 2): house ramps, hue-shifted toward the photos by name, shared by land + props
+R_NOON = dict(
+    tuff=P.ramp("#a2603e", 3, step=0.12, hue=0.10),        # rust rim tuff (rock_sandstone shifted to rust)
+    green=P.RAMPS["noon"]["forest_tropical"],               # wet-season kiawe/grass flanks, park, fronds
+    reef=P.ramp("#2aa8b6", 3, step=0.10, hue=0.06),         # Waikiki shallows (water_sea shifted to turquoise)
+    sand=P.ramp("#e4d2ae", 3, step=0.06, hue=0.06),         # coral sand; also the towers' plaster
+    wood=P.ramp("#84684c", 3, step=0.10, hue=0.08),
+    cloud=P.RAMPS["noon"]["cloud"],
+)
+R_NIGHT = dict(
+    tuff=P.RAMPS["night"]["rock_sandstone"], green=P.RAMPS["night"]["forest_tropical"],
+    reef=P.RAMPS["night"]["water_sea"], sand=P.RAMPS["night"]["lane"], wood=P.RAMPS["night"]["rock_volcanic"],
+    cloud=P.RAMPS["night"]["cloud"],
+)
 
 PID = "diamond-head"
 
@@ -48,11 +63,9 @@ DAY = dict(
          (116, 174, 224), (98, 158, 216), (84, 144, 208)],
     sky_grad=[(238, 240, 228), (196, 226, 236), (128, 190, 230), (78, 142, 210)], sky_stops=[0, 0.12, 0.45, 1],
     haze=(190, 214, 226), haze_amt=[0.0, 0.1, 0.2, 0.4], snow_haze=0.2,
-    pal=dict(rock=[(118, 62, 46), (156, 86, 58), (196, 122, 80)],          # rust/ochre tuff cliffs
-             forest=[(40, 86, 58), (60, 116, 66), (96, 150, 76)],
-             grass=[(44, 92, 60), (70, 128, 66), (112, 164, 80)]),         # wet-season green with gullies
-    water=(40, 170, 186), water_mix=0.94, water_dark=1.0, ripple=(236, 250, 246), ripple_every=90,
-    sand=(240, 224, 190), foam=(250, 252, 246), wet=(214, 196, 160),
+    pal=dict(rock=R_NOON["tuff"], forest=R_NOON["green"], grass=R_NOON["green"]),   # one green ramp for the flanks
+    water=R_NOON["reef"][1], water_mix=0.94, water_dark=1.0, ripple=(236, 250, 246), ripple_every=90,
+    sand=R_NOON["sand"][2], foam=R_NOON["cloud"][2], wet=R_NOON["sand"][0],
 )
 
 NIGHT = dict(
@@ -62,12 +75,10 @@ NIGHT = dict(
     pal=dict(rock=[(0, 0, 0)] * 3, forest=[(0, 0, 0)] * 3, grass=[(0, 0, 0)] * 3),
     water_mix=0.9, water_dark=1.0,
     moon=(150.0, 20.0, 11.0), moon_xy=(0.84, 0.13),
-    sand=(64, 62, 104), foam=(150, 156, 206), wet=(44, 44, 86),
+    sand=R_NIGHT["sand"][1], foam=R_NIGHT["cloud"][1], wet=R_NIGHT["sand"][0],
 )
-NIGHT = T.moonlit(NIGHT, pal=dict(rock=[(48, 38, 76), (76, 60, 102), (112, 92, 132)],
-                                  forest=[(20, 34, 56), (30, 48, 70), (46, 66, 88)],
-                                  grass=[(20, 34, 56), (32, 52, 74), (52, 74, 96)]),
-                  water=(26, 40, 96), ripple=(170, 176, 230))
+NIGHT = T.moonlit(NIGHT, pal=dict(rock=R_NIGHT["tuff"], forest=R_NIGHT["green"], grass=R_NIGHT["green"]),
+                  water=R_NIGHT["reef"][1], ripple=R_NIGHT["cloud"][1])
 NIGHT = dict(NIGHT, moon_path_style="shimmer", shimmer_alpha=0.25)
 
 DUSK = dict(
@@ -165,7 +176,7 @@ def still_towers(img, sc, lab, ss, st, shore):
             yb = int(shore[xm]) + 1
             hh = hp * k
             col = pal[ci]
-            sh = _shade(col, 0.78)
+            sh = st.get("tower_shade") or _shade(col, 0.78)
             # roof: a slim plant-room box set back
             dr.rectangle([x0, yb - hh, x1, yb], fill=col)
             sw = int((x1 - x0) * 0.34)
@@ -173,10 +184,10 @@ def still_towers(img, sc, lab, ss, st, shore):
             pr = int((x1 - x0) * 0.3)
             dr.rectangle([x0 + pr, yb - hh - 7 * k, x1 - pr, yb - hh], fill=sh)
             # balcony bands: one 2-px band per ~3 floors in the shade face's own ink (no extra inks, no hairlines)
-            fl = max(3.0 * k, hp * k / max(6, hp / 10))
+            fl = max(12.0 * k, hp * k / max(4, hp / 22))          # one calm band per ~5 floors
             y = yb - hh + fl
             while y < yb - 3 * k:
-                dr.rectangle([x0 + 1, y, x1 - sw - 1, y + 2 * k], fill=sh)
+                dr.rectangle([x0 + 1, round(y), x1 - sw - 1, round(y + 3 * k) - 1], fill=sh)
                 y += fl
             out.append((x0, x1, yb - hh, yb, fl))
     return out
@@ -193,7 +204,8 @@ def lit_windows(img, boxes, st, k):
             x = x0 + 2 * k
             while x < x1 - 3 * k:
                 if rng.random() < 0.68:
-                    c = (255, 214, 140) if rng.random() < 0.8 else (250, 236, 200)
+                    rng.random()
+                    c = P.ACCENT["window_lit"]
                     dr.rectangle([x, y, x + 2.2 * k, y + max(1, 1.3 * k)], fill=c)
                 x += 4 * k
             y += fl
@@ -223,7 +235,7 @@ def park_band(img, sc, lab, ss, st, shore):
         palm(dr, xi, shore[xi], rng.uniform(80, 110) * k, rng.uniform(-0.12, 0.12), dark, dark, mid, k,
              int(rng.integers(1e6)))
     # small far palms standing over the band (25 m -> ~28 px)
-    for xf in np.sort(rng.uniform(0.33, 0.8, 22)):
+    for xf in np.sort(rng.uniform(0.33, 0.8, 12)):
         xi = int(xf * W)
         palm(dr, xi, shore[xi], rng.uniform(22, 32) * k, rng.uniform(-0.15, 0.15), dark, dark, mid, k,
              int(rng.integers(1e6)))
@@ -318,7 +330,7 @@ def catamaran(img, st, k, yb):
     L = 150 * k
     dr.polygon([(x - L / 2, yb - 10 * k), (x + L / 2, yb - 12 * k), (x + L / 2 - 8 * k, yb), (x - L / 2 + 6 * k, yb)],
                fill=st["cat_hull"])
-    dr.rectangle([x - L / 2 + 10 * k, yb - 16 * k, x + L / 2 - 14 * k, yb - 10 * k], fill=_shade(st["cat_hull"], 0.8))
+    dr.rectangle([x - L / 2 + 10 * k, yb - 16 * k, x + L / 2 - 14 * k, yb - 10 * k], fill=st.get("cat_shade") or _shade(st["cat_hull"], 0.8))
     mx = x - 6 * k
     mh = 230 * k
     dr.rectangle([mx - 1.4 * k, yb - 16 * k - mh, mx + 1.4 * k, yb - 16 * k], fill=st["mast"])
@@ -422,6 +434,59 @@ def clouds(img, sc, lab, st, k):
     return img
 
 
+def flank_gullies(img, lab, ss, sx_app=851, sy_app=296):
+    """The lower green flank is corrugated by parallel erosion gullies (ref-2/3): repaint the GRASS label's tone
+    along fan-shaped fall lines from the rim (xr = sx + (x - sx) / (1 + dy / L): converging up, never bending
+    inward), an uneven gully list, each gully a shade strip with a lit rib on its left (sun) side, tapering toward
+    the rim. Inks are read from the print itself (same haze step), so no new ink appears."""
+    W, H = img.size
+    k = H / 820.0
+    arr = np.asarray(img).copy()
+    terr = (lab >= 1) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = (v // T.NH) // 3
+    tone = (v // T.NH) % 3
+    hz = v % T.NH
+    grass = terr & (mat == T.GRASS)
+    if not grass.any():
+        return img
+    ink = {}
+    for t in range(3):
+        for h in range(T.NH):
+            sel = grass & (tone == t) & (hz == h)
+            if sel.sum() > 50:
+                ys, xs = np.nonzero(sel)
+                vals, cnt = np.unique(arr[ys, xs, :3].reshape(-1, 3), axis=0, return_counts=True)
+                ink[(t, h)] = vals[cnt.argmax()]
+    sx, sy = sx_app * k, sy_app * k
+    L = 200 * k
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dy = np.clip(yy - sy, 1, None)
+    xr = sx + (xx - sx) / (1 + dy / L)
+    xr = xr + 1.2 * k * np.sin(yy / (31 * k) + xx / (210 * k))      # a little meander, never a ruler
+    rng = np.random.default_rng(44)
+    pos, x = [], sx - 200 * k
+    while x < sx + 170 * k:
+        pos.append(x)
+        x += rng.uniform(24, 44) * k
+    gully = np.zeros((H, W), bool)
+    rib = np.zeros((H, W), bool)
+    depth = np.clip((dy - 50 * k) / (220 * k), 0, 1)               # nothing just under the rim cliffs
+    for g in pos:
+        w = rng.uniform(2.6, 4.2) * k
+        d = xr - g
+        on = depth > rng.uniform(0.2, 0.55)
+        gully |= on & (np.abs(d) < w * (0.6 + 0.4 * depth))
+        rib |= on & (d <= -w * depth) & (d > -(w + 1.6 * k) * depth - 0.6 * k) & (rng.random() < 0.6)
+    flank = grass & (yy > sy + 60 * k)
+    for (msk, tv) in ((gully & flank, 0),):
+        for h in range(T.NH):
+            if (tv, h) in ink:
+                arr[msk & (hz == h)] = ink[(tv, h)]
+    from PIL import Image as _I
+    return _I.fromarray(arr)
+
+
 def extras_for(st, mo=None):
     """Repaint pass. Every moving thing goes to its own RGBA layer registered with tlib.motion (STYLE.md sec. 10)."""
     mo = mo or motion.Motion(PID, "x")
@@ -438,6 +503,7 @@ def extras_for(st, mo=None):
         W, H = img.size
         k = H / 820.0
         shore, med = far_shore(lab)
+        img = img if os.environ.get("DH_NOGULLY") else flank_gullies(img, lab, ss)
         img = mark("clouds_trade", lambda L: clouds(L, sc, lab, st, k), img,
                    dict(kind="drift", period_s=90, path=dict(dx=0.08)), "sky")
         boxes = still_towers(img, sc, lab, ss, st, shore)
@@ -485,42 +551,44 @@ def extras_for(st, mo=None):
 
 #  one accent set for the whole beach (STYLE sec. 2 ink budget): red, yellow, teal + white, reused by swimwear,
 #  umbrellas, boards, the sail, the canoe and the lighthouse lantern
-_RED, _YEL, _TEAL, _WHT = (226, 74, 60), (248, 198, 72), (40, 150, 170), (248, 248, 242)
+_RED, _YEL, _TEAL, _WHT = (226, 74, 60), (248, 198, 72), R_NOON["reef"][1], R_NOON["cloud"][2]
+_N = R_NOON
 DAY_ST = dict(
-    towers=[(238, 228, 206), (238, 228, 206), (246, 242, 232), (232, 196, 176)],     # cream, white, coral pink
-    park=((40, 82, 56), (62, 110, 64)),
+    towers=[_N["sand"][2], _N["sand"][2], _WHT, _N["sand"][2]], tower_shade=_N["sand"][1],   # plaster = beach inks
+    park=(_N["green"][0], _N["green"][1]),
     light_tower=_WHT, light_top=_RED,
-    water_bands=[(3, (84, 196, 200)), (40, (60, 184, 196))],
-    foam=(250, 252, 246), foam_shade=(186, 232, 230),
-    canoe=[_RED, (40, 46, 58)], people=(52, 36, 30), paddle=(132, 104, 76),
+    water_bands=[(3, _N["reef"][2])],
+    foam=_WHT, foam_shade=_N["reef"][2],
+    canoe=[_RED, _N["wood"][0]], people=_N["wood"][0], paddle=_N["wood"][1],
     boards=[_YEL, _RED, _WHT],
-    cat_hull=_WHT, mast=(90, 80, 72), sail=[_RED, _YEL, _TEAL, _WHT],
-    trunk=(132, 104, 76), frond=(52, 120, 60), frond_dark=(34, 88, 50),
+    cat_hull=_WHT, cat_shade=_N["cloud"][0], mast=_N["wood"][1], sail=[_RED, _YEL, _TEAL, _WHT],
+    trunk=_N["wood"][1], frond=_N["green"][1], frond_dark=_N["green"][0],
     umbrella=[_RED, _YEL, _TEAL],
-    skin=(176, 118, 84), hair=(52, 36, 30), swim=[_RED, _TEAL, _YEL, (52, 120, 60)],
+    skin=_N["tuff"][1], hair=_N["wood"][0], swim=[_RED, _TEAL, _YEL, _N["green"][1]],
     sand=DAY["sand"], wet=DAY["wet"],
-    cloud=((252, 252, 248), (204, 220, 232)),
+    cloud=(_N["cloud"][2], _N["cloud"][0]),
 )
+_M = R_NIGHT
 NIGHT_ST = dict(
     DAY_ST, night=True,
-    towers=[(70, 70, 116), (70, 70, 116), (80, 80, 126), (78, 66, 110)],
-    park=((14, 24, 44), (22, 36, 58)),
-    light_tower=(120, 124, 170), light_top=(90, 60, 90),
-    water_bands=[(3, (40, 58, 116)), (40, (34, 50, 108))],
-    foam=(140, 150, 200), foam_shade=(60, 72, 130),
-    canoe=[(40, 30, 56), (24, 24, 44)], people=(24, 22, 40), paddle=(40, 34, 56),
-    boards=[(100, 96, 130), (90, 70, 110), (130, 134, 180)],
-    cat_hull=(120, 124, 170), mast=(40, 38, 60), sail=[(96, 64, 100), (120, 110, 130), (64, 84, 120), (140, 140, 180)],
-    trunk=(30, 26, 44), frond=(18, 34, 46), frond_dark=(12, 24, 38),
-    umbrella=[(70, 44, 70), (90, 80, 90), (40, 64, 96)],
-    skin=(40, 32, 52), hair=(20, 18, 32), swim=[(56, 40, 70), (34, 46, 80), (70, 64, 80), (36, 56, 70)],
+    towers=[_M["sand"][1]] * 4, tower_shade=_M["sand"][0],
+    park=(_M["green"][0], _M["green"][1]),
+    light_tower=_M["sand"][2], light_top=_M["tuff"][1],
+    water_bands=[(3, _M["reef"][2])],
+    foam=_M["cloud"][1], foam_shade=_M["reef"][2],
+    canoe=[_M["tuff"][0], _M["wood"][0]], people=_M["wood"][0], paddle=_M["wood"][1],
+    boards=[_M["tuff"][1], _M["sand"][1], _M["cloud"][0]],
+    cat_hull=_M["sand"][2], cat_shade=_M["sand"][0], mast=_M["wood"][0],
+    sail=[_M["tuff"][1], _M["sand"][2], _M["reef"][2], _M["cloud"][0]],
+    trunk=_M["wood"][0], frond=_M["green"][1], frond_dark=_M["green"][0],
+    umbrella=[_M["tuff"][1], _M["sand"][1], _M["reef"][2]],
+    skin=_M["wood"][2], hair=_M["wood"][0], swim=[_M["tuff"][1], _M["reef"][2], _M["sand"][2], _M["green"][2]],
     sand=NIGHT["sand"], wet=NIGHT["wet"], foam_beach=NIGHT["foam"],
-    cloud=((120, 124, 168), (70, 76, 120)),
+    cloud=(_M["cloud"][1], _M["cloud"][0]),
 )
-NIGHT_ST["foam"] = (140, 150, 200)
 DUSK_ST = dict(
     DAY_ST,
-    towers=[(246, 206, 166), (236, 190, 152), (250, 220, 186), (240, 180, 160)],
+    towers=[(246, 206, 166), (236, 190, 152), (250, 220, 186), (240, 180, 160)], tower_shade=(214, 160, 140),
     park=((52, 58, 66), (80, 82, 74)),
     water_bands=[(3, (140, 176, 186)), (20, (118, 164, 182)), (52, (100, 150, 176))],
     foam=(252, 236, 222), foam_shade=(214, 196, 196),
