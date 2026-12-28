@@ -82,7 +82,7 @@ def grove_mass(dr, x0, x1, ybase, h, inks, rng, lit=-1, t=0.0, plants=0, ground=
     while x < x1:
         e = min(x - x0, x1 - x) / max(1.0, span * 0.5)            # 0 at the ends .. 1 in the middle
         r = h * rng.choice([rng.uniform(0.22, 0.3), rng.uniform(0.3, 0.4), rng.uniform(0.42, 0.55)], p=[0.35, 0.45, 0.2])
-        top = ybase - h * (0.45 + 0.55 * min(1.0, e * 2.5) ** 0.6) * rng.uniform(0.8, 1.1)
+        top = ybase - h * (0.45 + 0.55 * min(1.0, e * 2.5) ** 0.6) * rng.choice([rng.uniform(0.6, 0.85), rng.uniform(0.85, 1.05), rng.uniform(1.1, 1.3)], p=[0.3, 0.5, 0.2])
         lobes.append((x, top + r * 0.6, r))
         x += r * rng.uniform(1.0, 1.5)
     # body down to the base
@@ -124,12 +124,12 @@ def banana(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
     top = (x + rng.normal(0, h * 0.03), y - h * 0.55)
     taper(dr, (x, y), top, max(5.0, h * 0.1), max(4.0, h * 0.07), st[0])
     band(dr, (x + lit * h * 0.02, y), (top[0] + lit * h * 0.015, top[1]), max(4.0, h * 0.035), st[1])
-    nf = int(rng.integers(5, 9))
+    nf = int(rng.integers(7, 11))
     fronds = []
     for i in range(nf):
         u = (i + 0.5) / nf - 0.5
-        ang = -math.pi / 2 + u * 2.6 + rng.uniform(-0.2, 0.2)
-        L = h * rng.uniform(0.38, 0.55) * (1 - 0.25 * abs(u))
+        ang = -math.pi / 2 + u * 2.8 + rng.uniform(-0.2, 0.2)
+        L = h * rng.uniform(0.42, 0.6) * (1 - 0.2 * abs(u))
         fronds.append((abs(u), ang, L, u))
     fronds.sort(key=lambda f: f[0])     # upright fronds first (behind), outer fronds over them
     if rng.random() < 0.7:               # a dry frond hanging down along the stem
@@ -144,7 +144,7 @@ def banana(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
         col_hi = bn[3] if side > 0.15 else bn[2]
         nseg = 5
         prev = top
-        w = max(S_MIN, h * 0.09)
+        w = max(S_MIN, h * 0.15)
         for s in range(nseg):
             f = (s + 1) / nseg
             droop = (f ** 2) * 0.9 * (1 if abs(u) > 0.1 else 0.4)

@@ -114,9 +114,9 @@ def _hero_tones(img, sc, lab, night):
     if fl.any():
         r = np.random.default_rng(55)
         Hh, Ww = h.shape
-        g = r.random((Hh // 14 + 2, Ww // 30 + 2)).astype(np.float32)
-        n = ndi.zoom(g, (14, 30), order=1)[:Hh, :Ww]
-        pat = ndi.median_filter((n > 0.66).astype(np.uint8), 7).astype(bool)
+        g = r.random((Hh // 6 + 2, Ww // 26 + 2)).astype(np.float32)
+        n = ndi.zoom(g, (6, 26), order=1)[:Hh, :Ww]
+        pat = ndi.median_filter((n > 0.8).astype(np.uint8), 5).astype(bool)
         shifted(fl & pat, True)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
 
@@ -233,23 +233,25 @@ def _bank_edge(dr, W, H, inks, night):
     bank = K.NIGHT["bank"] if night else K.DAY["bank"]
     # red-earth path along the edge, dipping into the bank on the right
     pts_t, pts_b = [], []
-    for x in np.linspace(W * 0.3, W * 0.74, 24):
-        y = edge(x) + 6 + 10 * math.sin(x / W * 9.0)
+    for x in np.linspace(W * 0.3, W * 0.74, 30):
+        y = edge(x) + 4 + 12 * math.sin(x / W * 9.0) + 3 * math.sin(x / W * 41.0)
         pts_t.append((x, y))
-        pts_b.append((x + 10, y + 14 + 4 * math.sin(x / W * 17.0)))
-    D.poly(dr, pts_t + pts_b[::-1], D.mix(er[0], bank, 0.35))
-    D.poly(dr, pts_t + [(x - 4, y + 7) for x, y in pts_t[::-1]], D.mix(er[1], bank, 0.2))
+        pts_b.append((x + 12, y + 26 + 6 * math.sin(x / W * 17.0) + 3 * math.sin(x / W * 53.0)))
+    D.poly(dr, pts_t + pts_b[::-1], D.mix(er[0], bank, 0.3))
+    D.poly(dr, pts_t + [(x + 4, y + 11 + 3 * math.sin(x / W * 29.0)) for x, y in pts_t[::-1]], D.mix(er[1], bank, 0.15))
+    for x, y in pts_t[2:-2:3]:                         # ruts / gravel on the path
+        D.poly(dr, D.blob(x + 8, y + 16, rr.uniform(8, 14), rr.uniform(3.5, 5), 6, rr, 0.2), D.mix(er[2], bank, 0.2))
     sv = [D.mix(c, bank, 0.45) for c in inks.ramp("savanna")]
     rk = [D.mix(D.nightify(c) if night else c, bank, 0.3) for c in [(90, 84, 80), (130, 122, 112), (172, 162, 146)]]
     x = 10.0
     while x < W:
         y = edge(x) + rr.uniform(4, 12)
-        if rr.random() < 0.16:
-            D.stone(dr, x, y + 4, rr.uniform(9, 16), rk, rr, LIT)
+        if rr.random() < 0.18:
+            D.stone(dr, x, y + 6, rr.uniform(10, 20), rk, rr, LIT)
         else:
-            s = rr.uniform(16, 34)
-            D.tuft(dr, x, y, s, sv, rr, LIT)
-        x += rr.uniform(30, 80)
+            s = rr.uniform(22, 46)
+            D.tuft(dr, x, y + 4, s, sv, rr, LIT)
+        x += rr.uniform(26, 70)
 
 
 def extras(style):
@@ -301,7 +303,7 @@ def extras(style):
         # coffee / clearing between them; only the nearest row gets articulated bananas at its front edge -----
         def spur_rows(crest, y_lo_fn, scale0, scale1, seed, dens, items):
             r = np.random.default_rng(seed)
-            for f in (0.18, 0.5, 0.82):
+            for f in (0.12, 0.38, 0.62, 0.86):
                 x = r.uniform(0, W * 0.05)
                 while x < W - 10:
                     xi = int(x)
@@ -310,16 +312,17 @@ def extras(style):
                     if bot - top < H * 0.02:
                         x += W * 0.03
                         continue
-                    y = top + (bot - top) * (f + r.uniform(-0.06, 0.06))
+                    y = top + (bot - top) * (f + r.uniform(-0.1, 0.1))
                     k = scale0 + (scale1 - scale0) * f
-                    gw = k * r.uniform(3.0, 7.0)
+                    gw = k * r.choice([r.uniform(1.6, 2.6), r.uniform(2.6, 4.0), r.uniform(4.0, 6.0)], p=[0.35, 0.45, 0.2])
                     s = int(x * 3 + y)
                     gnd = g(x + gw / 2, y)
-                    kind = r.choice(["grove", "coffee", "home", "gap"], p=[0.55, 0.15, 0.15, 0.15])
+                    kind = r.choice(["grove", "coffee", "home", "gap"], p=[0.55, 0.12, 0.13, 0.2])
                     if kind in ("grove", "home"):
-                        pl = int(r.integers(1, 4)) if (f > 0.7 and k * 1.25 > 40) else 0
-                        items.append((y, lambda dr, x=x, y=y, gw=gw, k=k, s=s, pl=pl, gnd=gnd: E.grove_mass(
-                            dr, x, x + gw, y, k * 1.25, inks, np.random.default_rng(s), LIT, 0.06, pl, gnd)))
+                        gh = k * r.uniform(1.5, 2.1)
+                        pl = int(r.integers(1, 3)) if (f > 0.8 and gh > 50) else 0
+                        items.append((y, lambda dr, x=x, y=y, gw=gw, gh=gh, s=s, pl=pl, gnd=gnd: E.grove_mass(
+                            dr, x, x + gw, y, gh, inks, np.random.default_rng(s), LIT, 0.06, pl, gnd)))
                     if kind == "home":
                         hx = x + gw * r.uniform(0.25, 0.6)
                         hy = y + k * 0.12
