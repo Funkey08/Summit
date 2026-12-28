@@ -330,7 +330,7 @@ def build(mode, W, H):
         s.p(g.smooth_path([(x - w * 0.7, y - w * 0.2), (x - w * 0.2, y - w * 0.4), (x + w * 0.2, y - w * 0.38), (x - w * 0.1, y - w * 0.22)]),
             P.ink("meadow", 0))
     # big near tors at the left and right foot
-    for (x, y, r, sd) in [(150, 900, 58, 21), (330, 860, 34, 22), (1180, 880, 44, 23), (1320, 940, 64, 24)]:
+    for (x, y, r, sd) in [(150, 900, 58, 21), (330, 860, 34, 22), (1180, 880, 44, 33), (1320, 940, 64, 36)]:
         tor(s, P, x, y, r, sd, lt)
     # the alpine herbfield: billy buttons (yellow globes on stems) and silver snow daisies, in drifts by the path
     hf = random.Random(17)
