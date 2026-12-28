@@ -1,0 +1,434 @@
+"""Matterhorn from the Riffelsee, details drawn fresh (Track T builder C, 2026-12-28 pm, slug t-details-c).
+
+The land (DEM cast, posterizer, sky, lake mirror) is terrain.py with matterhorn.py's LAND/DAY settings; every plant,
+stone, building, animal and walker is drawn with tlib/detail_c.py and placed by the DEM: material + altitude + slope
+decide what grows or lies where, camera distance decides its size and how much it is articulated (near: single
+tufts, boulders, cotton grass; middle: cushions of juniper and alpenrose, scree, strata ledges, sheep, a hamlet on
+the flat; far: fine low-contrast turf texture), the DEM normal's light band decides its tones. The near shore where
+the viewer stands (the DEM's lake reaches the frame foot) is a drawn bank of turf, boulders and cotton grass.
+
+Run: TERRAIN_OUT=... nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs \
+     --with pyproj python matterhorn_c.py app
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+import matterhorn as MH  # noqa: E402
+from tlib import detail_c as D  # noqa: E402
+from tlib import motion, sky, water  # noqa: E402
+
+PEAK = "matterhorn"
+LAND = MH.LAND
+DAY = dict(MH.DAY)
+NIGHT = T.moonlit_indigo(dict(MH.NIGHT), moon_light=False, sun_az=140, sun_alt=40, tone_edges=[0.45, 0.8])
+NIGHT = dict(NIGHT, moon_path_style="shimmer")
+LIT = -1                     # sun az 140 behind the viewer's left (view az 266): every item lit on its left
+
+
+def decode(lab):
+    terr = (lab > 0) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = np.where(terr, (v // T.NH) // 3, -1)
+    tone = np.where(terr, (v // T.NH) % 3, -1)
+    return terr, mat, tone
+
+
+def ppm(sc, d):
+    return sc.ppx * 57.2958 / np.maximum(d, 1.0)
+
+
+def sample(rng, mask, cell, prob):
+    """Jittered grid sample over `mask`; `prob(y, x)` -> acceptance array."""
+    H, W = mask.shape
+    gy, gx = np.mgrid[cell // 2:H:cell, cell // 2:W:cell]
+    ys = np.clip(gy + rng.integers(-cell // 2, cell // 2 + 1, gy.shape), 0, H - 1).ravel()
+    xs = np.clip(gx + rng.integers(-cell // 2, cell // 2 + 1, gx.shape), 0, W - 1).ravel()
+    k = mask[ys, xs]
+    ys, xs = ys[k], xs[k]
+    p = prob(ys, xs)
+    k = rng.random(len(ys)) < p
+    return ys[k], xs[k]
+
+
+def local_ramp(c0, con, night):
+    dark = (14, 18, 44) if night else (24, 34, 30)
+    light = (150, 156, 210) if night else (236, 232, 170)
+    return [D.mix(c0, dark, 0.42 * con), D.mix(c0, dark, 0.2 * con), D.mix(c0, light, 0.28 * con),
+            D.mix(c0, light, 0.45 * con)]
+
+
+def bank_top(W, H):
+    """The near shore's top line (canvas y per x): high at the left corner, a low gap in the middle for the
+    mirror, rising again to the right; an uneven turf lip."""
+    x = np.arange(W) / W
+    base = 0.905 - 0.105 * np.exp(-((x - 0.0) / 0.22) ** 2) - 0.085 * np.exp(-((x - 1.0) / 0.2) ** 2) \
+        + 0.015 * np.exp(-((x - 0.5) / 0.15) ** 2)
+    wob = 0.006 * np.sin(x * 37.0 + 1.0) + 0.004 * np.sin(x * 91.0 + 2.0)
+    return (base + wob) * H
+
+
+def extras(style):
+    night = style is NIGHT
+    hour = "h21.00" if night else "h12.00"
+
+    def fn(img, sc, lab, ss):
+        t0 = time.time()
+        H, W = lab.shape
+        rng = np.random.default_rng(1228)
+        inks = D.Inks(night=night, haze=tuple(style["haze"]))
+        terr, mat, tone = decode(lab)
+        arr = np.asarray(img).copy()
+        dist = np.nan_to_num(sc.dist, nan=1e9)
+        slope = np.nan_to_num(sc.slope, nan=0)
+        hgt = np.nan_to_num(sc.h, nan=0)
+        mo = motion.Motion(PEAK, hour)
+        ytop = bank_top(W, H)
+        under_bank = np.arange(H)[:, None] >= ytop[None, :] - 4
+        items = []                                         # (dist, fn)
+
+        def gcol(y, x):
+            return tuple(int(v) for v in arr[min(H - 1, y + 2), x])
+
+        # ---- middle/far turf texture on grass, by distance -------------------------------------------------
+        grass = terr & (mat == T.GRASS) & ~under_bank & (dist < 4000)
+        ys, xs = sample(rng, grass, 10, lambda y, x: np.clip((10.0 / np.maximum(1.4 * ppm(sc, dist[y, x]), 9)) ** 2
+                                                             * 1.0, 0, 0.9))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            con = float(np.clip(1.15 - d / 1500.0, 0.22, 1.0))
+            c0 = gcol(y, x)
+            rr = local_ramp(c0, con, night)
+            sz = float(np.clip(0.55 * ppm(sc, d), 7, 40))
+            seed = int(x * 31 + y)
+            if d < 700 and slope[y, x] < 34:
+                items.append((d, lambda dr, x=x, y=y, sz=sz, rr=rr, seed=seed:
+                              D.tuft(dr, x, y, sz, rr, np.random.default_rng(seed), LIT)))
+            else:
+                items.append((d, lambda dr, x=x, y=y, sz=sz, rr=rr, seed=seed:
+                              D.turf_patch(dr, x, y, sz * 1.6, [rr[1], rr[2]], np.random.default_rng(seed))))
+        # shrubs: juniper / alpenrose cushions on the sunny gentle slopes, middle distance
+        shrub = grass & (slope > 8) & (slope < 36) & (dist > 90) & (dist < 1400)
+        ys, xs = sample(rng, shrub, 14, lambda y, x: np.clip((14.0 / np.maximum(5.0 * ppm(sc, dist[y, x]), 14)) ** 2, 0, 0.6))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            tt = float(np.clip((d - 300) / 4000, 0, 0.35))
+            seed = int(x * 17 + y * 3)
+            sz = float(np.clip(1.6 * ppm(sc, d), 12, 90))
+            rose = (seed % 3 == 0) and not night
+            ramp = D.hazed(inks, inks.ramp("juniper"), tt)
+            if tone[y, x] == 0:
+                ramp = [D.mix(c, (20, 28, 40), 0.3) for c in ramp]
+            fl = [inks.ramp("rose")[0], inks.ramp("rose")[1]] if rose else None
+            items.append((d, lambda dr, x=x, y=y, sz=sz, ramp=ramp, fl=fl, seed=seed, g=gcol(y, x):
+                          D.cushion(dr, x, y, sz, ramp, np.random.default_rng(seed), LIT, fl, g)))
+        # flowers on the near-middle turf
+        fls = grass & (dist < 350) & (slope < 25)
+        ys, xs = sample(rng, fls, 24, lambda y, x: np.full(len(y), 0.18))
+        cols = [inks.ramp("yellow"), inks.ramp("gentian")]
+        for i, (y, x) in enumerate(zip(ys, xs)):
+            d = float(dist[y, x])
+            s = float(np.clip(0.25 * ppm(sc, d), 7, 24))
+            items.append((d - 1, lambda dr, x=x, y=y, s=s, c=cols[i % 2], seed=int(x + y * 7):
+                          D.flower_drift(dr, x, y, s, c, np.random.default_rng(seed), 4)))
+
+        # ---- rock: strata ledges on faces, scree on moraine slopes, boulders ------------------------------
+        rock = terr & (mat == T.ROCK) & ~under_bank
+        face = rock & (dist < 2200) & (slope > 30)
+        ys, xs = sample(rng, face, 16, lambda y, x: np.clip((16.0 / np.maximum(7.0 * ppm(sc, dist[y, x]), 16)) ** 2, 0, 0.55))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            w = float(np.clip(4.0 * ppm(sc, d), 14, 70))
+            if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
+                continue
+            con = float(np.clip(1.1 - d / 2500, 0.3, 0.9))
+            rr = local_ramp(gcol(y, x), con, night)
+            items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y):
+                          D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
+        mor = terr & ((mat == T.ROCK) | (mat == T.GRASS)) & ~under_bank & (slope > 14) & (slope < 38) & (dist < 1800) \
+            & (hgt < 3100)
+        ys, xs = sample(rng, mor & (mat == T.ROCK), 18, lambda y, x: np.full(len(y), 0.35))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
+            con = float(np.clip(1.1 - d / 2500, 0.35, 0.9))
+            rr = local_ramp(gcol(y, x), con, night)
+            items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
+                          D.scree(dr, x, y, w, inks, rr, np.random.default_rng(seed), 6, LIT, g)))
+        bld = terr & ~under_bank & (dist > 60) & (dist < 900) & (slope < 32) & ((mat == T.GRASS) | (mat == T.ROCK))
+        ys, xs = sample(rng, bld, 30, lambda y, x: np.full(len(y), 0.16))
+        for y, x in zip(ys, xs):
+            d = float(dist[y, x])
+            s = float(np.clip(1.4 * ppm(sc, d), 12, 120))
+            tt = float(np.clip((d - 200) / 3000, 0, 0.3))
+            g = gcol(y, x)
+            items.append((d, lambda dr, x=x, y=y, s=s, g=g, tt=tt, seed=int(x * 13 + y * 7):
+                          D.boulder(dr, x, y, s, D.Inks(night, inks.haze) if tt == 0 else _HazeInks(inks, tt),
+                                    np.random.default_rng(seed), LIT, g, "serp" if x < W * 0.35 else "rock",
+                                    tufts=local_ramp(g, 0.8, night))))
+
+        # ---- life: sheep on the far-shore flats, walkers on the shore path --------------------------------
+        flat = terr & (mat == T.GRASS) & ~under_bank & (slope < 14) & (dist > 70) & (dist < 500)
+        ys, xs = np.nonzero(flat)
+        if len(ys):
+            pick = rng.choice(len(ys), min(3, len(ys)), replace=False)
+            for j in pick:
+                cy, cx = ys[j], xs[j]
+                for k in range(int(rng.integers(3, 6))):
+                    x = int(np.clip(cx + rng.normal(0, 40), 0, W - 1))
+                    y = int(cy)
+                    for _ in range(60):
+                        if flat[y, x]:
+                            break
+                        y += 1 if y < H - 1 else 0
+                    if not flat[y, x]:
+                        continue
+                    d = float(dist[y, x])
+                    s = float(np.clip(1.3 * ppm(sc, d), 14, 60))
+                    items.append((d - 2, lambda dr, x=x, y=y, s=s, g=gcol(y, x), seed=int(x + y):
+                                  D.sheep(dr, x, y, s, inks, np.random.default_rng(seed), LIT, g,
+                                          face=1 if seed % 2 else -1)))
+        # walkers on the far shore (the lake path), true positions on the lake lip
+        shore = np.zeros_like(terr)
+        wat = lab == T.WATER_L
+        top_w = np.argmax(wat, axis=0)
+        for x in range(int(W * 0.3), int(W * 0.95), 4):
+            y = top_w[x] - 3
+            if wat[:, x].any() and y > 0 and terr[y, x] and mat[y, x] == T.GRASS:
+                shore[y, x] = True
+        ys, xs = np.nonzero(shore)
+        if len(ys):
+            for k, j in enumerate(rng.choice(len(ys), min(4, len(ys)), replace=False)):
+                y, x = ys[j], xs[j]
+                d = float(dist[y, x])
+                s = float(np.clip(1.9 * ppm(sc, d), 22, 70))
+                items.append((d - 3, lambda dr, x=x, y=y, s=s, g=gcol(y, x), k=k:
+                              D.walker(dr, x, y, s, inks, np.random.default_rng(k), LIT, g, jacket=k, face=-1)))
+
+        # ---- the hamlet: a Valais chalet, a Stadel, a chapel on the right-hand flat (poster licence) ---------
+        hamlet_items = []
+        ham = terr & (mat == T.GRASS) & ~under_bank & (slope < 12) & (dist > 150) & (dist < 900)
+        ham[:, : int(W * 0.72)] = False
+        ys, xs = np.nonzero(ham)
+        if len(ys):
+            j = int(np.argmax(xs * 0.0 - np.abs(xs - W * 0.84) - 0.3 * np.abs(ys - np.median(ys))))
+            hy, hx = int(ys[j]), int(xs[j])
+            d0 = float(dist[hy, hx])
+            pm = float(ppm(sc, d0))
+            u = float(np.clip(7.5 * pm, 50, 120))           # chalet ~7.5 m wide
+
+            def ground_y(x, y0):
+                y = y0
+                x = int(np.clip(x, 0, W - 1))
+                while y > 0 and terr[y - 1, x] and not wat[y - 1, x] and y > y0 - 20:
+                    y -= 1
+                while y < H - 1 and not terr[y, x]:
+                    y += 1
+                return y
+            lay = [("pine", -1.55, 0.0), ("larch", -1.05, -0.04), ("stadel", -1.2, 0.05), ("larch", 1.9, -0.02),
+                   ("chalet", 0.0, 0.0), ("pine", 1.45, 0.02), ("chapel", 1.0, 0.12), ("chalet", -0.55, 0.18)]
+            for kind, ox, oy in lay:
+                x = hx + ox * u
+                y = ground_y(x, int(hy + oy * u))
+                g = gcol(int(y), int(np.clip(x, 0, W - 1)))
+                seed = int(x * 3 + y)
+                if kind == "chalet":
+                    f = (lambda dr, x=x, y=y, g=g, seed=seed, sz=u * (0.95 if oy else 1.0):
+                         D.chalet(dr, x - sz / 2, y, sz, inks, np.random.default_rng(seed), LIT, g))
+                elif kind == "stadel":
+                    f = (lambda dr, x=x, y=y, g=g, seed=seed: D.stadel(dr, x - u * 0.3, y, u * 0.62, inks,
+                                                                       np.random.default_rng(seed), LIT, g))
+                elif kind == "chapel":
+                    f = (lambda dr, x=x, y=y, g=g, seed=seed: D.chapel(dr, x - u * 0.3, y, u * 0.75, inks,
+                                                                       np.random.default_rng(seed), LIT, g))
+                elif kind == "pine":
+                    f = (lambda dr, x=x, y=y, g=g, seed=seed: D.arolla(dr, x, y, u * 1.5, inks,
+                                                                       np.random.default_rng(seed), LIT, g))
+                else:
+                    f = (lambda dr, x=x, y=y, g=g, seed=seed: D.larch(dr, x, y, u * 1.9, inks,
+                                                                      np.random.default_rng(seed), LIT, g))
+                hamlet_items.append((y, f))
+            # fence and path to the doors
+            fy = ground_y(hx - 1.9 * u, hy + int(0.3 * u))
+            fpts = [(hx - 2.0 * u + i * 0.42 * u, ground_y(hx - 2.0 * u + i * 0.42 * u, hy + int(0.32 * u)) + 6)
+                    for i in range(8)]
+            hamlet_items.append((fy + 40, lambda dr: D.fence(dr, fpts, u * 0.17, inks, rng, LIT)))
+            hamlet_items.sort(key=lambda t: t[0])
+
+        # ---- draw far to near ----------------------------------------------------------------------------
+        dr = ImageDraw.Draw(img)
+        items.sort(key=lambda t: -t[0])
+        for _, f in items:
+            f(dr)
+        if hamlet_items:
+            if night:                                       # lit windows as a twinkle mark: with minus without
+                base_img = img.copy()
+                dr0 = ImageDraw.Draw(base_img)
+                frac_save = D.WINDOW_LIT
+                for _, f in hamlet_items:
+                    f(dr)
+                D.WINDOW_LIT = D.nightify(D.DAY["window"])
+                for _, f in hamlet_items:
+                    f(dr0)
+                D.WINDOW_LIT = frac_save
+                img = motion.mark_diff(mo, "windows", img, base_img,
+                                       dict(kind="twinkle", period_s=7, rate=0.15), depth="foreground")
+                dr = ImageDraw.Draw(img)
+            else:
+                for _, f in hamlet_items:
+                    f(dr)
+        print(f"    detail_c: {len(items)} DEM items, {len(hamlet_items)} hamlet items, {time.time() - t0:.1f}s")
+
+        # ---- water shimmer (under the bank) -----------------------------------------------------------------
+        wat_open = wat & ~under_bank
+        lay = mo.layer(img)
+        sx = W * sc.summit_x
+        water.glints(lay, wat_open, sx, (226, 236, 238) if not night else (190, 196, 240), n=34, spread=0.14,
+                     seed=9, depth=(0.08, 1.0))
+        img = mo.mark("water-shimmer", lay, img, dict(kind="shimmer", period_s=6, amplitude=3), depth="water")
+
+        # ---- the near shore bank ---------------------------------------------------------------------------
+        img = near_bank(img, sc, ytop, inks, night, style)
+
+        # ---- banner cloud and choughs ------------------------------------------------------------------------
+        terr_cols = terr.any(axis=0)
+        topy = np.where(terr_cols, np.argmax(terr, axis=0), H)
+        xs0 = int(W * 0.38)
+        xs1 = int(W * 0.56)
+        sxp = xs0 + int(np.argmin(topy[xs0:xs1]))
+        syp = int(topy[sxp])
+        lay = mo.layer(img)
+        cinks = [(206, 214, 230), (232, 236, 244), (252, 252, 250)] if not night else \
+            [(70, 72, 132), (104, 106, 168), (150, 152, 208)]
+        sky.banner(lay, (sxp + 6, syp + 18), 150, 20, cinks, toward="right", seed=4)
+        img = mo.mark("banner-cloud", lay, img, dict(kind="puff", period_s=40), depth="sky")
+        lay = mo.layer(img)
+        bd = ImageDraw.Draw(lay)
+        bc = (40, 36, 44, 255) if not night else (12, 12, 30, 255)
+        pts = [(W * 0.70, H * 0.22, 1.0), (W * 0.735, H * 0.205, 0.8), (W * 0.76, H * 0.235, 0.9),
+               (W * 0.205, H * 0.17, 0.7)]
+        D.birds(bd, pts, 22, bc)
+        img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=30, path=[[0.68, 0.22], [1.05, 0.12]]),
+                      depth="sky")
+        mo.save(T.OUT, scale_to=(1280, 820))
+        return img
+    return fn
+
+
+class _HazeInks(D.Inks):
+    def __init__(self, base, t):
+        super().__init__(base.night, base.haze)
+        self.t = t
+
+    def ramp(self, name):
+        return [self.at(c, self.t) for c in super().ramp(name)]
+
+
+def near_bank(img, sc, ytop, inks, night, style):
+    """The shore at the viewer's feet: turf over a dark peaty lip, glacier-polished boulders, cotton grass drifts,
+    flowers, a stone cairn and the walkers' path. Sizes by the true ground distance of each row."""
+    W, H = img.size
+    rng = np.random.default_rng(77)
+    dr = ImageDraw.Draw(img)
+    turf = inks.ramp("turf")
+    lip = [(0, H)] + [(x, float(ytop[x])) for x in range(0, W, 8)] + [(W - 1, float(ytop[-1])), (W, H)]
+    # dark peat lip (water's edge), then the turf body in two tone bands following the bank
+    D.poly(dr, [(x, y + 6) for x, y in lip[1:-1]] + [(W, H), (0, H)], D.mix(turf[0], (10, 14, 30), 0.45))
+    D.poly(dr, [(x, y + 16) for x, y in lip[1:-1]] + [(W, H), (0, H)], turf[1])
+    D.poly(dr, [(x, y + 16 + 0.35 * (H - y)) for x, y in lip[1:-1]] + [(W, H), (0, H)], turf[0])
+
+    def dist_of(y):
+        ang = max(0.05, (y - sc.hy) / sc.ppy)
+        return 1.7 / math.tan(math.radians(ang))
+
+    def pm(y):
+        return sc.ppx * 57.2958 / dist_of(y)
+
+    rows = []
+    # turf: tufts on a jittered grid, sun-side lit; bigger and sparser toward the frame foot
+    for x in range(0, W, 9):
+        yb = float(ytop[x]) + 14
+        y = yb
+        while y < H + 10:
+            s = float(np.clip(0.11 * pm(y), 10, 60))
+            if rng.random() < 0.55:
+                rows.append((y, "tuft", x + rng.normal(0, 6), y, s))
+            y += s * rng.uniform(0.55, 0.9)
+    # light the turf's sunny hummocks: a few broad lit swells
+    for _ in range(16):
+        x = rng.uniform(0, W)
+        y = float(ytop[int(x)]) + rng.uniform(30, H - float(ytop[int(x)]))
+        w = 0.35 * pm(y) * rng.uniform(1, 2.5)
+        D.poly(dr, D.blob(x, y, w, w * 0.12, 10, rng, 0.15), turf[2] if rng.random() < 0.7 else turf[1])
+    # path along the shore (left to right, curving toward the foot)
+    pts = []
+    for i in range(14):
+        u = i / 13
+        x = W * (0.02 + 0.6 * u)
+        y = float(ytop[int(min(W - 1, x))]) + 34 + (H - ytop[int(min(W - 1, x))]) * (0.15 + 0.6 * u ** 2)
+        pts.append((x, y, 0.55 * pm(y)))
+    rows.append((pts[0][1] - 1, "path", pts))
+    # boulders: a big seated one at the left corner, a pair at the right, small stones
+    for (bx, by, bs) in [(0.075, 0.99, 1.25), (0.885, 0.94, 0.85), (0.955, 0.965, 0.6), (0.71, 0.905, 0.45),
+                         (0.35, 0.93, 0.28), (0.26, 0.975, 0.22)]:
+        y = by * H
+        rows.append((y, "boulder", bx * W, y, bs * pm(y)))
+    rows.append((0.93 * H, "cairn", 0.79 * W, 0.93 * H, 0.75 * pm(0.93 * H)))
+    # cotton grass drifts and flowers
+    for (cx, cy, n) in [(0.2, 0.93, 7), (0.31, 0.965, 5), (0.43, 0.925, 4), (0.58, 0.95, 6), (0.66, 0.915, 4),
+                        (0.83, 0.985, 5), (0.15, 0.86, 4), (0.5, 0.985, 3)]:
+        for _ in range(n):
+            x = cx * W + rng.normal(0, 30)
+            y = cy * H + rng.normal(0, 10)
+            if y > ytop[int(np.clip(x, 0, W - 1))] + 30:
+                rows.append((y, "cotton", x, y, 0.32 * pm(y)))
+    for _ in range(26):
+        x = rng.uniform(0, W)
+        y = rng.uniform(float(ytop[int(x)]) + 30, H)
+        rows.append((y, "flower", x, y, 0.06 * pm(y), int(rng.integers(0, 3))))
+    rows.sort(key=lambda r: r[0])
+    tufts = [turf[0], turf[1], turf[2]]
+    for r in rows:
+        k = r[1]
+        rr = np.random.default_rng(int(r[0] * 7 + (r[2] if not isinstance(r[2], list) else 0)))
+        if k == "tuft":
+            D.tuft(dr, r[2], r[3], r[4], tufts if rr.random() < 0.8 else [turf[1], turf[2], turf[3]], rr, LIT)
+        elif k == "path":
+            D.path(dr, r[2], inks, rr)
+        elif k == "boulder":
+            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts)
+        elif k == "cairn":
+            D.cairn(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1])
+        elif k == "cotton":
+            D.cottongrass(dr, r[2], r[3], r[4], inks, rr, LIT)
+        elif k == "flower":
+            c = [inks.ramp("yellow"), inks.ramp("gentian"), [D.mix(inks.ink("pink"), (60, 30, 60), 0.3), inks.ink("pink")]][r[5]]
+            D.flower_drift(dr, r[2], r[3], r[4], c, rr, 3)
+    return img
+
+
+def scene():
+    return MH.scene()
+
+
+def main():
+    t0 = time.time()
+    sc = scene()
+    sc.cast(2560, 1640)
+    os.makedirs(T.OUT, exist_ok=True)
+    which = sys.argv[1:] or ["app"]
+    if "noon" in which or "app" in which:
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h12.00-app.png", extras(DAY))
+    if "night" in which or "app" in which:
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/matterhorn-h21.00-app.png", extras(NIGHT))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
