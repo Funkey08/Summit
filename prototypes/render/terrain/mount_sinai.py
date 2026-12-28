@@ -290,9 +290,16 @@ def wadi_lip(img, top, W, H, rk, u, rng):
         d.chord([x - r, y - r * 0.9, x + r, y + r * 0.5], -70, 110, fill=rk[0])
         d.ellipse([x - r * 0.8, y - r * 0.85, x + r * 0.1, y - r * 0.35], fill=rk[2])
         x += r * rng.uniform(1.4, 3.6) + (rng.uniform(20, 60) * u if rng.random() < 0.3 else 0)
-    # the slope edge on the left: the sand runs out against the near granite
-    d.polygon([(0.585 * W, H * 0.80), (0.63 * W, top(0.63 * W) - 2 * u), (0.64 * W, H * 0.86), (0.60 * W, H * 0.90)],
-              fill=rk[1])
+    # the slope edge on the left: the near granite spills into the sand as a rounded, bouldery tongue
+    ys = np.linspace(top(0.6 * W) - 2 * u, H * 0.90, 9)
+    edge = [(0.60 * W + (0.035 * W) * np.sin((y - ys[0]) / (ys[-1] - ys[0]) * 2.6) + rng.uniform(-3, 3) * u, y)
+            for y in ys]
+    d.polygon([(0.59 * W, ys[0])] + edge + [(0.57 * W, H * 0.90)], fill=rk[1])
+    for (ex, ey) in edge[1:-1:2]:
+        r = rng.uniform(6, 11) * u
+        d.ellipse([ex - r, ey - r * 0.9, ex + r, ey + r * 0.4], fill=rk[0])
+        d.ellipse([ex - r, ey - r * 0.88, ex + r * 0.4, ey + r * 0.25], fill=rk[1])
+        d.ellipse([ex - r * 0.8, ey - r * 0.85, ex, ey - r * 0.35], fill=rk[2])
 
 
 def monastery(img, cx, base, w, B, R, sun, night_, lit_out, rng):
