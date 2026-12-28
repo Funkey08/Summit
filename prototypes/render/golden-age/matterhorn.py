@@ -387,7 +387,7 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 838), (50, 844), (110, 858), (170, 876), (170, 881), (110, 863), (50, 849), (-10, 844)]),
         Tf[0] if not night else K["alp"][2])
     # rolling turf: hummocks with lit caps and cool shadow crescents (Broders), denser toward the near-left corner
-    _sh = "#3e4452" if not night else "#0c0e26"
+    _sh = Tf[2] if not night else "#0c0e26"   # c2: the blue-grey crescents read as puddles
     for k, (hx_, hy_, hw_, hh_) in enumerate([(30, 905, 60, 10), (120, 930, 70, 11), (250, 950, 64, 9), (60, 958, 80, 12),
                                                (200, 918, 46, 7), (330, 940, 52, 7), (1150, 985, 70, 9)]):
         kp.hummock(s, hx_, hy_, hw_, hh_, Tf, _sh, 960 + k, L)
@@ -443,10 +443,18 @@ def build(mode, W, H):
             s.p(path([(x0 - sw, y0), (tx - sw * 0.6, ty), (tx + sw * 0.6, ty), (x0 + sw, y0)]), c["stem"])
             r = 4.6 * scale * g.uniform(0.85, 1.15)
             d = 1 if a > 0 else -1
-            # a tousled head: two overlapping lit tufts + a cool underside on the shade side (not a ball, not a flag)
-            s.circle(tx, ty, r, c["tuft"])
-            s.circle(tx + d * r * 0.5, ty + r * 0.7, r * 0.8, c["tuft"])
-            s.circle(tx - L * r * 0.55, ty + r * 0.9, r * 0.55, K["mason"][2] if not night else K["mason"][1])
+            # c2: a tousled cotton tuft, not a ball: 5 small drooping wisps fanning down-wind from the tip (lit
+            # white tops, a cream-grey underside wisp), the head longer than wide (the circles read as lollipops)
+            for j in range(5):
+                u = (j - 2) / 2.0
+                wx = tx + d * r * (0.35 + 0.25 * j / 4) + u * r * 0.55
+                wy = ty + r * (0.15 + 0.5 * abs(u))
+                ln = r * g.uniform(1.4, 2.0)
+                ww = r * g.uniform(0.38, 0.5)
+                ink = c["tuft"] if j < 4 else (K["mason"][2] if not night else K["mason"][1])
+                s.p(smooth_path([(tx + u * r * 0.25, ty - r * 0.35), (wx + ww, wy - ln * 0.2), (wx + d * ln * 0.25, wy + ln * 0.55),
+                                 (wx - ww, wy + ln * 0.1)]), ink)
+            s.p(smooth_path([(tx - r * 0.5, ty - r * 0.2), (tx, ty - r * 0.75), (tx + r * 0.5, ty - r * 0.2), (tx, ty + r * 0.35)]), c["tuft"])
     cotton(330, 916, 5, 70, 1, 1.0)
     cotton(1240, 925, 4, 60, 3, 0.9)
     # g-details-a c2: the near corners as finely drawn as the village (outside the calm bottom-centre strip):

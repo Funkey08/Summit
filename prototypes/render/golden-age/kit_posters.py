@@ -277,7 +277,7 @@ def stand(s, x0, x1, base_fn, h_rng, R, T, seed, L=-1, density=1.0, gaps=(), kin
 
 
 # ---------------------------------------------------------------- rocks and ground
-def rock(s, x, y, w, h, K, seed, L=-1, tufts=True, cracks=2, shadow=True):
+def rock(s, x, y, w, h, K, seed, L=-1, tufts=True, cracks=2, shadow=True, shadow_ink=None):
     """A faceted boulder: lit top plane, mid front plane on the sun side, cool shade plane, dark cracks, cast
     shadow, tufts at the foot. (x, y) = centre of the foot."""
     g = random.Random(seed)
@@ -294,7 +294,7 @@ def rock(s, x, y, w, h, K, seed, L=-1, tufts=True, cracks=2, shadow=True):
         tl, tr = (2 * x - tr[0], tr[1]), (2 * x - tl[0], tl[1])
     ridge = (x + f * j(w * 0.12), y - j(h * 0.6))
     if shadow:
-        s.p(smooth_path([(x - w * 0.45, y + 2), (x + f * w * 0.1, y - 2), (x + f * w * 0.78, y + 1.5), (x + f * w * 0.5, y + 5), (x, y + 5)]), R[3])
+        s.p(smooth_path([(x - w * 0.45, y + 2), (x + f * w * 0.1, y - 2), (x + f * w * 0.78, y + 1.5), (x + f * w * 0.5, y + 5), (x, y + 5)]), shadow_ink or R[3])
     s.p(path([lf, ls, tl, tr, rs, rf]), R[1])
     shade_poly = [ridge, tr if f > 0 else tl, rs if f > 0 else ls, rf if f > 0 else lf, (x + f * w * 0.05, y + 2)]
     s.p(path(shade_poly), R[2])
@@ -654,7 +654,7 @@ def near_meadow(s, x0, x1, top_fn, y_bot, K, seed, L=-1, night=False):
     top_fn(x) = the patch's upper ground line; everything is seated on or below it."""
     g = random.Random(seed)
     Tf = K["turf"]
-    sh = Tf[3]   # (a blue-grey crescent on the lit near turf read as puddles/holes)
+    sh = Tf[2]   # (blue-grey or deepest-turf crescents on the lit near turf read as puddles/holes)
     fl = K["flowers"]
     span = x1 - x0
     rows = 5
@@ -682,7 +682,7 @@ def near_meadow(s, x0, x1, top_fn, y_bot, K, seed, L=-1, night=False):
         y = yt + (y_bot - yt) * t
         w = 8 + 34 * t ** 1.4
         rock(s, x, y, w, w * g.uniform(0.42, 0.6), K, g.randint(0, 99999), L, tufts=t > 0.35,
-             cracks=1 if w > 18 else 0)
+             cracks=1 if w > 18 else 0, shadow_ink=Tf[3])
     for q in range(int(span / 9)):   # dash tufts last (over the stones' feet), denser and larger toward the viewer
         x = x0 + g.uniform(0, span)
         yt = top_fn(x)
