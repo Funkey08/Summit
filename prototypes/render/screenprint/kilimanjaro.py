@@ -89,14 +89,14 @@ def scene(pr, tod, d):
         gl_vals = {"B": 0.0, "R": 0.3, "Y": 0.1}
     for k, v in gl_vals.items():
         pr.poly(k, rim + rim_lo, v)
-    for (x0, w, ln, sk) in [(sx - 120, 30, 26, -0.4), (sx - 50, 40, 34, -0.2), (sx + 30, 46, 38, 0.1), (sx + 110, 30, 24, 0.35)]:
+    for (x0, w, ln, sk) in [(sx - 50, 40, 34, -0.2), (sx + 30, 46, 38, 0.1), (sx + 110, 30, 24, 0.35)]:  # (the far-left tongue sat off the rim and read as a pasted flag)
         y0 = sp.ridge_y(L[2], x0) + 2
-        tongue = [(x0 - w / 2, y0), (x0 + w / 2, y0), (x0 + w * 0.3 + sk * ln, y0 + ln), (x0 - w * 0.05 + sk * ln, y0 + ln + 4),
+        tongue = [(x0 - w / 2, sp.ridge_y(L[2], x0 - w / 2) + 2), (x0 + w / 2, sp.ridge_y(L[2], x0 + w / 2) + 2), (x0 + w * 0.3 + sk * ln, y0 + ln), (x0 - w * 0.05 + sk * ln, y0 + ln + 4),
                   (x0 - w * 0.35 + sk * ln, y0 + ln * 0.8)]
         for k, v in gl_vals.items():
             pr.poly(k, tongue, v)
         # small blue shade side on each tongue
-        pr.poly("B", [(x0 + w * 0.15, y0), (x0 + w / 2, y0), (x0 + w * 0.3 + sk * ln, y0 + ln), (x0 + w * 0.05 + sk * ln, y0 + ln + 2)], 0.25 if not night else 0.5)
+        pr.poly("B", [(x0 + w * 0.15, sp.ridge_y(L[2], x0 + w * 0.15) + 2), (x0 + w / 2, sp.ridge_y(L[2], x0 + w / 2) + 2), (x0 + w * 0.3 + sk * ln, y0 + ln), (x0 + w * 0.05 + sk * ln, y0 + ln + 2)], 0.25 if not night else 0.5)
 
     # ---- the cloud belt: one long band with lumpy tops, the dome floats above it --------
     cb_top = 470.0
