@@ -25,26 +25,26 @@ PEAK = "mount-sinai"
 CULTURE = "middle_eastern"
 SUN = "left"
 
-FRAME = dict(fov=50.0, exag=1.15, summit_x=0.62, summit_y=0.30, dmax_km=45, d0=0.25)
+FRAME = dict(fov=50.0, exag=1.05, summit_x=0.62, summit_y=0.30, dmax_km=45, d0=0.25)
 
 LAND = dict(
     treeline=0, forest_slope=0, grass_slope=0.0, grass_below=0,
     snow=dict(line=9000, amp=10, wavelength_m=500, slope_lo=30, slope_max=40, slope_m_per_deg=10,
               sun_az=120, aspect_m=10, seed=3),
     haze_km=[1.2, 3.2, 9.0], lake_tol=0.01, lake_max_m=1, mode=9, min_area=900,
-    tone_smooth=dict(k=0.035, mats=[T.ROCK]),
-    shade_clean=dict(area=0.004, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
+    tone_smooth=dict(k=0.055, mats=[T.ROCK]),
+    shade_clean=dict(area=0.012, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
 )
 
 # named scene ramps (STYLE.md sec. 2: start from a house ramp, hue-shift toward the photos)
 RAMPS = dict(
-    noon=dict(rock_sinai=P.ramp("#c08670", 3, 0.15, 0.12),       # salmon-pink granite, purple-brown shade
+    noon=dict(rock_sinai=[P.hexrgb("#94636a"), P.hexrgb("#c48670"), P.hexrgb("#e0b29a")],  # salmon granite
               sand=P.ramp("#d8bf98", 3, 0.08, 0.06), dyke=P.hexrgb("#4a3a44"),
               shrub=P.ramp("#8a9478", 3, 0.10, 0.06), cypress=P.RAMPS["noon"]["forest_cedar"]),
-    dawn=dict(rock_sinai=P.ramp("#c8664c", 3, 0.15, 0.12),       # first sun: deep orange-red
+    dawn=dict(rock_sinai=[P.hexrgb("#7c4a62"), P.hexrgb("#c46450"), P.hexrgb("#ec9c70")],  # first sun
               sand=P.ramp("#d89a80", 3, 0.08, 0.06), dyke=P.hexrgb("#4a2a40"),
               shrub=P.ramp("#7a7468", 3, 0.10, 0.06), cypress=P.RAMPS["dawn"]["forest_cedar"]),
-    night=dict(rock_sinai=P.ramp("#3c3466", 3, 0.07, 0.04),
+    night=dict(rock_sinai=[P.hexrgb("#2c2852"), P.hexrgb("#3e3868"), P.hexrgb("#57507e")],
                sand=P.ramp("#55507e", 3, 0.06, 0.04), dyke=P.hexrgb("#1a1838"),
                shrub=P.ramp("#2a2c52", 3, 0.05, 0.04), cypress=P.RAMPS["night"]["forest_cedar"]),
 )
@@ -63,7 +63,7 @@ DAY = dict(
     haze=(214, 196, 200), haze_amt=[0.0, 0.18, 0.34, 0.52], snow_haze=0.2,
     pal=_pal("noon"), water=(90, 120, 150), water_mix=0.4, water_dark=0.94, ripple=(240, 240, 230), tod="noon",
 )
-NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=110, moon=(100.0, 32.0, 10.0), moon_xy=(0.84, 0.14)),
+NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=40, moon=(100.0, 32.0, 10.0), moon_xy=(0.84, 0.14)),
                   moon_light=False, tod="night")
 NIGHT["tod"] = "night"
 DAWN = dict(DAY, sun_az=95, sun_alt=4, tone_edges=[0.40, 0.70], tod="dawn",
@@ -120,9 +120,21 @@ def dykes(img, lab, ink, sx, sy, u):
     W, H = img.size
     m = Image.new("L", img.size, 0)
     d = ImageDraw.Draw(m)
-    for (x0, y0, x1, y1, w) in [(-0.16, 0.08, 0.06, 0.40, 3.0), (0.10, 0.06, 0.26, 0.36, 2.4),
-                                (-0.42, 0.20, -0.30, 0.42, 2.4), (0.22, 0.14, 0.34, 0.30, 2.0)]:
-        d.line([(sx + x0 * W, sy + y0 * H), (sx + x1 * W, sy + y1 * H)], fill=255, width=int(w * u))
+    rng = np.random.default_rng(9)
+    for (x0, y0, x1, y1, w) in [(0.02, 0.10, 0.09, 0.22, 2.6), (0.20, 0.10, 0.27, 0.19, 2.2),
+                                (-0.30, 0.22, -0.25, 0.30, 2.2)]:          # a few short basalt dykes
+        pts = [(sx + (x0 + (x1 - x0) * t) * W + rng.normal(0, 1.2 * u), sy + (y0 + (y1 - y0) * t) * H)
+               for t in np.linspace(0, 1, 6)]
+        d.line(pts, fill=255, width=int(w * u))
+    sk = skyline(lab)
+    for k in range(46):                          # vertical fracture lines down the domes (2 app px, wavering)
+        x = rng.uniform(0.02, 0.98) * W
+        top = sk[int(x)] + rng.uniform(8, 60) * u
+        if top > 0.72 * H:
+            continue
+        ln = rng.uniform(18, 60) * u
+        pts = [(x + rng.normal(0, 1.0 * u) + 0.08 * t * ln, top + t * ln) for t in np.linspace(0, 1, 5)]
+        d.line(pts, fill=255, width=int(2 * u))
     mk = (np.asarray(m) > 0) & (lab < T.SKY0)
     arr = np.asarray(img).copy()
     arr[mk] = ink
@@ -147,11 +159,11 @@ def draw_path(img, pts, ink, u):
         d.line([a, b], fill=ink, width=int(2.6 * u))
     # Steps of Repentance: a broken dotted stair up the gully from the right (monastery side) to Elijah's Basin
     x0, y0 = pts[9]
-    for k in range(14):
-        t = k / 13.0
-        x = x0 + 0.20 * img.size[0] * (1 - t) ** 1.2
-        y = y0 + 0.30 * img.size[1] * (1 - t)
-        d.rectangle([x - 1.6 * u, y - 1.2 * u, x + 1.6 * u, y + 1.2 * u], fill=ink)
+    st = []
+    for k in range(16):
+        t = k / 15.0
+        st.append((x0 + 0.17 * img.size[0] * (1 - t) ** 1.4 + 3 * u * np.sin(t * 9), y0 + 0.27 * img.size[1] * (1 - t)))
+    d.line(st, fill=ink, width=int(2 * u))
 
 
 def tea_hut(img, x, base, w, B, night_, lit_out):
@@ -403,14 +415,16 @@ def extras(style, mo):
         camel(img, 0.46 * W, ntop(0.46 * W) + 12 * u, 46 * u, L["camel"], L["rug"], face=1, sitting=True)
         bedouin(img, 0.415 * W, ntop(0.415 * W) + 11 * u, 50 * u, L)
         if is_night:
-            night.glows(img, lit)
+            night.glows(img, lit, k=1.2)
             lay = mo.layer(img)
             d = ImageDraw.Draw(lay)
             for (a, b_, c, e) in lit:
                 d.rectangle([a, b_, c, e], fill=tuple(B["window"]) + (255,))
             img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=5), depth="middle")
             lay = mo.layer(img)
-            sky.stars(lay, lab >= T.SKY0, 100, (240, 236, 220), seed=4)
+            smask = lab >= T.SKY0
+            smask[: int(0.30 * H), : int(0.45 * W)] = False             # the title box stays calm
+            sky.stars(lay, smask, 70, (240, 236, 220), seed=4)
             img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
         else:
             lay = mo.layer(img)
