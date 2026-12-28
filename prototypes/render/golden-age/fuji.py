@@ -68,9 +68,9 @@ JI = {
         rev=dict(lit="#c8bea4", mid="#9a917c", shade="#6e675a", deep="#4a4538", wet="#2a4648"),
     ),
     "night": dict(
-        maple=dict(trunk="#0e0a1c", shade="#1a1432", mid="#2a1e40", lit="#3e2c54", hi="#54457e", ground_sh="#0e0c26"),
+        maple=dict(trunk="#0e0a1c", shade="#160f2c", mid="#2a1e40", lit="#4a3a6e", hi="#6a5a96", ground_sh="#0e0c26"),
         maple_far=dict(trunk="#0c0c22", shade="#121434", mid="#181a3c", lit="#202246", hi="#262a50", ground_sh="#0e1030"),
-        kochia=dict(shade="#1a1232", mid="#24183e", lit="#36264e", ground_sh="#0e0c26"),
+        kochia=dict(shade="#170f2e", mid="#2a1c46", lit="#4a3466", ground_sh="#0e0c26"),
         reeds=dict(blade="#16143a", blade2="#100e2c", stem="#2c2a58", plume="#6a6a9e", plume2="#44447a"),
         susuki=dict(blade="#1c1a40", blade2="#100e2c", stem="#2c2a58", plume="#8f8cc0", plume2="#5a5890", ground_sh="#0e0c26"),
         lantern=dict(lit="#3a3868", mid="#2a2850", shade="#1c1a3c", deep="#100e26", moss="#1c2040", fire="#ffcf6a", ground_sh="#0e0c26"),
