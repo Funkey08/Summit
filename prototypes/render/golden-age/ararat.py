@@ -238,13 +238,13 @@ def build(mode, W, H):
     SX, SY = SUMMIT
     if lit_left:
         term = [(SX + 6, SY - 4), (SX + 16, SY + 40), (SX + 10, SY + 84), (SX + 34, SY + 130), (SX + 30, SY + 180),
-                (SX + 62, SY + 240), (SX + 58, SY + 300), (SX + 96, SY + 360), (SX + 110, 700)]
+                (SX + 62, SY + 240), (SX + 58, SY + 300), (SX + 110, SY + 360), (SX + 220, 700)]
         shade = path(term + [(1700, 700), (1700, 100)])
         mid = path([(SX - 20, SY + 6), (SX - 54, SY + 60), (SX - 80, SY + 150), (SX - 110, SY + 260),
                     (SX - 100, SY + 400), (SX - 60, SY + 400), (SX - 50, SY + 260), (SX - 34, SY + 150), (SX - 22, SY + 60)])
     else:
         term = [(SX - 6, SY - 4), (SX - 16, SY + 40), (SX - 10, SY + 84), (SX - 34, SY + 130), (SX - 30, SY + 180),
-                (SX - 62, SY + 240), (SX - 58, SY + 300), (SX - 96, SY + 360), (SX - 110, 700)]
+                (SX - 62, SY + 240), (SX - 58, SY + 300), (SX - 110, SY + 360), (SX - 220, 700)]
         shade = path(term + [(500, 700), (500, 100)])
         mid = path([(SX + 20, SY + 6), (SX + 60, SY + 50), (SX + 110, SY + 120), (SX + 150, SY + 260),
                     (SX + 150, SY + 400), (SX + 100, SY + 400), (SX + 90, SY + 260), (SX + 60, SY + 140), (SX + 26, SY + 60)])

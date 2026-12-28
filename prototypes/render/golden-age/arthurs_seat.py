@@ -109,7 +109,8 @@ def build(mode, W, H):
     sg = 1 if lit_left else -1
     flank = [(SX + 4 * sg, SY), (SX + 70 * sg, SY + 40), (SX + 150 * sg, SY + 100), (SX + 190 * sg, SY + 170),
              (SX + 170 * sg, SY + 240), (SX + 110 * sg, SY + 230), (SX + 50 * sg, SY + 150), (SX + 24 * sg, SY + 70)]
-    s.p(smooth_path(flank), c["grass_sh"])
+    if lit_left:  # (mirrored to the west the flank read as a dark slug across the path)
+        s.p(smooth_path(flank), c["grass_sh"])
     # c-6: the worn footpath from Holyrood up the Hunter's Bog side to the summit (ref-1 shows the paths), with two
     # walkers on it; it narrows with distance
     trail = [(330, 640), (440, 588), (560, 552), (640, 508), (676, 462), (700, 424), (760, 392), (826, 360),
