@@ -84,7 +84,20 @@ JI = {
         rev=dict(lit="#34345e", mid="#24244a", shade="#181838", deep="#0e0e28", wet="#0b0e30"),
     ),
 }
-JI["dusk"] = JI["noon"]
+JI["dusk"] = {k: dict(v) for k, v in JI["noon"].items()}
+# dusk (wallpaper): the noon kit inks warmed and lowered into the dusk palette (white walls and grey stone glowed)
+JI["dusk"]["house"].update(wall="#d2b2ae", wall2="#8e7088", roof="#4a3e62", roof2="#322a4a", roof_lit="#7a6a8a",
+                           ridge="#2a2240", win="#3a2e48")
+JI["dusk"]["lantern"].update(lit="#a2868c", mid="#7e6472", shade="#5a4658", deep="#3a2c3e", moss="#6a5a5a",
+                             ground_sh="#6a3e3a")
+JI["dusk"]["boat"].update(hull="#dcc4c2", hull2="#8a7090", gunwale="#5a4a66")
+JI["dusk"]["swan"].update(white="#f6dcd0", white2="#c8a8b8", shade="#9a84a8")
+JI["dusk"]["pagoda"].update(roof_lit="#8a6a7a", white="#e8c8b8")
+JI["dusk"]["rev"].update(lit="#a88a8a", mid="#806a74", shade="#5e4a5a", deep="#3e3040", wet="#3b3d80")
+JI["dusk"]["susuki"].update(plume="#f6d9b8", plume2="#c8a088", ground_sh="#6a3e3a")
+JI["dusk"]["reeds"].update(plume="#f0c8a8", plume2="#b88a78")
+JI["dusk"]["maple"].update(ground_sh="#6a3e3a")
+JI["dusk"]["kochia"].update(ground_sh="#6a3e3a")
 
 
 def build(mode, W, H):
