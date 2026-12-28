@@ -88,7 +88,7 @@ PAL = {
         bld="#262a5c", bld_sh="#181c46", bal="#24264f", roof="#3e4276", condo="#2c3060", condo_sh="#1c1e48",
         palm="#080c20", palm_lit="#121838", trunk="#0c1026", dome="#0e1434", dome_lit="#1a2450",
         sea=[(0, "#0c1440"), (0.4, "#14245e"), (1, "#22407a")],
-        reef="#0e1a48", surf="#a0a8dc", sand="#8a86b4", sand2="#6c6896", wet="#4e5084",
+        reef="#0e1a48", surf="#a0a8dc", sand="#a090b0", sand2="#7a6c94", wet="#4e5084",
         ink="#0a0c20", skin="#0a0c20", win="#ffcf6a",
         canoe="#2a1c34", canoe2="#3a3a64", sail=("#4a4c80", "#2a2c58"), umb=("#2c2c56", "#3a3a68", "#24284e"),
         hib="#3a1c3a", hib_leaf="#0c1430", near_palm="#050816", near_lit="#0c1230", near_trunk="#080a1c"),
@@ -113,7 +113,7 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
     """A coconut palm: a curved tapering trunk and drooping fronds (each a thin crescent)."""
     trunk = trunk or c["trunk"]
     frond = frond or c["palm"]
-    w = w or max(1.4, h * 0.045)
+    w = w or max(2.2, h * 0.055)
     tx, ty = x + lean, yb - h
     cx_, cy_ = x + lean * 0.2, yb - h * 0.55
     s.p(f"M{x - w:.1f},{yb:.1f} Q{cx_ - w * 0.8:.1f},{cy_:.1f} {tx - w * 0.5:.1f},{ty:.1f} "
@@ -348,7 +348,7 @@ def build(mode, W, H):
                       (980, 650, 160), (480, 668, 120)]:
         g2 = random.Random(int(x))
         topl = [(x + w * t, y - 2.6 * math.sin(math.pi * t) + g2.uniform(-0.6, 0.6)) for t in [k / 8 for k in range(9)]]
-        botl = [(px, py + 2.5 + 2 * math.sin(math.pi * (px - x) / w)) for px, py in topl][::-1]
+        botl = [(px, py + 4.5 + 3 * math.sin(math.pi * (px - x) / w)) for px, py in topl][::-1]
         s.p(smooth_path(topl + botl), c["surf"], 'fill-opacity="0.9"')
     mk_end(s, "surf")
 
@@ -395,8 +395,8 @@ def build(mode, W, H):
         s.p(smooth_path([(ox - L / 2 - 10, oy + 6), (ox + L / 2 + 10, oy + 8), (ox, oy + 11)]), c["surf"], 'fill-opacity="0.5"')
         mk_end(s, "boats")
         mk(s, "surfers", "people")
-        for (x, y, sc_, board) in [(770, 616, 0.7, "#f2b632"), (1105, 614, 0.6, "#e05a4a"), (990, 650, 0.85, "#f6f0e2"),
-                                   (330, 612, 0.6, "#2ea0a0")]:
+        for (x, y, sc_, board) in [(770, 616, 1.15, "#f2b632"), (1105, 614, 1.05, "#e05a4a"), (990, 652, 1.35, "#f6f0e2"),
+                                   (330, 612, 1.0, "#2ea0a0")]:
             s.p(path([(x - 12 * sc_, y), (x + 14 * sc_, y - 1), (x + 12 * sc_, y + 2.5), (x - 10 * sc_, y + 2.5)]), board)
             s.p(path([(x - 4 * sc_, y), (x + 4 * sc_, y), (x + 3 * sc_, y - 16 * sc_), (x - 2 * sc_, y - 16 * sc_)]), c["ink"])
             s.circle(x + 0.5 * sc_, y - 19 * sc_, 3 * sc_, c["skin"])
@@ -435,7 +435,7 @@ def build(mode, W, H):
     s.rect(262, 998, 212, 2.4, c["canoe2"])
     s.p(smooth_path([(300, 980), (420, 980), (424, 984), (296, 984)]), c["canoe2"])
     for bxo in (320, 400):
-        s.p(path([(bxo, 1000), (bxo + 4, 1000), (bxo - 8, 982), (bxo - 12, 982)]), c["ink"])
+        s.p(path([(bxo, 1000), (bxo + 7, 1000), (bxo - 6, 980), (bxo - 13, 980)]), c["ink"])
     if not night:
         for (x, y, h, sh) in [(640, 905, 38, "#e05a4a"), (660, 906, 34, "#2a6a9a"), (900, 915, 40, "#f2b632"),
                               (300, 900, 36, "#f6f0e2"), (1120, 892, 34, "#2ea0a0")]:
