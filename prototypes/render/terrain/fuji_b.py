@@ -236,6 +236,12 @@ def extras(style, mo):
         s = grain.scale_of(img)
         wat = lab == T.WATER_L
         snap0 = np.asarray(img.convert("RGB")).copy() if nt else None
+        if nt:                                         # calm night mirror: a 5x5 mode pass over the lake drops the
+            from PIL import Image as _I, ImageFilter   # mirror's 1-2 px slivers (check.py specks; last night 2512)
+            a_ = snap0.copy()
+            a_[wat] = np.asarray(img.convert("RGB").filter(ImageFilter.ModeFilter(5)))[wat]
+            img.paste(_I.fromarray(a_))
+            snap0 = a_.copy()
         line = far_shore(img, lab, R, tod, s)
         skirt_stands(img, lab, R, tod, s, line)
         # --- cloud belt on the lower flank, under the 5th station (drift)
@@ -382,7 +388,7 @@ def extras(style, mo):
         img = mo.mark("smoke", lay, img, dict(kind="smoke", period_s=8), depth="foreground")
         if nt:
             lay = mo.layer(img)
-            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit[::4]], night.WINDOW, length=0.35)
+            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit[::7]], night.WINDOW, length=0.35)
             img = mo.mark("window-streaks", lay, img, dict(kind="shimmer", period_s=4), depth="water")
             lay = mo.layer(img)
             night.glows(lay, lit, glow=(72, 62, 96, 170))
