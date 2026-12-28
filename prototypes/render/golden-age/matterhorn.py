@@ -116,7 +116,10 @@ def build(mode, W, H):
     s.p(m, c["glacier"])
     # glacier shading bands on the shoulders (Theodul / Furgg glaciers)
     s.p(path([(0, 600), (300, 575), (520, 560), (640, 600), (700, 640), (0, 700)]), c["glacier_shade"])
-    s.p(path([(0, 650), (400, 640), (700, 665), (1600, 700), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # c2: the foot band's top edge as lateral-moraine humps (a straight edge across the frame read as a ruled band)
+    _f1 = [(x, (650 - 10 * x / 400 if x < 400 else 640 + 25 * (x - 400) / 300 if x < 700 else 665 + 35 * (x - 700) / 900)
+            - 5 * abs(math.sin(x / 61.0 + 0.7)) - 2.5 * math.sin(x / 17.0)) for x in range(0, 1601, 8)]
+    s.p(path(_f1 + [(1600, WATER + 6), (0, WATER + 6)]), c["foot"])
     # the pyramid: east face (lit, left of the Hornli ridge) and north face (shade, right)
     hornli = [(sx + 4, sy + 6), (sx + 40, sy + 70), (sx + 95, sy + 165), (sx + 160, sy + 262), (sx + 250, sy + 360), (sx + 330, sy + 420)]
     foot = [(sx + 330, sy + 420)] + [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0)) for x in range(int(sx + 230), 300, -24)] + [(300, 640)]
@@ -176,9 +179,11 @@ def build(mode, W, H):
             x += w + rng.uniform(6, 30)
         y += rng.uniform(30, 48)
     s.add("</g>")
-    s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # c2: moraine crests with humps (was a ruled line from 688 to 706; a pale crest strip read as a drawn rim)
+    _f2 = [(x, 688 + 18 * x / 1600 - 6 * abs(math.sin(x / 83.0 + 2.1)) - 2 * math.sin(x / 23.0)) for x in range(0, 1601, 8)]
+    s.p(path(_f2 + [(1600, WATER + 6), (0, WATER + 6)]), c["foot"])
     # g-details-a: the foot band carries a fine low-contrast crayon (far grain: finer, calmer than the near ground)
-    _fd = path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)])
+    _fd = path(_f2 + [(1600, WATER + 6), (0, WATER + 6)])
     _kp.crayon(s, _fd, (0, 680, 1600, WATER + 6), dict(noon="#4e5a86", night="#23265a", dawn="#524e88")[_mk], 703,
                step=9, ln=(14, 26), wd=3.0, slope=0.02, density=0.45)
     # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
