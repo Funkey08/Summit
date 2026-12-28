@@ -80,6 +80,23 @@ def lift_eye(sc, m):
     sc.summit_ang = float(elevation_angle(sc.summit_h, sc.d_s, sc.h0))
 
 
+def ceiling(sc, pts, frac):
+    """c4 (poster licence): cut near terrain (nearer than frac x summit distance) above a smooth line [(fx, fy)...]
+    to sky, so a near slope stays out of the title corner. The cut edge gets the usual crisp ridge line."""
+    H, W = sc.dist.shape
+    fx = np.array([p[0] for p in pts]) * W
+    fy = np.array([p[1] for p in pts]) * H
+    xs = np.arange(W)
+    cy = np.interp(xs, fx, fy, left=fy[0], right=-1)
+    cy = cy + 0.004 * H * np.sin(xs / W * 23.0)       # a slight hand-drawn wobble, never ruler-straight
+    rows = np.arange(H)[:, None]
+    cut = (rows < cy[None, :]) & (np.nan_to_num(sc.dist, nan=1e12) < sc.d_s * frac)
+    for name in ("dist", "h", "slope", "aspect", "lat", "lon"):
+        a = getattr(sc, name)
+        a[cut] = np.nan
+    print(f"    ceiling cut {cut.mean():.3f} of frame")
+
+
 def project(sc, lat, lon, h=None):
     az, d = inverse(sc.view["lat"], sc.view["lon"], lat, lon)
     az, d = float(az), float(d)

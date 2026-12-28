@@ -83,6 +83,10 @@ def glyphs():
     return g
 
 
+# c4: the near Riffelhorn slope is cut below a gentle shoulder line so the title corner (left 45% x top 30%) is sky
+_CEIL = [(0.0, 0.37), (0.12, 0.41), (0.24, 0.47), (0.33, 0.54), (0.42, 0.62)]
+
+
 def bank(img, sc, st, ss, terr, wat):
     from PIL import ImageDraw
     W, H = img.size
@@ -101,12 +105,14 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
+        C.ceiling(sc, _CEIL, 0.3)
         C.render(sc, DAY, 2, (1280, 820), f"{C.OUT}/matterhorn-h12.00-app.png", glyphs(), bank)
         C.render(sc, NIGHT, 2, (1280, 820), f"{C.OUT}/matterhorn-h21.00-app.png", glyphs(), bank)
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.summit_y = 0.25
         sc.cast(3840, 2400)
+        C.ceiling(sc, _CEIL, 0.3)
         C.render(sc, DUSK, 1.5, (2560, 1600), f"{C.OUT}/wallpaper/matterhorn.png", glyphs(), bank)
     print(f"total {time.time() - t0:.0f}s")
 
