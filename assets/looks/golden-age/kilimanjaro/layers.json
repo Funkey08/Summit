@@ -53,6 +53,24 @@
       "period": 7.2,
       "phase": 0.337
      }
+    },
+    {
+     "name": "birds",
+     "z": "back",
+     "frames": [
+      "h12.00/birds.png"
+     ],
+     "x": 2302.0,
+     "y": 447.0,
+     "w": 142,
+     "h": 52,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.884
+     }
     }
    ]
   },

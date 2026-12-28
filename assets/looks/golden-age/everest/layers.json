@@ -143,6 +143,24 @@
       "period": 0.9,
       "phase": 0.388
      }
+    },
+    {
+     "name": "choughs",
+     "z": "back",
+     "frames": [
+      "h12.00/choughs.png"
+     ],
+     "x": 1900.0,
+     "y": 343.0,
+     "w": 151,
+     "h": 56,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.161
+     }
     }
    ]
   },

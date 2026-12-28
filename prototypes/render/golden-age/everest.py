@@ -468,6 +468,9 @@ def build(mode, W, H):
     for k_, a_ in enumerate([(860, 744, 40, 22, 1), (1600, 640, 30, 14, 2), (1040, 716, 22, 10, 3)]):
         with galib.mark(s, f"prayer-flags-{k_}", "flags"):
             string(cx, cy - (138, 130, 120)[k_], *a_)
+    if mode != "night":   # c2: a few alpine choughs riding the wind by the walls (marked: they glide in the app)
+        galib.birds(s, {"bird": "#2a2a3e" if mode == "noon" else "#3a2a3a"},
+                    [(1000, 198), (1030, 183), (1058, 206)], s=9, name="choughs")
     return s.text()
 
 

@@ -494,6 +494,9 @@ def build(mode, W, H):
     for (x_, y_, h_, sd_) in [(842, 842, 46, 11), (872, 838, 54, 12), (905, 828, 50, 13), (930, 830, 42, 14),
                               (858, 850, 58, 15), (892, 846, 52, 16)]:
         banana(x_, y_, h_, sd_)
+    if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
+        galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
+                    [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")
     return s.text()
 
 
