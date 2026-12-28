@@ -134,7 +134,23 @@ struct SceneHost: View {
         let _ = fadeDone
         ZStack {
         Group {
-            if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
+            if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain),
+               let layered = images.layered, let dir = images.dir {
+                // A layered, animated look (summit-looks/2): layers + moving sprites, the route at its slot.
+                LayeredLookView(mountain: mountain, look: images, layered: layered, dir: dir,
+                                hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
+                                progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX,
+                                start: start, animated: !reduceMotion)
+                    .overlay(alignment: .topTrailing) {
+                        if posterLabel {
+                            Text(mountain.name.uppercased())
+                                .font(Typo.display(22))
+                                .tracking(2)
+                                .foregroundStyle(.white.opacity(0.92))
+                                .padding(.top, 26).padding(.trailing, 28)
+                        }
+                    }
+            } else if style != .colourBlock, style != .pixel, let images = ImageLooks.phases(look: style.rawValue, mountain: mountain) {
                 // An image look (assets/looks), where the peak has images; every other peak keeps the block look.
                 // The route comes from the scene builder at the images' own crop (1280 x 820, summit at 0.66), so it
                 // matches the Colour Block trail; only looks that share the app projection draw it.
