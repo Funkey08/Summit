@@ -191,10 +191,20 @@ def build(mode, W, H):
             s.p(g.path([(x - 12, y - 23), (x + 8, y - 24), (x + 10, y - 14), (x - 12, y - 13)]), "#8e2a2a" if not night else P.ink("wall", 2))
             s.rect(x - 12, y - 30, 20, 7, ml)  # the load lashed on top
         g.person(s, P, 1168, 894, 40, coat="#8e2a2a" if not night else P.ink("rock", 2), pack=False, light=lt)
-    with g.mark(s, "yaks", "animals"):
-        for (x, y, sz, f) in [(100, 1004, 46, 1), (200, 1014, 40, -1), (1420, 1010, 38, -1)]:
-            g.quadruped(s, P, x, y, sz, P.ink("wood", 3), "yak", facing=f)
-            s.p(g.path([(x - f * 0.7 * sz, y - 0.98 * sz), (x + f * 0.3 * sz, y - 1.04 * sz), (x + f * 0.5 * sz, y - 0.8 * sz), (x - f * 0.6 * sz, y - 0.78 * sz)]), P.ink("wood", 1))  # one broad lit back
+    with g.mark(s, "yaks", "animals"):  # Nubri yaks: humped shaggy body, a hair skirt to the knees, pale horns
+        ink, hi, horn = P.ink("wood", 3), P.ink("wood", 1), P.ink("wall", 1)
+        for (x, y, k, f) in [(100, 1004, 2.3, 1), (200, 1014, 2.0, -1), (1420, 1010, 1.9, -1)]:
+            body = [(x - 18 * k, y - 4 * k), (x - 16 * k, y - 13 * k), (x - 6 * k, y - 15 * k), (x + 6 * k, y - 17 * k),
+                    (x + 12 * k, y - 13 * k), (x + 16 * k, y - 8 * k), (x + 13 * k, y - 2 * k), (x - 14 * k, y - 1 * k)]
+            fr = [(x - 15 * k, y - 4 * k)] + [(x - 15 * k + 28 * k * j / 6, y + (1.6 if j % 2 else 0.3) * k) for j in range(7)] + \
+                 [(x + 13 * k, y - 3 * k)]
+            hd = [(x + 14 * k, y - 12 * k), (x + 19 * k, y - 11 * k), (x + 21 * k, y - 5 * k), (x + 17 * k, y - 4 * k), (x + 13 * k, y - 7 * k)]
+            bk = [(x - 6 * k, y - 15 * k), (x + 6 * k, y - 17 * k), (x + 10 * k, y - 14 * k), (x, y - 12.5 * k)]
+            hn = [(x + 16 * k, y - 12 * k), (x + 20 * k, y - 17 * k), (x + 18 * k, y - 11.5 * k)]
+            for pts, col in ((body, ink), (fr, ink), (hd, ink), (bk, hi), (hn, horn)):
+                s.p(g.path([(x + f * (px - x), py) for px, py in pts]), col)
+            for lx in (-12, -6, 6, 11):
+                s.rect(x + f * lx * k - 1.4 * k, y - 2 * k, 2.8 * k, 5 * k, ink)
     # (no chimney smoke: its translucent puffs over the forest added an off-palette ink)
     if not night:
         g.birds(s, P, [(1150, 250), (1176, 238), (1200, 256)], s=8)
