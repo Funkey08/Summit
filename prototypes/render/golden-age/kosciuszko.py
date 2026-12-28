@@ -68,12 +68,18 @@ def tor(s, P, x, y, r, seed, lt):
         rr = r * (1 - 0.18 * k) * q.uniform(0.85, 1.1)
         cx = x + q.uniform(-0.35, 0.35) * r
         ax, ay = rr * q.uniform(1.15, 1.5), rr * q.uniform(0.7, 0.9)
-        s.p(g.smooth_path([(cx - ax, cy), (cx - ax * 0.9, cy - ay * 0.7), (cx - ax * 0.3, cy - ay), (cx + ax * 0.5, cy - ay * 0.92),
-                           (cx + ax, cy - ay * 0.4), (cx + ax * 0.95, cy)]), P.ink("granite", 2))
+        block = g.smooth_path([(cx - ax, cy), (cx - ax * 0.9, cy - ay * 0.7), (cx - ax * 0.3, cy - ay), (cx + ax * 0.5, cy - ay * 0.92),
+                               (cx + ax, cy - ay * 0.4), (cx + ax * 0.95, cy)])
+        s.p(block, P.ink("granite", 2))
         lx = -1 if lt < 0 else 1
-        s.p(g.smooth_path([(cx + lx * ax * 0.85, cy - ay * 0.55), (cx + lx * ax * 0.35, cy - ay * 0.98), (cx - lx * ax * 0.35, cy - ay * 0.9),
-                           (cx - lx * ax * 0.1, cy - ay * 0.62), (cx + lx * ax * 0.45, cy - ay * 0.4)]), P.ink("granite", 0))
-        cy -= ay * q.uniform(0.95, 1.2)
+        # the lit cap runs past the block's outline and is clipped to it, so no shade sliver is left along the top
+        # (those slivers were the scene's speck source); blocks overlap (step < 1) so no gap opens between them
+        bid = s.clip(block)
+        s.add(f'<g clip-path="url(#{bid})">')
+        s.p(g.path([(cx + lx * ax * 1.3, cy - ay * 0.5), (cx + lx * ax * 0.5, cy - ay * 1.4), (cx - lx * ax * 0.5, cy - ay * 1.4),
+                    (cx - lx * ax * 0.15, cy - ay * 0.62), (cx + lx * ax * 0.45, cy - ay * 0.4)]), P.ink("granite", 0))
+        s.add("</g>")
+        cy -= ay * q.uniform(0.8, 0.92)
 
 
 def snow_gum(s, P, x, yb, h, seed, night):
