@@ -144,7 +144,7 @@ def city(img, sc, lab, tod, s, W, H):
         arr[cm] = base
     else:
         inks = np.array(CITY["noon" if tod == "noon" else "dusk"])
-        share = np.array([0.42, 0.34, 0.07, 0.05, 0.07, 0.05]).cumsum()
+        share = np.array([0.50, 0.38, 0.03, 0.02, 0.05, 0.02]).cumsum()   # c3 polish: calmer plaster band
         k = np.searchsorted(share, hsh)
         k = np.clip(k, 0, len(inks) - 1)
         tree_ink = np.array(R[tod]["eucalyptus"][1])
@@ -154,7 +154,7 @@ def city(img, sc, lab, tod, s, W, H):
         side = fr < 0.35 if SUN == "right" else fr > 0.65
         out = np.where(side[..., None], sh, lit)
         # trees in the gaps (park trees, ravines): ~16 % of cells, more toward the city's upper edge
-        tree = (_vnoise(H, W, 6 * s, 8 * s, 41) > 0.86 - 0.12 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
+        tree = (_vnoise(H, W, 9 * s, 12 * s, 41) > 0.90 - 0.10 * np.clip((h - 2950) / 200, 0, 1))   # parks, ravines
         out = np.where(tree[..., None], tree_ink, out)
         arr[cm] = out[cm].astype(np.uint8)
     lights = []
