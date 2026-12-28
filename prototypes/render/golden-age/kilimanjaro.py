@@ -573,7 +573,9 @@ def build(mode, W, H):
         pts_.append((x_ + L_, y_ + sl * L_))
         pts_.append((x_ + L_ * 0.6, y_ + sl * L_ * 0.6 + th * 0.35))
         pts_.append((x_ + L_ * 0.25, y_ + sl * L_ * 0.25 + th * 0.3))
-        s.p(path(pts_), col)
+        if mk0 == "night" and L_ < 70:   # small far drifts at night only add specks
+            continue
+        s.p(smooth_path(pts_), col)
     cpath = [(592, 858), (700, 866), (820, 874), (960, 872), (1060, 880), (1130, 886)]
     lpts, rpts = [], []
     for i, (px_, py_) in enumerate(cpath):
@@ -697,8 +699,10 @@ def build(mode, W, H):
                            (260, 950, 3), (1440, 960, 2), (640, 812, 2)]:
         for _ in range(n_):
             yy = gy_ + sz.uniform(-5, 5)
-            KA.field_stone(s, gx_ + sz.uniform(-22, 22), yy, (3 + (yy - 790) * 0.06) * sz.uniform(0.7, 1.4),
-                           stI[mk], sz.randint(0, 9999), light=fsun)
+            xx, ww_, sd_ = gx_ + sz.uniform(-22, 22), (3 + (yy - 790) * 0.06) * sz.uniform(0.7, 1.4), sz.randint(0, 9999)
+            if mk == "night" and ww_ < 7:   # small stones vanish at night (specks)
+                continue
+            KA.field_stone(s, xx, yy, ww_, stI[mk], sd_, light=fsun)
     if mk != "night":
         herd2 = dict(noon=[("#8a5a36", "#5e3a22"), ("#e8dcc4", "#b8a68a"), ("#3a2a22", "#241a16")],
                      dawn=[("#7a4a38", "#4e2e26"), ("#d8b8a0", "#a8887a"), ("#3a2228", "#24161a")])[mk]

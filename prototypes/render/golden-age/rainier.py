@@ -480,7 +480,27 @@ def build(mode, W, H):
     # (c7: the random pale day streaks were dropped: they read as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
-        moon_path(s, 1300, WATER + 10, WATER + 170, 18, 60, c["streak"], 0.6, random.Random(99))
+        # c4 b2 (lead: the glints under the moon still read as a ladder): a few sparse pointed glints scattered
+        # across a wide, short cone (no column of equal bars), longer near the far shore where the moon's
+        # reflection lies, ending well above the marmot's rock
+        gr_ = random.Random(99)
+        placed = []
+        for _ in range(40):
+            if len(placed) >= 9:
+                break
+            t = gr_.random()
+            y = WATER + 14 + 120 * t
+            hw = 26 + 70 * t
+            x = 1300 + gr_.uniform(-1, 1) * hw
+            if any(abs(y - py) < 7 and abs(x - px) < 40 for px, py, *_ in placed) or \
+                    sum(1 for px, py, *_ in placed if abs(x - px) < 14) >= 2:
+                continue
+            placed.append((x, y, t, gr_.uniform(5, 16), gr_.uniform(1.2, 2.0), gr_.uniform(0.45, 0.75)))
+        with __import__("galib").mark(s, "moon-glints", "glints"):   # they shimmer in the app
+            for (x, y, t, l0, th, a) in placed:
+                ln = l0 * (1.2 - 0.5 * t)
+                s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
+                    f"{x - ln / 2:.1f},{y:.1f} Z", c["streak"], f'fill-opacity="{a:.2f}"')
 
     near_bank(s, c, KI, mode, W, H)
     return s.text()
