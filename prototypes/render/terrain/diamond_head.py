@@ -23,21 +23,13 @@ from PIL import ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
+from tlib import life, motion  # noqa: E402
 
 PID = "diamond-head"
 
-# Motion layers (each drawn by its own function below; kind, period s, path in frame fractions)
-MOTION = {
-    "clouds_trade": dict(kind="drift", period=90, path="trade-wind cumulus drift left->right behind the cone, y 0.18-0.30"),
-    "surf_lines": dict(kind="shimmer", period=6, path="reef surf lines brighten/fade in place, far water rows"),
-    "canoes": dict(kind="drift", period=60, path="outrigger canoes paddle left->right along y ~0.70"),
-    "surfers": dict(kind="bob", period=4, path="surfers bob on the reef line, +-1 px"),
-    "catamaran": dict(kind="rock", period=5, path="beached catamaran sail sways +-1 deg"),
-    "palms": dict(kind="sway", period=7, path="near palm fronds sway, pivot at crown"),
-    "birds": dict(kind="glide", period=40, path="two 'iwa frigatebirds glide right->left, y 0.12-0.2"),
-    "windows_night": dict(kind="twinkle", period=10, path="hotel windows switch, night only"),
-    "lighthouse": dict(kind="blink", period=10, path="lighthouse light flashes, night only"),
-}
+# Motion (STYLE.md sec. 10): every moving thing is drawn into its own RGBA layer in extras_for() and registered
+# with tlib.motion.Motion.mark: clouds_trade (drift), windows_night (twinkle), surf_lines (shimmer), canoes
+# (cross), surfers (bob), catamaran + palms (sway), iwa birds (cross), street_glow (shimmer), lighthouse (blink).
 
 LAND = dict(
     treeline=0, forest_slope=0,
@@ -359,10 +351,18 @@ def beach_people(img, st, k, ysand):
         dr.line([(x, y), (x, y - 40 * k)], fill=st["mast"], width=max(1, int(1.5 * k)))
         dr.chord([x - 26 * k, y - 54 * k, x + 26 * k, y - 26 * k], 180, 360, fill=col)
     sw = st["swim"]
-    for i, xf in enumerate([0.24, 0.33, 0.41, 0.52, 0.58, 0.73, 0.44]):
+    # beach towels with sunbathers lying on them (flat, low: they break the row of standing figures)
+    for xf, dy, ci in [(0.36, 44, 1), (0.69, 40, 3), (0.8, 52, 0)]:
+        x, y = xf * W, ysand + dy * k
+        dr.rectangle([x - 20 * k, y - 5 * k, x + 20 * k, y], fill=sw[ci])
+        dr.rectangle([x - 15 * k, y - 8 * k, x + 10 * k, y - 4 * k], fill=st["skin"])
+        dr.ellipse([x + 9 * k, y - 10 * k, x + 16 * k, y - 3 * k], fill=st["skin"])
+    # standing / walking people at different depths (nearer = lower and bigger), some in pairs
+    for i, (xf, dy) in enumerate([(0.24, 18), (0.265, 20), (0.42, 12), (0.52, 30), (0.585, 54), (0.745, 16),
+                                  (0.46, 4)]):
         x = xf * W
-        y = ysand + rng.uniform(14, 52) * k
-        s = 1 + (y - ysand) / (90 * k)
+        y = ysand + dy * k
+        s = 0.8 + (y - ysand) / (60 * k)
         u = 2.6 * k * s
         dr.rectangle([x - u * 1.3, y - 9 * u, x - u * 0.2, y], fill=st["skin"])          # legs
         dr.rectangle([x + u * 0.2, y - 9 * u, x + u * 1.3, y], fill=st["skin"])
@@ -407,42 +407,73 @@ def clouds(img, sc, lab, st, k):
         sh = mm & ~(np.asarray(sm) > 0) | (mm & (np.arange(H)[:, None] > yb - 0.35 * ww * 0.12))
         arr = np.asarray(img).copy()
         keep = sky
-        arr[mm & keep] = lit
-        arr[sh & keep] = shade
+        if arr.shape[2] == 4:                      # motion layer: paint opaque cloud pixels only
+            arr[mm & keep] = tuple(lit) + (255,)
+            arr[sh & keep] = tuple(shade) + (255,)
+        else:
+            arr[mm & keep] = lit
+            arr[sh & keep] = shade
         img = _I.fromarray(arr)
     return img
 
 
-def extras_for(st):
+def extras_for(st, mo=None):
+    """Repaint pass. Every moving thing goes to its own RGBA layer registered with tlib.motion (STYLE.md sec. 10)."""
+    mo = mo or motion.Motion(PID, "x")
+
+    def mark(name, draw, img, spec, depth):
+        lay = mo.layer(img)
+        out = draw(lay)
+        lay = out if out is not None else lay
+        if lay.getbbox() is None:
+            return img
+        return mo.mark(name, lay, img, spec, depth=depth)
+
     def f(img, sc, lab, ss):
         W, H = img.size
         k = H / 820.0
         shore, med = far_shore(lab)
-        img = clouds(img, sc, lab, st, k)
+        img = mark("clouds_trade", lambda L: clouds(L, sc, lab, st, k), img,
+                   dict(kind="drift", period_s=90, path=dict(dx=0.08)), "sky")
         boxes = still_towers(img, sc, lab, ss, st, shore)
         img = park_band(img, sc, lab, ss, st, shore)
-        img = lit_windows(img, boxes, st, k)
+        img = mark("windows_night", lambda L: lit_windows(L, boxes, st, k) and None, img,
+                   dict(kind="twinkle", period_s=10), "buildings")
         lighthouse(img, shore, st, k)
-        surf_lines(img, lab, shore, st, k)
+        img = mark("surf_lines", lambda L: surf_lines(L, lab, shore, st, k), img,
+                   dict(kind="shimmer", period_s=6), "water")
         if not st.get("night"):                    # nobody paddles the reef at 21:00
-            canoes(img, shore, st, k)
-            surfers(img, shore, st, k)
+            img = mark("canoes", lambda L: canoes(L, shore, st, k), img,
+                       dict(kind="cross", period_s=60, path=dict(dx=0.25)), "water")
+            img = mark("surfers", lambda L: surfers(L, shore, st, k), img,
+                       dict(kind="bob", period_s=4, path=dict(dy=0.0015)), "water")
+
+            def iwa(L):                            # 'iwa (great frigatebirds): long angled wings, high over the bay
+                life.bird(L, 0.74 * W, 0.11 * H, 30 * k, (40, 38, 46))
+                life.bird(L, 0.8 * W, 0.15 * H, 22 * k, (40, 38, 46))
+            img = mark("iwa_birds", iwa, img, dict(kind="cross", period_s=40, path=dict(dx=-0.3)), "sky")
         # the beach: foam lip, wet sand, dry sand
         img = T.shore_bank(img, st["foam"], 0.895, seed=31, tufts=False)
         img = T.shore_bank(img, st["wet"], 0.91, seed=32, tufts=False)
         img = T.shore_bank(img, st["sand"], 0.925, seed=33, tufts=False)
         ysand = 0.925 * H
         beach_people(img, st, k, ysand)
-        catamaran(img, st, k, ysand + 46 * k)
-        near_palm_cluster(img, st, k, ysand)
+        img = mark("catamaran", lambda L: catamaran(L, st, k, ysand + 46 * k), img,
+                   dict(kind="sway", period_s=5), "foreground")
+        img = mark("palms", lambda L: near_palm_cluster(L, st, k, ysand), img,
+                   dict(kind="sway", period_s=7), "foreground")
         if st.get("night"):
-            dr = ImageDraw.Draw(img)
-            # Kalakaua's street glow under the towers: warm streaks on the water
-            rng = np.random.default_rng(8)
-            for _ in range(60):
-                x = rng.uniform(0.0, 0.36) * W
-                y = med + rng.uniform(2, 80) * k
-                dr.rectangle([x, y, x + rng.uniform(4, 16) * k, y + max(1, k)], fill=(214, 168, 112))
+            def glow(L):
+                dr = ImageDraw.Draw(L)
+                # Kalakaua's street glow under the towers: warm streaks on the water
+                rng = np.random.default_rng(8)
+                for _ in range(60):
+                    x = rng.uniform(0.0, 0.36) * W
+                    y = med + rng.uniform(2, 80) * k
+                    dr.rectangle([x, y, x + rng.uniform(4, 16) * k, y + max(1, k)], fill=(214, 168, 112))
+            img = mark("street_glow", glow, img, dict(kind="shimmer", period_s=4), "water")
+            img = mark("lighthouse", lambda L: lighthouse(L, shore, st, k), img, dict(kind="blink", period_s=10),
+                       "hero")
         return img
     return f
 
@@ -503,8 +534,11 @@ def main():
             T.render(sc, DAY, LAND, (1280, 820), 1, f"{T.OUT}/diamond-head-h12.00-app.png", extras_for(DAY_ST))
         else:
             sc.cast(2560, 1640)
-            T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/diamond-head-h12.00-app.png", extras_for(DAY_ST))
-            T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/diamond-head-h21.00-app.png", extras_for(NIGHT_ST))
+            for hour, st_, xs_ in (("h12.00", DAY, DAY_ST), ("h21.00", NIGHT, NIGHT_ST)):
+                mo = motion.Motion(PID, hour)
+                T.render(sc, st_, LAND, (1280, 820), 2, f"{T.OUT}/diamond-head-{hour}-app.png", extras_for(xs_, mo))
+                if mo.items:                       # trail_export replays main() without rendering the night
+                    mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
