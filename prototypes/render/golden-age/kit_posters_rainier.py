@@ -12,6 +12,7 @@ import math
 import random
 
 from poster import path, smooth_path, blob
+from galib import mix
 import kit_posters as kp
 
 # subalpine fir (lit, mid, shade, deep) + hemlock (bluer) + meadow ramps per time of day
@@ -353,3 +354,45 @@ def deer(s, x, y, h, R, seed, L=1, facing=-1, grazing=False):
     s.p(path([(head[0] + f * 0.5 * u, head[1] - 2.4 * u), (head[0] - f * 0.5 * u, head[1] - 7.5 * u), (head[0] + f * 1.8 * u, head[1] - 2 * u)]), R[2])
     tx = x - f * bl * 0.52
     s.p(path([(tx, y - 25 * u), (tx - f * 3 * u, y - 20 * u), (tx - f * 1 * u, y - 19 * u)]), R[3])
+
+
+# ---------------------------------------------------------------- g-details-a c4: the near meadow articulated
+def _sedge_drift(s, x, y, w, h, ink, seed, tilt=0.0):
+    """A meadow drift (sedge / heather mass): a low body whose top is a fringe of blade tips, foot gently wavy;
+    `tilt` (dy/dx) lays it along a knoll's slope."""
+    g = random.Random(seed)
+    n = max(8, int(w / max(3.0, h * 0.42)))
+    top, bot = [], []
+    for k in range(n + 1):
+        t = k / n
+        env = math.sin(math.pi * t) ** 0.6
+        hh = h * env * (g.uniform(0.75, 1.0) if k % 2 == 0 else g.uniform(0.3, 0.55))
+        px = x - w / 2 + w * t + g.uniform(-0.3, 0.3) * w / n + (h * 0.2 if k % 2 == 0 else 0)
+        top.append((px, y - hh + tilt * (px - x)))
+    m = max(6, int(w / 9))
+    ph = g.uniform(0, 6.3)
+    for k in range(m + 1):
+        t = k / m
+        px = x - w / 2 + w * t
+        bot.append((px, y + h * 0.1 * math.sin(math.pi * t) + (0.12 * h + 1.6) * math.sin(t * 9 + ph) + tilt * (px - x)))
+    s.p(path(top + bot[::-1]), ink)
+
+
+def meadow_drifts(s, x0, x1, top_fn, y_bot, M, seed, calm, heather=None, n=70):
+    """Subalpine meadow ground: drifts of lit sedge, dark rush and (optional) heather in perspective (small and thin
+    near the shore, long and tall toward the viewer), each over a darker foot lip; nothing where calm(x, y)."""
+    g = random.Random(seed)
+    tones = [M[0], mix(M[2], M[3], 0.3), heather or mix(M[1], "#8a6a5a", 0.35)]
+    for _ in range(n):
+        x = g.uniform(x0, x1)
+        yt = top_fn(x)
+        t = g.random() ** 0.8
+        y = yt + 10 + (y_bot - yt - 14) * t
+        w = (36 + 200 * t) * g.uniform(0.5, 1.2)
+        h = (4 + 26 * t) * g.uniform(0.6, 1.3)
+        if calm(x, y) or calm(x - w / 2, y) or calm(x + w / 2, y) or y - h < top_fn(x) + 2:
+            continue
+        ink = tones[g.choices([0, 1, 2], [4, 3, 2])[0]]
+        tl = max(-0.25, min(0.25, (top_fn(x + 30) - top_fn(x - 30)) / 60.0 * (1 - t) * 0.4))   # gentle: steep tilts read as shingles
+        _sedge_drift(s, x + w * 0.04, y + h * 0.22, w * 1.02, h * 0.5, M[3], g.randint(0, 99999), tl)
+        _sedge_drift(s, x, y, w, h, ink, g.randint(0, 99999), tl)
