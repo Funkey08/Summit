@@ -312,3 +312,21 @@ village (Riffelalp / Zermatt side) for the designed night.
 | near props (sec. 4.4c) | `grain.tall_props` tall narrow shapes footed in the near third, not at a side edge, > 150 px | WARN only |
 | middle texture (sec. 4.4d) | `grain.mid_slab` largest one-ink share of the middle third's land, `mid_slab_w` its width | FAIL if > 0.45 and w > 0.5 |
 | balance (sec. 4.3) | `balance.py` edge density + small shapes per band, inks, motifs vs set median | within +-35 % |
+
+## 16. Measuring detail (detail.py, detail_crops.py)
+Is the foreground drawn at the mountain's grain? Image-only, ~3-5 s per image:
+```
+uv run --with numpy --with pillow --with scipy python detail.py IMG [IMG ...] [--json OUT.json] [--label NAME]
+uv run --with numpy --with pillow --with scipy python detail_crops.py AFTER.png --out DIR --before BEFORE.png --prefix SLUG
+```
+- Regions: hero = land above the foot (lowest open skyline); far / middle / near = thirds of the rows below it
+  (or `<peak>-hHH.MM-depth.png` next to the image: 1 hero, 2 far, 3 middle, 4 near, 5 water = left out).
+- `grain_ratio` = near grain / hero grain (grain = pixel-weighted median size of one-ink marks 9 px .. 2 % of the
+  band). `blocky_fg` = middle+near blockiness (straight axis-aligned border runs >= 6 grain px, plus flat convex
+  one-ink objects). Pixel-set targets: grain_ratio <= 0.75, blocky_fg <= 0.15 (terrain-1228: 0.6-5.0 and
+  0.16-0.55). Edge density alone does not separate the sets. `blocky_tiles` lists the 3 blockiest 96x96
+  foreground tiles (x, y, score): crop there first (`detail_crops.py IMG --out DIR --tiles`). `blocky_fg` is the primary measure (it separated terrain
+  from the pixel set on all 6 peaks tested, noon and night); `grain_ratio` failed on Denali/Everest, so use it
+  only against the same image's own before.
+- detail_crops writes 2x windows (<= 960 px wide, red frame ticks every 100 px) of the near and middle bands,
+  BEFORE stacked over AFTER: look at them before and after every detail change.
