@@ -252,6 +252,17 @@ def massif(s, c):
 
 
 def crag_left(s, c):
+    # c3 polish: on galib.cliff_face (a few unequal diagonal facets with broken tops and bedding ledges) -- the
+    # audit/style review read every set of parallel gullies here as organ pipes / a barcode
+    pts = [(-20, 318), (60, 330), (140, 346), (210, 372), (270, 404), (330, 446), (380, 500), (430, 560)]
+
+    def ctop(x):
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return pts[0][1] if x < pts[0][0] else pts[-1][1]
+    g.cliff_face(s, ctop, -20, 430, 760, c["crag"], c["crag_sh"], seed=13, light=1, n=4, dip=0.1, beds=2)
+    return
     pts = [(-20, 318), (60, 330), (140, 346), (210, 372), (270, 404), (330, 446), (380, 500), (430, 560), (430, 760),
            (-20, 760)]
     s.p(smooth_path(pts), c["crag"])
@@ -368,7 +379,10 @@ def lagoon(s, c, massif_svg):
     shore = [(60, 870), (140, 858), (260, 852), (400, 851), (520, 853), (640, 860), (700, 872), (660, 886),
              (600, 884), (560, 898), (470, 902), (420, 916), (330, 914), (250, 920), (180, 908), (110, 904), (50, 888)]
     shape = smooth_path(shore)
-    s.p(smooth_path([(x + (0 if y > 870 else 0), y - 8 if y < 875 else y + 8) for x, y in
+    # c3 polish: the vega only on the near and side shores, in tongues of uneven depth (an even lime ring all round
+    # read as an outline; audit/style review sev 2)
+    rv = random.Random(17)
+    s.p(smooth_path([(x, y + 12 if y < 875 else y + rv.uniform(3, 18)) for x, y in
                      [(36, 872), (140, 850), (260, 844), (400, 843), (520, 845), (650, 852), (724, 872), (690, 892),
                       (560, 906), (420, 924), (250, 928), (100, 912), (30, 892)]]), c["vega"])
     s.p(shape, s.vgrad([(0, c["water_top"]), (1, c["water_bot"])], 850, 920))
