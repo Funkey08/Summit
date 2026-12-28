@@ -104,7 +104,7 @@ struct SummitView: View {
                         // Span order: readout (+ stamp), facts, links, task.
                         let placed: PrintPlacement.Result? = m.flatMap { mm in
                             day && DayPrint.current == .placed
-                                ? PrintPlacement.place(spans: spans, fit: fit0, window: w, widths: [300, 270, 300, PrintClearance.taskWidth(e.task) + 25], extremes: { r in
+                                ? PrintPlacement.place(spans: spans, fit: fit0, window: w, widths: [420, 270, 300, PrintClearance.taskWidth(e.task) + 25], extremes: { r in
                                     BackdropTone.extremes(mountain: mm, library: libs.library, look: look, size: w,
                                                           focusX: Self.focusX, rect: r, progress: 1)
                                 }, ceiling: ClimbTitle.placement(mountain: mm, progress: 1, window: w, look: look,

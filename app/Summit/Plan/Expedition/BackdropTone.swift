@@ -14,6 +14,8 @@ enum BackdropTone {
     private struct Sample {
         var pixels: [UInt8]
         var w: Int, h: Int
+        /// The walked route's visible points and the hiker, in window points.
+        var walked: [CGPoint] = []
         /// The moon's disc in window points, when the scene draws it.
         var moon: CGRect?
         /// The top edge of the land (every ridge line) per bitmap column, in window points
@@ -114,8 +116,11 @@ enum BackdropTone {
             if v.intersects(CGRect(origin: .zero, size: size)) { cloudRects.append(v) }
         }
         let top = scene.trail.summit.applying(ft)
-        let s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
+        var s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
                        summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
+        s.walked = (scene.trail.points.filter { $0.visible && $0.t <= scene.trail.progress }.map(\.point)
+                    + (scene.trail.hiker.map { [$0] } ?? []))
+            .map { $0.applying(ft) }.map { CGPoint(x: $0.x / scale, y: $0.y / scale) }
         samples[key] = s
         return s
     }
@@ -206,6 +211,9 @@ enum BackdropTone {
         let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
         let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
         guard x1 > x0, y1 > y0 else { return nil }
+        // The walked trail and hiker within 10 pt of the line: never print there.
+        let near = rect.insetBy(dx: -10, dy: -10)
+        if s.walked.contains(where: { near.contains($0) }) { return 1 }
         var n = 0
         for y in y0..<y1 {
             let row = y * s.w * 4
