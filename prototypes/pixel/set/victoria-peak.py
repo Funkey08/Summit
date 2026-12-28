@@ -108,8 +108,8 @@ class Scene:
         # Victoria Gap: the ground rises to the Peak Tower's base block (no sky under the wok)
         gx = 140
         self.gap_y = int(round(self.ridge[gx])) + 5
-        for x in range(gx - 16, gx + 17):
-            tgt = self.gap_y - 6 + max(0, abs(x - gx) - 7) * 0.7
+        for x in range(gx - 18, gx + 19):
+            tgt = self.gap_y - 7 + max(0, abs(x - gx) - 6) * 0.8
             self.ridge[x] = min(self.ridge[x], tgt)
         self.land = layer()
         self.lights = layer()
