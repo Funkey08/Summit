@@ -548,6 +548,14 @@ class Scene:
         rect(img, fx - 6, fy + 3, fx, fy + 4, P('crest'))         # wake
         rect(img, fx + 32, fy + 3, fx + 40, fy + 4, P('crest'))
         rect(img, fx - 12, fy + 4, fx - 4, fy + 5, P('crest'))
+        # a second Star Ferry farther out (smaller), crossing to Central
+        dx, dy = 92, 156
+        rect(img, dx, dy, dx + 18, dy + 2, F[1])
+        rect(img, dx + 2, dy - 2, dx + 16, dy, F[0])
+        rect(img, dx + 3, dy - 4, dx + 15, dy - 2, F[1])
+        for wx in range(dx + 3, dx + 15, 3):
+            put(img, wx, dy - 1, F[2] if not night else P('win'))
+        rect(img, dx + 18, dy + 1, dx + 24, dy + 2, P('crest'))
         # a sampan / tug
         sx, sy = 150, 159
         rect(img, sx, sy, sx + 12, sy + 2, P('hull', 0))
@@ -563,21 +571,24 @@ class Scene:
         rect(img, jx + 2, jy + 1, jx + 42, jy + 3, H1)
         rect(img, jx + 4, jy - 2, jx + 40, jy - 1, P('warm', 0) if not night else P('lit'))
         S0, S1 = P('sail', 0), P('sail', 1)
-        for (mx, top, bw, tw) in ((jx + 10, jy - 26, 12, 9), (jx + 22, jy - 33, 15, 11), (jx + 34, jy - 22, 9, 7)):
-            rect(img, mx, top - 2, mx + 1, jy - 2, H1)               # mast
+        for (mx, top, bw, tw) in ((jx + 13, jy - 27, 14, 8), (jx + 27, jy - 35, 17, 10), (jx + 40, jy - 24, 12, 7)):
             hgt = jy - 3 - top
             for y in range(top, jy - 3):
                 t = (y - top) / hgt
-                w = int(round(tw + (bw - tw) * t))
-                lead = int(round(2 * (1 - t)))
-                rect(img, mx - w + 1 + lead, y, mx + 1 + lead, y + 1, S0)
-                rect(img, mx - 1 + lead, y, mx + 1 + lead, y + 1, S1)
-            for y in range(top + 3, jy - 3, 4):                     # battens (curved: drop at the leech)
+                w = int(round(tw + (bw - tw) * math.sqrt(t)))       # fan: the leech bellies out
+                yard = int(round((1 - t) * 3)) if t < 0.2 else 0
+                rect(img, mx - w + 1, y, mx + 1, y + 1, S0)
+                put(img, mx - w + 1, y, S1)                          # leech edge
+                put(img, mx - w + 2, y, S1) if t < 0.08 else None
+            for y in range(top, top + 2):                            # yard
+                rect(img, mx - tw - 1, y, mx + 1, y + 1, S1)
+            for y in range(top + 4, jy - 4, 4):                      # battens, rising toward the leech
                 t = (y - top) / hgt
-                w = int(round(tw + (bw - tw) * t))
-                lead = int(round(2 * (1 - t)))
-                rect(img, mx - w + 2 + lead, y, mx + lead, y + 1, S1)
-                put(img, mx - w + 1 + lead, y + 1, S1)
+                w = int(round(tw + (bw - tw) * math.sqrt(t)))
+                for x in range(mx - w + 1, mx + 1):
+                    dy = -1 if x < mx - w * 0.55 else 0
+                    put(img, x, y + dy, S1)
+            rect(img, mx, top - 3, mx + 1, jy - 2, H1)               # mast
         # its reflection: a broken red streak
         rect(img, jx + 1, jy + 3, jx + 43, jy + 5, P('water', 4))       # hull shadow on the water
         for (a, b) in ((jx + 6, jx + 12), (jx + 17, jx + 25), (jx + 31, jx + 36)):
