@@ -1,6 +1,6 @@
 """Mount Elbrus from the Azau valley, as a golden-age travel poster (eve c2).
 
-Run: export GA_OUT=<night>/renders/f-golden-age; nice uv run --with numpy --with pillow --with skia-python python elbrus.py
+Run: export GA_OUT=<night>/renders/golden-age; nice uv run --with numpy --with pillow --with skia-python python elbrus.py
 References: references/elbrus/notes.md (twin snow domes of equal height on a wide saddle, a dark lava-and-ash lower
 half, the Azau cable car with red cabins, the Bochki barrel huts, pine and birch in the Azau valley), ref-2 (the
 domes from the south), ref-6 (Azau pines); _culture/notes.md (Balkar stone houses with metal roofs, horsemen in
@@ -258,6 +258,6 @@ def build(mode, W, H):
 
 if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
-        sys.exit("export GA_OUT=<night>/renders/f-golden-age first")
+        sys.exit("export GA_OUT=<night>/renders/golden-age first")
     t = render_all(build, "elbrus", "dusk", frame=(1.15, 700))  # the domes larger and right of centre (hero)
     print("mean s", sum(t) / len(t))
