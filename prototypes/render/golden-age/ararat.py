@@ -338,14 +338,14 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
     # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
-    for k in range(-7, 10):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
-        a0 = k * 0.14
+    for k in range(-6, 8):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
+        a0 = k * 0.17
         ax = vp[0] + math.tan(a0) * 600
-        ax2 = vp[0] + math.tan(a0 + 0.07) * 600
+        ax2 = vp[0] + math.tan(a0 + 0.08) * 600
         s.p(path([vp, (ax, vp[1] + 600), (ax2, vp[1] + 600)]), c["vine"])
         # the shaded side of each row (leaf mass away from the light)
-        ax3 = vp[0] + math.tan(a0 + (0.07 if lit_left else 0.0)) * 600
-        ax4 = vp[0] + math.tan(a0 + (0.045 if lit_left else 0.025)) * 600
+        ax3 = vp[0] + math.tan(a0 + (0.08 if lit_left else 0.0)) * 600
+        ax4 = vp[0] + math.tan(a0 + (0.052 if lit_left else 0.028)) * 600
         s.p(path([vp, (ax4, vp[1] + 600), (ax3, vp[1] + 600)]), c["vine2"])
     s.p(smooth_path([(700, 948), (1000, 936), (1300, 944), (1660, 932)], close=False) + " L1660,1040 L700,1040 Z",
         c["foot"])
