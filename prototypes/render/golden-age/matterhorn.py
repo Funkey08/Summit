@@ -184,6 +184,15 @@ def build(mode, W, H):
         y += rng.uniform(30, 48)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
+    # g-details-b (ref-1: under the pyramid snowfields and dark rock interlock): blunt pale snow tongues hang from
+    # the glacier band into the rock band, and broad rock ribs with an asymmetric shoulder rise into the snow
+    for (x0, w0, d0) in [(360, 110, 26), (610, 80, 18), (1010, 130, 30), (1250, 90, 20)]:
+        yb = 688 + (x0 / 1600) * 18
+        s.p(path([(x0, yb - 3), (x0 + w0, yb - 1), (x0 + w0 * 0.82, yb + d0), (x0 + w0 * 0.55, yb + d0 * 1.15),
+                  (x0 + w0 * 0.2, yb + d0 * 0.8)]), c["glacier_shade"])
+    for (x0, w0, h0) in [(500, 70, 40), (820, 95, 32), (1150, 80, 44)]:
+        yb = 690 + (x0 / 1600) * 18
+        s.p(path([(x0, yb + 2), (x0 + w0 * 0.62, yb - h0), (x0 + w0 * 0.8, yb - h0 * 0.86), (x0 + w0, yb + 2)]), c["foot"])
     # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
     # the near spur's lit flank and the gorge in shadow, so the foot band reads as land in depth
     s.p(path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)]), c["glacier_shade"])
