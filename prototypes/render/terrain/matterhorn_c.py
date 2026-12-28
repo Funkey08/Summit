@@ -156,8 +156,8 @@ def extras(style):
             rr = local_ramp(gcol(y, x), con, night)
             rlit = inks.ramp("rock")[3]
             rr = [rr[0], rr[1], D.mix(gcol(y, x), rlit, 0.32 * (0.5 if night else 1.0))]   # lit lip over a dark under-cut
-            items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y):
-                          D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
+            items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y), tl=(0.3 if x < W * 0.4 else 0.0):
+                          D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT, tl)))
         # far: fine low-contrast strata on the moraines and ranges under the hero (texture, not objects)
         far = rock & (dist >= 2200) & (dist < 4500) & (slope > 15) & (hgt < 3200)
         ys, xs = sample(rng, far, 14, lambda y, x: np.full(len(y), 0.3))
@@ -376,14 +376,14 @@ def near_bank(img, sc, ytop, inks, night, style):
 
     rows = []
     # turf: tufts on a jittered grid, sun-side lit; bigger and sparser toward the frame foot
-    for x in range(0, W, 9):
+    for x in range(0, W, 14):
         yb = float(ytop[x]) + 14
         y = yb
         while y < H + 10:
-            s = float(np.clip(0.11 * pm(y), 10, 60))
-            if rng.random() < 0.55:
-                rows.append((y, "tuft", x + rng.normal(0, 6), y, s))
-            y += s * rng.uniform(0.55, 0.9)
+            s = float(np.clip(0.17 * pm(y), 14, 90))
+            if rng.random() < 0.3:
+                rows.append((y, "tuft", x + rng.normal(0, 8), y, s))
+            y += s * rng.uniform(0.7, 1.1)
     # light the turf's sunny hummocks: a few broad lit swells
     for _ in range(16):
         x = rng.uniform(0, W)

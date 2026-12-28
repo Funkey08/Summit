@@ -267,9 +267,10 @@ def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None
             tuft(dr, tx, y + rng.uniform(0, h * 0.06), max(S_MIN * 1.3, w * rng.uniform(0.12, 0.22)), tufts, rng, lit)
 
 
-def ledges(dr, x, y, w, ramp, rng, lit=-1):
-    """Rock strata on a face: a short slanted ledge = a lit top lip over a dark under-cut, slightly bowed."""
-    sl = rng.uniform(-0.12, 0.08)
+def ledges(dr, x, y, w, ramp, rng, lit=-1, tilt=0.0):
+    """Rock strata on a face: a short slanted ledge = a lit top lip over a dark under-cut, slightly bowed;
+    `tilt` (dy/dx) lays it along the face's dip."""
+    sl = tilt + rng.uniform(-0.06, 0.06)
     t = max(S_MIN * 0.7, w * 0.07)
     p = [(x - w / 2, y + sl * -w / 2), (x, y - t * 0.3), (x + w / 2, y + sl * w / 2)]
     poly(dr, [p[0], p[1], p[2], (p[2][0] - w * 0.08, p[2][1] + t), (p[1][0], p[1][1] + t * 1.25),
