@@ -422,8 +422,16 @@ def build(mode, W, H):
     kr.stand(s, -10, 1610, lambda x: WATER - 6, KI["fir_near"], 43, h=(58, 112), step=(9, 15), hemlock_share=0.35,
              gaps=0.05, snags=3, Isnag=KI["snag"], taper=30)
     # the thin far-shore meadow at the water, with low shrub humps at the trees' feet
-    s.p(path([(-10, WATER - 6)] + [(x, WATER - 7 + 1.5 * math.sin(x / 31.0)) for x in range(0, 1601, 40)]
-             + [(1610, WATER - 6), (1610, WATER + 2), (-10, WATER + 2)]), c["meadow"])
+    # c3 polish: the far-shore meadow is no ruled strip: its top undulates and it breaks off in three places where
+    # the forest comes down to the water's edge (ref-1: the strip widens and narrows along the shore)
+    rm = random.Random(73)
+    for (xa, xb) in [(-10, 230), (290, 760), (830, 1180), (1250, 1610)]:
+        top_m = []
+        for x in range(xa, xb + 1, 10):
+            u = (x - xa) / (xb - xa)
+            th = (5 + 2.5 * math.sin(x / 31.0) + rm.uniform(0, 3) + 4 * math.sin(math.pi * u)) * min(1.0, u * 7, (1 - u) * 7)
+            top_m.append((x, WATER - 2 - th))
+        s.p(path(top_m + [(xb, WATER + 2), (xa, WATER + 2)]), c["meadow"])
     hs = random.Random(51)
     x = 0.0
     while x < 1600:
