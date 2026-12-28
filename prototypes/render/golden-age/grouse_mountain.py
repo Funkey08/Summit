@@ -162,9 +162,9 @@ def build(mode, W, H):
               (830, 410), (900, 370), (960, 336), (990, 310)]), c["snow_sh"])
     # frosted firs: the cap's lower half is a band of frosted spires (one ragged edge of tips), and under the cap
     # edge the forest's own spire tips stand rimed (a second ragged band in the shade snow ink)
-    def tips(xs, ybase, hmin, hmax):
+    def tips(xs, ybase, hmin, hmax, width=(8, 13)):
         # galib.stand_edge: spires in groups with bare gaps, every tree its own height (never a regular zigzag)
-        return GL.stand_edge(xs[0], xs[-1], ybase, sr.randrange(10 ** 6), height=(hmin, hmax), width=(8, 13),
+        return GL.stand_edge(xs[0], xs[-1], ybase, sr.randrange(10 ** 6), height=(hmin, hmax), width=width,
                              group=(2, 6), gap=(4, 26))
     xs = list(range(644, 1436, 14))
     capy = dict(capt)
@@ -172,7 +172,7 @@ def build(mode, W, H):
     _ = rim  # (the rimed second band was dropped: its tips interlocked with the forest tips into sub-grain slivers)
     ft = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 30, 10, 18)
     s.p(path(ft + [(1436, SHORE), (644, SHORE)]), c["gro"])
-    band = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30), 8, 14)
+    band = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30), 12, 20, width=(13, 20))
     s.p(path(band + [(x, capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 2) for x in xs[::-1]]),
         c["frost"])
     # the lit face and spur shadows again over the forest below the cap, their tops on the same spire tips
@@ -218,7 +218,7 @@ def build(mode, W, H):
         pts += [(pts[-1][0], yfun(pts[-1][0]) + 14), (x0, yfun(x0) + 14)]
         s.p(path(pts), ink)
 
-    for tier, (y0, dens) in enumerate([(578, 0.5), (606, 0.8)]):
+    for tier, (y0, dens) in enumerate([(578, 0.45), (606, 0.7)]):
         def yb_of(xx, y0=y0):
             return y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
         x = -10.0
