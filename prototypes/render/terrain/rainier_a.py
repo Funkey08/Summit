@@ -187,7 +187,7 @@ def wall_stands(img, sc, lab, style, tod, s):
                     _p(dr, [(sx_, yb_ - hh), (sx_ + ww * 0.45, yb_ - hh * 0.72), (sx_ + ww, yb_ - hh * 0.4),
                             (sx_ + ww * 1.05, yb_ - hh * 0.05), (sx_ + ww * 0.15, yb_ - hh * 0.1)],
                        cs if c == 2 else shadow)
-            x = spires_[-1][0] + w * rng.uniform(1.3, 3.0)
+            x = spires_[-1][0] + w * rng.uniform(0.7, 1.7)
         y += h * 0.5
     # merge slivers between overlapping rows (designed shapes only)
     from PIL import ImageFilter
@@ -378,15 +378,23 @@ def mountain_steps(img, sc, lab, style, s):
     if nl.shape != (H, W):
         return img
     nl = ndi.uniform_filter(np.nan_to_num(nl), int(9 * s))
-    p = np.percentile(nl[rock], 62)
+    p = np.percentile(nl[rock], 60)
     m = rock & (nl > p)
     m = ndi.binary_opening(m, np.ones((int(4 * s), int(4 * s)), bool))
     lb, n = ndi.label(m)
     if n:
         sz = ndi.sum(np.ones_like(lb), lb, np.arange(1, n + 1))
         m = np.isin(lb, np.nonzero(sz >= 120 * s * s)[0] + 1)
+    q = np.percentile(nl[rock], 22)                    # c4: a shade step on the cleavers' turned-away faces
+    sh = rock & (nl < q)
+    sh = ndi.binary_opening(sh, np.ones((int(4 * s), int(4 * s)), bool))
+    lb, n = ndi.label(sh)
+    if n:
+        sz = ndi.sum(np.ones_like(lb), lb, np.arange(1, n + 1))
+        sh = np.isin(lb, np.nonzero(sz >= 120 * s * s)[0] + 1)
     a = np.array(img.convert("RGB")).astype(np.float32)
-    a[m] = a[m] * 0.8 + np.array((238, 214, 196), np.float32) * 0.2
+    a[m] = a[m] * 0.68 + np.array((238, 214, 196), np.float32) * 0.32
+    a[sh] = a[sh] * 0.75 + np.array((58, 42, 70), np.float32) * 0.25
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
