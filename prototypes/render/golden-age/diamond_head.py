@@ -53,8 +53,6 @@ def T(p):
     return (SX + (p[0] - REF_SUM[0]) * S, SY + (p[1] - REF_SUM[1]) * S)
 
 
-SKY = [T(p) for p in REF_SKY]
-
 
 def sky_y(x):
     if x <= SKY[0][0]:
@@ -63,6 +61,77 @@ def sky_y(x):
         if xa <= x <= xb:
             return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
     return SKY[-1][1]
+
+
+def _notch_sky():
+    """Densify the traced skyline and cut the crater rim into ridges and notches (ref-2: knobs of tuff between
+    V-notches along the level rim), with Le'ahi raised as a crisp crown at the seaward end."""
+    base = [T(p) for p in REF_SKY]
+
+    def by(x):
+        for (xa, ya), (xb, yb) in zip(base, base[1:]):
+            if xa <= x <= xb:
+                return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
+        return base[-1][1]
+    # (x, depth, half-width): +depth = notch down, -depth = knob up
+    feats = [(318, 7, 12), (372, -4, 16), (446, 11, 14), (512, -5, 18), (566, 7, 11), (652, 10, 13), (712, -4, 16),
+             (770, 8, 12), (842, 12, 14), (905, -5, 16), (950, 7, 10), (1000, -9, 22), (1036, 5, 9)]
+    pts = []
+    x = base[0][0]
+    while x <= base[-1][0]:
+        y = by(x)
+        for fx, d, w in feats:
+            u = abs(x - fx) / w
+            if u < 1:
+                y += d * (1 - u)
+        pts.append((x, y))
+        x += 4
+    return pts
+
+
+SKY = _notch_sky()
+
+
+def pal(mode):
+    """The scene inks as steps of galib palette ramps (STYLE.md 2): dry-season olive-khaki flanks (`hill`), the
+    rust tuff rim (`earth`), cream balconied towers (`wall`), the pink Royal Hawaiian (`pink`), turquoise reef water."""
+    tod = mode
+    over = {
+        "noon": dict(hill=g.ramp_from("#8a8048"), earth=g.ramp_from("#b4603c"), pink=g.ramp_from("#e8a49c"),
+                     water=["#86dccc", "#30b4b8", "#1f8cb4", "#1a64a4"], palm=g.ramp_from("#4a7a3c"),
+                     broadleaf=g.ramp_from("#4a7040")),
+        "dusk": dict(hill=g.ramp_from("#a07c4a"), earth=g.ramp_from("#d0744a"), pink=g.ramp_from("#f0a094"),
+                     water=["#d4c8b0", "#7ab0b4", "#5a8ab0", "#4a5aa0"], palm=g.ramp_from("#5a6440"),
+                     broadleaf=g.ramp_from("#56603e")),
+        "night": dict(hill=["#5a5c8e", "#3e4274", "#2a2e5e", "#1c2048"], earth=["#9088c8", "#5c5890", "#444278", "#302e60"],
+                      pink=["#6a5a8a", "#54487a", "#3e3664", "#2c2850"], water=["#22407a", "#18306a", "#142458", "#0c1440"],
+                      palm=["#1a2048", "#121838", "#0c1030", "#080c24"], broadleaf=["#182044", "#121838", "#0e1430", "#0a0e26"]),
+    }[tod]
+    P = g.palette(tod, **over)
+    sk = P["sky"]
+    wa = P["water"]
+    c = dict(
+        P=P,
+        sky=[(i / (len(sk) - 1), col) for i, col in enumerate(sk)],
+        cloud=(P.ink("cloud", 0), P.ink("cloud", 2)),
+        cliff=P.ink("earth", 1), cliff_sh=P.ink("earth", 2), cliff_hi=P.ink("earth", 0),
+        flank=P.ink("hill", 1), flank_lit=P.ink("hill", 0), gully=P.ink("hill", 2), gully2=P.ink("hill", 3),
+        shoulder=P.ink("hill", 2),
+        bld=P.ink("wall", 1), bld_sh=P.ink("wall", 2), bal=P.ink("wall", 0), roof=P.ink("wall", 0),
+        condo=P.ink("wall", 1), condo_sh=P.ink("wall", 2),
+        palm=P.ink("palm", 2), palm_lit=P.ink("palm", 1), trunk=P.ink("wood", 1),
+        dome=P.ink("broadleaf", 2), dome_lit=P.ink("broadleaf", 1),
+        sea=[(0, wa[3]), (0.18, wa[2]), (0.55, wa[1]), (1, wa[0])],
+        reef=wa[2], surf=P.ink("cloud", 0) if tod != "night" else "#a0a8dc",
+        sand=P.ink("sand", 0), sand2=P.ink("sand", 1), wet=P.ink("sand", 2),
+        ink=P.ink("wood", 3), skin=P.ink("wood", 1), win=None if tod == "noon" else P["lamp"],
+        near_palm=P.ink("palm", 3), near_lit=P.ink("palm", 2), near_trunk=P.ink("wood", 2),
+        hib_leaf=P.ink("broadleaf", 3),
+    )
+    old = PAL[mode]
+    for k in ("canoe", "canoe2", "sail", "umb", "hib"):
+        c[k] = old[k]
+    return c
 
 
 PAL = {
@@ -155,33 +224,112 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
 
 
 def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=11.0, pink=False):
-    """A beachfront hotel slab as flat facades: a lit front, a shaded side to the left (sun from the right),
-    balcony bands as quiet stripes one step off the face, a pale roof cap; lit windows at night."""
+    """A beachfront hotel slab in the poster language: a lit front plane (sun from the right), the shaded side plane
+    to the left in the same `wall` ramp, balconies as lines of light (the ramp's lit step) on the front and as darker
+    lines on the shade side, a stepped roof cap with a lift house; lit rooms in runs at night."""
+    P = c["P"]
     sw = w * side
-    face = c["bld"] if not pink else ("#f2b8b0" if not night else "#3a2c5a")
-    s.rect(x, top, sw, base - top, c["bld_sh"])
-    s.rect(x + sw, top, w - sw, base - top, face)
-    s.rect(x - 1, top - 4, w + 2, 4, c["roof"])
-    y = top + 6
+    front, shade, light, deep = P.ink("wall", 1), P.ink("wall", 2), P.ink("wall", 0), P.ink("wall", 3)
+    s.rect(x, top, sw, base - top, shade)
+    s.rect(x + sw, top, w - sw, base - top, front)
+    # roof: a parapet cap, and a small lift house set back (its shaded side to the left)
+    s.rect(x + sw, top - 5, w - sw, 5, light)
+    s.rect(x, top - 5, sw, 5, shade)
+    lh = x + sw + (w - sw) * 0.35
+    s.rect(lh, top - 14, 8, 9, shade)
+    s.rect(lh + 8, top - 14, 12, 9, front)
+    y = top + 7
     while y < base - 4:
         if night:
-            # lit rooms in runs along each floor, 60-80% of them
             xx = x + sw + 3
             while xx < x + w - 4:
-                ln = rng.uniform(4, 12)
+                ln = rng.uniform(14, 30)
                 if rng.random() < 0.7:
-                    s.rect(xx, y, min(ln, x + w - 3 - xx), 2.4, c["win"], f'fill-opacity="{rng.uniform(0.7, 1):.2f}"')
-                xx += ln + 2.5
-            if rng.random() < 0.4:
-                s.rect(x + 2, y, sw - 4, 2.4, c["win"], 'fill-opacity="0.5"')
-        elif y < base - 78:  # balcony bands on the tower only; the podium behind the palms stays one flat plane
-            s.rect(x + sw + 2, y, w - sw - 4, 3.6, c["bal"])
+                    s.rect(xx, y, min(ln, x + w - 3 - xx), 3.4, c["win"])
+                xx += ln + 4
+            if rng.random() < 0.45:
+                s.rect(x + 3, y, sw - 6, 2.6, P["glow"])
+        else:
+            s.rect(x + sw + 2, y, w - sw - 4, 2.6, light)       # the balcony rail catching the sun
         y += floor
+
+
+def moana(s, c, x, base, night, rng):
+    """The Moana Surfrider (1901): white colonial, five storeys, a central pedimented block, verandahs of white
+    columns as lines of light over dark loggias, a low hip roof. Lit from the right."""
+    P = c["P"]
+    white, front, shade = P.ink("wall", 0), P.ink("wall", 1), P.ink("wall", 2)
+    fl = 11.0
+    h = fl * 5
+    w = 150
+    s.rect(x, base - h, 26, h, shade)                    # shaded end wall
+    s.rect(x + 26, base - h, w - 26, h, white)
+    # central block, one storey higher, with a pediment
+    cx = x + 62
+    s.rect(cx, base - h - 12, 48, h + 12, white)
+    s.p(path([(cx - 3, base - h - 12), (cx + 24, base - h - 26), (cx + 51, base - h - 12)]), front)
+    s.p(path([(cx - 3, base - h - 12), (cx + 24, base - h - 26), (cx + 24, base - h - 12)]), shade)
+    # hip roof over the wings
+    for (a, b) in [(x - 3, cx), (cx + 48, x + w + 3)]:
+        s.p(path([(a, base - h), (b, base - h), (b - 8, base - h - 8), (a + 8, base - h - 8)]), front)
+    # two verandah floors: a dark loggia band crossed by white columns (lines of light)
+    for k in range(2):
+        yb = base - fl * (k + 1) - 2
+        s.rect(x + 28, yb - 8, w - 32, 8, shade if not night else c["win"])
+        for xc in range(int(x + 34), int(x + w - 8), 20):   # white columns between the arches (dark arches >= grain)
+            s.rect(xc + 7, yb - 8, 3, 8, white)
+    # upper floors: window dashes (dark by day, warm at night, 70 %)
+    for k in range(2, 5):
+        yb = base - fl * (k + 1) + 3
+        if not night:   # by day one shadowed window band per floor (a line, not dots: STYLE 6 grain)
+            s.rect(x + 30, yb, w - 34, 3, shade)
+            continue
+        for xc in range(int(x + 32), int(x + w - 6), 14):
+            if cx - 2 < xc < cx + 48 and k == 4:
+                continue
+            col = P.ink("wall", 3) if not night else (c["win"] if rng.random() < 0.7 else shade)
+            s.rect(xc, yb, 9, 4, col)
+
+
+def royal_hawaiian(s, c, x, base, night, rng):
+    """The Royal Hawaiian (1927), 'the Pink Palace': pink Spanish-Moorish walls, six storeys, a central tower with a
+    domed cupola, arched windows as short dashes; lit front plane, shaded side plane in the pink ramp."""
+    P = c["P"]
+    lit, front, shade = P.ink("pink", 0), P.ink("pink", 1), P.ink("pink", 2)
+    fl = 11.0
+    h = fl * 6
+    w = 122
+    s.rect(x, base - h, 24, h, shade)
+    s.rect(x + 24, base - h, w - 24, h, front)
+    s.rect(x + 24, base - h - 4, w - 24, 4, lit)
+    tx = x + 56
+    th = h + 34
+    s.rect(tx, base - th, 12, th, shade)
+    s.rect(tx + 12, base - th, 22, th, lit)
+    # the cupola: a dome on a drum
+    s.p(f"M{tx - 1},{base - th} A18,16 0 0 1 {tx + 35},{base - th} Z", front)
+    s.p(f"M{tx - 1},{base - th} A18,16 0 0 1 {tx + 17},{base - th - 16} L{tx + 17},{base - th} Z", shade)
+    s.rect(tx + 15.5, base - th - 24, 3, 9, shade)
+    # arched windows in rows (one dash per bay), warm at night
+    for k in range(6):
+        yb = base - fl * (k + 1) + 3
+        if not night:   # by day the arcade rows as shadowed bands either side of the tower
+            s.rect(x + 28, yb, tx - x - 32, 4, shade)
+            s.rect(tx + 38, yb, x + w - tx - 42, 4, shade)
+            continue
+        for xc in list(range(int(x + 30), int(tx - 4), 13)) + list(range(int(tx + 40), int(x + w - 4), 13)):
+            col = P.ink("pink", 3) if not night else (c["win"] if rng.random() < 0.7 else shade)
+            s.rect(xc, yb, 8, 5, col)
+    if night:
+        for k in range(7):
+            s.rect(tx + 20, base - th + 8 + k * 12, 4, 6, c["win"])
+    else:
+        s.rect(tx + 19, base - th + 10, 6, th - 30, P.ink("pink", 2))   # the tower's tall window slot
 
 
 # ------------------------------------------------------------------ scene
 def build(mode, W, H):
-    c = PAL[mode]
+    c = pal(mode)
     night = mode == "night"
     s = Svg(W, H)
     s.rect(0, 0, W, SHORE + 2, s.vgrad(c["sky"], 0, SHORE))
@@ -224,48 +372,38 @@ def build(mode, W, H):
     s.p(path(topl + botl), c["cliff"])
     # the cliff end at the left: a steep face in shade
     s.p(path([(SKY[0][0] - 30, SKY[0][1] + 2), (SKY[0][0] + 6, SKY[0][1] - 2), (SKY[0][0] - 8, foot), (SKY[0][0] - 40, foot)]), c["gully"])
-    # cliff buttresses: shaded clefts on their left sides, a pale lit lip under the rim
-    bx = x0 + 40
-    while bx < x1 - 40:
-        w = g.uniform(14, 30)
-        yt = sky_y(bx) + 8
-        d = depth.get(int(bx - (bx - x0) % 6), 30)
-        s.p(path([(bx, yt), (bx + w * 0.35, yt - 2), (bx + w, yt + d * 0.95), (bx + w * 0.6, yt + d + 6), (bx - w * 0.1, yt + d + 6)]),
-            c["cliff_sh"], 'fill-opacity="0.75"')
-        bx += g.uniform(60, 120)
-    s.p(path([(x, sky_y(x) - 3) for x in range(int(x0) + 40, x1 - 20, 6)] +
-             [(x, sky_y(x) + 5) for x in range(x1 - 20, int(x0) + 40, -6)]), c["cliff_hi"])
+    # cliff buttresses (ref-2): under each rim notch a shaded cleft cuts the tuff band, its right wall in shade
+    # (sun from the right); opaque inks only (STYLE 2)
+    NOTCH_X = [318, 446, 566, 652, 770, 842, 950]
+    for k, nx in enumerate(NOTCH_X):
+        w = 16 + 6 * (k % 3)
+        yt = sky_y(nx) + 2
+        d = depth.get(int(nx - (nx - x0) % 6), 30)
+        s.p(path([(nx - 3, yt), (nx + 4, yt), (nx + w * 0.55, yt + d + 4), (nx - w * 0.45, yt + d + 6)]), c["cliff_sh"])
+    # the pale lit lip of tuff under the rim, broken at each notch
+    for a, b in zip([int(x0) + 40] + [n + 10 for n in NOTCH_X], [n - 10 for n in NOTCH_X] + [x1 - 20]):
+        if b - a < 20:
+            continue
+        s.p(path([(x, sky_y(x) - 3) for x in range(a, b, 4)] + [(x, sky_y(x) + 6) for x in range(b, a, -4)]), c["cliff_hi"])
 
-    # flanks below the cliffs: radial ribs, each gully's left wall in shade (light from the right)
-    # ribs and gullies (ref-2): irregular spacing, gullies in pairs and singles, each a shaded valley that opens
-    # from a narrow cleft under the cliffs into a broad hollow and fades into the scrub at the foot; between them
-    # the broad ribs catch the light (one lit facet each, low contrast, no thin lines)
-    gx = [300, 430, 470, 600, 700, 820, 930, 1060, 1180, 1300, 1430]
-    for i, x in enumerate(gx):
-        x = x + g.uniform(-8, 8)
-        if x < 1060:
-            yt = sky_y(x) + 3 + depth.get(int(x - (x - x0) % 6), 30) - 2
-        else:
-            yt = sky_y(x) + 16
-        lean = (x - SX) * 0.18
-        xb = x + lean
-        wb = g.uniform(34, 70)
-        col = c["gully"] if i % 3 else c["gully2"]
-        h_ = foot + 6 - yt
-        left = [(x - 1.5, yt), (x + lean * 0.3 - wb * 0.28, yt + h_ * 0.35), (x + lean * 0.65 - wb * 0.5, yt + h_ * 0.7),
-                (xb - wb * 0.55, foot + 6)]
-        right = [(xb + wb * 0.45, foot + 6), (x + lean * 0.65 + wb * 0.12, yt + h_ * 0.6), (x + lean * 0.3 + wb * 0.05, yt + h_ * 0.3),
-                 (x + 2.5, yt)]
-        s.p(smooth_path(left + right), col)
-        if g.random() < 0.6:
-            # the lit face of the rib to the right of the gully: a broad wedge of the paler green
-            s.p(smooth_path([(x + 4, yt + 6), (x + lean * 0.4 + wb * 0.3, yt + h_ * 0.45),
-                             (xb + wb * 0.9, foot + 6), (xb + wb * 0.5, foot + 6), (x + lean * 0.3 + wb * 0.12, yt + h_ * 0.4)]),
-                GL.mix(c["flank"], c["flank_lit"], 0.7))  # opaque ink (STYLE 2: no translucent overlays on land)
-    # the summit's seaward shoulder: one broad, slightly darker plane under the summit
-    s.p(path([(SX + 40, SY + 30), (SX + 120, sky_y(SX + 120) + 8), (1300, foot), (1120, foot)]), GL.mix(c["flank"], c["shoulder"], 0.55))
-    # haze at the foot so the park trees stand off the slope
-    s.rect(0, foot - 60, W, 64, s.vgrad([(0, c["haze"], 0), (1, c["haze"], 0.55)], foot - 60, foot + 4))
+    # the slope under the cliffs (ref-2, lead fix): a few SHORT clefts run down from the cliff foot and end in a
+    # blunt foot about a third of the way down; below them the lower slope is smooth, cut by only three broad
+    # planes (lit spur faces toward the sun on the right, one shade hollow), never full-height stripes
+    lower_top = {}
+    for (gx_, ln, wb, col) in [(330, 70, 30, "gully"), (452, 92, 36, "gully"), (575, 64, 26, "gully"),
+                               (660, 86, 34, "gully"), (778, 70, 30, "gully"), (850, 96, 38, "gully"),
+                               (955, 60, 26, "gully")]:
+        yt = sky_y(gx_) + 3 + depth.get(int(gx_ - (gx_ - x0) % 6), 30) - 12
+        lean = (gx_ - SX) * 0.03
+        ln *= 0.72
+        pts = [(gx_ - 3, yt), (gx_ + 4, yt), (gx_ + lean * 0.5 + wb * 0.35, yt + ln * 0.55),
+               (gx_ + lean + wb * 0.45, yt + ln), (gx_ + lean - wb * 0.4, yt + ln + 4),
+               (gx_ + lean * 0.5 - wb * 0.3, yt + ln * 0.5)]
+        s.p(smooth_path(pts), c[col])
+    # the summit's seaward shoulder: Le'ahi's lit seaward face (sun from the right) and the shaded hollow below
+    s.p(path([(SX - 6, SY + 8), (SX + 40, sky_y(SX + 40) + 2), (SX + 150, sky_y(SX + 150) + 4), (1330, foot), (1180, foot),
+              (SX + 30, SY + 70)]), c["flank_lit"])
+    s.p(smooth_path([(SX - 14, SY + 66), (SX + 26, SY + 96), (1150, foot), (990, foot), (SX - 50, SY + 150)]), c["gully"])
     s.add("</g>")
 
     # ---------------- Gold Coast condos under the seaward slope (8-15 storeys: 25-45 px) and the lighthouse
@@ -310,28 +448,24 @@ def build(mode, W, H):
     for (x, rw, hh) in lit_cap:
         s.p(path([(x + rw * 0.9, SHORE - 4 - hh * 0.98), (x + rw * 1.5, SHORE - 4 - hh * 0.75), (x + rw * 1.9, SHORE - 6),
                   (x + rw * 1.4, SHORE - 8), (x + rw * 1.1, SHORE - 4 - hh * 0.6)]), c["dome_lit"])
-    for k in range(19):
-        x = 250 + k * 46 * 1.57 + pr.uniform(-16, 16)
+    for k in range(9):
+        x = 400 + k * 46 * 3.1 + pr.uniform(-16, 16)
         if 1286 < x < 1470:
             continue
         h = pr.uniform(40, 54)
         palm(s, x, SHORE - 2, h, pr.uniform(-7, 7), c, pr, n=7)
     s.rect(0, SHORE - 2, W, 4, c["dome"])
 
-    # ---------------- the Kuhio Beach hotels at the left, in front of the cone's foot (ref-1, ref-3)
+    # ---------------- the Kuhio Beach hotels at the left, in front of the cone's foot (ref-1, ref-3), the white
+    # Moana Surfrider and the pink Royal Hawaiian in front of them; palms between (one floor = 11 units everywhere)
     hr = random.Random(5)
-    for (x, w, top) in [(-20, 74, 388), (50, 98, 364), (142, 60, 378), (196, 54, 398)]:
+    for (x, w, top) in [(-20, 74, 388), (50, 98, 364), (150, 62, 380), (214, 52, 404)]:
         tower(s, x, w, top, SHORE + 2, c, hr, night)
-    # the low Moana Surfrider in front: white colonial, arcade of windows, red-tile hip roof
-    mx = 92
-    s.rect(mx, SHORE - 40, 110, 42, "#f6efe0" if not night else "#2a2c5a")
-    s.p(path([(mx - 6, SHORE - 40), (mx + 116, SHORE - 40), (mx + 104, SHORE - 52), (mx + 6, SHORE - 52)]), "#b8553c" if not night else "#1e1c44")
-    for k in range(5):
-        s.rect(mx + 8 + k * 20.5, SHORE - 31, 12, 10, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.95"')
-        s.rect(mx + 8 + k * 20.5, SHORE - 17, 12, 10, "#d4c8ae" if not night else c["win"], 'fill-opacity="0.8"')
     hp = random.Random(9)
-    for k in range(10):  # beachfront palms in front of the hotels
-        palm(s, 6 + k * 26 + hp.uniform(-6, 6), SHORE + 2, hp.uniform(44, 62), hp.uniform(-8, 8), c, hp, n=7)
+    royal_hawaiian(s, c, -14, SHORE + 2, night, hr)
+    moana(s, c, 148, SHORE + 2, night, hr)
+    for (x, h) in [(130, 62), (306, 58)]:   # palms between the two old hotels and past the Moana
+        palm(s, x, SHORE + 2, h, hp.uniform(-8, 8), c, hp, n=7)
 
     # ---------------- the bay: deep blue far out, aquamarine over sand near; reef patches; surf on the reefs
     s.rect(0, SHORE, W, H - SHORE, s.vgrad(c["sea"], SHORE, BEACH))

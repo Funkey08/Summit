@@ -261,11 +261,21 @@ def sun_disc(svg, P, x, y, r=34):
     svg.circle(x, y, r, P["sun"])
 
 
+def glow(svg, x, y, R, colour, a0=0.3, steps=3):
+    """A light's glow as STEPPED crisp rings (STYLE.md 3: no blur, no soft radial glows in scenery): `steps`
+    concentric flat discs out to radius R, each adding a little alpha, so the light falls off in hard-edged steps
+    like a printed halo. Replaces a radial-gradient circle glow (svg.rgrad stops a0 -> 0)."""
+    per = a0 / steps
+    for i in range(steps):
+        rr = R * (1 - i / steps) * (0.92 if i == 0 else 1.0)
+        svg.circle(x, y, max(rr, 1.0), colour, f'fill-opacity="{per:.3f}"')
+
+
 def moon(svg, P, x, y, r=34, crescent=True, halo=True):
-    """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint radial
-    halo (the only halo allowed)."""
+    """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint halo of
+    stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient)."""
     if halo:
-        svg.circle(x, y, r * 3.2, svg.rgrad([(0, P["moon"], 0.22), (1, P["moon"], 0)], x, y, r * 3.2))
+        glow(svg, x, y, r * 2.6, P["moon"], 0.21, steps=3)
     if crescent:
         # outer arc on the lit side, inner arc of a larger radius back: one crescent path, no painted bite
         a = math.radians(62)
@@ -733,6 +743,8 @@ def house(svg, P, x, y, w, h, roof="gable", wall="wall", roofk="roof", pitch=0.4
         ww, wh = max(ACCENT_D, w * 0.12), max(ACCENT_D, h * 0.22)
         if w < GRAIN_D * 3:
             wins = 1
+            if night:   # c2: a small far house at night shows ONE clear warm window (a 2 px dot vanished)
+                ww, wh = max(ACCENT_D * 1.6, w * 0.32), max(ACCENT_D * 1.3, h * 0.26)
         xs = [x + w * (k + 0.5) / wins - ww / 2 for k in range(wins)]
         lights += _wins(svg, P, xs, y - h * 0.68, ww, wh, night, rng)
     if door and w >= GRAIN_D * 3:
@@ -993,6 +1005,12 @@ def quadruped(svg, P, x, y, s, ink, kind="yak", facing=1, lit=None):
                   (0.6, -0.7), (0.55, 0), (0.42, 0), (0.4, -0.45), (-0.5, -0.45), (-0.55, 0), (-0.68, 0)],
         "goat": [(-0.9, -0.55), (-0.8, -0.85), (0.5, -0.9), (0.7, -1.2), (0.95, -1.25), (0.9, -0.9), (0.7, -0.6),
                  (0.6, 0), (0.48, 0), (0.45, -0.45), (-0.55, -0.45), (-0.6, 0), (-0.72, 0)],
+        # c2: an alpine ibex: deep chest, short stout legs (four, the far pair a step in), raised head with a beard
+        "ibex": [(-0.95, -0.62), (-0.85, -0.92), (-0.2, -1.0), (0.45, -1.02), (0.62, -1.3), (0.78, -1.42),
+                 (1.0, -1.36), (1.02, -1.22), (0.86, -1.12), (0.84, -0.96), (0.78, -0.88), (0.72, -0.62),
+                 (0.66, -0.5), (0.64, 0), (0.52, 0), (0.5, -0.4), (0.36, -0.4), (0.34, 0), (0.24, 0), (0.22, -0.44),
+                 (-0.5, -0.46), (-0.52, 0), (-0.62, 0), (-0.66, -0.42), (-0.74, -0.42), (-0.76, 0), (-0.86, 0),
+                 (-0.9, -0.5)],
         "horse": [(-1.0, -0.6), (-0.9, -1.0), (0.5, -1.0), (0.75, -1.5), (1.05, -1.4), (0.85, -1.05), (0.7, -0.7),
                   (0.65, 0), (0.52, 0), (0.48, -0.5), (-0.6, -0.5), (-0.65, 0), (-0.78, 0), (-0.95, -0.5)],
     }
@@ -1005,6 +1023,13 @@ def quadruped(svg, P, x, y, s, ink, kind="yak", facing=1, lit=None):
         svg.add(f'<path d="M{x + f * 0.8 * s:.1f},{y - 1.22 * s:.1f} q{-f * 0.4 * s:.1f},{-0.5 * s:.1f} '
                 f'{-f * 0.7 * s:.1f},{-0.2 * s:.1f}" stroke="{ink}" stroke-width="{max(2.0, 0.12 * s):.1f}" '
                 f'fill="none" stroke-linecap="round"/>')
+    if kind == "ibex":  # long knobbed horns sweeping back in one tapering crescent, and a short beard
+        hx, hy = x + f * 0.74 * s, y - 1.4 * s
+        svg.p(path([(hx, hy), (hx - f * 0.25 * s, hy - 0.55 * s), (hx - f * 0.62 * s, hy - 0.72 * s),
+                    (hx - f * 0.98 * s, hy - 0.5 * s), (hx - f * 0.66 * s, hy - 0.6 * s),
+                    (hx - f * 0.34 * s, hy - 0.4 * s), (hx + f * 0.14 * s, hy + 0.02 * s)]), ink)
+        svg.p(path([(x + f * 0.9 * s, y - 1.14 * s), (x + f * 0.98 * s, y - 0.92 * s), (x + f * 0.84 * s, y - 1.06 * s)]),
+              ink)
 
 
 def birds(svg, P, pts, s=9, name="birds"):
@@ -1097,9 +1122,10 @@ def boat(svg, P, x, y, w, hull=None, sail=None, name="boat"):
 
 
 def lamp(svg, P, x, y, r=3.2, glow=True, name=None):
-    """A street/hut lamp: a warm dot with a small radial glow. Night only; collect (x, y) for streaks."""
+    """A street/hut lamp: a warm dot with a small stepped glow (two crisp rings). Night only; collect (x, y) for
+    streaks."""
     if glow:
-        svg.circle(x, y, r * 4, svg.rgrad([(0, P["glow"], 0.35), (1, P["glow"], 0)], x, y, r * 4))
+        globals()["glow"](svg, x, y, r * 3.4, P["glow"], 0.32, steps=2)
     svg.circle(x, y, r, P["lamp"])
 
 
@@ -1107,7 +1133,7 @@ def headlamps(svg, P, pts, name="headlamps"):
     """Climbers' headlamps on the route at night (where the real climb starts in the dark), marked (they blink)."""
     with mark(svg, name, "lights"):
         for x, y in pts:
-            svg.circle(x, y, 7, svg.rgrad([(0, P["lamp"], 0.4), (1, P["lamp"], 0)], x, y, 7))
+            glow(svg, x, y, 6.5, P["lamp"], 0.36, steps=2)
             svg.circle(x, y, 2.2, P["lamp"])
 
 

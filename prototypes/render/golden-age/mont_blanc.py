@@ -290,13 +290,26 @@ def build(mode, W, H):
         P.ink("stone", 2))
     s.p(g.smooth_path([(bx - 60, by - 8), (bx - 10, by - 28), (bx + 50, by - 20), (bx + 20, by - 12)]), P.ink("stone", 0))
     with g.mark(s, "ibex", "animals"):
-        g.quadruped(s, P, bx + 4, by - 24, 22, P.deep("wood"), "goat", facing=1, lit=P.ink("wood", 1))
+        g.quadruped(s, P, bx + 4, by - 24, 24, P.deep("wood"), "ibex", facing=1, lit=P.ink("wood", 1))
+    # c2: alpenrose as low spreading shrubs (shade body, lit top on the sun side, flower clusters on the lit top
+    # only), not domes sprinkled with dots
     for (rx, ry_, n) in [(200, 880, 5), (640, 878, 4), (880, 852, 4)]:
         rr = random.Random(rx)
-        s.p(g.smooth_path([(rx - 40, ry_ + 6), (rx - 30, ry_ - 14), (rx, ry_ - 20), (rx + 32, ry_ - 12), (rx + 42, ry_ + 6)]),
-            P.ink("conifer", 2))
+        hump = [(rx - 46, ry_ + 6)]
+        for k in range(7):
+            t = k / 6
+            hump.append((rx - 44 + 88 * t, ry_ - 6 - 12 * math.sin(math.pi * t) ** 0.8 - rr.uniform(0, 5)))
+        hump.append((rx + 46, ry_ + 6))
+        s.p(g.smooth_path(hump), P.ink("conifer", 2))
+        lit_top = [(x + lt * -3, y + 1) for x, y in hump[1:-1]]
+        lo = [(x - lt * 6, y + 9) for x, y in hump[-2:0:-1]]
+        s.p(g.smooth_path(lit_top + lo), P.ink("conifer", 1))
         for _ in range(n):
-            s.circle(rx + rr.uniform(-30, 30), ry_ + rr.uniform(-16, 0), rr.uniform(3.6, 5), "#d8507a" if not P.night else "#3a2a50")
+            fx_ = rx + rr.uniform(-32, 32)
+            fy_ = ry_ - 6 - 12 * math.sin(math.pi * (fx_ - rx + 44) / 88) ** 0.8 + rr.uniform(-1, 4)
+            col = "#d8507a" if not P.night else "#4a3060"
+            s.p(g.smooth_path([(fx_ - 6, fy_ + 2), (fx_ - 4, fy_ - 3), (fx_ + 1, fy_ - 4), (fx_ + 6, fy_ - 1),
+                               (fx_ + 4, fy_ + 3)]), col)
 
     # ---- the Refuge du Lac Blanc: two wooden chalets on stone footings, balconies as two lines of light
     for (x, w, h) in [(1040, 64, 48), (1120, 50, 40)]:

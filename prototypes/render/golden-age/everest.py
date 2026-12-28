@@ -8,6 +8,8 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402  (c2: motion marks + stepped halos)
+from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
 
 PEAK = load_peak("everest")
@@ -68,8 +70,9 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 640))
     if mode == "night":
         moon = (1052, 89)  # eve c4: app (1010, 85); the halo at app 662 still reached the title sky
-        stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         s.circle(*moon, 42, "#fbf3d6")
 
     base = 760
@@ -275,7 +278,8 @@ def build(mode, W, H):
                 for x in range(-20, 1661, step)]
     s.p(path(wavy(sea_y - 6, 5, 61) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
     for (cx, w, h, sd) in [(140, 420, 34, 41), (520, 360, 26, 42), (930, 520, 40, 43), (1420, 460, 30, 44)]:
-        cloud_mass(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, aspect=1.5)
+        with galib.mark(s, f"cloud-sea-{sd}", "clouds"):
+            cloud_mass(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, aspect=1.5)
     s.p(path(wavy(sea_y - 13, 4, 62) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
     # lower cloud tops in shadow: broken lobes of different widths, never one ruled line
     lob = random.Random(63)
@@ -461,9 +465,12 @@ def build(mode, W, H):
             sk = g.uniform(-3, 3)
             col = c["flags"][k % 5]
             s.p(path([(x - w / 2, y), (x + w / 2, y + 1), (x + w / 2 + sk, y + h), (x - w / 2 + sk, y + h - 1)]), col)
-    string(cx, cy - 138, 860, 744, 40, 22, 1)
-    string(cx, cy - 130, 1600, 640, 30, 14, 2)
-    string(cx, cy - 120, 1040, 716, 22, 10, 3)
+    for k_, a_ in enumerate([(860, 744, 40, 22, 1), (1600, 640, 30, 14, 2), (1040, 716, 22, 10, 3)]):
+        with galib.mark(s, f"prayer-flags-{k_}", "flags"):
+            string(cx, cy - (138, 130, 120)[k_], *a_)
+    if mode != "night":   # c2: a few alpine choughs riding the wind by the walls (marked: they glide in the app)
+        galib.birds(s, {"bird": "#2a2a3e" if mode == "noon" else "#3a2a3a"},
+                    [(1000, 198), (1030, 183), (1058, 206)], s=9, name="choughs")
     return s.text()
 
 

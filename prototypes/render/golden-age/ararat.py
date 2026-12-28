@@ -141,14 +141,14 @@ def build(mode, W, H):
         stars(s, random.Random(31), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
               or (x > 600 and y > sky_y(GREATER_D, x) - 8))
         mclose(s)
-        s.circle(*moon, 130, s.rgrad([(0, "#c9c3ef", 0.32), (1, "#c9c3ef", 0)], *moon, 130))
+        galib.glow(s, *moon, 130, "#c9c3ef", 0.32)
         s.circle(*moon, 40, "#fbf3d6")
     elif mode == "noon":
         mopen(s, "clouds", "clouds")
         cloud_mass(s, 1390, 176, 190, 46, 11, *c["cloud"], light=-1)
         mclose(s)
     else:
-        s.circle(1560, 470, 260, s.rgrad([(0, "#ffe2b0", 0.45), (1, "#ffe2b0", 0)], 1560, 470, 260))
+        galib.glow(s, 1560, 470, 260, "#ffe2b0", 0.45)
         mopen(s, "clouds", "clouds")
         cloud_mass(s, 1330, 160, 220, 30, 3, *c["cloud"], light=1)
         mclose(s)
@@ -314,7 +314,7 @@ def build(mode, W, H):
         for k in range(max(2, n // 2)):
             poplar(cx + g.uniform(-n * 8 * sc, n * 8 * sc), yb - g.uniform(1, 4) * sc, g.uniform(22, 34) * sc)
 
-    for (yb, x0, x1, gap, hk) in [(612, 0, 1600, 40, 0.09), (640, 700, 1600, 34, 0.12), (672, 760, 1600, 38, 0.16)]:
+    for (yb, x0, x1, gap, hk) in [(612, 0, 1600, 72, 0.09), (640, 700, 1600, 54, 0.12), (672, 760, 1600, 50, 0.16)]:
         x = x0 + fr.uniform(0, gap)
         while x < x1:
             if fr.random() < 0.8:
@@ -341,14 +341,14 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
     # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
-    for k in range(-6, 8):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
-        a0 = k * 0.17
+    for k in range(-5, 7):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
+        a0 = k * 0.22   # c2: broader, fewer rows (noon edge 0.038 -> under 0.036)
         ax = vp[0] + math.tan(a0) * 600
-        ax2 = vp[0] + math.tan(a0 + 0.08) * 600
+        ax2 = vp[0] + math.tan(a0 + 0.1) * 600
         s.p(path([vp, (ax, vp[1] + 600), (ax2, vp[1] + 600)]), c["vine"])
         # the shaded side of each row (leaf mass away from the light)
-        ax3 = vp[0] + math.tan(a0 + (0.08 if lit_left else 0.0)) * 600
-        ax4 = vp[0] + math.tan(a0 + (0.052 if lit_left else 0.028)) * 600
+        ax3 = vp[0] + math.tan(a0 + (0.1 if lit_left else 0.0)) * 600
+        ax4 = vp[0] + math.tan(a0 + (0.064 if lit_left else 0.036)) * 600
         s.p(path([vp, (ax4, vp[1] + 600), (ax3, vp[1] + 600)]), c["vine2"])
     s.p(smooth_path([(700, 948), (1000, 936), (1300, 944), (1660, 932)], close=False) + " L1660,1040 L700,1040 Z",
         c["foot"])
@@ -438,7 +438,7 @@ def build(mode, W, H):
 
     yb = 690
     if c["win"]:
-        s.circle(500, 620, 260, s.rgrad([(0, "#ffc060", 0.22), (1, "#ffc060", 0)], 500, 620, 260))
+        galib.glow(s, 500, 620, 260, "#ffc060", 0.22)
     wall_seg(240, 760, yb, 44)
     # the church: nave and transepts with gables, an octagonal drum and the conical dome; cross on top
     cx0 = 520
@@ -528,6 +528,8 @@ _x = 850.0
 while _x < 1500:
     TONGUES.append((_x, _tr.uniform(16, 30), _tr.uniform(14, 64)))  # gully tongues: centre, width, length
     _x += _tr.uniform(40, 74)
+
+PEAK_ID = "ararat"
 
 if __name__ == "__main__":
     if "GA_OUT" not in os.environ:

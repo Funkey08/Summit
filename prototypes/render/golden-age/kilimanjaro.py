@@ -8,6 +8,8 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402  (c2: motion marks + stepped halos)
+from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
 
 PEAK = load_peak("kilimanjaro")
@@ -29,8 +31,8 @@ PAL = {
     "night": dict(
         sky=[(0, "#080a28"), (0.6, "#1d1f5a"), (1, "#3c3a7c")],
         lit="#3b3d80", shade="#2c2e6c", ice="#dfe5fa", ice_shade="#9aa4d6", rim="#eef1ff",
-        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#121430", forest2="#0e1028",
-        plain="#24224a", plain2="#1c1b40", road="#34315a", road2="#2a284c",
+        cloud="#555a9a", cloud_under="#33366e", haze="#3e4184", forest="#131532", forest2="#0f112a",
+        plain="#383664", plain2="#2c2a56", road="#34315a", road2="#2a284c",
         wall="#2c2c58", roof=["#1a1a3a", "#20183a", "#1c1c40", "#221a3c"], win="#ffcf6a",
         tree="#141634", tree2="#0e0f2a", acacia="#07081c", banana="#131636", banana2="#0d0f2a", light="right"),
     "dawn": dict(
@@ -49,8 +51,9 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
     if mode == "night":
         moon = (1362, 119)  # eve c4: app (1090, 95); at app 560 it sat in the title sky
-        stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(13), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         s.circle(*moon, 44, "#fbf3d6")
 
     # ---- Kibo: the true ridge, simplified; a flat-topped dome, never a point
@@ -227,12 +230,16 @@ def build(mode, W, H):
 
     # c14: two rows; the back row higher and smaller, the front row seated in the forest (the forest edge is
     # redrawn over its bases), so no mass shows a flat lens underside floating over the slope
+    mopen(s, "cloud-belt-back", "clouds")   # c2: the two tiers sway apart (parallax drift in the app)
     for (cx, dy, w, h, sd) in [(1480, 40, 300, 96, 34), (250, 40, 340, 92, 31), (1120, 40, 340, 112, 33),
                                (700, 40, 380, 122, 32), (470, 40, 260, 86, 35), (920, 40, 240, 90, 36)]:
         belt_cloud(cx, belt_y + dy, w * 1.15, h * 1.25, sd, c["cloud_under"], c["cloud_under"])
+    mclose(s)
+    mopen(s, "cloud-belt-front", "clouds")
     for (cx, dy, w, h, sd) in [(1500, 46, 300, 64, 24), (110, 50, 360, 70, 21), (1200, 44, 380, 74, 23),
                                (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
         belt_cloud(cx, belt_y + dy, w * 1.1, h * 1.45, sd, c["cloud"], c["cloud_under"])
+    mclose(s)
     s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
     s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
 
@@ -370,8 +377,9 @@ def build(mode, W, H):
         x_ += w_ * fz.uniform(0.6, 0.9)
     # a Maasai herder in a red shuka with his cattle beside the boma; at night a fire glows inside the hedge
     if mk == "night":
-        s.circle(bx - 5, byy - 4, 46, s.rgrad([(0, "#ffb85a", 0.45), (0.35, "#ffb85a", 0.16), (1, "#ffb85a", 0)], bx - 5, byy - 4, 46))
-        s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
+        with galib.mark(s, "boma-fire", "lights"):  # c2: stepped crisp rings (no soft glow)
+            galib.glow(s, bx - 5, byy - 4, 30, "#ffb85a", 0.36, steps=3)
+            s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
     else:
         shuka = dict(noon="#c8302a", dawn="#b8403a")[mk]
         skin = "#3a2620"
@@ -486,6 +494,9 @@ def build(mode, W, H):
     for (x_, y_, h_, sd_) in [(842, 842, 46, 11), (872, 838, 54, 12), (905, 828, 50, 13), (930, 830, 42, 14),
                               (858, 850, 58, 15), (892, 846, 52, 16)]:
         banana(x_, y_, h_, sd_)
+    if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
+        galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
+                    [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")
     return s.text()
 
 

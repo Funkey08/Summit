@@ -1,11 +1,12 @@
 """Golden-age image checker (STYLE.md section 13): grain, inks, specks, hairlines, title/foot calm.
 
-    nice uv run --with numpy --with pillow --with scipy python check.py <png...> [--json out.json] [--quiet]
+    nice uv run --with numpy --with pillow --with scipy python check.py <png...> [scene.py ...] [--json out.json] [--quiet]
+    (a .py argument is linted for soft radial glows: `.rgrad(` outside sky/water, STYLE.md 3)
 
 Every number is measured on the 1280x820 frame; an @2x image (2560 wide) is measured after a Lanczos halving so
 both sizes give comparable numbers (STYLE.md sets the @2x grain as twice the 1280 grain).
 
-ink:      colours of FLAT pixels (>= 4 of 8 neighbours in the same 16-level bin) binned at 16 levels per channel;
+ink:      colours of FLAT pixels (>= 4 of 8 neighbours in the same bin) binned at 16 levels per channel (32 at night);
           bins that grade into each other across many neighbouring pixel pairs (a sky or water gradient) are merged
           into one ink. `inks` = merged groups holding >= 0.01 % of the frame. Anti-alias blends are not inks.
 shapes:   8-connected components of each ink. `small` = components of 4..(grain^2 - 1) px (grain = 5 px at 1280),
@@ -41,10 +42,14 @@ def edges(a):
     return e
 
 
-def ink_map(a):
-    """Returns (label map of inks, -1 = blend/rare; number of inks; per-ink pixel counts)."""
-    q = (a >> 4).astype(np.int32)
-    b = q[..., 0] * 256 + q[..., 1] * 16 + q[..., 2]
+def ink_map(a, levels=16):
+    """Returns (label map of inks, -1 = blend/rare; number of inks; per-ink pixel counts).
+    `levels` per channel: 16 by day; 32 at night, where the moonlit inks sit close together in the dark and 16-level
+    bins merged them into the sky gradient (Diamond Head night read 3 inks with 4 clear value steps)."""
+    sh = {16: 4, 32: 3}[levels]
+    NB = levels ** 3
+    q = (a >> sh).astype(np.int32)
+    b = q[..., 0] * levels * levels + q[..., 1] * levels + q[..., 2]
     H, W = b.shape
     pad = np.pad(b, 1, mode="edge")
     same = np.zeros_like(b)
@@ -53,10 +58,10 @@ def ink_map(a):
             if dy or dx:
                 same += pad[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] == b
     flat = same >= 4
-    cnt = np.bincount(b[flat], minlength=4096)
+    cnt = np.bincount(b[flat], minlength=NB)
     major = cnt >= max(40, int(H * W * 0.0001))
     # union bins that grade into each other (neighbouring pixels one step apart, many times)
-    parent = np.arange(4096)
+    parent = np.arange(NB)
 
     def find(x):
         while parent[x] != x:
@@ -66,8 +71,8 @@ def ink_map(a):
     for s0, s1 in ((b[:, :-1], b[:, 1:]), (b[:-1, :], b[1:, :])):
         m = (s0 != s1) & major[s0] & major[s1]
         x0, x1 = s0[m], s1[m]
-        d = np.maximum.reduce([np.abs(x0 // 256 - x1 // 256), np.abs(x0 // 16 % 16 - x1 // 16 % 16),
-                               np.abs(x0 % 16 - x1 % 16)])
+        d = np.maximum.reduce([np.abs(x0 // (levels * levels) - x1 // (levels * levels)), np.abs(x0 // levels % levels - x1 // levels % levels),
+                               np.abs(x0 % levels - x1 % levels)])
         x0, x1 = x0[d <= 1], x1[d <= 1]
         if len(x0) == 0:
             continue
@@ -77,9 +82,9 @@ def ink_map(a):
                 ru, rv = find(u), find(v)
                 if ru != rv:
                     parent[rv] = ru
-    roots = np.array([find(i) for i in range(4096)])
+    roots = np.array([find(i) for i in range(NB)])
     lab = np.where(major[b], roots[b], -1)
-    tot = np.bincount(lab[lab >= 0], minlength=4096)
+    tot = np.bincount(lab[lab >= 0], minlength=NB)
     keep = tot >= max(40, int(H * W * 0.0001))
     lab = np.where((lab >= 0) & keep[np.maximum(lab, 0)], lab, -1)
     ids = np.flatnonzero(keep)
@@ -167,7 +172,7 @@ def check(path):
     night = "-h21" in path or "-h00" in path or "-h03" in path
     big = Image.open(path).width > 1280   # @2x/wallpaper: measured halved; limits x1.15 for halving residue
     e = edges(a)
-    lab, inks, _ = ink_map(a)
+    lab, inks, _ = ink_map(a, 32 if night else 16)
     small, specks = shapes(lab)
     t = e[: int(H * 0.35), : int(W * 0.40)].mean()
     f = e[int(H * 0.88):, int(W * 0.15): int(W * 0.85)].mean()
@@ -184,7 +189,7 @@ def check(path):
 
 # limits (STYLE.md sections 2, 3, 6, 13); measured on last evening's 19 noon/night images
 LIMITS = {"day": {"inks": (15, 26), "small_shapes": 125, "specks": 800, "title_edge": 0.010, "foot_edge": 0.06},
-          "night": {"inks": (6, 16), "small_shapes": 125, "specks": 800, "title_edge": 0.015, "foot_edge": 0.06}}
+          "night": {"inks": (6, 20), "small_shapes": 125, "specks": 800, "title_edge": 0.015, "foot_edge": 0.06}}
 
 
 def flags(r, night, big=False):
@@ -214,6 +219,17 @@ def flags(r, night, big=False):
     return out
 
 
+def lint_source(py):
+    """Source lint (STYLE.md 2/3): radial-gradient glows (`.rgrad(`) are soft glows, banned in scenery; use
+    `galib.glow` (stepped crisp rings). Returns [(line number, text)]."""
+    out = []
+    with open(py) as f:
+        for i, line in enumerate(f, 1):
+            if ".rgrad(" in line and "def rgrad" not in line and not line.lstrip().startswith("#"):
+                out.append((i, line.strip()[:110]))
+    return out
+
+
 def main(argv):
     out, quiet, files = None, False, []
     it = iter(argv)
@@ -222,6 +238,11 @@ def main(argv):
             out = next(it)
         elif x == "--quiet":
             quiet = True
+        elif x.endswith(".py"):
+            hits = lint_source(x)
+            print(f"{x}: {len(hits)} soft radial glow(s) (STYLE.md 3: use galib.glow)")
+            for i, t in hits:
+                print(f"  {i}: {t}")
         else:
             files.append(x)
     res = []

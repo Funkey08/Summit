@@ -48,8 +48,8 @@ def build(mode, W, H):
     g.acacia(s, x + 120, 820, 70, P.ink("broadleaf", 0), P.ink("broadleaf", 2), P.deep("wood"), seed=2)
     g.bare_tree(s, x + 230, 820, 80, P.deep("wood"), seed=3)
     x += 300
-    for k, kind in enumerate(["yak", "cow", "sheep", "llama", "goat", "horse"]):
-        g.quadruped(s, P, x + k * 70, 820, 24, P.deep("earth"), kind, lit=P.ink("earth", 1))
+    for k, kind in enumerate(["yak", "cow", "sheep", "llama", "goat", "ibex", "horse"]):
+        g.quadruped(s, P, x + k * 60, 820, 22, P.deep("earth"), kind, lit=P.ink("earth", 1))
     x += 6 * 70
     g.person(s, P, x, 820, 36)
     g.flag(s, P, x + 40, 820, 90, ["#2a4aa8", "#ffffff", "#d22a2a"])

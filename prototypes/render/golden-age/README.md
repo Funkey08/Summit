@@ -6,6 +6,9 @@ day, sky, clouds/belts, water/mirror/glints/streaks, forests by species, rock, s
 settlements grown on tiers, people/animals/props, night lights, `mark(svg, name, group)` for moving layers,
 `render_set` writing 1280, @2x and wallpaper); `_template.py` starts a new mountain; `mont_blanc.py` is the
 reference scene (the eve version is `mont_blanc_eve.py`); `check.py` and `balance.py` measure every image and the set.
+`export_looks.py <scene>` exports a finished scene to the app's layered format (`assets/looks/golden-age/<peak>/`,
+summit-looks/2: back layer + one moving sprite per `galib.mark`, route from `trails.py`) and writes loop GIFs;
+`check.py <scene>.py` lists soft radial glows still in a scene's source.
 
 Each mountain is drawn as an SVG written from Python, in the manner of the Swiss and French golden-age
 travel posters (Emil Cardinaux's 1908 *Zermatt* Matterhorn, Roger Broders' PLM posters): a few large flat
