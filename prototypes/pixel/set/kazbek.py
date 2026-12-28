@@ -546,7 +546,7 @@ class Scene:
                 w = 5 + int(rh2.random() * 3)
                 h = 4
                 x0 = x + (5 if kind == 'side' else 0)
-                yb = int(round(f(x0))) - 6 - int(rh2.random() * 2)
+                yb = int(round(f(x0))) - 9 - int(rh2.random() * 2)
                 ci = (0, 3, 0, 3, 0, 1, 3, 2)[int(rh2.random() * 8)]
                 if rh2.random() < 0.75:
                     houses.append((x0, yb, w, h, ci, kind))
