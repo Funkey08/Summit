@@ -22,7 +22,7 @@ struct AtlasSheet: View {
     /// The poster's largest size (16:9).
     static let maxArt = CGSize(width: 782, height: 440)
     /// The paper's band above the poster (the printed heading line and the close mark).
-    static func topBand(compact: Bool) -> CGFloat { compact ? 42 : 48 }
+    static func topBand(compact: Bool) -> CGFloat { compact ? 48 : 52 }
     /// Window space kept around the whole sheet, so its four edges show.
     static func edge(compact: Bool) -> CGFloat { compact ? 18 : 22 }
 
@@ -157,14 +157,14 @@ struct AtlasSheet: View {
                 .padding(.leading, -7)
             }
             FormRow(label: "Set off", compact: compact) {
-                CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4, title: "Set off") { t in
+                CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 9, title: "Set off") { t in
                     model.look.timeOfDay = t
                 }
                 .padding(.leading, -7)
             }
             if SeasonRule.applies(to: m) {
                 FormRow(label: "Season", compact: compact) {
-                    CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season") { s in
+                    CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 9, title: "Season") { s in
                         model.look.season = s == SeasonRule.typical(for: m) ? nil : s
                     }
                     .padding(.leading, -7)
@@ -230,7 +230,7 @@ struct AtlasSheet: View {
             closeMark
         }
         .padding(.horizontal, PlanForm.margin)
-        .frame(height: Self.topBand(compact: compact) - 10)
+        .frame(height: compact ? 32 : 36)
         .padding(.top, compact ? 3 : 4)
     }
 
