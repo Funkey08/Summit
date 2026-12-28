@@ -19,4 +19,8 @@ Run: `nice uv run --with numpy --with pillow python fuji.py out.png 1280 820 noo
 Peaks: fuji, matterhorn (wallpaper `dawn`), kilimanjaro, everest, ama-dablam, table-mountain, half-dome,
 denali, rainier, aoraki, mount-kenya (wallpapers `dusk`). Everest, Ama Dablam and Mount Kenya enlarge the peak layer by one factor about the
 summit (poster licence). Rainier's lake is a squashed mirror of the finished print, masked by a white
-"water" plate that the near bank clears; aoraki.py reuses it via `rainier.main(peak, scene_fn, bank_fn, ...)`. App export: `assets/looks/g-screenprint/` (look.json, order 62).
+"water" plate that the near bank clears; aoraki.py reuses it via `rainier.main(peak, scene_fn, bank_fn, ...)`
+(its `squash` sets how much of the print the lake mirrors: Aoraki 0.24 so the snow shows near the bank).
+Aoraki (`aoraki.traced`) and Mount Kenya (`kenya_massif.py`) are hand-traced from the reference photos in
+app-crop pixel coordinates (1280x820, mapped to the frame), not taken from the data ridges.
+App export: `assets/looks/g-screenprint/` (look.json, order 62).
