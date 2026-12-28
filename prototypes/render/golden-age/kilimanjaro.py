@@ -250,7 +250,7 @@ def build(mode, W, H):
     moor = dict(noon=("#7a6c8c", "#64587a"), night=("#2a2a62", "#222256"), dawn=("#8a6a88", "#6e5474"))[mode]
     top_ = []
     for xi in range(-10, 1620, 12):
-        yt = max(ridge_y(min(1599, max(0, xi))) + 12, ymap(508) + 6 * math.sin(xi / 47.0) + mz.uniform(-3, 3))
+        yt = max(ridge_y(min(1599, max(0, xi))) + 12, ymap(508) + 9 * math.sin(xi / 61.0) + 5 * math.sin(xi / 19.0 + 1.3) + mz.uniform(-4, 4) - 10 * max(0.0, 1 - abs(xi - 760) / 140))
         top_.append((xi, yt))
     s.p(path(top_ + [(1620, ymap(600)), (-10, ymap(600))]), moor[0])
     for _ in range(40):
