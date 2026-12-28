@@ -337,12 +337,17 @@ class Scene:
         for xx in range(x0 + 4, x1 - 4, 2):                 # mullion pinstripes, broken by floors
             for y in range(40, WL - 3, 5):
                 rect(img, xx, y, xx + 1, y + 3, P('ifc', 2))
-        for k, xx in enumerate((x0 + 3, x0 + 5, x0 + 7, x1 - 4)):   # crown fins
-            rect(img, xx, 31 + (k % 2) * 2, xx + 1, 38, P('ifc', 0 if k < 2 else 1))
-        rect(img, x0 + 3, 35, x1 - 3, 38, P('ifc', 1))
+        # crown: an open claw of fins, the middle ones tallest, lit on the left
+        for k, (xx, hgt) in enumerate(((x0 + 3, 4), (x0 + 5, 6), (x0 + 7, 7), (x1 - 5, 6), (x1 - 3, 4))):
+            rect(img, xx, 38 - hgt, xx + 1, 38, P('ifc', 0 if k < 3 else 2))
+        rect(img, x0 + 3, 36, x1 - 2, 38, P('ifc', 1))
+        rect(img, x0 + 2, 38, x0 + 3, 40, P('ifc', 0))                  # rounded shoulders
+        rect(img, x1 - 3, 38, x1 - 2, 40, P('ifc', 2))
         if night:
             rect(self.lights, x0 + 1, 66, x0 + 4, WL - 2, P('litw'))
-            rect(self.lights, x0 + 3, 31, x1 - 3, 38, P('litw'))
+            for (xx, hgt) in ((x0 + 3, 4), (x0 + 5, 6), (x0 + 7, 7), (x1 - 5, 6), (x1 - 3, 4)):
+                rect(self.lights, xx, 38 - hgt, xx + 1, 38, P('litw'))
+            rect(self.lights, x0 + 3, 36, x1 - 2, 38, P('litw'))
             for y in range(40, WL - 3, 3):
                 for xx in range(x0 + 4, x1 - 2):
                     if rr.random() < 0.25:
