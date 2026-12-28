@@ -121,7 +121,7 @@ def cone(s, c):
         for k in range(n + 1):
             t = k / n
             yy = y0 + (y1 - y0) * t
-            xx = x + dxdy * (yy - y0) + r.uniform(-3, 3) * (0 < k < n)
+            xx = x + dxdy * (yy - y0) * (1 + 0.45 * t) + r.uniform(-5, 5) * (0 < k < n)  # flaring, concave flank
             w = wmax * (0.1 + 0.9 * t ** 0.7) * (min(1.0, (1 - t) * 3) if reach < 1 else 1.0)
             ln.append((xx, yy))
             sh.append((xx + w, yy + 2))
