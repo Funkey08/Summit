@@ -771,6 +771,20 @@ class Scene:
                 for i, ch in enumerate(row):
                     if ch == '#':
                         put(img, x - 5 + i, y - 2 + j, c)
+        # one kite gliding nearer the viewer, drawn larger (wings with fingered tips, forked tail)
+        BIG = ('#................#',
+               '##..............##',
+               '.###..........###.',
+               '..#####....#####..',
+               '....###########...',
+               '.......####.......',
+               '........##........',
+               '.......#..#.......')
+        if not self.night:
+            for j, row in enumerate(BIG):
+                for i, ch in enumerate(row):
+                    if ch == '#':
+                        put(img, 70 + i, 58 + j, P('kite'))
 
     def frame(self, fi):
         P, night = self.P, self.night
