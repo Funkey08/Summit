@@ -66,8 +66,18 @@ def main(argv):
 
     out = os.path.join(ROOT, "assets", "looks", look)
     if os.path.isdir(out):
-        shutil.rmtree(out)
-    os.makedirs(out)
+        # Replace the v1 stills and trails only; summit-looks/2 peaks (layers.json + phase folders) stay.
+        for dp, dirs, fs in os.walk(out):
+            if os.path.isfile(os.path.join(dp, "layers.json")):
+                dirs[:] = []
+                for x in fs:
+                    if re.fullmatch(r"h\d\d\.\d\d\.(jpg|png)|trail\.json|trail-mask\.png", x):
+                        os.remove(os.path.join(dp, x))
+                continue
+            for x in fs:
+                if x != "look.json" or dp != out:
+                    os.remove(os.path.join(dp, x))
+    os.makedirs(out, exist_ok=True)
     n, skipped, peaks = 0, [], {}
     for f in sorted(os.listdir(src)):
         m = PAT.match(f)
@@ -88,7 +98,10 @@ def main(argv):
     # A peak needs noon and night (two phases) or the app ignores it.
     for peak, hs in list(peaks.items()):
         if len(hs) < 2:
-            shutil.rmtree(os.path.join(out, peak))
+            if os.path.isfile(os.path.join(out, peak, "layers.json")):
+                os.remove(os.path.join(out, peak, f"h{hs[0]}.jpg"))
+            else:
+                shutil.rmtree(os.path.join(out, peak))
             skipped.append(f"{peak}: only {hs}")
             del peaks[peak]
             n -= len(hs)
