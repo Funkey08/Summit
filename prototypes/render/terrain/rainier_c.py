@@ -95,6 +95,91 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
     return n
 
 
+def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
+    """Fine calm drawing on the mountain from the DEM: the light (sun az 215) on each face from slope + aspect,
+    smoothed and voted into lit / mid / lee, small islands folded away; snow gets one cool shade step on the lee
+    faces and a brighter lit step on the cleaver flanks; rock gets a lit plane and a shade plane (Gibraltar Rock,
+    Success Cleaver read as stepped buttresses, not flat patches). No dark slashes: steps stay within the tone."""
+    from scipy import ndimage as ndi
+    H, W = mat.shape
+    rows = np.arange(H)[:, None]
+    hero = terr & ((mat == T.SNOW) | (mat == T.ROCK)) & (hgt > 1700) & (rows < top_w[None, :] - 40)
+    asp = np.radians(np.nan_to_num(sc.aspect, nan=0.0))
+    sl = np.radians(np.clip(slope, 0, 70))
+    il = np.sin(sl) * np.cos(asp - math.radians(215))
+    il = ndi.uniform_filter(np.where(hero, il, 0.0), 11) / np.maximum(ndi.uniform_filter(hero.astype(float), 11), 1e-3)
+    lit = hero & (il > 0.22)
+    lee = hero & (il < -0.06)
+
+    def clean(m, mn):
+        lab, n = ndi.label(m)
+        if n == 0:
+            return m
+        sz = ndi.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
+        keep = np.zeros(n + 1, bool)
+        keep[1:] = sz >= mn
+        return ndi.binary_opening(keep[lab], iterations=2)
+
+    lit, lee = clean(lit, 260), clean(lee, 260)
+    a = np.asarray(img).astype(np.float32)
+    snow, rock = mat == T.SNOW, mat == T.ROCK
+    cool = np.array((40, 44, 120) if night else (128, 150, 206), np.float32)
+    warm = np.array((150, 156, 220) if night else (255, 252, 244), np.float32)
+    dark = np.array((24, 20, 54) if night else (64, 50, 66), np.float32)
+    for m, c, k in ((lee & snow, cool, 0.20), (lit & snow, warm, 0.45), (lee & rock, dark, 0.32),
+                    (lit & rock, warm, 0.22)):
+        a[m] = a[m] * (1 - k) + c * k
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def lake_detail(img, wall, top_w, has_w, wat_open, H, W, night, rng):
+    """The upper water: the mirror of the drawn forest stands under the far shore (darkened, squeezed), a broken
+    sky-lit waterline right under the shore, and a few tapered wind lanes."""
+    a = np.asarray(img).astype(np.float32)
+    for x in range(W):
+        if not has_w[x]:
+            continue
+        s = int(top_w[x])
+        wl = np.nonzero(wall[:, x])[0]
+        if not len(wl):
+            continue
+        # ragged lower end of the mirror (slow wobble, never a ruled edge)
+        depth = int(min((s - wl.min()) * 0.7, 150) * (0.8 + 0.2 * math.sin(x * 0.011) + 0.08 * math.sin(x * 0.047)))
+        for dy in range(2, depth):
+            y = s + dy
+            if y >= H or not wat_open[y, x]:
+                break
+            src = s - int(dy / 0.7) - 2
+            if src < 0:
+                break
+            # two-tone mirror (no new inks): dark stands / their lit flanks and the sky-lit gaps
+            lum = float(a[src, x].mean())
+            a[y, x] = a[y, x] * (0.62 if lum < 60 else 0.8)
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    dr = ImageDraw.Draw(out)
+    sky = (150, 186, 200) if not night else (70, 74, 140)
+    x = rng.uniform(0, 60)
+    while x < W:
+        L = rng.uniform(40, 220)
+        if has_w[int(min(W - 1, x))]:
+            y = float(top_w[int(min(W - 1, x))]) + 3
+            D.poly(dr, [(x, y), (x + L, y), (x + L - 8, y + 6), (x + 6, y + 6)], sky)
+        x += L + rng.uniform(30, 160)
+    lane = (60, 110, 116) if not night else (40, 44, 96)
+    for _ in range(5):
+        x0 = rng.uniform(0.05, 0.75) * W
+        L = rng.uniform(0.12, 0.3) * W
+        xc = int(min(W - 1, x0 + L / 2))
+        if not has_w[xc]:
+            continue
+        y = float(top_w[xc]) + rng.uniform(60, 200)
+        if y >= H or not wat_open[int(y), xc]:
+            continue
+        D.poly(dr, [(x0, y + 3), (x0 + L * 0.2, y), (x0 + L * 0.8, y), (x0 + L, y + 3), (x0 + L * 0.8, y + 7),
+                    (x0 + L * 0.2, y + 7)], lane)
+    return out
+
+
 def extras(style):
     night = style is NIGHT
     hour = "h21.00" if night else "h12.00"
@@ -117,7 +202,10 @@ def extras(style):
         rows = np.arange(H)[:, None]
         dr = ImageDraw.Draw(img)
 
-        # ---- the mountain: crevasse bands on the glaciers -----------------------------------------------------
+        # ---- the mountain: calm DEM planes (cleavers lit / lee faces in one shade step), then crevasses -------
+        img = hero_planes(img, sc, terr, mat, hgt, slope, top_w, night)
+        arr = np.asarray(img).copy()
+        dr = ImageDraw.Draw(img)
         nc = crevasses(dr, arr, terr, mat, hgt, slope, np.random.default_rng(5), night)
 
         # ---- far shore: a thin sedge/meadow strip at the water's edge -----------------------------------------
@@ -153,12 +241,14 @@ def extras(style):
         base[wall] = two[wall]
         img = Image.fromarray(base.astype(np.uint8))
         dr = ImageDraw.Draw(img)
-        nt = U.stands(dr, wall, height_of, inks, np.random.default_rng(11), LIT, t_of, seed=7)
-        print(f"    rainier_c: {nc} crevasse bands, {nt} trees, {time.time() - t0:.1f}s")
+        nt = U.stand_wall(dr, wall, height_of, inks, np.random.default_rng(11), LIT, night)
+        print(f"    rainier_c: {nc} crevasse bands, {nt} stands, {time.time() - t0:.1f}s")
 
-        # ---- the lake: shimmer --------------------------------------------------------------------------------
+        # ---- the lake: mirror of the stands, broken waterline, wind lanes, shimmer ---------------------------
         under_bank = rows >= ytop[None, :] - 4
         wat_open = wat & ~under_bank
+        img = lake_detail(img, wall, top_w, has_w, wat_open, H, W, night, np.random.default_rng(21))
+        dr = ImageDraw.Draw(img)
         lay = mo.layer(img)
         water.glints(lay, wat_open, W * sc.summit_x, (232, 240, 238) if not night else (190, 196, 240), n=30,
                      spread=0.14, seed=9, depth=(0.15, 1.0))
@@ -243,6 +333,12 @@ def near_bank(img, sc, ytop, inks, night, style):
             ("sedge", 0.68, 0.95, 300, 14)]
     for kind, fx, fy, w, n in spec:
         U.drift(items, fx * W, (fy - 0.035) * H, w * 2, kind, 30, np.random.default_rng(int(fx * 1000) + n), n, size_of, ymin)
+    # second, smaller drifts near the shore (graded: small at the waterline) and bigger ones toward the foot
+    for i, (kind, fx) in enumerate((("lupine", 0.18), ("bistort", 0.29), ("paintbrush", 0.36), ("lupine", 0.5),
+                                    ("lily", 0.58), ("lupine", 0.66), ("paintbrush", 0.78), ("bistort", 0.88),
+                                    ("lupine", 0.45), ("paintbrush", 0.12))):
+        fy = 0.905 if i < 8 else 0.935
+        U.drift(items, fx * W, fy * H, 150 * 2, kind, 30, np.random.default_rng(500 + i), 7, size_of, ymin)
     # the foot (bottom 8 %) stays calm: thin the drifts there
     items[:] = [it for it in items if it[0] < H * 0.915 or rng.random() < 0.3]
     for fx in (0.12, 0.38, 0.56, 0.8):
@@ -312,8 +408,8 @@ def near_bank(img, sc, ytop, inks, night, style):
 
 
 def scene():
-    # rainier.py framing kept (summit_x 0.50: check.py reads the summit from the copied terrain-1228 trail)
-    return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.50, summit_y=0.27, dmax_km=30, d0=150.0)
+    # reframed: summit at 0.56 (check.py 0.55-0.70); the trail is re-exported from this scene (trail_export wrapper)
+    return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.56, summit_y=0.27, dmax_km=30, d0=150.0)
 
 
 def main():

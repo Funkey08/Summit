@@ -183,6 +183,98 @@ def stands(dr, mask, height_of, inks, rng, lit=-1, t_of=None, seed=7, x_step=0.2
     return n
 
 
+def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
+    """The conifer wall as merged STANDS (no carpet of single spires): rows from the crest (far, small, hazy)
+    down to the shore (near, big, clear). Each stand is ONE silhouette with a ragged spire top, its sun-side part
+    in a lit tone and the rest in shade; dark gullies between stands; a few taller emergent spires with a lit
+    flank and white snags in the near rows. The crest row has low blunt teeth: a calm ragged line on the snow."""
+    H, W = mask.shape
+    has = mask.any(axis=0)
+    xs = np.nonzero(has)[0]
+    if not len(xs):
+        return 0
+    crest = np.where(has, np.argmax(mask, axis=0), H).astype(np.float64)
+    shore = np.where(has, H - 1 - np.argmax(mask[::-1], axis=0), 0).astype(np.float64)
+    # calm crest: running mean over ~60 canvas px of the valid columns
+    k = 61
+    cv = np.interp(np.arange(W), xs, crest[xs])
+    sv = np.interp(np.arange(W), xs, shore[xs])
+    cv = np.convolve(np.pad(cv, k // 2, mode="edge"), np.ones(k) / k, mode="valid")
+    fr = hazed(inks, inks.ramp("fir"), 0.0)
+    gully = mix(fr[0], (4, 10, 18) if not night else (6, 6, 22), 0.35)
+    sn = inks.ramp("snag")
+    n = 0
+    for r in range(nrows):
+        f = r / nrows
+        t = 0.24 * (1 - f)                                          # far rows hazier
+        rp = hazed(inks, inks.ramp("fir" if r % 2 == 0 else "hemlock"), t)
+        shade, body, litc = rp[0], mix(rp[0], rp[1], 0.55), rp[2] if r >= 1 else mix(rp[1], rp[2], 0.5)
+        def rowy(x):
+            xi = int(np.clip(x, 0, W - 1))
+            return cv[xi] + (sv[xi] - cv[xi]) * f * 0.92 + (4 if r == 0 else 0)
+        x = -rng.uniform(0, 80)
+        while x < W:
+            yi = int(np.clip(rowy(x), 0, H - 1))
+            h = height_of(yi, int(np.clip(x, 0, W - 1))) * (0.45 if r == 0 else 0.8 + 0.25 * f)
+            sw = rng.uniform(6, 14) * h * 0.3                     # stand width: 6-14 spires
+            gap = rng.uniform(0.25, 1.2) * h * 0.32 if r > 0 else rng.uniform(0, 0.4) * h * 0.3
+            a, b = x, min(W + 20, x + sw)
+            # the ragged spire top
+            top = []
+            spires = []
+            xx = a
+            while xx < b:
+                if r == 0:                                          # crest row: broad low crowns, a calm line
+                    w = rng.uniform(22, 40)
+                else:
+                    w = max(14.0, h * 0.3 * rng.uniform(0.8, 1.25))
+                u = (xx + w / 2 - a) / max(1.0, b - a)
+                core = 0.72 + 0.4 * math.sin(math.pi * min(1.0, max(0.0, u)))
+                hh = h * core * rng.uniform(0.75, 1.1) if r else rng.uniform(5, 12)
+                emerg = r >= 1 and rng.random() < 0.06
+                if emerg:
+                    hh *= 1.5
+                    w *= 1.5
+                by = rowy(xx + w / 2)
+                tipw = 3.0 if r else 6.0
+                top += [(xx, by - hh * 0.25), (xx + w / 2 - tipw, by - hh), (xx + w / 2 + tipw, by - hh)]
+                spires.append((xx, w, by, hh, emerg))
+                xx += w * rng.uniform(0.75, 0.95)
+            top.append((xx, rowy(xx) - h * 0.2))
+            bot_y = [rowy(p[0]) + (h * 1.6 if r < nrows - 1 else 0) for p in top]
+            if r == nrows - 1:
+                bot_y = [sv[int(np.clip(p[0], 0, W - 1))] + 2 for p in top]
+            body_pts = top + [(p[0], yb) for p, yb in zip(top[::-1], bot_y[::-1])]
+            poly(dr, body_pts, body)
+            # shade side: the stand's lee part (away from the light), a ragged slanting boundary
+            cut = a + (b - a) * rng.uniform(0.4, 0.6)
+            sh_pts = [p for p in top if (p[0] - cut) * lit < 0]
+            if len(sh_pts) >= 2:
+                y0 = min(p[1] for p in sh_pts)
+                if lit < 0:
+                    poly(dr, sh_pts + [(sh_pts[-1][0], bot_y[-1]), (cut - h * 0.2, bot_y[-1]), (cut, y0 + h * 0.3)], shade)
+            # lit flanks on the bigger spires (>= 4 app px wide), in the lit tone: the spire's sun-side half
+            for x0, w, by, hh, emerg in spires:
+                if (w * 0.5 >= 13 and (x0 - cut) * lit >= 0 and rng.random() < 0.7) or emerg:
+                    tip = (x0 + w / 2, by - hh)
+                    poly(dr, [tip, (x0 - (2 if emerg else 0), by - hh * 0.22), (x0 + w * 0.2, by - hh * 0.1),
+                              (x0 + w * 0.5, by - hh * 0.3)], litc)
+            # snags: white, near rows only, sparse
+            if r >= 2 and rng.random() < 0.1:
+                sx = a + rng.uniform(0.2, 0.8) * (b - a)
+                sy = rowy(sx)
+                shh = h * rng.uniform(0.9, 1.25)
+                taper(dr, (sx, sy + h * 0.1), (sx + rng.normal(0, 2), sy - shh), 8.0, 6.0, sn[1])
+            # the gully to the next stand: a shade wedge narrowing downward
+            if r > 0 and gap > 14 and rng.random() < 0.6:
+                gy = rowy(b + gap / 2)
+                poly(dr, [(b - 2, gy - h * 0.2), (b + gap + 2, gy - h * 0.2), (b + gap * 0.62, gy + h * 0.9),
+                          (b + gap * 0.38, gy + h * 0.9)], mix(gully, shade, 0.5))
+            n += 1
+            x = b + gap
+    return n
+
+
 def value_noise(W, H, cell=64, seed=1):
     r = np.random.default_rng(seed)
     gw, gh = W // cell + 3, H // cell + 3
@@ -405,19 +497,33 @@ def deer(dr, x, y, s, inks, rng, lit=-1, ground=None, face=1, grazing=False):
     blk = inks.ink("black")
     if ground is not None:
         ground_shadow(dr, x, y, s * 1.2, ground, lit, h=s * 0.06)
-    bw, bh = s, s * 0.36
-    by = y - s * 0.62
-    for lx, c in ((-0.34, 0), (-0.26, 1), (0.28, 0), (0.36, 1)):
-        taper(dr, (x + lx * bw, by + bh * 0.2), (x + lx * bw + face * s * 0.02, y), max(4.0, s * 0.07), 4.0, dp[c])
-    poly(dr, blob(x, by, bw * 0.48, bh * 0.5, 14, rng, 0.05), dp[1])
-    poly(dr, blob(x - lit * bw * 0.05, by + bh * 0.22, bw * 0.42, bh * 0.28, 12, rng, 0.06), dp[0])
-    poly(dr, blob(x + lit * bw * 0.06, by - bh * 0.28, bw * 0.36, bh * 0.18, 10, rng, 0.06), dp[2])
-    rump = (x - face * bw * 0.45, by - bh * 0.1)
+    bw, bh = s, s * 0.34
+    by = y - s * 0.64
+    # slender jointed legs: upper leg (thigh/forearm) + cannon + small dark hoof; far legs in shade
+    for lx, c, fwd in ((-0.33, 0, 1), (-0.22, 1, -1), (0.26, 0, -1), (0.36, 1, 1)):
+        hip = (x + face * lx * bw, by + bh * 0.15)
+        knee = (hip[0] + face * fwd * s * 0.03 - face * (s * 0.04 if lx * face < 0 else 0), y - s * 0.3)
+        foot = (knee[0] + face * fwd * s * 0.02, y - s * 0.02)
+        taper(dr, hip, knee, max(4.0, s * 0.09), max(4.0, s * 0.045), dp[c])
+        taper(dr, knee, foot, max(4.0, s * 0.045), 4.0, dp[c])
+        poly(dr, blob(foot[0], foot[1], max(3.0, s * 0.025), max(3.0, s * 0.02), 5, rng, 0.1), blk)
+    poly(dr, blob(x, by, bw * 0.47, bh * 0.5, 16, rng, 0.04), dp[1])
+    poly(dr, blob(x - lit * bw * 0.04, by + bh * 0.24, bw * 0.4, bh * 0.24, 12, rng, 0.05), dp[0])     # shaded belly
+    poly(dr, blob(x + lit * bw * 0.05, by - bh * 0.3, bw * 0.38, bh * 0.16, 12, rng, 0.05), dp[2])     # lit back
+    rump = (x - face * bw * 0.44, by - bh * 0.12)
     poly(dr, blob(rump[0], rump[1], s * 0.08, s * 0.12, 7, rng, 0.1), dp[3])
     poly(dr, blob(rump[0] - face * s * 0.05, rump[1] - s * 0.02, s * 0.04, s * 0.09, 6, rng, 0.1), blk)
-    nk0 = (x + face * bw * 0.36, by - bh * 0.2)
-    head = (x + face * bw * 0.62, by - s * (0.0 if grazing else 0.42)) if not grazing else (x + face * bw * 0.6, y - s * 0.12)
-    taper(dr, nk0, head, max(4.0, s * 0.16), max(4.0, s * 0.09), dp[1])
+    # curved neck: three tapered segments bending up and forward
+    nk = [(x + face * bw * 0.32, by - bh * 0.15)]
+    head = (x + face * bw * 0.6, y - s * 0.12) if grazing else (x + face * bw * 0.56, by - s * 0.46)
+    for i, k in enumerate((0.35, 0.7, 1.0)):
+        bend = math.sin(math.pi * k) * s * 0.06
+        nk.append((nk[0][0] + (head[0] - nk[0][0]) * k - face * bend * 0.4, nk[0][1] + (head[1] - nk[0][1]) * k ** 0.8 - bend))
+    for i in range(3):
+        w0 = s * (0.17 - 0.03 * i)
+        taper(dr, nk[i], nk[i + 1], max(4.0, w0), max(4.0, w0 - s * 0.03), dp[1])
+    taper(dr, (nk[0][0] + lit * s * 0.02, nk[0][1] - s * 0.04), (nk[2][0] + lit * s * 0.02, nk[2][1] - s * 0.02),
+          max(4.0, s * 0.06), 4.0, dp[2])                                                              # lit nape
     poly(dr, [(head[0] - face * s * 0.05, head[1] - s * 0.06), (head[0] + face * s * 0.16, head[1] + s * 0.03),
               (head[0] + face * s * 0.14, head[1] + s * 0.07), (head[0] - face * s * 0.05, head[1] + s * 0.06)], dp[1])
     poly(dr, blob(head[0] + face * s * 0.15, head[1] + s * 0.05, max(S_MIN * 0.5, s * 0.03), max(S_MIN * 0.5, s * 0.025), 5, rng, 0.1), blk)
