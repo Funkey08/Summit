@@ -319,20 +319,25 @@ def lagoon(s, c, massif_svg):
 
 
 def tussock(s, x, y, h, c, r):
-    """A coiron tussock: a fan of narrow gold blades from a dark base (lit on the right)."""
-    n = r.randint(7, 10)
-    w = h * 0.9
-    s.p(smooth_path([(x - w * 0.5, y), (x - w * 0.3, y - h * 0.35), (x + w * 0.3, y - h * 0.35), (x + w * 0.5, y)]),
-        c["gold_sh"])
+    """A coiron tussock as ONE spiky fan silhouette (blade tips and valleys in one outline, so the near band
+    carries no swarm of tiny blade shapes, STYLE 6), its left/lower part in shade (light from the right)."""
+    n = max(3, min(7, int(h / 7)))  # teeth >= ~5 app px wide (STYLE 6 grain)
+    w = h * 1.0
+    pts = [(x - w * 0.42, y)]
+    shade = [(x - w * 0.42, y)]
     for i in range(n):
         t = (i + 0.5) / n
-        a = (t - 0.5) * 1.9 + r.uniform(-0.12, 0.12)
-        L = h * (0.75 + 0.35 * math.cos(a)) * r.uniform(0.8, 1.05)
-        bx = x + (t - 0.5) * w * 0.55
-        tx, ty = bx + math.sin(a) * L, y - math.cos(a) * L
-        bw = max(1.6, h * 0.06)
-        col = c["gold"] if (t > 0.35 or r.random() < 0.3) else c["gold_sh"]
-        s.p(path([(bx - bw, y - 1), (tx, ty), (bx + bw, y - 1)]), col)
+        a = (t - 0.5) * 2.0 + r.uniform(-0.1, 0.1)
+        L = h * (0.7 + 0.35 * math.cos(a)) * r.uniform(0.85, 1.05)
+        bx = x + (t - 0.5) * w * 0.5
+        tip = (bx + math.sin(a) * L, y - math.cos(a) * L)
+        val = (x + (t - 0.5 + 0.5 / n) * w * 0.55, y - h * 0.58)
+        pts += [tip, val] if i < n - 1 else [tip]
+    pts.append((x + w * 0.42, y))
+    s.p(path(pts), c["gold"])
+    # the shaded heart at the base (tips stay one connected lit ink: shaded tips leave tiny lit slivers)
+    s.p(smooth_path([(x - w * 0.4, y), (x - w * 0.3, y - h * 0.2), (x + w * 0.02, y - h * 0.26), (x + w * 0.12, y)]),
+        c["gold_sh"])
 
 
 def stone(s, x, y, sz, c, rust=False):
@@ -349,9 +354,14 @@ def foreground(s, c, H):
     s.p(smooth_path(top, close=False) + f" L1620,{H + 10} L-20,{H + 10} Z", c["terr"])
     s.p(smooth_path([(-20, 960), (400, 972), (800, 950), (1200, 930), (1620, 920)], close=False)
         + f" L1620,{H + 10} L-20,{H + 10} Z", c["terr2"])
+    # the trail to Confluencia: a pale gravel path from the viewer's feet up toward the valley floor (ref-1)
+    s.p(smooth_path([(560, H + 10), (640, 990), (760, 940), (850, 905), (905, 884), (950, 872), (958, 876),
+                     (918, 892), (880, 912), (820, 948), (740, 996), (700, H + 10)]), c["stone"])
+    s.p(smooth_path([(560, H + 10), (640, 990), (760, 940), (850, 905), (905, 884), (950, 872), (930, 884),
+                     (860, 916), (760, 960), (660, 1010), (620, H + 10)]), c["stone_sh"])
     r = random.Random(77)
     items = []
-    for _ in range(170):
+    for _ in range(900):
         x = r.uniform(-10, 1610)
         y = r.uniform(870, H + 20)
         ty = 900 if x < 700 else 900 - (x - 700) * 0.075
@@ -359,13 +369,20 @@ def foreground(s, c, H):
             continue
         if 40 < x < 720 and y < 935:
             continue  # the lagoon
-        items.append((y, x))
-    for y, x in sorted(items):
-        h = 6 + (y - 860) * 0.3
+        if y > 896 * H / 1025 and 220 < x < 1380:
+            continue  # STYLE 3: the calm foot under the app's plan line
+        h = 10 + (y - 860) * 0.4
+        # spaced, never piled: overlapping tussocks leave tiny lit/shade slivers (check.py small shapes)
+        if any(abs(x - x2) < (h + h2) * 0.45 and abs(y - y2) < (h + h2) * 0.25 for y2, x2, h2 in items):
+            continue
+        items.append((y, x, h))
+        if len(items) >= 80:
+            break
+    for y, x, h in sorted(items):
         kind = r.random()
-        if kind < 0.72:
+        if kind < 0.72 and h >= 24:
             tussock(s, x, y, h, c, r)
-        elif kind < 0.86:
+        elif kind < 0.9:
             w = h * 0.9
             s.p(smooth_path([(x - w, y), (x - w * 0.8, y - h * 0.4), (x, y - h * 0.55), (x + w * 0.8, y - h * 0.4),
                              (x + w, y)]), c["cush"])
@@ -400,16 +417,16 @@ def hut(s, c):
 
 def fence_sign(s, c):
     """Log-rail fence along the lookout and the carved park sign (no lettering)."""
-    for k, (x0, x1, y0, y1) in enumerate([(1080, 1620, 930, 902)]):
+    for k, (x0, x1, y0, y1) in enumerate([(1060, 1620, 896, 870)]):
         for px in range(int(x0), int(x1), 92):
             py = y0 + (y1 - y0) * (px - x0) / (x1 - x0)
             s.rect(px - 4, py - 46, 8, 52, c["wood_sh"])
-            s.rect(px - 4, py - 46, 3, 52, c["wood"])
+            s.rect(px - 4, py - 46, 4.5, 52, c["wood"])
         for dy in (-40, -20):
-            s.p(path([(x0, y0 + dy), (x1, y1 + dy), (x1, y1 + dy + 6), (x0, y0 + dy + 6)]), c["wood"])
-            s.p(path([(x0, y0 + dy + 4), (x1, y1 + dy + 4), (x1, y1 + dy + 6), (x0, y0 + dy + 6)]), c["wood_sh"])
+            s.p(path([(x0, y0 + dy), (x1, y1 + dy), (x1, y1 + dy + 8), (x0, y0 + dy + 8)]), c["wood"])
+            s.p(path([(x0, y0 + dy + 4), (x1, y1 + dy + 4), (x1, y1 + dy + 8), (x0, y0 + dy + 8)]), c["wood_sh"])
     # the sign: a wide carved board on two posts
-    sx, sy = 1440, 900
+    sx, sy = 1450, 872
     s.rect(sx - 46, sy - 70, 8, 74, c["wood_sh"])
     s.rect(sx + 40, sy - 70, 8, 74, c["wood_sh"])
     s.p(path([(sx - 60, sy - 104), (sx + 62, sy - 108), (sx + 62, sy - 64), (sx - 60, sy - 60)]), c["wood"])
@@ -490,9 +507,9 @@ def build(mode, W, H):
     foreground(s, c, H)
     fence_sign(s, c)
     # guanacos on the terrace (true size ~95 px at 30 m), in front of the fence
-    guanaco(s, 1170, 960, 132, c, facing=-1)
-    guanaco(s, 1290, 934, 94, c, facing=1, grazing=True)
-    guanaco(s, 930, 902, 54, c, facing=-1)
+    guanaco(s, 1190, 898, 118, c, facing=-1)
+    guanaco(s, 1300, 888, 84, c, facing=1, grazing=True)
+    guanaco(s, 930, 884, 50, c, facing=-1)
     if c["lamp"]:
         s.add('<g id="motion-windows">')
         s.circle(124, 830, 60, s.rgrad([(0, c["lamp"], 0.3), (1, c["lamp"], 0)], 124, 830, 60))
