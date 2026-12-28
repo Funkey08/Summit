@@ -516,7 +516,8 @@ def build(mode, W, H):
         kj.rowboat(s, bx_, by_, bw, J["wood"], J["deep"], bx_, flip, rower=(J["coat"], J["hat"]), refl=c["lake_tint"])
         mclose(s)
     # the torii in the shallows with a broken reflection under each pillar
-    kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl={"noon": "#6a3a52", "night": "#24183a", "dusk": "#6a3a50"}[mode])
+    kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl={"noon": "#6a3a52", "night": "#24183a", "dusk": "#6a3a50"}[mode],
+             top={"noon": "#4a4a58", "night": "#24244a", "dusk": "#4a3e58"}[mode])
 
     # ---- lake-shore houses on the right bank (behind the maple): white plaster, dark timber, grey tile roofs
     HK = dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"])

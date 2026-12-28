@@ -285,7 +285,7 @@ def pagoda(s, x, y, h, V, Rf, D, L=-1, light=None, seed=5):
     s.p(smooth_path([(x - 1.8 * u, yy - 24 * u), (x, yy - 29 * u), (x + 1.8 * u, yy - 24 * u)]), D)
 
 
-def torii(s, x, y, h, V, D, L=-1, refl=None):
+def torii(s, x, y, h, V, D, L=-1, refl=None, top="#4a4a58"):
     """A vermilion torii: two slightly splayed pillars (lit/shade halves) on black footings, the nuki tie beam, the
     gakuzuka strut, the shimaki under the black kasagi lintel whose ends sweep up. V = [lit, mid, shade]."""
     u = h / 100.0
@@ -298,8 +298,10 @@ def torii(s, x, y, h, V, D, L=-1, refl=None):
         s.p(path([(bx - pw / 2, y), (tx - pw * 0.42, y - h + 12 * u), (tx + pw * 0.42, y - h + 12 * u), (bx + pw / 2, y)]), V[0])
         s.p(path([(bx + f * pw * 0.05, y), (tx + f * pw * 0.05, y - h + 12 * u), (tx + f * pw * 0.42, y - h + 12 * u), (bx + f * pw / 2, y)]), V[2])
         s.p(path([(bx - pw * 0.62, y + 1), (bx - pw * 0.55, y - 7 * u), (bx + pw * 0.55, y - 7 * u), (bx + pw * 0.62, y + 1)]), D)
-        if refl:
-            s.p(path([(bx - pw / 2, y + 2), (bx + pw / 2, y + 2), (bx + pw * 0.45, y + 2 + h * 0.3), (bx - pw * 0.45, y + 2 + h * 0.3)]), refl)
+        if refl:   # a reflection broken by ripple gaps (a solid bar read as the pillar standing on a post)
+            for (a_, b_, dx_) in ((0.0, 0.17, 0.0), (0.19, 0.3, 1.0)):
+                s.p(path([(bx - pw / 2 + dx_, y + 2 + h * a_), (bx + pw / 2 + dx_, y + 2 + h * a_), (bx + pw * 0.45 + dx_, y + 2 + h * b_),
+                          (bx - pw * 0.45 + dx_, y + 2 + h * b_)]), refl)
     # nuki tie beam (ends poke out), lit top edge
     ny = y - h + 30 * u
     s.rect(x - half - 9 * u, ny, 2 * (half + 9 * u), 5.5 * u, V[1])
@@ -309,10 +311,13 @@ def torii(s, x, y, h, V, D, L=-1, refl=None):
     ky = y - h + 12 * u
     s.p(smooth_path([(x - half - 13 * u, ky - 3 * u), (x, ky + 0.5 * u), (x + half + 13 * u, ky - 3 * u), (x + half + 12 * u, ky + 2.5 * u),
                      (x, ky + 5 * u), (x - half - 12 * u, ky + 2.5 * u)]), V[1])
-    s.p(smooth_path([(x - half - 20 * u, ky - 11 * u), (x - half, ky - 5.5 * u), (x, ky - 4 * u), (x + half, ky - 5.5 * u), (x + half + 20 * u, ky - 11 * u),
-                     (x + half + 17 * u, ky - 3.5 * u), (x, ky + 0.8 * u), (x - half - 17 * u, ky - 3.5 * u)]), D)
-    s.p(smooth_path([(x - half - 20 * u, ky - 11 * u), (x - half, ky - 5.5 * u), (x, ky - 4 * u), (x + half, ky - 5.5 * u), (x + half + 20 * u, ky - 11 * u),
-                     (x + half, ky - 4.0 * u), (x, ky - 2.6 * u), (x - half, ky - 4.0 * u)]), V[0] if False else D)
+    # c2: the kasagi as a heavy black beam whose ends sweep up to sharp tips (the smooth curve read as a banana),
+    # with a lit top edge
+    s.p(path([(x - half - 22 * u, ky - 13 * u), (x - half - 10 * u, ky - 7.5 * u), (x, ky - 5.5 * u), (x + half + 10 * u, ky - 7.5 * u),
+              (x + half + 22 * u, ky - 13 * u), (x + half + 19 * u, ky - 5.5 * u), (x + half + 8 * u, ky - 1.5 * u), (x, ky + 0.2 * u),
+              (x - half - 8 * u, ky - 1.5 * u), (x - half - 19 * u, ky - 5.5 * u)]), D)
+    s.p(path([(x - half - 20 * u, ky - 12.2 * u), (x - half - 10 * u, ky - 7.5 * u), (x, ky - 5.5 * u), (x + half + 10 * u, ky - 7.5 * u),
+              (x + half + 20 * u, ky - 12.2 * u), (x + half + 10 * u, ky - 6.0 * u), (x, ky - 4.2 * u), (x - half - 10 * u, ky - 6.0 * u)]), top)
 
 
 def rowboat(s, x, y, w, Wd, D, seed, flip=1, rower=None, refl=None):
