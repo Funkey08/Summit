@@ -44,6 +44,10 @@ CULTURES = dict(
                         win="arched", extras=("parapet",)),
     caucasus=dict(roof="gable", pitch=0.40, wall_h=0.60, storeys=2, timber=False, front=0.45, eave=0.06,
                   win="rows", extras=("balcony",)),
+    # Inca (Machu Picchu / Huayna Picchu): fitted grey granite walls, steep ichu-grass thatch gable, trapezoid
+    # door and niches, no glazed windows; drawn by _inca_house (walls lean in: the trapezoid IS the grammar)
+    inca=dict(roof="thatch_steep", pitch=1.35, wall_h=0.50, storeys=1, timber=False, front=0.55, eave=0.05,
+              win="niches", extras=("trapezoid",)),
 )
 CULTURE_NAMES = sorted(CULTURES)
 
@@ -79,6 +83,8 @@ def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=
     gcol = fcol                                         # gable-end triangle: the upper storey's material
     if culture == "east_african":                      # round hut: cylinder + thatch cone
         return _round_hut(dr, x, base, w, inks, lit_side, night, lit, rng, s)
+    if culture == "inca":                              # stone walls, steep thatch, trapezoid openings
+        return _inca_house(dr, x, base, w, inks, lit_side, night, lit, rng, s, flip)
     if "stilts" in P["extras"]:
         st = h * 0.35
         for k in np.linspace(x0 + w * 0.08, x0 + w * 0.92, 4):
@@ -215,6 +221,131 @@ def _round_hut(dr, x, base, w, inks, lit_side, night, lit, rng, s):
     rect = [x - dw / 2, base - hw * 0.75, x + dw / 2, base]
     dr.rectangle(rect, fill=(255, 196, 120) if on else inks["opening"])
     return [rect] if on else []
+
+
+def _inca_house(dr, x, base, w, inks, lit_side, night, lit, rng, s, flip=False):
+    """Inca house (wayrona/kancha type): walls of fitted granite leaning inward (front gable end a trapezoid),
+    a steep ichu thatch gable twice the wall height, a trapezoid door and one or two trapezoid niches, a pale
+    course line every ~1/3 of the wall (the fitted blocks read as courses, never as speckle)."""
+    wall, roof = inks["wall"], inks["roof"]
+    wf = w * 0.55
+    ws = w - wf
+    h = w * 0.50
+    x0 = x - w / 2
+    xf0, xf1 = (x0, x0 + wf) if not flip else (x0 + ws, x0 + w)
+    xs0, xs1 = (x0 + wf, x0 + w) if not flip else (x0, x0 + ws)
+    lean = wf * 0.06                                     # Inca batter: walls lean in ~6 % of the front width
+    yt = base - h
+    front_lit = (not flip) == lit_side
+    fcol = wall[2] if front_lit else wall[1]
+    scol = wall[1] if front_lit else wall[0]
+    _poly(dr, [(xs0, base), (xs1, base), (xs1 - (lean if not flip else -lean), yt), (xs0, yt)], scol)
+    _poly(dr, [(xf0, base), (xf1, base), (xf1 - lean, yt), (xf0 + lean, yt)], fcol)
+    # courses: 2 slightly darker lines across the front (>= 2 app px apart, 1 app px thick)
+    for k in (0.36, 0.70):
+        yy = base - h * k
+        if h * 0.33 >= 3 * s:
+            dr.rectangle([xf0 + lean * k + s, yy - s * 0.5, xf1 - lean * k - s, yy + s * 0.5],
+                         fill=wall[1] if front_lit else wall[0])
+    # steep thatch gable: front triangle in stone (gable walls are stone), thatch planes above
+    ax = (xf0 + xf1) / 2
+    rise = (wf / 2) * 1.35
+    apex = (ax, yt - rise)
+    _poly(dr, [(xf0 + lean, yt + 0.5), apex, (xf1 - lean, yt + 0.5)], fcol)
+    eave = w * 0.06
+    dxs = (xs1 - xs0) if not flip else -(xs1 - xs0)
+    far = (xs1 + eave) if not flip else (xs0 - eave)
+    near_e = xf1 if not flip else xf0
+    _poly(dr, [apex, (apex[0] + dxs, apex[1]), (far, yt + eave * 0.6), (near_e, yt + eave * 0.6)],
+          roof[2] if lit_side == (not flip) else roof[1])
+    bw = max(s * 2.0, w * 0.06)                          # thick thatch edge over the gable (ichu bundles)
+    lo, ro = (xf0 - eave, yt + eave * 0.6), (xf1 + eave, yt + eave * 0.6)
+    _poly(dr, [lo, apex, ro, (ro[0] - bw * 0.7, ro[1] + bw * 0.4), (apex[0], apex[1] + bw * 1.2),
+               (lo[0] + bw * 0.7, lo[1] + bw * 0.4)], roof[0])
+    # trapezoid door (narrower at the top) and a niche beside it
+    dw = max(grain.WINDOW * s * 1.5, wf * 0.24)
+    dh = min(h * 0.72, dw * 2.1)
+    dx = (xf0 + xf1) / 2
+    on = night and rng.random() < lit
+    dcol = (255, 196, 120) if on else inks["opening"]
+    _poly(dr, [(dx - dw / 2, base), (dx + dw / 2, base), (dx + dw * 0.32, base - dh), (dx - dw * 0.32, base - dh)], dcol)
+    out = [[dx - dw / 2, base - dh, dx + dw / 2, base]] if on else []
+    nw = max(grain.WINDOW * s, wf * 0.10)
+    if xs1 - xs0 >= nw * 3:
+        nx = (xs0 + xs1) / 2
+        ny = base - h * 0.55
+        _poly(dr, [(nx - nw / 2, ny + nw), (nx + nw / 2, ny + nw), (nx + nw * 0.32, ny - nw * 0.6),
+                   (nx - nw * 0.32, ny - nw * 0.6)], inks["opening"])
+    dr.rectangle([x0 - eave * 0.4, base - max(s * 0.8, 1), x0 + w + eave * 0.4, base + max(s * 0.6, 1)],
+                 fill=tuple(int(c * 0.6) for c in scol))
+    return out
+
+
+def terrace(img, x0, x1, base, unit_w, inks, storeys=2, sun="left", night=False, lit=0.7, seed=1, tenement=False,
+            step=0.0):
+    """British row: a TERRACE of joined 2-storey houses (Fort William high street: harled/painted fronts in 2-3
+    alternating wall inks, one continuous slate roof with chimney stacks on the party walls, sash windows in
+    regular rows, doors at the street) or, with tenement=True, a 4-storey stone TENEMENT block (Edinburgh Old
+    Town: flat ashlar front, tall regular windows, crow-stepped gable end on the sun side, stacks on the ridge).
+    One flat facade band like the Victoria Peak / Diamond Head skylines: few inks, no per-house roofs.
+    `step` (canvas px per unit) lets a terrace climb a street. Returns lit window rects."""
+    rng = np.random.default_rng(seed)
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    L = sun == "left"
+    wall, roof = inks["wall"], inks["roof"]
+    storeys = 4 if tenement else storeys
+    fh = unit_w * (0.62 if not tenement else 0.40) * storeys
+    n = max(1, int(round((x1 - x0) / unit_w)))
+    uw = (x1 - x0) / n
+    tones = [wall[2], wall[1], (wall[2] if tenement else tuple(min(255, c + 14) for c in wall[1]))]
+    lit_rects = []
+    ww = max(grain.WINDOW * s, uw * 0.16)
+    wh = ww * 1.7
+    rise = fh * (0.28 if not tenement else 0.22)
+    for i in range(n):
+        a, b = x0 + i * uw, x0 + (i + 1) * uw
+        bb = base - i * step
+        top = bb - fh
+        col = tones[0] if tenement else tones[int(rng.integers(0, 3))]
+        dr.rectangle([a, top, b + 0.5, bb], fill=col)
+        # roof: one slate plane over each unit (continuous band), stacks on party walls
+        _poly(dr, [(a - 0.5, top), (a + uw * 0.18, top - rise), (b + uw * 0.18 + 0.5, top - rise), (b + 0.5, top)],
+              roof[1])
+        if i % (1 if tenement else 2) == 0:
+            cw = max(grain.MIN_SHAPE * s, uw * 0.12)
+            dr.rectangle([a - cw / 2 + uw * 0.18, top - rise - cw * 0.9, a + cw / 2 + uw * 0.18, top - rise * 0.5],
+                         fill=roof[0])
+        cols = 2 if uw < 14 * s else 3
+        for r in range(storeys):
+            cy = top + fh * (r + 0.55) / storeys
+            for k in range(cols):
+                cx = a + uw * (k + 0.5) / cols
+                if r == storeys - 1 and k == 0 and not tenement:
+                    continue                                    # the door's place
+                on = night and rng.random() < lit
+                rect = [cx - ww / 2, cy - wh / 2, cx + ww / 2, cy + wh / 2]
+                dr.rectangle(rect, fill=(255, 210, 132) if on else inks["opening"])
+                if on:
+                    lit_rects.append(rect)
+        if not tenement:
+            dw = max(grain.WINDOW * s, uw * 0.16)
+            dx = a + uw / (2 * cols)
+            dr.rectangle([dx - dw / 2, bb - fh / storeys * 0.7, dx + dw / 2, bb], fill=inks["accent"])
+    # the end wall toward the sun: shade plane on the far end, crow steps on a tenement's lit gable
+    endx = x0 if L else x1
+    ew = uw * 0.35
+    ytop = base - (0 if L else (n - 1) * step) - fh
+    side = [endx - ew, ytop, endx, base - (0 if L else (n - 1) * step)] if L else \
+           [endx, ytop, endx + ew, base - (n - 1) * step]
+    dr.rectangle(side, fill=wall[2] if L else wall[0])
+    if tenement:
+        st = max(grain.MIN_SHAPE * s, ew / 3)
+        for j in range(3):
+            xa = side[0] + j * st if L else side[2] - (j + 1) * st
+            dr.rectangle([xa, ytop - rise * (j + 1) / 3, xa + st, ytop], fill=wall[2] if L else wall[0])
+    dr.rectangle([x0, base - max(s * 0.8, 1), x1, base + max(s * 0.6, 1)], fill=tuple(int(c * 0.55) for c in wall[0]))
+    return lit_rects
 
 
 # ---- landmarks (one hero landmark per scene, STYLE.md sec. 4.3) -------------------------------------------
