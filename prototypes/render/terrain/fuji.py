@@ -109,8 +109,8 @@ def skirt_stands(img, lab, R, tod, s, line):
                                + 6 * np.sin(x / W * 41.0)) * s
     haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
     ramp = [tuple(c) for c in R["_dem_forest"]]          # the skirt's own DEM forest inks (no new inks)
-    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=11, seed=17,
-                  clearings=0.25, gullies=5)
+    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=11 if tod != "night" else 18, seed=17,
+                  clearings=0.25 if tod != "night" else 0.35, gullies=5)
 
 
 def headland(W, H):
@@ -178,13 +178,13 @@ def extras(style, mo):
         if line is not None:
             ground = lambda x: float(line[int(np.clip(x, 0, W - 1))]) - 3 * s    # noqa: E731
             haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
-            far_inks = {k: ([P.mix(c, haze, 0.35) for c in v] if isinstance(v, list) else v)
+            far_inks = {k: ([P.mix(c, haze, 0.35) for c in v] if isinstance(v, list) and not nt else v)
                         for k, v in _inks("japanese", tod).items()}
             if not nt:
                 far_inks["wall"] = [P.mix(c, haze, 0.45) for c in P.ramp("#c8bca8", 3, 0.10, 0.06)]
             # onsen town (east = left): one calm band of joined facades, hotels 4-8 storeys
             lit += kit.town_band(img, 0.04 * W, 0.20 * W, ground, 12 * s, far_inks, sun=SUN, night=nt,
-                                 lit=0.7, seed=8, blocks=(10, 24))
+                                 lit=0.7 if not nt else 0.4, seed=8, blocks=(10, 24))
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
             green = [tuple(c) for c in R["_dem_forest"]]
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
