@@ -37,8 +37,8 @@ TITLE_X, TITLE_Y = app_to_design(512, 287)   # the title box's corner in design 
 # the Aiguilles de Chamonix: (centre design x, half width, tip height above the plinth, lean); to the left Charmoz,
 # Grépon, Blaitière, Plan, lower and of different widths; the Aiguille du Midi (station) the tallest, just right of
 # the title box. The left skyline is pressed onto a plinth level so no rock enters the title box (STYLE.md 3).
-NEEDLES = [(40, 18, 20, -0.2), (104, 22, 52, 0.25), (200, 16, 18, -0.1), (262, 26, 40, 0.2), (372, 18, 22, -0.2),
-           (430, 22, 34, 0.1), (520, 20, 96, -0.1)]
+NEEDLES = [(36, 16, 16, -0.2), (98, 24, 50, 0.3), (150, 10, 22, 0.0), (206, 14, 12, -0.1), (262, 28, 42, 0.25),
+           (318, 12, 20, -0.3), (378, 18, 26, -0.2), (436, 24, 34, 0.15), (520, 20, 96, -0.1)]
 
 
 def plinth_ridge(x):
@@ -125,13 +125,17 @@ def build(mode, W, H):
         tx = cx + lean * hw
         ty = top(tx)
         rx = cx + hw
-        foot = plinth(rx) - 8
-        s.p(g.path([(tx, ty - 2), (rx + 4, top(rx + 4)), (rx + 6, foot), (tx + hw * 0.25, foot + 10),
-                    (tx + 2, ty + (foot - ty) * 0.45)]), P.ink("granite", 3))
+        pf = plinth(rx)
+        # the flank shade: full width under the tip, narrowing to a gully that runs on to the plinth's foot (a flat
+        # end mid-face reads as a pennant, a full-width band to the foot as a ruled stripe)
+        s.p(g.path([(tx, ty - 2), (rx + 4, top(rx + 4)), (rx + 3, ty + (pf - ty) * 0.5), (tx + hw * 0.45, pf + 4),
+                    (tx + hw * 0.15, pf + 4), (tx + 1, ty + (pf - ty) * 0.4)]), P.ink("granite", 3))
     # snow sits in the cols between the needles (ref-1): hung from the skyline at each col, deepest at the col and
     # tapering up both flanks, so it is cut by the silhouette and never floats as a lens
     sg = random.Random(5)
-    for (ax, _, _, _), (bx, _, _, _) in zip(NEEDLES, NEEDLES[1:]):
+    for ci, ((ax, _, _, _), (bx, _, _, _)) in enumerate(zip(NEEDLES, NEEDLES[1:])):
+        if ci in (1, 4, 6):   # some cols stay bare (ref-1: snow lies unevenly), so the row is no even crown
+            continue
         colx = (ax + bx) / 2 + sg.uniform(-6, 6)
         ww = min(sg.uniform(26, 38), (bx - ax) / 2)
         dmax = sg.uniform(12, 20)
