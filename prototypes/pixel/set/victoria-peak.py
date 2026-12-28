@@ -368,8 +368,11 @@ class Scene:
                 put(img, int(round(wx + dx1 * t * 0.6)), y, P('steel', 1))
         rect(img, wx - 1, wy - 1, wx + 2, wy + 2, P('steel', 0))
         # harbourfront wall
-        rect(img, 0, WL - 2, W, WL, P('steel', 1) if not night else P('steel', 2))
-        rect(img, 0, WL - 2, W, WL - 1, P('slab', 2))
+        rect(img, 0, WL - 3, W, WL, P('steel', 1) if not night else P('steel', 2))
+        rect(img, 0, WL - 3, W, WL - 2, P('slab', 2) if not night else P('slab', 1))
+        if night:                                            # promenade lamps along the Central waterfront
+            for x in range(3, W, 7):
+                put(self.lights, x, WL - 3, P('lit'))
 
     # ---- promenade --------------------------------------------------------------------------------
     def _promenade(self, r):
@@ -516,7 +519,7 @@ class Scene:
                 continue
             near = y > WL + 18
             rect(img, x, y, x + ln, y + 1, P('crest') if not near or k % 3 else Wr[1])
-            rect(img, x + 1, y + 1, x + ln - 1, y + 2 + (1 if near else 0), Wr[4] if not night else Wr[3])
+            rect(img, x + 1, y + 1, x + ln - 1, y + 2 + (1 if near else 0), Wr[4])
         # one glitter path under the sun / moon
         ox = self.orb[0]
         gr = rng(400 + fi)
