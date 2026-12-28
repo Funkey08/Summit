@@ -60,14 +60,26 @@ PAL = {
 
 # hand-traced crest (design px, 1600 wide) from ref-4 + notes: the wall's east end falls away to the left, the
 # summit is one tooth near the left of the climbing section, then a long, roughly level saw-toothed crest
-CREST = [(330, 470), (400, 420), (452, 380), (498, 350), (530, 318), (556, 326), (596, 276), (628, 286), (664, 244),
-         (694, 254), (728, 214), (760, 224), (796, 186), (826, 196), (858, 162), (888, 172), (918, 138), (944, 148),
-         (966, 114), (986, 100), (1004, 116), (1028, 106), (1054, 134), (1082, 126), (1112, 152), (1150, 144),
-         (1180, 168), (1214, 160), (1250, 184), (1290, 178), (1330, 202), (1370, 196), (1410, 222), (1460, 218),
-         (1510, 244), (1560, 240), (1610, 262)]
+# c3 redraw (lead 05:08: the c2 wall read as organ pipes): ONE massif with a jagged skyline of a few pointed
+# summits -- Carstensz Pyramid (960, 92), a deep notch, the second summit, then the ridge stepping down east --
+# cut into 3-4 facets of very different width by slanted aretes, crossed by long steep bedding ledges (ref-4, ref-1)
+CREST = [(300, 540), (360, 506), (420, 478), (470, 452), (520, 418), (560, 392), (600, 372), (640, 340), (664, 348),
+         (690, 360), (722, 318), (760, 270), (790, 252), (812, 236), (834, 250), (850, 262), (880, 206), (905, 170),
+         (930, 128), (960, 92), (978, 110), (992, 104), (1012, 140), (1040, 178), (1062, 160), (1086, 140), (1110, 126),
+         (1132, 146), (1160, 168), (1188, 162), (1214, 176), (1250, 204), (1286, 196), (1320, 186), (1352, 212),
+         (1400, 236), (1430, 230), (1470, 252), (1540, 274), (1610, 292)]
 FOOT = 560
-# the title box (upper-left 40 % x 35 % = x < 640, y < 359) stays sky: the crest's east end is lowered there
-CREST = [(x, y if x >= 700 else min(FOOT - 40, y + (700 - x) * 1.1 + (10 if i % 2 else -6))) for i, (x, y) in enumerate(CREST)]  # keep teeth on the lowered east end
+# aretes / facet edges: (crest x, list of (x, y) down to the foot); kinked, slanted, never parallel
+ARETES = [
+    (640, [(640, 340), (626, 420), (632, 500), (610, 640)]),
+    (812, [(812, 236), (790, 330), (800, 430), (770, 640)]),
+    (960, [(960, 92), (975, 220), (1000, 380), (996, 480), (1020, 640)]),
+    (1040, [(1040, 178), (1060, 300), (1068, 440), (1090, 640)]),
+    (1110, [(1110, 126), (1140, 260), (1170, 420), (1200, 640)]),
+    (1320, [(1320, 186), (1312, 330), (1340, 470), (1336, 640)]),
+]
+# facet tones between consecutive edges (west end, ..., east end): lit faces broad, shade faces narrower
+FACETS = ["wall", "wall_lit", "lit2", "wall_sh", "lit2", "deep_sh", "wall"]
 
 
 def mo(s, name, group):
@@ -92,6 +104,116 @@ def crest_y(x):
     return CREST[-1][1] if x > CREST[-1][0] else CREST[0][1]
 
 
+def _edge_pts(i):
+    """Facet edge i (0 = west end, len(ARETES)+1 = east end) as a top-to-bottom polyline."""
+    if i == 0:
+        return [(270, crest_y(270)), (270, 660)]
+    if i > len(ARETES):
+        return [(1640, crest_y(1640)), (1640, 660)]
+    pts = list(ARETES[i - 1][1])
+    return pts + [(pts[-1][0], 660)]
+
+
+def wall_massif(s, c):
+    lit2 = mix(c["wall_lit"], c["wall"], 0.38) if not c["moon"] else c["wall_lit"]
+    deep_sh = mix(c["wall_sh"], c["streak"], 0.32) if not c["moon"] else c["wall_sh"]  # night: fewer inks, fewer blend specks
+    tone = {"wall": c["wall"], "wall_lit": c["wall_lit"], "lit2": lit2, "wall_sh": c["wall_sh"], "deep_sh": deep_sh}
+    wd = path(CREST + [(1640, crest_y(1640)), (1640, 660), (270, 660), (270, crest_y(270))])
+    s.p(wd, c["wall"])
+    g = random.Random(305)
+    DIP = 0.42  # beds rise to the east (down to the west), steep and long
+    # bedding planes: uneven spacing, long runs, each with its own thickness; ends taper
+    beds = []
+    b = 96
+    for gap in [44, 70, 34, 92, 52, 40, 78, 58, 36, 66, 48, 84, 40, 60, 54]:
+        b += gap
+        x0 = g.uniform(260, 700)
+        x1 = g.uniform(1150, 1660)
+        if g.random() < 0.3:  # some beds break off mid-wall
+            x1 = x0 + g.uniform(300, 600)
+        beds.append((b, x0, x1, g.uniform(7, 13), g.uniform(4, 6)))
+    for i, key in enumerate(FACETS):
+        ea, eb = _edge_pts(i), _edge_pts(i + 1)
+        xa, xb = ea[0][0], eb[0][0]
+        top = [(x, crest_y(x)) for x in range(int(xa) + 4, int(xb) - 3, 6)]
+        poly = [ea[0]] + top + eb + ea[::-1][:-1]
+        col = tone[key]
+        s.p(path(poly), col)
+        lit = key in ("wall_lit", "lit2", "wall")
+        cid = s.clip(path(poly))
+        s.add(f'<g clip-path="url(#{cid})">')
+        off = g.uniform(-9, 9)  # each facet stands at its own depth: the beds jump a little at the aretes
+        under = c["wall_sh"] if lit else mix(c["wall_sh"], c["streak"], 0.55)  # two bed inks only (night aliasing)
+        if c["moon"]:  # night: a near step of the facet's own ink, so edge blends never pass through another ink
+            under = {c["wall_lit"]: c["wall"], c["wall"]: c["wall_sh"]}.get(col, c["karst_lit"])  # one value step down
+        lip = mix(col, c["ledge"], 0.75)
+        s.add('<g class="beds">')
+        for (bb, x0, x1, th, lp) in (beds if not os.environ.get("CZ_NOBEDS") else []):
+            if x1 < xa - 20 or x0 > xb + 20:
+                continue
+            y = lambda x: bb + off + DIP * (960 - x)
+            L = x1 - x0
+            n = max(4, int(L / 40))
+            upper, lower = [], []
+            for k in range(n + 1):
+                x = x0 + L * k / n
+                tp = min(1.0, (x - x0) / 60, (x1 - x) / 60)  # tapered ends
+                upper.append((x, y(x)))
+                lower.append((x, y(x) + th * max(tp, 0.05)))
+            s.p(path(upper + lower[::-1]), under)
+            if lit and not c["moon"]:  # night: no lips (thin moonlit diagonals alias into specks)
+                lp_up = [(x, yy - lp * min(1.0, (x - x0) / 80, (x1 - x) / 80)) for x, yy in upper]
+                s.p(path(lp_up + upper[::-1]), lip)
+        s.add("</g></g>")
+    # two deep gullies from the notches, narrow at the top and widening to a blunt foot, slanting with the beds
+    deep = mix(c["wall_sh"], c["streak"], 0.55) if not c["moon"] else c["karst_lit"]
+    for (pts, w0, w1) in [([(690, 360), (680, 430), (700, 520), (706, 600)], 8, 40),
+                          ([(1040, 178), (1052, 260), (1062, 360), (1070, 470), (1084, 600)], 3, 28)]:
+        n = len(pts) - 1
+        left = [(x - (w0 + (w1 - w0) * k / n) * 0.45, y) for k, (x, y) in enumerate(pts)]
+        right = [(x + (w0 + (w1 - w0) * k / n) * 0.55, y) for k, (x, y) in enumerate(pts)]
+        s.p(path(left + right[::-1]), deep)
+    # black water streaks (ref-2): two broad stains hanging from a ledge down a lit face, tapered
+    # anchored at the crest (cut by the skyline), broad, ending in a blunt foot on a ledge
+    for (x, ln, w) in []:  # c3: dropped -- any crest-hung vertical stain reads as a pillar/strip again
+        st = mix(c["wall"], c["streak"], 0.5)
+        y0 = crest_y(x) - 10
+        s.p(path([(x - w * 0.5, y0), (x + w * 0.5, y0), (x + w * 0.62 + ln * 0.05, y0 + ln * 0.7), (x + w * 0.4 + ln * 0.08, y0 + ln),
+                  (x - w * 0.45 + ln * 0.08, y0 + ln * 0.92), (x - w * 0.6 + ln * 0.04, y0 + ln * 0.5)]), st)
+
+
+def talus(s, c):
+    # one continuous talus slope rising to the wall's foot: tongues reach up the gullies, fall-line streaks,
+    # fallen blocks; its lower edge breaks into moraine
+    def top(x):
+        y = 590 + 8 * math.sin(x * 0.013) + 5 * math.sin(x * 0.041)
+        for (ax, half, up) in [(700, 150, 38), (1086, 170, 50), (880, 130, 16), (1350, 170, 26), (520, 160, 18)]:
+            u = abs(x - ax) / half
+            if u < 1:
+                y -= up * (1 + math.cos(math.pi * u)) / 2  # broad low swells (tall cones read as pyramids)
+        return y
+    xs = list(range(300, 1641, 12))
+    s.p(path([(x, top(x)) for x in xs] + [(1640, 670), (300, 670)]), c["scree"])
+    g = random.Random(71)
+    # fall-line streaks: darker strips narrow at the top, widening and spreading down-slope
+    for (sx, w) in [(742, 9), (1124, 12), (980, 7), (1250, 8), (590, 7), (1440, 8)]:
+        ty = top(sx) + 6
+        fy = 664
+        spread = (sx - 960) * 0.06
+        s.p(path([(sx - 2, ty), (sx + 2, ty), (sx + spread + w, fy), (sx + spread - w * 0.6, fy)]), c["scree_sh"])
+    # moraine lip: dark, wavy top, joins the valley floor
+    mor = [(x, 636 + 7 * math.sin(x * 0.019 + 1.3) + 4 * math.sin(x * 0.057)) for x in range(300, 1641, 20)]
+    s.p(smooth_path(mor, close=False) + " L1640,670 L300,670 Z", c["moraine"])
+    for k in range(26):
+        bx = g.uniform(330, 1560)
+        by = g.uniform(top(bx) + 14, 650)
+        r = 3 + (by - 560) * 0.08 + g.uniform(0, 3)
+        s.p(path([(bx - r * 1.3, by), (bx - r, by - r * 0.8), (bx + r * 0.3, by - r), (bx + r * 1.2, by - r * 0.4), (bx + r * 1.3, by)]),
+            c["karst"] if by > 630 else c["moraine"])
+        s.p(path([(bx - r, by - r * 0.8), (bx + r * 0.3, by - r), (bx + r * 0.5, by - r * 0.5), (bx - r * 0.6, by - r * 0.45)]),
+            c["karst_lit"] if by > 630 else c["scree_sh"])
+
+
 def build(mode, W, H):
     c = PAL[mode]
     s = Svg(W, H)
@@ -108,104 +230,11 @@ def build(mode, W, H):
             s.circle(mx, my, rr, "#cfc9f0", f'fill-opacity="{a}"')
         s.circle(mx, my, 38, "#fbf3d6")
 
-    # ---- the wall: pale limestone, fluted into vertical ribs and gullies, black water streaks (ref-2, ref-4)
-    wd = path(CREST + [(1610, FOOT + 60), (330, FOOT + 60)])
-    s.p(wd, c["wall"])
-    wc = s.clip(wd)
-    s.add(f'<g clip-path="url(#{wc})">')
-    g = random.Random(5)
-    DIP = 0.30  # bedding planes dip down to the right (ref-2/ref-4: tilted limestone slabs)
-    deep = mix(c["wall_sh"], c["streak"], 0.45)
-    # big tilted slabs: lit planes bounded above by a dipping bedding plane, of very different widths; the
-    # buttresses between them turn their shade side away from the light; a few deep gullies split them
-    x = 340.0
-    bi = 0
-    while x < 1610:
-        w = g.choice([70, 110, 150, 210, 260]) * g.uniform(0.8, 1.2)
-        x1 = min(1640, x + w)
-        top0 = crest_y(x) - 4
-        # lit slab: top edge follows the crest, its lower part ends on a dipping bedding plane (stepped)
-        steps = g.randint(1, 3)
-        yb = top0 + g.uniform(120, 300)
-        for k in range(steps):
-            ya = yb
-            yb = ya + g.uniform(70, 160)
-            sx0 = x + g.uniform(0, 14)
-            sx1 = x1 - w * g.uniform(0.28, 0.45)
-            if k == 0:
-                poly = [(sx0, crest_y(sx0) - 4)] + [(xx, crest_y(xx) - 4) for xx in range(int(sx0) + 8, int(sx1), 8)] + \
-                       [(sx1, crest_y(sx1) - 4), (sx1 - 6, ya + (sx1 - sx0) * DIP), (sx0, ya)]
-            else:
-                poly = [(sx0 + 6, ya - 18), (sx1, ya - 18 + (sx1 - sx0) * DIP), (sx1 - 8, yb + (sx1 - sx0) * DIP), (sx0 + 4, yb)]
-            s.p(path(poly), c["wall_lit"] if (bi + k) % 3 != 2 else mix(c["wall_lit"], c["wall"], 0.5))
-        # shade side of the buttress: a broad plane down its far edge, its inner edge stepped at the beds
-        sw = w * g.uniform(0.22, 0.38)
-        pts = [(x1 - sw, crest_y(x1 - sw) - 6), (x1 + 2, crest_y(x1) - 6)]
-        yy = crest_y(x1)
-        edge = []
-        ex = x1 - sw
-        ey = crest_y(ex)
-        while ey < FOOT + 60:
-            ny = ey + g.uniform(60, 130)
-            edge += [(ex, ey), (ex, ny)]
-            ex += g.uniform(-10, 14)
-            ey = ny
-        s.p(path(pts + [(x1 + 2, FOOT + 60)] + edge[::-1]), c["wall_sh"])
-        # deep gully between this buttress and the next (only a few: 1 in 3)
-        if g.random() < 0.34 and x1 < 1580:
-            gw = g.uniform(10, 18)
-            s.p(path([(x1 - 2, crest_y(x1) + 8), (x1 + 4, crest_y(x1) + 8), (x1 + gw, FOOT + 60), (x1 - gw * 0.8, FOOT + 60)]), deep)
-        x = x1
-        bi += 1
-    # bedding planes: a few long dipping seams of shade crossing several buttresses at uneven gaps
-    for k in range(0):  # bedding seams dropped: free diagonal strokes read as sticks; the stepped slab feet carry the beds
-        x0 = g.uniform(380, 1400)
-        ln = g.uniform(140, 360)
-        y0 = crest_y(x0) + g.uniform(60, 330)
-        th = g.uniform(3, 5)
-        s.p(path([(x0, y0), (x0 + ln, y0 + ln * DIP), (x0 + ln - 6, y0 + ln * DIP + th), (x0 + 4, y0 + th * 1.2)]), c["wall_sh"])
-    # water streaks: two dark stains hanging from the crest down a shade plane, one rust stain (ref-2)
-    for k, x in enumerate([g.uniform(780, 840), g.uniform(1130, 1200), g.uniform(1420, 1480)]):
-        top = crest_y(x) - 6
-        ln = g.uniform(170, 260)
-        w = g.uniform(12, 18)
-        col = c["rust"] if k == 1 else c["streak"]
-        s.p(smooth_path([(x - w * 0.5, top), (x + w * 0.6, top), (x + w * 0.5, top + ln * 0.5), (x + w * 0.2, min(FOOT, top + ln)),
-                         (x - w * 0.1, min(FOOT, top + ln * 0.7)), (x - w * 0.4, top + ln * 0.3)], close=True), col, 'fill-opacity="0.8"')
-    # a few short broken ledges: lit steps only (a shaded underside read as floating shelves)
-    for (x0, y0, x1, y1) in []:  # ledges dropped: at poster scale they read as stray white dashes
-        segs = 9
-        for k in range(segs):
-            if g.random() < 0.45:
-                continue
-            ta, tb = k / segs, (k + g.uniform(0.3, 0.6)) / segs
-            ax, ay = x0 + (x1 - x0) * ta, y0 + (y1 - y0) * ta + g.uniform(-6, 6)
-            bx, by = x0 + (x1 - x0) * tb, ay + (y1 - y0) * (tb - ta)
-            s.p(path([(ax, ay), (bx, by), (bx - 4, by + 3), (ax + 3, ay + 3.5)]), c["ledge"])
-    s.add("</g>")
-
-    # ---- the scree apron at the foot (STYLE 10: one pale apron, never cones): a single sheet whose top edge
-    # swells gently up under each big gully, a shaded lower band, both with soft wavy edges
-    ap = []
-    for x in range(300, 1621, 20):
-        y = 556
-        for (ax, half) in [(560, 200), (846, 250), (1112, 230), (1392, 200)]:
-            u = abs(x - ax) / half
-            if u < 1:
-                y -= 30 * (1 - u * u) ** 2
-        ap.append((x, y + 3 * math.sin(x * 0.05)))
-    s.p(smooth_path(ap, close=False) + " L1620,664 L300,664 Z", c["scree"])
-    sh = [(x, 584 + 6 * math.sin(x * 0.021) + 4 * math.sin(x * 0.07)) for x in range(300, 1621, 30)]
-    s.p(smooth_path(sh, close=False) + " L1620,664 L300,664 Z", c["scree_sh"])
-    # dark moraine and fallen blocks closing the valley head
-    s.p(smooth_path([(300, 616), (520, 600), (760, 606), (1000, 596), (1240, 604), (1610, 590)], close=False)
-        + " L1610,664 L300,664 Z", c["moraine"])
-    gb = random.Random(14)
-    for k in range(22):
-        bx, by = gb.uniform(330, 1300), gb.uniform(600, 640)
-        r = gb.uniform(4, 10)
-        s.p(path([(bx - r, by), (bx - r * 0.7, by - r * 0.8), (bx + r * 0.3, by - r), (bx + r, by - r * 0.3), (bx + r * 0.9, by)]),
-            c["scree"] if gb.random() < 0.5 else c["karst_lit"])
+    # ---- the wall (c3): ONE massif, facets of very different width split by slanted aretes, long steep bedding
+    # ledges running across the whole wall (the limestone dips steeply, ref-4/ref-1), two deep gullies, two water
+    # streaks; then one talus slope rising to the wall's foot with tongues up the gullies
+    wall_massif(s, c)
+    talus(s, c)
 
     # ---- the valley sides: dark bare karst ridges and cliffs (ref-1, ref-3), nearer than the wall; bedded
     # limestone in irregular broken steps, not even stripes
@@ -231,6 +260,10 @@ def build(mode, W, H):
     karst([(1610, 430), (1566, 438), (1520, 468), (1470, 480), (1420, 516), (1370, 550), (1320, 590), (1270, 640),
            (1250, 664), (1610, 664)], 12, -0.2)
     mirror_src = s.since(m0)
+    import re
+    # the squeezed mirror (K 0.16) turns the bedding ledges and stars into specks: mirror the masses only
+    mirror_src = re.sub(r'<g class="beds">.*?</g>', '', mirror_src, flags=re.S)
+    mirror_src = re.sub(r'<!--mark:stars:stars-->.*?<!--/mark:stars-->', '', mirror_src, flags=re.S)
 
     # ---- mist wrapping the crest at the right (ref-4, ref-6): late-morning cloud against the face
     # (no cloud: a cloud_mass on the crest read as a floating flat-bottomed lens at every hour; the mornings are clear)
@@ -462,4 +495,4 @@ def render(peak, build_fn, wall_mode):
 
 if __name__ == "__main__":
     import galib
-    galib.render_set(build, "carstensz", hours=("noon", "night", "dawn"), wall_mode="dawn", layers=True)
+    galib.render_set(build, "carstensz", hours=("noon", "night"), wall_mode="noon", layers=True)  # c3: dawn dropped (inks 7)
