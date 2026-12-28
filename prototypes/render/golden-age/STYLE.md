@@ -247,3 +247,12 @@ file until they are merged into galib (galib names are only added, never renamed
 - A snow mantle hung from a steeply falling skyline (a ramp into a col) runs down as a white wall; taper its depth
   to ~0 over the first 50 units (`depth(x) *= clamp((x - x0) / 50)`), and galib.snow_cap no longer clamps a tongue
   into a vertical edge at x0.
+- Narrow lit spur strips cut into a broad shade face (summit -> forest) read as pale hanging fingers/posts, even
+  along the face's fall lines (tried and reverted on Mont Blanc c2); break a big face at the skyline instead.
+- A stepped glow around a tiny hut with two square windows reads as a face with eyes; give tiny lights one warm
+  window dash and no glow, and keep every glow centred on a visible light source (a lit window, a lamp, a fire).
+- Motion marks: a mark that holds ground or a building (train + rails, house + its lit windows) moves the ground in
+  the app; mark only the moving thing. A cloud whose foot hides behind a nearer forest is cut there by the exporter,
+  so it only sways 10 px (export_looks.py); clouds meant to drift far must be drawn free of occluders.
+- Night inks: count them in 32-level bins (check.py); a darker night forest and a lifted plain separate the land
+  into value steps better than lifting everything (Kilimanjaro c2: lifting both merged them into 2 steps).
