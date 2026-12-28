@@ -1,4 +1,6 @@
 {
+ "routeEdits": [{"from": 38, "to": 41, "points": [[596, 698, 1], [603, 692, 1], [612, 686, 1]]}],
+ "routeFrom": 0.3481,
  "note": "Observation Hill from Hut Point Ridge, McMurdo Station, late December under the midnight sun. The dark volcanic cone of Observation Hill (230 m) with its summit cross, McMurdo's long, low buildings in painted metal cladding (blue, green, brown, tan) along the flat at its foot, the white fuel tanks on the slope below the ridge, the flat McMurdo Ice Shelf and the islands beyond on the right. In front: the ridge's dark scoria and scree with a few snow patches and boulders. South polar skuas circle; no plants.",
  "mountain": {
   "snow": {
