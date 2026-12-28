@@ -435,7 +435,7 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     if night:
-        galib.moon_glitter(s, {}, 1100, WATER + 6, WATER + 140, 110, n=10, spread=70, name="moon-glints", colour=c["streak"])
+        galib.moon_glitter(s, {}, 1110, WATER + 6, WATER + 125, 113, n=8, spread=95, name="moon-glints", colour=c["streak"])
 
     # ---- far-shore villages (after the mirror: houses reflect as boxes): onsen ryokan to the left, houses to the right
     hr = random.Random(44)
