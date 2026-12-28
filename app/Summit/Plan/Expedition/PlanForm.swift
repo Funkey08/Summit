@@ -1,3 +1,4 @@
+import AppKit
 import SummitCore
 import SummitScene
 import SwiftUI
@@ -22,6 +23,31 @@ enum PlanForm {
     /// The ruled lines: pencil, quiet.
     static let rule = Color(hex: 0x6A645C).opacity(0.34)
     static let labelFace = "AvenirNextCondensed-DemiBold"
+    /// Row labels and the corner coordinates: large enough to read at 1x (the 10 pt labels and
+    /// 9 pt coordinates read as ~8 px and ~7 px print in review).
+    static let labelSize: CGFloat = 11.5
+    static let coordinateSize: CGFloat = 11
+    /// The flag on the peak row: a real rectangle at 1x (the 8.5 pt kicker flag shrank to a dot).
+    static let flagHeight: CGFloat = 11
+    /// A circled choice's ring reaches this far past its word on each side.
+    static let ringPad: CGFloat = 8
+
+    /// Column starts (ring edges, from the row's pulled-in left edge) for options spread over the
+    /// value line: the set-off words fill it, and the minutes and seasons take the same columns.
+    /// Each column is as wide as its widest option over all the rows, so a long season word never
+    /// runs into the next column.
+    static func grid(_ rows: [[String]]) -> [CGFloat] {
+        let font = NSFont(name: "AvenirNext-DemiBold", size: 12.5) ?? .systemFont(ofSize: 12.5, weight: .semibold)
+        let n = rows.map(\.count).max() ?? 0
+        let labels = (0..<n).map { i in rows.compactMap { i < $0.count ? $0[i] : nil } }
+        let widths = labels.map { col in
+            (col.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0) + 2 * ringPad
+        }
+        let line = width - 2 * margin - labelWidth + 2 * ringPad
+        let gap = labels.count > 1 ? max(2, (line - widths.reduce(0, +)) / CGFloat(labels.count - 1)) : 0
+        var x: CGFloat = 0
+        return widths.map { w in defer { x += w + gap }; return x }
+    }
 
     /// The peak's position in tiny print for the sheet's corner ("35.3606° N  138.7274° E").
     static func coordinates(_ m: Mountain) -> String {
@@ -50,13 +76,15 @@ struct FormRow<Content: View>: View {
     var firm = false
     /// Closer rows for short windows.
     var compact = false
+    /// The label column's width (the permit's single For line uses a narrower one).
+    var labelWidth: CGFloat = PlanForm.labelWidth
     @ViewBuilder var content: Content
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(label)
-                .formLabel()
-                .frame(width: PlanForm.labelWidth, alignment: .leading)
+                .formLabel(size: PlanForm.labelSize)
+                .frame(width: labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,6 +114,12 @@ struct CircledChoices<ID: Hashable>: View {
     var spacing: CGFloat = 2
     /// The group's name for VoiceOver ("Minutes", "Set off", "Season").
     var title: String = ""
+    /// Spread the options over the whole ruled line (first at the column, last at the rule's end),
+    /// so no row stops halfway with an empty right half.
+    var spread = false
+    /// Or set each option at a shared column (``PlanForm/grid(_:)``), so the rows' choices stand
+    /// in one grid instead of ragged runs.
+    var columns: [CGFloat]? = nil
     var choose: (ID) -> Void
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -93,10 +127,23 @@ struct CircledChoices<ID: Hashable>: View {
     static var ringHeight: CGFloat { 24 }
 
     var body: some View {
-        HStack(spacing: spacing) {
-            ForEach(items, id: \.id) { item in
+        HStack(spacing: spread || columns != nil ? 0 : spacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if let c = columns, i + 1 < items.count, i + 1 < c.count {
+                    choice(item).frame(width: c[i + 1] - c[i], alignment: .leading)
+                } else {
+                    if spread && i > 0 { Spacer(minLength: spacing) }
+                    choice(item)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    private func choice(_ item: Item) -> some View {
                 let on = item.id == selection
-                Button {
+                return Button {
                     withAnimation(Motion.respecting(reduceMotion, Motion.spring)) { choose(item.id) }
                 } label: {
                     Text(item.label)
@@ -105,10 +152,12 @@ struct CircledChoices<ID: Hashable>: View {
                         .foregroundStyle(on ? PlanForm.ink : PlanForm.pencil)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.horizontal, 7)
-                        .frame(minWidth: Self.ringHeight, minHeight: Self.ringHeight)
+                        .padding(.horizontal, PlanForm.ringPad)
+                        .frame(minHeight: Self.ringHeight)
                         .overlay {
                             if on {
+                                // One ring shape for numbers and words alike (a round ring for
+                                // numbers beside rounded ones for words read as mixed form chips).
                                 // A rounded ring, not a Capsule (a Capsule outline draws end ticks
                                 // in snapshots).
                                 RoundedRectangle(cornerRadius: Self.ringHeight / 2, style: .circular)
@@ -123,11 +172,11 @@ struct CircledChoices<ID: Hashable>: View {
                 .help(item.help)
                 .accessibilityLabel(item.spoken)
                 .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
     }
+
+    /// The ring's side room: the rows pull the options left by this much, so the words (not the
+    /// rings) sit on the value column.
+    static var ringPad: CGFloat { PlanForm.ringPad }
 }
 
 /// The sheet's paper: flat paper with a crisp edge and a print shadow offset down-right

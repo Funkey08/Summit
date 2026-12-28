@@ -36,7 +36,7 @@ struct CarabinerPermitView: View {
     /// The carabiner's box (it is drawn in a 64 x 120 design space).
     private static let size = CGSize(width: 80, height: 150)
     /// The sling's sewn ends (on the paper) and its bend's centre.
-    private static let slingEnd: CGFloat = permitW - 22
+    private static let slingEnd: CGFloat = permitW - 34
     private static let slingBend: CGFloat = permitW + 66
     /// Clipped: hanging through the loop, the top bar resting on the lower strand where it sags
     /// (about 3 pt below the sewn end under the top bar's apex).
@@ -180,23 +180,41 @@ struct CarabinerPermitView: View {
             .allowsHitTesting(!clipped)
     }
 
+    /// The permit printed as the plan's paper form (PlanForm): a condensed capitals heading over an
+    /// ink rule, small tracked labels in pencil, the task on a ruled line, flat paper with an offset
+    /// print shadow (no blur) and square corners, so the start screen and the plan sheet read as one
+    /// family. The sling is sewn onto this paper; the Issued stamp lands on the form.
     private func permitMain(m: Mountain, facts: PeakFacts, number: String) -> some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Trail permit · No. \(number)").kickerStyle(size: 11)
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    Text("Trail permit")
+                        .font(.custom(PosterTitle.titleFace, size: 19))
+                        .textCase(.uppercase)
+                        .tracking(1.6)
+                        .foregroundStyle(PlanForm.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 12)
+                    Text("No. \(number)")
+                        .formLabel(size: PlanForm.labelSize)
+                        .monospacedDigit()
+                }
+                .padding(.bottom, 9)
+                Rectangle().fill(PlanForm.ink).frame(height: 1).accessibilityHidden(true)
                 Text(m.name)
-                    .font(Typo.poster(42))
-                    .tracking(Typo.posterTracking(42))
-                    .foregroundStyle(Palette.ink)
+                    .font(Typo.poster(38))
+                    .tracking(Typo.posterTracking(38))
+                    .foregroundStyle(PlanForm.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .padding(.top, 6)
+                    .frame(maxWidth: Self.permitW - 2 * PlanForm.margin - 200, alignment: .leading)
+                    .padding(.top, 14)
                 Text("\(m.trail.name) · \(SummitFormat.minutes(pending.minutes)) of focus")
-                    .font(Typo.body(14))
-                    .foregroundStyle(Palette.muted)
+                    .font(Typo.body(13.5))
+                    .foregroundStyle(PlanForm.pencil)
                     .lineLimit(1)
-                    .padding(.top, 2)
-                HStack(alignment: .top, spacing: 28) {
+                    .padding(.top, 1)
+                HStack(alignment: .top, spacing: 30) {
                     field("Set off", facts.setOff)
                     field("Summit", facts.top)
                     if let s = pending.look.season(for: m) {
@@ -205,63 +223,62 @@ struct CarabinerPermitView: View {
                         field("Valid", "until the top")
                     }
                 }
-                .padding(.top, 18)
-                Spacer(minLength: 10)
-                if !model.plan.task.isEmpty {
-                    HStack(spacing: 8) {
-                        Text("For").kickerStyle(size: 10)
-                        Text(model.plan.task)
-                            .font(Typo.body(13.5, .medium))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(1)
-                    }
+                .padding(.top, 14)
+                Spacer(minLength: 6)
+                FormRow(label: "For") {
+                    Text(model.plan.task)
+                        .font(Typo.body(13.5, .semibold))
+                        .foregroundStyle(PlanForm.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        // the stamp lands at the line's right end: the task stops short of it
+                        .padding(.trailing, Self.stampRoom)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 26)
+            .padding(.horizontal, PlanForm.margin)
+            .padding(.top, 20)
+            .padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(alignment: .topTrailing) {
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text("Trail profile").kickerStyle(size: 9.5)
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text("Trail profile").formLabel(size: 10.5)
                     TrailProfile(mountain: m)
-                        .frame(width: 170, height: 58)
+                        .frame(width: 164, height: 50)
                     Text("\(facts.gain) · \(m.trail.camps.count) stops")
                         .font(Typo.body(11.5))
-                        .foregroundStyle(Palette.muted)
+                        .foregroundStyle(PlanForm.pencil)
                 }
-                .padding(.top, 28)
-                .padding(.trailing, 30)
+                .padding(.top, 62)
+                .padding(.trailing, PlanForm.margin + 20)
             }
 
-            // The stamp lands when the carabiner clicks shut.
+            // The stamp lands on the form's last line when the carabiner clicks shut.
             Text("Issued")
                 .font(Typo.body(15, .bold))
                 .tracking(3.5)
                 .textCase(.uppercase)
                 .foregroundStyle(Palette.accentDeep)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 2.5))
-                .rotationEffect(.degrees(-8))
+                .padding(.vertical, 5)
+                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 2.5))
+                .rotationEffect(.degrees(-6))
                 .scaleEffect(stamped ? 1 : 1.6)
                 .opacity(stamped ? 1 : 0)
-                .padding(.trailing, 26)
-                .padding(.bottom, 24)
+                .padding(.trailing, PlanForm.margin + 4)
+                .padding(.bottom, 18)
                 .animation(Motion.respecting(reduceMotion, .spring(response: 0.28, dampingFraction: 0.55)), value: stamped)
+                .accessibilityHidden(!stamped)
         }
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Palette.shadow)
-                .offset(y: 6)
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Palette.paper)
-        }
+        .background { FormPaper() }
     }
 
+    /// Room kept clear at the end of the For line for the Issued stamp.
+    private static let stampRoom: CGFloat = 150
+
     private func field(_ k: String, _ v: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(k).kickerStyle(size: 10)
-            Text(v).font(Typo.body(17, .medium)).monospacedDigit().foregroundStyle(Palette.ink)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(k).formLabel(size: PlanForm.labelSize)
+            Text(v).font(Typo.body(17, .medium)).monospacedDigit().foregroundStyle(PlanForm.ink)
         }
     }
 
@@ -595,7 +612,7 @@ nonisolated struct SlingPath: Shape {
     var drop: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let sewn = end + 20
+        let sewn = end + 32
         let k = (right - sewn) * 0.5
         var p = Path()
         p.move(to: CGPoint(x: end, y: y - r))
@@ -658,6 +675,12 @@ nonisolated struct SlingBartacks: Shape {
                 p.move(to: CGPoint(x: x, y: cy - half))
                 p.addLine(to: CGPoint(x: x + 0.6, y: cy + half))
             }
+            // a box-X stitch beside the bartack, holding the tape flat on the paper to its edge,
+            // the way a sling is sewn down
+            let box = CGRect(x: end + 18, y: cy - half, width: 12, height: half * 2)
+            p.addRect(box)
+            p.move(to: CGPoint(x: box.minX, y: box.minY)); p.addLine(to: CGPoint(x: box.maxX, y: box.maxY))
+            p.move(to: CGPoint(x: box.minX, y: box.maxY)); p.addLine(to: CGPoint(x: box.maxX, y: box.minY))
         }
         return p
     }

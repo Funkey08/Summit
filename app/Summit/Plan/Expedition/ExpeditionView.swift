@@ -561,13 +561,13 @@ struct PlanTicket: View {
                 Spacer(minLength: 12)
                 if let m, !m.custom {
                     Text(PlanForm.coordinates(m))
-                        .formLabel(size: 9)
+                        .formLabel(size: PlanForm.coordinateSize)
                         .monospacedDigit()
                         .accessibilityLabel("Summit position \(PlanForm.coordinates(m))")
                 }
             }
             .padding(.bottom, compact ? 7 : 9)
-            Rectangle().fill(PlanForm.ink).frame(height: 1.5).accessibilityHidden(true)
+            Rectangle().fill(PlanForm.ink).frame(height: 1).accessibilityHidden(true)
             FormRow(label: "Task", firm: focus == .task, compact: compact) {
                 // Unfocused, the task prints as text with an ellipsis (a plain field cuts a long
                 // task mid-letter at the sheet's edge); the field takes over on click or Tab.
@@ -593,7 +593,7 @@ struct PlanTicket: View {
                 }
             }
             FormRow(label: "Peak", compact: compact) {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(m?.name ?? "No peak")
                         .font(Typo.body(14, .semibold))
                         .foregroundStyle(PlanForm.ink)
@@ -601,34 +601,40 @@ struct PlanTicket: View {
                         .contentTransition(.opacity)
                     if let m, !m.custom, let code = m.countryCode, !code.isEmpty {
                         HStack(alignment: .firstTextBaseline, spacing: KickerFlag.gap - 1) {
-                            KickerFlag(code: code)
-                            Text(m.country).formLabel(size: 10)
+                            FlagView(code: code, height: PlanForm.flagHeight)
+                                .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 0.5 }
+                                .accessibilityHidden(true)
+                            Text(m.country).formLabel(size: PlanForm.labelSize)
                         }
                         .padding(.leading, 4)
                     }
-                    Spacer(minLength: 8)
+                    // The pager sits with the peak it pages, not at the far end of the line.
                     PeakStepper(onPaper: true, cream: false)
-                        .padding(.trailing, -6)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 0)
                 }
             }
             FormRow(label: "Minutes", compact: compact) {
                 CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
-                               selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
-                    .padding(.leading, -7)
+                               selection: model.plan.minutes, spacing: 6, title: "Minutes", spread: m == nil,
+                               columns: m.map { Self.formGrid($0) }) { model.selectDuration($0) }
+                    .padding(.horizontal, -PlanForm.ringPad)
             }
             if let m {
                 FormRow(label: "Set off", compact: compact) {
-                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4, title: "Set off") { t in
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 2, title: "Set off",
+                                   columns: Self.formGrid(m)) { t in
                         model.look.timeOfDay = t
                     }
-                    .padding(.leading, -7)
+                    .padding(.horizontal, -PlanForm.ringPad)
                 }
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
-                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season") { s in
+                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6, title: "Season",
+                                       columns: Self.formGrid(m)) { s in
                             model.look.season = s == SeasonRule.typical(for: m) ? nil : s
                         }
-                        .padding(.leading, -7)
+                        .padding(.horizontal, -PlanForm.ringPad)
                     }
                 }
             }
@@ -642,8 +648,10 @@ struct PlanTicket: View {
                     }
                     .foregroundStyle(PlanForm.ink)
                     .padding(.vertical, 3)
+                    // No resting underline (it read as an empty field); a rule shows only with
+                    // keyboard focus.
                     .overlay(alignment: .bottom) {
-                        Rectangle().fill(PlanForm.ink.opacity(focus == .toggle ? 0.9 : 0.3)).frame(height: 1)
+                        Rectangle().fill(PlanForm.ink.opacity(focus == .toggle ? 0.9 : 0)).frame(height: 1)
                     }
                     .fixedSize()
                     .contentShape(Rectangle())
@@ -663,6 +671,13 @@ struct PlanTicket: View {
         .padding(.bottom, compact ? 16 : 20)
         .frame(width: PlanForm.width)
         .background { FormPaper() }
+    }
+
+    /// One column grid for the form's circled rows (minutes, set off, season).
+    static func formGrid(_ m: Mountain) -> [CGFloat] {
+        PlanForm.grid([Durations.all.map { "\($0)" },
+                       LookControls.timeChoices(m).map(\.label),
+                       LookControls.seasonChoices(m).map(\.label)])
     }
 
     /// Begin on the form: the sheet's one accent, a flat accent block with ink type
