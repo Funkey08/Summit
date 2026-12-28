@@ -640,6 +640,15 @@ def build(mode, W, H):
     _bot = 962
     kp.near_meadow(s, -10, 205, lambda x: lshore(x) + 8, _bot, K, 9101, L, night)
     kp.near_meadow(s, 1090, 1300, lambda x: rshore(x) + 6, _bot, K, 9102, L, night)
+    # g-details-a c4 (audit: the bottom centre between the corners was a flat empty green band): sparse, low drifts
+    # of flowers, a few dash tufts and two small seated stones at uneven spacing (objects, no stripe across the foot)
+    _fl = K["flowers"]
+    for k_, (fx_, fy_, fw_, fn_) in enumerate([(468, 946, 46, 6), (705, 957, 30, 4), (884, 941, 52, 7), (1010, 952, 26, 3)]):
+        kp.flowers(s, fx_, fy_, fw_, 7, [_fl[k_ % 4], _fl[(k_ + 1) % 4]], 9300 + k_, n=fn_)
+    for k_, (tx_, ty_) in enumerate([(402, 944), (437, 958), (560, 950), (650, 962), (790, 946), (955, 960), (1046, 944)]):
+        kp.tuft(s, tx_, ty_, 7 + (ty_ - 940) * 0.25, Tf, 9320 + k_, L)
+    kp.rock(s, 612, 956, 30, 11, K, 9340, L, tufts=True, cracks=1)
+    kp.rock(s, 930, 949, 18, 7, K, 9341, L, tufts=True, cracks=0)
     cotton(70, 990, 4, 84, 5, 1.15)
     cotton(1150, 985, 3, 76, 7, 1.1)
     return s.text()
