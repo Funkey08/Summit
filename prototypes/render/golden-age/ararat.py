@@ -178,7 +178,7 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- Greater Ararat
     gp = GREATER_D
-    md = path(gp + [(1640, 660), (560, 660)])
+    md = path(gp + [(1640, 660), (700, 660)])  # c-10: the west foot slants down behind Little Ararat (no vertical step)
     s.p(md, c["rock"])
     mc = s.clip(md)
     ribs = [(960, 330, 948, 470, 14), (1150, 320, 1176, 450, 18), (1290, 330, 1318, 480, 15),
@@ -218,7 +218,10 @@ def build(mode, W, H):
         """c-6: one paler lit plane along the lit ridge (the dome turns toward the light; adds the lit rock step)."""
         xr = list(range(566, int(SUMMIT[0]) - 40, 6)) if lit_left else list(range(int(SUMMIT[0]) + 150, 1600, 6))
         top = [(x, sky_y(gp, x) - 4) for x in xr]
-        bot = [(x, sky_y(gp, x) + 4 + 64 * math.sin(math.pi * (x - xr[0]) / (xr[-1] - xr[0])) ** 0.7) for x in xr[::-1]]
+        far = (lambda x: (xr[-1] - x) / (xr[-1] - xr[0])) if lit_left else (lambda x: (x - xr[0]) / (xr[-1] - xr[0]))
+        # thin at the summit end, widening down the ridge until its foot runs into the plain (no lens edge)
+        edge_fade = (lambda x: min(1.0, max(0.0, (x - 566) / 110.0))) if lit_left else (lambda x: 1.0)
+        bot = [(x, sky_y(gp, x) + 6 + 130 * far(x) ** 1.3 * edge_fade(x)) for x in xr[::-1]]
         return path(top + bot)
 
     def face(rock, rib, snow, hi=None):
