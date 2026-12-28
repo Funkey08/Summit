@@ -153,6 +153,33 @@ def kochia(s, x, y, r, R, seed, L=-1):
                  if py < y - r * 0.6 and (px - x) * L > -r * 0.2), R[0])
 
 
+def walker(s, x, y, h, robe, robe_shade, dark, skin, L=-1, facing=1, parasol=None, towel=None):
+    """A Hasui-style figure (src-20): a long kimono as a tapered robe in a lit and a shade half with a dark obi, a
+    small head, a white head towel or a paper parasol (wagasa: ribbed canopy in two tones over a thin shaft), sandals,
+    a short cast shadow. (x, y) = feet."""
+    u = h / 36.0
+    f = facing
+    s.p(path([(x - 3 * u, y + 0.5), (x - L * 13 * u, y + 1), (x - L * 11 * u, y + 2.6), (x - 2 * u, y + 2.6)]), dark)  # shadow
+    s.p(path([(x - 4.6 * u, y), (x - 3.2 * u, y - 24 * u), (x + 3.2 * u, y - 24 * u), (x + 4.2 * u + f * 1.5 * u, y)]), robe_shade)
+    lit = [(x, y), (x, y - 24 * u), ((-3.2 if L < 0 else 3.2) * u + x, y - 24 * u), ((-4.6 if L < 0 else 4.2) * u + x, y)]
+    s.p(path(lit), robe)
+    s.rect(x - 3.6 * u, y - 17 * u, 7.2 * u, 2.6 * u, dark)        # obi
+    s.p(path([(x - 3.6 * u, y - 24 * u), (x, y - 20.5 * u), (x + 3.6 * u, y - 24 * u)]), robe_shade)  # collar V
+    s.rect(x - 2.6 * u, y - 0.8 * u, 2.2 * u, 1.2 * u, dark)         # sandals
+    s.rect(x + 0.6 * u, y - 0.8 * u, 2.2 * u, 1.2 * u, dark)
+    s.circle(x + f * 0.4 * u, y - 27 * u, 2.7 * u, skin)
+    if towel:
+        s.p(path([(x - 3 * u, y - 27.5 * u), (x - 2.2 * u, y - 30.6 * u), (x + 2.6 * u, y - 30.6 * u), (x + 3.2 * u, y - 27.5 * u)]), towel)
+    if parasol:
+        pc, ps = parasol
+        px = x - f * 2 * u
+        s.p(path([(px - 0.5, y - 14 * u), (px - 0.5, y - 40 * u), (px + 0.5, y - 40 * u), (px + 0.5, y - 14 * u)]), dark)
+        s.p(path([(px - 13 * u, y - 34 * u), (px, y - 42 * u), (px + 13 * u, y - 34 * u)]), pc)
+        s.p(path([(px, y - 42 * u), (px + 13 * u * (1 if L < 0 else -1), y - 34 * u), (px + 6 * u * (1 if L < 0 else -1), y - 33.2 * u)]), ps)
+        for r in (-8, -3, 3, 8):   # ribs
+            s.p(path([(px, y - 42 * u), (px + r * u - 0.4, y - 34 * u + abs(r) * 0.05 * u), (px + r * u + 0.4, y - 34 * u + abs(r) * 0.05 * u)]), ps)
+
+
 def susuki(s, x, y, h, grass, plume, dark, seed, n=9):
     """Japanese silver grass (Yoshida src-15 fine lines): a fountain of fine tapered blades (dark lower, pale upper)
     with buff feathery plumes as narrow drooping wedges of 3 strands."""

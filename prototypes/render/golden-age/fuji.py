@@ -538,6 +538,15 @@ def build(mode, W, H):
         s.p(path([(lx - 26 * u_, ly - 93.2 * u_), (lx + 26 * u_, ly - 93.2 * u_), (lx + 30 * u_, ly - 94.6 * u_), (lx - 30 * u_, ly - 94.6 * u_)]), "#7a6070")
 
     # fallen maple leaves on the bank under the tree
+    # Hasui-style walkers on the bank by the houses (marked: they stroll), one under a red paper parasol; drawn
+    # before the kochia so the nearer bushes overlap them
+    with galib.mark(s, "shore-walkers", "people"):
+        _sk = "#e8c09a" if not night else "#6a6898"
+        kj.walker(s, 1240, bank_y(1240) + 24, 33, J["coat"], J["deep"] if night else "#1e2a4a", J["deep"], _sk, Lj, -1,
+                  parasol=({"noon": "#c8402a", "night": "#4a2a48", "dusk": "#b04a40"}[mode], J["verm"][2]))
+        kj.walker(s, 1276, bank_y(1276) + 27, 30, {"noon": "#8a6a8a", "night": "#2c2850", "dusk": "#8a5a7a"}[mode],
+                  {"noon": "#5a4a66", "night": "#1c1a3c", "dusk": "#5a3a5a"}[mode], J["deep"], _sk, Lj, -1,
+                  towel=J["plaster"][0])
     # g-details-a c2: kochia bushes on the park bank (crimson in autumn, Oishi Park), seated, bigger toward the viewer
     KO = {"noon": ["#e0603e", "#b83a30", "#7e2428", "#4e2a22"], "night": ["#4a2e5a", "#361f4a", "#24143a", "#120a24"],
           "dusk": ["#e0604a", "#a83a3a", "#6e2430", "#3a1e26"]}[mode]
