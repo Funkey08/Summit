@@ -55,7 +55,7 @@ INK = {
                   tuft_lit="#93a24a", tuft_sh="#56632c", ground_sh="#3e4a24", stem="#c9b98a",
                   tuft_head="#fbf8f0", tuft_head_sh="#d6d8de"),
         turf="#76803c", turf2="#627034", turf3="#4c5a2c", turf_far="#86884e", tex_lit="#8d9850", tex_dk="#56622e",
-        tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a",
+        tex_far="#93945a", shelf="#7f8a42", shelf2="#66743a", hay="#a4a256", swell="#6c7a38",
         path=dict(path="#c6b48a", path_sh="#9a8862", stone="#9a9a94", stone_lit="#cfcbbd", stone_sh="#6c7076"),
         wall=dict(stone="#8e8e88", stone_lit="#bdb9ac", stone_sh="#55585a"),
         flowers=["#2f4cb4", "#ece4d0", "#c25082", "#dcb436"], smoke="#e6e2da", smoke_sh="#c4c4cc",
@@ -75,7 +75,7 @@ INK = {
                   tuft_lit="#3e468a", tuft_sh="#10132e", ground_sh="#0a0b22", stem="#4a4a80",
                   tuft_head="#b8bce8", tuft_head_sh="#6a6ea8"),
         turf="#1a1d46", turf2="#14173a", turf3="#0e1030", turf_far="#1c1f48", tex_lit="#2c3270", tex_dk="#0b0d26",
-        tex_far="#20244e", shelf="#1a1d46", shelf2="#131638",
+        tex_far="#20244e", shelf="#1a1d46", shelf2="#131638", hay="#22265a", swell="#20245a",
         path=dict(path="#3a3e74", path_sh="#22254e", stone="#2a2d5e", stone_lit="#5a60a0", stone_sh="#14163a"),
         wall=dict(stone="#262a5a", stone_lit="#4a5090", stone_sh="#10122e"),
         flowers=["#3a3e80", "#7a80c0"], smoke="#4a4e88", smoke_sh="#33366a",
@@ -313,6 +313,21 @@ def build(mode, W, H):
     # field strips + a hedge-row of small trees behind the houses (middle ground texture)
     kf.ground_texture(s, 130, 540, WATER - 40, WATER - 2, I["shelf2"], seed=9, near_y=WATER + 10, far_mark=(5, 2.2),
                       near_mark=(7, 2.6), density=0.5, clip_fn=lambda x, y: y > gyf(x) + 3)
+    # in front of the houses: hay meadow strips and a kitchen garden fenced along the shore, a lane from the church
+    # down to a landing stage (the village's own ground texture, middle-distance grain)
+    W_ = WATER
+    for k, (xa, xb, ya, yb, col) in enumerate([(140, 230, W_ - 20, W_ - 6, I["hay"]), (236, 330, W_ - 22, W_ - 8, I["shelf2"]),
+                                               (420, 500, W_ - 18, W_ - 7, I["hay"]), (505, 545, W_ - 12, W_ - 4, I["shelf2"])]):
+        s.p(path([(xa + 6, ya), (xb + 4, ya + 1), (xb - 4, yb), (xa - 4, yb)]), col)
+        for j in range(1, 3):   # mown rows: a darker band across each strip
+            yy = ya + (yb - ya) * j / 3
+            s.p(path([(xa + 4 - 6 * j / 3, yy - 0.9), (xb + 2 - 6 * j / 3, yy - 0.9), (xb + 1 - 6 * j / 3, yy + 0.9), (xa + 3 - 6 * j / 3, yy + 0.9)]),
+                I["shelf2"] if col == I["hay"] else I["tex_dk"])
+    kf.fence(s, [(140, W_ - 5), (190, W_ - 5.5), (240, W_ - 7), (290, W_ - 8), (330, W_ - 8.5)], 5.5, I["house"], 3)
+    kf.foot_path(s, [(372, W_ - 38), (380, W_ - 26), (392, W_ - 14), (404, W_ - 2)], 3.2, 6.0, I["path"], seed=34, stones=False, lt=lt)
+    s.p(path([(398, W_ - 1), (430, W_ - 1), (430, W_ + 2.6), (398, W_ + 2.6)]), I["house"]["wood_sh"])   # landing stage
+    for px_ in (402, 414, 426):
+        s.rect(px_ - 1.2, W_ + 2, 2.4, 4, I["house"]["deep"])
     smokes = []
     houses = [  # (x, ground y, w, storeys, facing, stadel)
         (205, WATER - 26, 30, 2, 1, True),
@@ -360,6 +375,11 @@ def build(mode, W, H):
             for (hx, hy, hw, st, fac, stadel) in houses:
                 if not stadel:
                     s.rect(hx - 3, WATER + 8 + (WATER - hy) * 0.6, 6, 3, "#c8a050")
+    with galib.mark(s, "rowing-boat", "boats"):
+        bx_, by_ = 470, WATER + 16
+        s.p(path([(bx_ - 16, by_ - 3), (bx_ + 16, by_ - 3), (bx_ + 11, by_ + 2.5), (bx_ - 12, by_ + 2.5)]), I["house"]["wood_lit"])
+        s.p(path([(bx_ - 16, by_ - 3), (bx_ + 16, by_ - 3), (bx_ + 15, by_ - 1.2), (bx_ - 15, by_ - 1.2)]), I["house"]["wall_lit"])
+        s.p(path([(bx_ - 11, by_ + 3.5), (bx_ + 10, by_ + 3.5), (bx_ + 8, by_ + 5), (bx_ - 9, by_ + 5)]), c["lake_tint"])
     # shore lip strip over the feet of the shelf (wet stones and turf at the waterline)
     lip = [(80, WATER + 3)] + [(x, WATER - 1 - 2.5 * abs(math.sin(x / 9.0))) for x in range(90, 571, 6)] + [(570, WATER + 3)]
     s.p(path(lip), I["crag_deep"])
@@ -397,6 +417,8 @@ def build(mode, W, H):
              + [(1310, 990), (-10, 990)]), I["turf"])
     # turf bands by nearness (lit swell, mid, darker foot)
     s.p(smooth_path([(-10, 905), (400, 920), (800, 935), (1310, 945)], close=False) + " L1310,990 L-10,990 Z", I["turf2"])
+    # broad lit swells in the turf (big soft shapes: the foot stays calm but is never one flat field)
+    s.p(smooth_path([(240, 932), (420, 918), (640, 916), (860, 926), (980, 940), (700, 946), (420, 944)]), I["swell"])
     s.p(smooth_path([(-10, 945), (500, 955), (1310, 968)], close=False) + " L1310,990 L-10,990 Z", I["turf3"])
     # crayon texture growing with nearness (calm in the foot's middle: low-contrast ink)
     kf.ground_texture(s, -10, 1310, 870, 990, I["tex_dk"], seed=11, near_y=960, far_mark=(7, 2.6), near_mark=(14, 3.6),
