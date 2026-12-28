@@ -266,7 +266,7 @@ def extras(style, mo):
         birch(dr, 0.965 * W, H * 1.02, 300 * s, tr(BIRCH), nt, rng, s, lean=-0.10)
         # July flowers: scabious (lilac), Inula (yellow), campanula (blue), hay stooks
         if not nt:
-            for col, n in (((176, 150, 210), 120), ((236, 196, 60), 120), ((90, 110, 200), 60), ((246, 244, 236), 60)):
+            for col, n in (((176, 150, 210), 90), ((236, 196, 60), 90), ((90, 110, 200), 40), ((246, 244, 236), 40)):
                 for i in range(n):
                     x = rng.uniform(0, W)
                     if 0.42 * W < x < 0.60 * W and rng.random() < 0.7:
