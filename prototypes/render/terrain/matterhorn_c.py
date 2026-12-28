@@ -59,9 +59,10 @@ def sample(rng, mask, cell, prob):
 
 def local_ramp(c0, con, night):
     dark = (14, 18, 44) if night else (24, 34, 30)
-    light = (150, 156, 210) if night else (236, 232, 170)
-    return [D.mix(c0, dark, 0.42 * con), D.mix(c0, dark, 0.2 * con), D.mix(c0, light, 0.28 * con),
-            D.mix(c0, light, 0.45 * con)]
+    light = (96, 104, 164) if night else (236, 232, 170)
+    kl = 0.45 if night else 1.0
+    return [D.mix(c0, dark, 0.42 * con), D.mix(c0, dark, 0.2 * con), D.mix(c0, light, 0.28 * con * kl),
+            D.mix(c0, light, 0.45 * con * kl)]
 
 
 def bank_top(W, H):
@@ -122,9 +123,13 @@ def extras(style):
             seed = int(x * 17 + y * 3)
             sz = float(np.clip(1.6 * ppm(sc, d), 12, 90))
             rose = (seed % 3 == 0) and not night
-            ramp = D.hazed(inks, inks.ramp("juniper"), tt)
-            if tone[y, x] == 0:
-                ramp = [D.mix(c, (20, 28, 40), 0.3) for c in ramp]
+            # cushions take their tones from the turf they grow in (one step darker, a lit crown), so they read
+            # as low shrubs in the meadow, not as dark balls
+            g0 = gcol(y, x)
+            jn = inks.ramp("juniper")
+            ramp = [D.mix(g0, jn[0], 0.55), D.mix(g0, jn[1], 0.4), D.mix(g0, jn[3], 0.3)]
+            ramp = D.hazed(inks, ramp, tt)
+            sz *= 1.25
             fl = [inks.ramp("rose")[0], inks.ramp("rose")[1]] if rose else None
             items.append((d, lambda dr, x=x, y=y, sz=sz, ramp=ramp, fl=fl, seed=seed, g=gcol(y, x):
                           D.cushion(dr, x, y, sz, ramp, np.random.default_rng(seed), LIT, fl, g)))
@@ -141,36 +146,35 @@ def extras(style):
         # ---- rock: strata ledges on faces, scree on moraine slopes, boulders ------------------------------
         rock = terr & (mat == T.ROCK) & ~under_bank
         face = rock & (dist < 2200) & (slope > 30)
-        ys, xs = sample(rng, face, 16, lambda y, x: np.clip((16.0 / np.maximum(7.0 * ppm(sc, dist[y, x]), 16)) ** 2, 0, 0.55))
+        ys, xs = sample(rng, face, 20, lambda y, x: np.clip((20.0 / np.maximum(11.0 * ppm(sc, dist[y, x]), 20)) ** 2, 0, 0.4))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
-            w = float(np.clip(4.0 * ppm(sc, d), 14, 70))
+            w = float(np.clip(9.0 * ppm(sc, d), 28, 110))
             if not (terr[y, max(0, int(x - w / 2))] and terr[y, min(W - 1, int(x + w / 2))]):
                 continue
-            con = float(np.clip(1.1 - d / 2500, 0.3, 0.9))
+            con = float(np.clip(0.8 - d / 3000, 0.25, 0.6))
             rr = local_ramp(gcol(y, x), con, night)
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, seed=int(x * 5 + y):
                           D.ledges(dr, x, y, w, rr, np.random.default_rng(seed), LIT)))
         mor = terr & ((mat == T.ROCK) | (mat == T.GRASS)) & ~under_bank & (slope > 14) & (slope < 38) & (dist < 1800) \
             & (hgt < 3100)
-        ys, xs = sample(rng, mor & (mat == T.ROCK), 18, lambda y, x: np.full(len(y), 0.35))
+        ys, xs = sample(rng, mor & (mat == T.ROCK), 22, lambda y, x: np.full(len(y), 0.22))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
             w = float(np.clip(3.0 * ppm(sc, d), 16, 90))
-            con = float(np.clip(1.1 - d / 2500, 0.35, 0.9))
+            con = float(np.clip(0.85 - d / 2500, 0.3, 0.7))
             rr = local_ramp(gcol(y, x), con, night)
             items.append((d, lambda dr, x=x, y=y, w=w, rr=rr, g=gcol(y, x), seed=int(x * 3 + y * 11):
                           D.scree(dr, x, y, w, inks, rr, np.random.default_rng(seed), 6, LIT, g)))
         bld = terr & ~under_bank & (dist > 60) & (dist < 900) & (slope < 32) & ((mat == T.GRASS) | (mat == T.ROCK))
-        ys, xs = sample(rng, bld, 30, lambda y, x: np.full(len(y), 0.16))
+        ys, xs = sample(rng, bld, 34, lambda y, x: np.full(len(y), 0.11))
         for y, x in zip(ys, xs):
             d = float(dist[y, x])
-            s = float(np.clip(1.4 * ppm(sc, d), 12, 120))
-            tt = float(np.clip((d - 200) / 3000, 0, 0.3))
+            s = float(np.clip(1.4 * ppm(sc, d), 14, 120))
+            tt = float(np.clip((d - 120) / 1400, 0.1, 0.45))
             g = gcol(y, x)
             items.append((d, lambda dr, x=x, y=y, s=s, g=g, tt=tt, seed=int(x * 13 + y * 7):
-                          D.boulder(dr, x, y, s, D.Inks(night, inks.haze) if tt == 0 else _HazeInks(inks, tt),
-                                    np.random.default_rng(seed), LIT, g, "serp" if x < W * 0.35 else "rock",
+                          D.boulder(dr, x, y, s, _HazeInks(inks, tt), np.random.default_rng(seed), LIT, g, "rock",
                                     tufts=local_ramp(g, 0.8, night))))
 
         # ---- life: sheep on the far-shore flats, walkers on the shore path --------------------------------
@@ -231,8 +235,9 @@ def extras(style):
                 while y < H - 1 and not terr[y, x]:
                     y += 1
                 return y
-            lay = [("pine", -1.55, 0.0), ("larch", -1.05, -0.04), ("stadel", -1.2, 0.05), ("larch", 1.9, -0.02),
-                   ("chalet", 0.0, 0.0), ("pine", 1.45, 0.02), ("chapel", 1.0, 0.12), ("chalet", -0.55, 0.18)]
+            # trees behind, one in front; buildings stepped on the flat at different ground rows
+            lay = [("pine", -1.9, -0.06), ("larch", -1.45, -0.1), ("larch", 2.4, -0.05), ("pine", 0.55, -0.12),
+                   ("stadel", -1.55, 0.1), ("chalet", 0.0, 0.0), ("chapel", 1.75, 0.06), ("pine", 2.05, 0.16)]
             for kind, ox, oy in lay:
                 x = hx + ox * u
                 y = ground_y(x, int(hy + oy * u))
@@ -337,6 +342,8 @@ def near_bank(img, sc, ytop, inks, night, style):
     rng = np.random.default_rng(77)
     dr = ImageDraw.Draw(img)
     turf = inks.ramp("turf")
+    if night:                                   # the near shore is the night's darkest, quietest band
+        turf = [D.mix(c, (10, 12, 34), 0.35) for c in turf[:3]] + [turf[3]]
     lip = [(0, H)] + [(x, float(ytop[x])) for x in range(0, W, 8)] + [(W - 1, float(ytop[-1])), (W, H)]
     # dark peat lip (water's edge), then the turf body in two tone bands following the bank
     D.poly(dr, [(x, y + 6) for x, y in lip[1:-1]] + [(W, H), (0, H)], D.mix(turf[0], (10, 14, 30), 0.45))
