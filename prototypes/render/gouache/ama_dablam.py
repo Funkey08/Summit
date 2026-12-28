@@ -127,8 +127,8 @@ def render(mode, out, OW, OH):
             # snow lying along three strata lines: a few long, thin, tapering streaks (small wedges read as confetti)
             lr = R(17)
             for (xa, ya, xb, yb) in [(150, 520, 560, 360), (210, 470, 600, 320), (260, 410, 590, 290)]:
-                for k in range(4):
-                    u = (k + lr.uniform(0.05, 0.6)) / 4
+                for k in range(3):  # (cycle 5: three per strata line, lower contrast; four read as slashes)
+                    u = (k + lr.uniform(0.05, 0.6)) / 3
                     x0 = xa + (xb - xa) * u
                     y0 = ya + (yb - ya) * u + lr.uniform(-4, 4)
                     if y0 < (ridge_y(AMA, x0) or 0) + 14:
@@ -136,7 +136,7 @@ def render(mode, out, OW, OH):
                     L = lr.uniform(28, 58)
                     s = (yb - ya) / (xb - xa)
                     shaded = x0 > 400 and y0 > 300 + (x0 - 400) * 0.1 and x0 < 560
-                    c = mix(P['snow_sh'], P['rock2'], 0.35) if shaded else mix(P['snow'], P['rock'], 0.3)
+                    c = mix(P['snow_sh'], P['rock2'], 0.45) if shaded else mix(P['snow'], P['rock'], 0.42)
                     spoly(cv, [(x0, y0), (x0 + L * 0.5, y0 + L * 0.5 * s - 1.6), (x0 + L, y0 + L * s), (x0 + L * 0.5, y0 + L * 0.5 * s + 3.2)], c)
         # ice flutes: long narrow shade strips down the fall lines (low contrast, no pillars or fangs)
         for (x0, y0, x1, y1, w) in [(720, 170, 690, 420, 5), (760, 140, 740, 300, 4), (680, 230, 650, 430, 6),
