@@ -199,10 +199,10 @@ def scene(pr, tod, d):
         x = cx0
         for j in range(n):
             if hotels and j in (1, 3, 4):
-                w, h = rng.uniform(26, 40), rng.uniform(28, 42)
+                w, h = rng.uniform(26, 40) * 1.2, rng.uniform(28, 42) * 1.2
                 items.append((x, w, h, "hotel"))
             else:
-                w, h = rng.uniform(12, 18), rng.uniform(9, 15)
+                w, h = rng.uniform(12, 18) * 1.3, rng.uniform(9, 15) * 1.3  # (houses read small at 1280 px)
                 items.append((x, w, h, "house"))
             x += w + rng.uniform(1, 5)
         # a grove after the cluster
