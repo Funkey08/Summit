@@ -59,7 +59,7 @@
    {
     "material": "heather",
     "over": true,
-    "haze": 0.34,
+    "haze": 0.44,
     "points": [
      [
       984,
@@ -117,7 +117,7 @@
      "winter": null
     },
     "over": true,
-    "haze": 0.38,
+    "haze": 0.48,
     "points": [
      [
       770,
@@ -180,7 +180,7 @@
    {
     "material": "heather",
     "over": true,
-    "haze": 0.46,
+    "haze": 0.56,
     "points": [
      [
       1248,
@@ -211,7 +211,7 @@
    {
     "material": "heather",
     "over": true,
-    "haze": 0.24,
+    "haze": 0.34,
     "points": [
      [
       1334,
