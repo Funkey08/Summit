@@ -43,10 +43,9 @@ LAND = dict(
               sun_az=0, aspect_m=0, seed=11),
     haze_km=[3.0, 7.0, 14.0], lake_tol=1.5, lake_max_m=9000, mode=9, min_area=900,
     forest_smooth=dict(k=0.03, thr=0.5),
-    tone_smooth=dict(k=0.05, mats=[T.FOREST, T.ROCK, T.GRASS]),
+    tone_smooth=dict(k=0.08, mats=[T.FOREST, T.ROCK, T.GRASS]),
     shade_clean=dict(area=0.006, lit_area=0.003),
     refl_k=0.45,
-    flat_tone={T.FOREST: 1},                 # the casuarina belt as one calm ink per haze step (no camouflage blobs)
 )
 LAND_DAWN = dict(LAND, refl_k=0.9)          # mirror-calm only at dawn (notes)
 LAND_NIGHT = dict(LAND, flat_tone={T.FOREST: 1, T.ROCK: 1, T.GRASS: 1})
@@ -77,8 +76,10 @@ NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=70, moon=(0.0, 20.0, 10.0), moon
 # dawn: the sun just up behind the viewer (az 88, behind right): rose first light on the cone, violet west sky
 DAWN = dict(day_style("dawn"), sun_az=80, sun_alt=5, tone_edges=[0.35, 0.7],
             sky_grad=[(246, 206, 186), (226, 186, 196), (160, 150, 198), (92, 100, 168)], sky_stops=[0, 0.16, 0.5, 1],
-            sky=[(246, 206, 186)] * 8, haze=(206, 170, 190), haze_amt=[0.0, 0.2, 0.36, 0.5],
-            water=(120, 120, 170), water_mix=0.4, water_dark=0.95)
+            sky=[(246, 206, 186)] * 8, haze=(214, 178, 196), haze_amt=[0.06, 0.3, 0.44, 0.56],
+            water=(176, 156, 196), water_mix=0.5, water_dark=0.95)
+DAWN["pal"] = dict(DAWN["pal"], grass=[P.mix(c, (150, 120, 156), 0.4) for c in DAWN["pal"]["grass"]],
+                   forest=[P.mix(c, (120, 100, 140), 0.18) for c in DAWN["pal"]["forest"]])
 
 # Balinese building inks (noon; dawn/night derived): walls, roofs, stone
 BALI = dict(
@@ -285,6 +286,42 @@ def karamba(dr, x, yw, w, ink, s, nt):
                fill=ink["tin"][1])
 
 
+def ragged_treeline(img, sc, lab, s, tl=1450.0, seed=9):
+    """The DEM treeline is a level contour across the cone; break it into casuarina tongues reaching up the
+    gullies and ash tongues reaching down (per column: fill with the ink just below / above the edge)."""
+    a = np.asarray(img).copy()
+    H, W = lab.shape
+    h = np.nan_to_num(sc.h, nan=-1)
+    land = (lab < T.SKY0) & (lab != T.WATER_L)
+    below = land & (h < tl)
+    above = land & (h >= tl)
+    edge = above[:-1] & below[1:]                      # rock pixel directly above a forest pixel
+    rng = np.random.default_rng(seed)
+    xs = np.arange(W)
+    ph = rng.uniform(0, 6.28, 4)
+    o = (5.0 * np.sin(xs / W * 37 + ph[0]) + 4.0 * np.sin(xs / W * 83 + ph[1]) +
+         9.0 * np.maximum(0, np.sin(xs / W * 23 + ph[2])) ** 3 - 3.0 * np.maximum(0, np.sin(xs / W * 51 + ph[3])) ** 4)
+    o = o * s
+    for x in range(W):
+        ys = np.nonzero(edge[:, x])[0]
+        if not len(ys):
+            continue
+        y = int(ys[0])
+        k = int(round(o[x]))
+        if k > 0:                                      # forest tongue up
+            src = a[min(H - 1, y + int(4 * s)), x]
+            y0 = max(0, y - k)
+            m = above[y0:y + 1, x]
+            a[y0:y + 1, x][m] = src
+        elif k < 0 and above[max(0, y - int(4 * s)), x]:   # ash tongue down (only below real rock)
+            src = a[max(0, y - int(4 * s)), x]
+            y1 = min(H, y + 1 - k)
+            m = below[y + 1:y1, x]
+            a[y + 1:y1, x][m] = src
+    from PIL import Image
+    return Image.fromarray(a)
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     nt = tod == "night"
@@ -295,7 +332,34 @@ def extras(style, mo):
     def f(img, sc, lab, ss):
         W, H = img.size
         s = grain.scale_of(img)
+        img = ragged_treeline(img, sc, lab, s)
         rng = np.random.default_rng(7)
+        # casuarina stands on the cone's lower flanks: groups of slender crowns along two contours (middle band)
+        if True:
+            hh_ = np.nan_to_num(sc.h, nan=-1)
+            dd_ = np.nan_to_num(sc.dist, nan=1e9)
+            landm = (lab < T.SKY0) & (lab != T.WATER_L)
+            drs = ImageDraw.Draw(img)
+            cr = P.RAMPS[tod]["forest_pine"] if not nt else [(12, 16, 40), (16, 20, 46), (22, 26, 54)]
+            for k, cont in enumerate((1180.0, 1320.0)):
+                ok = landm & (np.abs(hh_ - cont) < 4) & (dd_ > 3000) & (dd_ < 8000)
+                ys_, xs_ = np.nonzero(ok)
+                if not len(xs_):
+                    continue
+                order = np.argsort(xs_)
+                xs_, ys_ = xs_[order], ys_[order]
+                x = xs_[0] + rng.uniform(0, 120) * s
+                while x < xs_[-1]:
+                    n = int(rng.integers(10, 19))
+                    for i in range(n):
+                        j = np.searchsorted(xs_, x)
+                        if j >= len(xs_):
+                            break
+                        mid = 1 - abs(i - (n - 1) / 2) / (n / 2)
+                        th = (10 + 8 * mid) * rng.uniform(0.85, 1.15) * s * (1 - 0.15 * k)
+                        forests.tree(drs, xs_[j], ys_[j] + 2 * s, th, "cypress", cr, sun=SUN, rng=rng, s=s)
+                        x += th * 0.28
+                    x += rng.uniform(140, 320) * s
         dr = ImageDraw.Draw(img)
         wat = lab == T.WATER_L
         has = wat.any(axis=0)
