@@ -23,7 +23,7 @@ NOON = dict(
     rock="#5d5458", rock_lit="#8c7f7a", rock_sh="#433d45", snow="#f6f8fa", snow_sh="#cfd9e6",
     scree="#a99a8c", scree2="#938577", scree3="#bdb0a0",
     wall_l="#6f7a48", wall_l2="#5c6740", wall_r="#97a05a", wall_r2="#828c4c", crag="#5e5850", crag_r="#7d7466",
-    floor="#a7aa62", floor2="#8f9550", near_l="#4f5a34", near_r="#6c7a3c", fg="#5c6a34", fg2="#4c5a2c",
+    floor="#bfb56c", floor2="#8f9550", near_l="#4f5a34", near_r="#6c7a3c", fg="#5c6a34", fg2="#4c5a2c",
     stream="#cfe3ee", stream2="#a9cbe0", tussock="#c0ae62", tussock2="#9a9448",
     stem="#5a4a3c", stem2="#7a6650", rosette="#7f9a52", rosette2="#5f7a3e", rosette3="#a8c070",
     lobelia="#8a9a62", lobelia2="#5f6f46", heli="#c9d1c4", heli2="#a6b2a4",
