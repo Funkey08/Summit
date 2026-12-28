@@ -11,6 +11,52 @@ sys.path.insert(0, os.path.dirname(__file__))
 import galib  # noqa: E402  (c2: motion marks + stepped halos)
 from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
+import kit_photos_africa as KA  # noqa: E402  (g-details-b c3: Tanzania kit from photographs)
+
+# g-details-b c3: kit inks per mode (noon lit from the left, night moonlit from the right; dawn = noon warmed)
+KI = {
+    "noon": dict(
+        kibo_rib="#8180b4", kibo_rib_sh="#4a4b84", kibo_scree="#8d89b2", kibo_bench="#62649c", ice_cliff="#b4bfe0",
+        ice_crev="#d9def0",
+        forest_dark="#1f2c28", forest_shade="#26362f", forest_mid="#34493a", forest_lit="#4f6a43", forest_em="#2c3f33",
+        ban=dict(stem="#7a8a44", stem_sh="#4f5e2e", leaf="#4f7a3a", leaf_sh="#33522a", leaf_lit="#78a04a", dry="#a8864a",
+                 bell="#6a2c3c", ground_sh="#a9813f"),
+        thorn=dict(trunk="#3a2e24", trunk_lit="#6e5a40", shade="#344a2c", mid="#4d6a36", lit="#7a9446", ground_sh="#a9813f"),
+        frame_thorn=dict(trunk="#1e1c18", trunk_lit="#3a3428", shade="#1a2418", mid="#263222", lit="#3a4a2a",
+                         ground_sh="#9a7438"),
+        tree=dict(trunk="#4a3a2a", shade="#2e3d29", mid="#3d5434", lit="#5f7a40", ground_sh="#b08c48"),
+        coffee=dict(shade="#2c4228", mid="#3f5e32", lit="#628a3e", berry="#b0302a", ground_sh="#a9813f"),
+        house=dict(wall="#d9b48a", wall_sh="#a07a58", brick="#b88a62", door="#4a3026", frame="#e8dcc0", roof="#9aa4a6",
+                   roof_sh="#6e7a80", roof_rib="#b8c0c0", rust="#a5582e", thatch="#c49a5a", thatch_sh="#8e6a3a",
+                   thatch_dk="#76552e", ground_sh="#a9813f", win="#ffcf6a"),
+        house_red=dict(roof="#a5482a", roof_sh="#7a3422", roof_rib="#bc5e3a", rust="#7e3e22"),
+        person=dict(skin="#3a2620", cloth="#c8302a", wrap="#e0a030", load="#6a8a3a", ground_sh="#a9813f"),
+        person2=dict(skin="#3a2620", cloth="#2a6a9a", wrap="#7a2a5a", load="#b08850", ground_sh="#a9813f"),
+        tuft=dict(blade="#c8a45a", blade_sh="#9a7a3e", ground_sh="#b08c48"),
+        smoke="#e8e4dc", earth="#b9572f", earth2="#9a4426", field="#c9a85e", field2="#b89048", furrow="#a9823e",
+    ),
+    "night": dict(
+        kibo_rib="#46488c", kibo_rib_sh="#262862", kibo_scree="#41437e", kibo_bench="#30326e", ice_cliff="#8a94c8",
+        ice_crev="#b8c0e6",
+        forest_dark="#0c0d24", forest_shade="#10122c", forest_mid="#171a3a", forest_lit="#262a56", forest_em="#13152f",
+        ban=dict(stem="#1c2044", stem_sh="#10122e", leaf="#151838", leaf_sh="#0e1028", leaf_lit="#2a2e5e", dry="#24244a",
+                 bell="#1a1434", ground_sh="#141334"),
+        thorn=dict(trunk="#0c0d22", trunk_lit="#20224a", shade="#0d0f28", mid="#151838", lit="#262a5a", ground_sh="#141334"),
+        frame_thorn=dict(trunk="#05061a", trunk_lit="#101230", shade="#06071c", mid="#0b0c24", lit="#181a40",
+                         ground_sh="#141334"),
+        tree=dict(trunk="#0e0f2a", shade="#0e0f2a", mid="#141634", lit="#23265a", ground_sh="#141334"),
+        coffee=dict(shade="#0e1028", mid="#151838", lit="#24275a", ground_sh="#141334"),
+        house=dict(wall="#30305e", wall_sh="#1e1e46", brick="#26264e", door="#0e0e26", frame="#3a3a6a", roof="#3a3e72",
+                   roof_sh="#22244e", roof_rib="#4a4e86", rust="#2a2850", thatch="#3a3864", thatch_sh="#22224a",
+                   thatch_dk="#1a1a3e", ground_sh="#141334", win="#ffcf6a"),
+        house_red=dict(roof="#2e2a56", roof_sh="#1e1c42", roof_rib="#3c3868", rust="#24224a"),
+        person=dict(skin="#121230", cloth="#2a2450", wrap="#2e2c58", load="#1a1c40", ground_sh="#141334"),
+        person2=dict(skin="#121230", cloth="#20264e", wrap="#2a2250", load="#24244a", ground_sh="#141334"),
+        tuft=dict(blade="#34325e", blade_sh="#24224a", ground_sh="#1e1c44"),
+        smoke="#5a5c92", earth="#34315a", earth2="#2a284c", field="#34325e", field2="#302e5a", furrow="#28264e",
+    ),
+}
+KI["dawn"] = KI["noon"]
 
 PEAK = load_peak("kilimanjaro")
 HZ = PEAK["projection"]["horizonY"]
@@ -47,6 +93,7 @@ PAL = {
 
 def build(mode, W, H):
     c = PAL[mode]
+    KI_ = KI[mode]
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 720))
     if mode == "night":
@@ -117,6 +164,60 @@ def build(mode, W, H):
                                    (-400, 180, 120, 14, -0.9), (-190, 230, 160, 12, -0.5)]:
         wedge(sx + dx * (1 if c["light"] == "left" else -1) + (0 if c["light"] == "left" else 80), sy + dy0, ln * 1.8, w,
               lean * (1 if c["light"] == "left" else -1), far_col)
+    # g-details-b c3 (lead: the mountain is a flat purple mass with a few streaks): Kibo's own grain from ref-1/ref-6:
+    # radial lava ribs (a lit plane and a shade plane each) fanning down the fall line from the rim between the
+    # barrancos, shorter and closer near the summit, long and wide apart on the shoulders, feet hidden in the cloud
+    # belt; low-contrast lava-flow benches stepping down the long west shoulder; designed ice cliffs under the
+    # glaciers (below).
+    rb = random.Random(2203)
+    light_left = c["light"] == "left"
+
+    def ridge_y(x0):
+        i = min(len(ridge) - 1, max(0, int(round(x0 / 4))))
+        return ymap(ridge[i])
+    split_x = sx + 40 if light_left else sx - 30
+    xs_r, x_ = [], 230.0
+    while x_ < 1480:
+        xs_r.append(x_)
+        x_ += (58 if abs(x_ - sx) < 240 else 92) * rb.uniform(0.6, 1.5)
+    for x0 in xs_r:
+        y0 = ridge_y(x0) + rb.uniform(4, 16) + (8 if abs(x0 - sx) < 200 else 0)
+        ln = (110 + 0.3 * abs(x0 - sx)) * rb.uniform(0.6, 1.35)
+        lean = (x0 - sx) / 520.0 + rb.uniform(-0.12, 0.12)
+        wmax = (9 + 0.02 * abs(x0 - sx)) * rb.uniform(0.7, 1.6)
+        in_lit = (x0 < split_x) == light_left
+        sun = -1 if light_left else 1
+        litc = KI_[ "kibo_rib"] if in_lit else (c["lit"] if light_left else c["shade"])
+        shc = c["shade"] if in_lit else KI_["kibo_rib_sh"]
+        if not light_left:
+            litc = c["lit"] if not in_lit else KI_["kibo_rib"]
+        crest, side_s, side_l = [], [], []
+        for k in range(10):
+            t = k / 9
+            cx_ = x0 + lean * ln * t + 5 * math.sin(t * 3.0 + x0) * t
+            cy_ = y0 + ln * t
+            # a spur: narrow at the rim, broad shoulder a third down, then a long even foot (never a needle)
+            ww = wmax * (min(1.0, t * 2.6) ** 0.7) * (1.0 - 0.25 * t) + 0.8
+            crest.append((cx_, cy_))
+            side_l.append((cx_ + sun * ww * rb.uniform(0.55, 0.8), cy_ + ww * 0.3))
+            side_s.append((cx_ - sun * ww * rb.uniform(0.9, 1.25), cy_ + ww * 0.2))
+        s.p(path(crest + side_s[::-1]), shc)
+        s.p(path(crest + side_l[::-1]), litc)
+    # lava-flow benches on the long west shoulder (low contrast, stepping down the slope, varied length)
+    for _ in range(26):
+        bx = rb.uniform(120, sx - 260)
+        ry_ = ridge_y(bx)
+        by = ry_ + rb.uniform(20, 140)
+        if by > ymap(560) + 10:
+            continue
+        slope = (ridge_y(bx + 20) - ridge_y(bx - 20)) / 40.0
+        L_ = rb.uniform(24, 80)
+        th = rb.uniform(2.2, 3.6)
+        p0 = (bx, by)
+        p1 = (bx + L_, by + slope * L_ * 0.8)
+        s.p(path([p0, (p0[0] + L_ * 0.15, p0[1] - th), (p1[0] - L_ * 0.1, p1[1] - th * 0.8), p1,
+                  (p1[0] - L_ * 0.2, p1[1] + th * 0.6), (p0[0] + L_ * 0.25, p0[1] + th * 0.5)]),
+              KI_["kibo_bench"] if light_left else KI_["kibo_rib_sh"])
     # southern icefields as remnants (references/kilimanjaro/ref-1, ref-6): two long tapering ice bands running
     # diagonally down-left from the rim (Decken/Kersten), a few short broken tongues and loose flecks beside
     # them, and the rim ice only in broken pieces; the east shoulder stays bare rock.
@@ -139,7 +240,19 @@ def build(mode, W, H):
             px, py = x0 + dx * ln * t, y0 + dy * ln * t
             left.append((px - nx * ww + g.uniform(-2, 2), py - ny * ww))
             right.append((px + nx * ww * 0.7, py + ny * ww * 0.7 + g.uniform(-2, 2)))
+        # g-details-b c3: a designed ice cliff seats each glacier (its blunt lower front and the down-slope edge
+        # show a shaded ice face, ref-1), then the glacier surface, then 2-3 crevasse arcs across it
+        s.p(path([(x_, y_ + 4.5) for x_, y_ in left] + [(x_ + 1.5, y_ + 4.5) for x_, y_ in right[::-1]]), KI_["ice_cliff"])
         s.p(path(left + right[::-1]), col)
+        for q in (0.3, 0.5, 0.7):
+            k_ = int(q * n)
+            (lx_, ly_), (rx_, ry_) = left[k_], right[k_]
+            if math.hypot(rx_ - lx_, ry_ - ly_) < 8:
+                continue
+            mx_, my_ = (lx_ + rx_) / 2, (ly_ + ry_) / 2 + 2.5
+            s.p(f"M{lx_ + (rx_ - lx_) * 0.2:.1f},{ly_ + (ry_ - ly_) * 0.2:.1f} Q{mx_:.1f},{my_ + 1.5:.1f} "
+                f"{lx_ + (rx_ - lx_) * 0.8:.1f},{ly_ + (ry_ - ly_) * 0.8:.1f} Q{mx_:.1f},{my_ + 3.2:.1f} "
+                f"{lx_ + (rx_ - lx_) * 0.2:.1f},{ly_ + (ry_ - ly_) * 0.2:.1f} Z", KI_["ice_cliff"] if col == c["ice"] else KI_["ice_crev"])
     lit_side = c["light"] == "left"
     # eve c3: on the broad new top the long diagonal bands read as streaks; the southern icefields as seen from
     # Moshi are short, broad glacier steps hanging from the rim along the whole summit line (ref-1, ref-6)
@@ -240,8 +353,21 @@ def build(mode, W, H):
                                (790, 44, 480, 84, 22), (430, 50, 280, 58, 25), (1000, 50, 220, 52, 26)]:
         belt_cloud(cx, belt_y + dy, w * 1.1, h * 1.45, sd, c["cloud"], c["cloud_under"])
     mclose(s)
-    s.p(path([(x, belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), c["forest"])
-    s.p(path([(-10, belt_y + 95)] + [(x, belt_y + 92 + 5 * math.sin(x / 21.0)) for x in range(0, 1601, 20)] + [(1610, 790), (-10, 790)]), c["forest2"])
+    # g-details-b c3 (lead: the forest belt is one flat dark slab with a bumpy top): the montane forest and Chagga
+    # farm belt as a living stand (Commons: Kilimanjaro montane forest, Marangu home gardens): a dark ground mass,
+    # then rows of camphor crowns growing with nearness, lit on the sun side, crownless dark gullies (the
+    # barrancos), emergent podocarps over the ragged top edge, a lighter farm-belt band of banana/coffee crowns lower
+    def belt_top(x):
+        return belt_y + 31 + 3.5 * math.sin(x / 17.0) + 2.5 * math.sin(x / 6.3)
+    s.p(path([(x, belt_top(x)) for x in range(-10, 1611, 10)] + [(1610, 760), (-10, 760)]), KI_["forest_dark"])
+    fsun = -1 if c["light"] == "left" else 1
+    KA.forest_stand(s, -10, 1610, belt_top, belt_y + 112, dict(dark=KI_["forest_dark"], shade=KI_["forest_shade"],
+                    mid=KI_["forest_mid"], lit=KI_["forest_lit"], emergent=KI_["forest_em"]), 31, light=fsun,
+                    r0=7.0, r1=13.0, rows=6, gullies=[(180, 48), (520, 60), (905, 40), (1330, 54)])
+    # the farm belt under the forest: a lower stand of shade trees and bananas, lighter, its foot hedged by the plain
+    KA.forest_stand(s, -10, 1610, lambda x: belt_y + 104 + 3 * math.sin(x / 29.0), belt_y + 148,
+                    dict(dark=KI_["forest_dark"], shade=KI_["forest_shade"], mid=KI_["forest_mid"],
+                         lit=KI_["forest_lit"], emergent=KI_["forest_em"]), 37, light=fsun, r0=8.0, r1=12.0, rows=3)
 
     # ---- dry-season plains with the red laterite road, and Moshi under its shade trees
     s.p(path([(-10, 735), (1610, 728), (1610, H + 10), (-10, H + 10)]), c["plain"])
@@ -257,8 +383,8 @@ def build(mode, W, H):
     s.p(path(crowns), c["tree2"])
 
     def crown(x, y, r, col):
-        for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
-            s.circle(x + dx, y + dy * r, r * k, col)
+        # g-details-b c3: Grevillea/Albizia shade trees of many clumps (kit), not three circles
+        KA.shade_tree(s, x, y + r * 1.15, r * 2.7, KI_["tree"], int(x * 7 + y * 3), light=fsun)
 
     # (centre x, ground y, houses, trees); far clusters small and tight, nearer ones larger and looser
     clusters = [(1450, 750, 4, 4), (330, 754, 6, 5), (860, 766, 5, 4), (590, 802, 4, 3), (1060, 786, 3, 3)]
@@ -278,15 +404,14 @@ def build(mode, W, H):
                 crown(x, y - r * 0.9, r, c["tree"])
             else:
                 _, x, y, w = it
-                h = w * hr.uniform(0.5, 0.65)
-                rf = h * 0.35
-                s.rect(x, y - h, w, h, c["wall"])
-                s.p(path([(x - w * 0.08, y - h), (x + w * 1.08, y - h), (x + w * 0.92, y - h - rf), (x + w * 0.08, y - h - rf)]), hr.choice(c["roof"]))
-                if c["win"] and hr.random() < 0.7:
-                    ws = max(2.0, w * 0.16)
-                    s.rect(x + w * 0.18, y - h * 0.7, ws, ws, c["win"])
-                    if w > 18:
-                        s.rect(x + w * 0.62, y - h * 0.7, ws, ws, c["win"])
+                # g-details-b c3: Chagga/Moshi houses in 3/4 view: mud-brick or rendered walls, lit front and
+                # shaded side, framed door and window, corrugated-iron roofs (galvanised or red), eaves shadow
+                hi = dict(KI_["house"])
+                if hr.random() < 0.45:
+                    hi.update(KI_["house_red"])
+                KA.chagga_house(s, x, y, w * 1.05, hi, int(x * 13 + y), light=fsun, night=(c["win"] is not None),
+                                lights=[] if c["win"] else None, side=1 if x < 800 else -1)
+                hr.random()
     # a few lone shade trees between the clusters, sized for their depth
     for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
         k = (y - 730) * 0.07
@@ -335,11 +460,8 @@ def build(mode, W, H):
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
-    s.p(f"M{mx - 5},{my} C{mx - 4},{my - 40} {mx - 8},{my - 70} {mx - 18},{my - 98} L{mx - 10},{my - 100} C{mx + 3},{my - 70} {mx + 5},{my - 40} {mx + 6},{my} Z", c["acacia"])
-    s.p(f"M{mx + 2},{my - 50} C{mx + 14},{my - 70} {mx + 30},{my - 86} {mx + 44},{my - 96} L{mx + 47},{my - 92} C{mx + 30},{my - 78} {mx + 14},{my - 60} {mx + 5},{my - 40} Z", c["acacia"])
-    for (cx, cy, rx, ry) in [(mx, my - 98, 105, 13), (mx + 10, my - 110, 70, 11)]:
-        s.p(smooth_path([(cx - rx, cy + ry * 0.4), (cx - rx * 0.5, cy - ry * 0.8), (cx, cy - ry), (cx + rx * 0.55, cy - ry * 0.8), (cx + rx, cy + ry * 0.3)], close=False)
-            + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.6:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.6:.1f} Z", c["acacia"])
+    # g-details-b c3: Vachellia tortilis from photographs: forked zig-zag trunk, flat tiers of many leaf clusters
+    KA.umbrella_thorn(s, mx, my, 118, KI_["thorn"], 71, light=fsun, spread=1.25)
 
     # eve c1 (culture at a glance): a Maasai boma of round thatched huts inside a thorn fence on the left plain,
     # and two giraffes browsing by the mid acacia (bigger than true, as on the posters; sized near the tree)
@@ -424,21 +546,29 @@ def build(mode, W, H):
         s.add("</g>")
     giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
     giraffe(1095, 892, 1.05, False, False)
+    # g-details-b c3: the near plain is never empty (ref-4, Commons Moshi roadside photos): dry tufts graded by
+    # depth on both side banks (calm foot kept in the middle), a few laterite stones seated in the grass, villagers
+    # walking the red track with loads on their heads
+    tz = random.Random(919)
+    for _ in range(70):
+        ty_ = tz.uniform(880, 1020)
+        side_ = tz.random() < 0.5
+        tx_ = tz.uniform(-10, 250) if side_ else tz.uniform(1350, 1610)
+        if ty_ > 900 and 1380 < tx_ < 1600 and ty_ < 935:
+            continue
+        hh_ = 6 + (ty_ - 870) * 0.12 * tz.uniform(0.7, 1.3)
+        KA.grass_tuft(s, tx_, ty_, hh_, KI_["tuft"], int(tx_ * 3 + ty_), light=fsun, n=6 + int(hh_ / 6))
+    for _ in range(22):   # sparse small tufts over the middle plain, small and quiet (they grow with nearness)
+        ty_ = tz.uniform(800, 890)
+        tx_ = tz.uniform(250, 1350)
+        KA.grass_tuft(s, tx_, ty_, 3 + (ty_ - 790) * 0.06, KI_["tuft"], int(tx_ + ty_ * 7), light=fsun, n=5)
+    for (px_, py_, ph_, ld, pi) in [(612, 890, 22, "basket", "person2"), (628, 888, 20, None, "person"),
+                                    (905, 818, 14, "bananas", "person")]:
+        if mk != "night":
+            KA.person(s, px_, py_, ph_, KI_[pi], int(px_), load=ld, facing=1 if px_ > 620 else -1)
     # ---- umbrella thorn acacia framing the left: flat layered crown on a forked trunk
-    a = c["acacia"]
-    s.p(f"M190,{H + 10} C200,900 205,780 170,640 L186,636 C222,760 222,880 226,{H + 10} Z", a)
-    s.p("M196,760 C240,700 300,640 360,600 L366,610 C310,650 252,712 206,780 Z", a)
-    s.p("M184,700 C150,660 110,620 60,590 L52,600 C100,630 140,670 176,716 Z", a)
-    for (cx, cy, rx, ry) in [(220, 610, 250, 30), (330, 590, 150, 26), (100, 588, 140, 24), (235, 568, 160, 24), (190, 548, 90, 18)]:
-        rr = random.Random(int(cx + cy))
-        top = [(cx - rx, cy + ry * 0.35)]
-        n = 9
-        for k in range(1, n):
-            t = k / n
-            hump = math.sin(math.pi * t) ** 0.6
-            top.append((cx - rx + 2 * rx * t, cy - ry * hump * rr.uniform(0.7, 1.05)))
-        top.append((cx + rx, cy + ry * 0.3))
-        s.p(smooth_path(top, close=False) + f" L{cx + rx * 0.7:.1f},{cy + ry * 0.5:.1f} L{cx - rx * 0.7:.1f},{cy + ry * 0.55:.1f} Z", a)
+    # g-details-b c3: the framing thorn is articulated (dark, quiet, but many leaf clusters in tiers on zig-zag limbs)
+    KA.umbrella_thorn(s, 205, H + 40, 500, KI_["frame_thorn"], 5, light=fsun, spread=0.7)
 
     # ---- eve c2 (lead: the big corner leaf read as a sticker): a Chagga home garden standing ON the plain at the
     # right: a small house with a rust tin roof among banana plants, each plant a pseudostem with arching leaves,
@@ -475,25 +605,37 @@ def build(mode, W, H):
     gx0, gy0 = 1500, 902
     s.p(smooth_path([(gx0 - 120, gy0 + 4), (gx0 - 40, gy0 - 6), (gx0 + 80, gy0 - 6), (gx0 + 130, gy0 + 3), (gx0 + 40, gy0 + 12),
                      (gx0 - 60, gy0 + 12)]), sh_col)
-    # the house behind the plants (wall lit/shade split, rust tin roof)
-    hx0, hy0, hw0, hh0 = gx0 - 30, gy0 - 2, 74, 34
-    wall = "#e6d6b4" if mk == "noon" else ("#1e2048" if mk == "night" else "#c8a088")
-    wall2 = "#b8a080" if mk == "noon" else ("#16183c" if mk == "night" else "#9a7468")
-    roof = "#a5482a" if mk == "noon" else ("#2a2850" if mk == "night" else "#8a4030")
-    s.rect(hx0, hy0 - hh0, hw0, hh0, wall)
-    s.rect(hx0 + hw0 * 0.7, hy0 - hh0, hw0 * 0.3, hh0, wall2)
-    s.p(path([(hx0 - 6, hy0 - hh0 + 1), (hx0 + hw0 + 6, hy0 - hh0 + 1), (hx0 + hw0 - 4, hy0 - hh0 - 16), (hx0 + 4, hy0 - hh0 - 16)]), roof)
-    s.rect(hx0 + 14, hy0 - 20, 10, 20, wall2)
-    s.rect(hx0 + 36, hy0 - 24, 9, 9, "#ffcf6a" if mk == "night" else wall2)
+    # g-details-b c3: a Chagga homestead (kihamba) from photographs of Marangu: a beehive hut of layered thatch
+    # beside a mud-brick house under a rusting iron roof in 3/4 view, smoke from the cooking fire, coffee bushes
+    # under the bananas, a woman carrying a bunch of bananas home
+    hl = []
+    KA.chagga_house(s, gx0 - 52, gy0 - 1, 70, KI_["house"], 9, light=fsun, night=(mk == "night"),
+                    lights=hl if mk == "night" else None, side=1)
+    KA.chagga_house(s, gx0 + 50, gy0 - 4, 40, KI_["house"], 10, light=fsun, roof="thatch")
+    with galib.mark(s, "homestead-smoke", "smoke"):
+        sm = random.Random(4)
+        for k in range(5):
+            r_ = 4.5 + k * 2.4
+            px_ = gx0 + 52 + k * sm.uniform(4, 8) + 4 * math.sin(k * 1.3)
+            py_ = gy0 - 48 - k * 13
+            s.p(smooth_path([(px_ - r_, py_), (px_ - r_ * 0.4, py_ - r_ * 0.9), (px_ + r_ * 0.5, py_ - r_ * 0.8),
+                             (px_ + r_, py_ + r_ * 0.1), (px_ + r_ * 0.2, py_ + r_ * 0.6), (px_ - r_ * 0.6, py_ + r_ * 0.5)]),
+                  KI_["smoke"], f'fill-opacity="{0.8 - k * 0.12:.2f}"')
+    if hl:
+        with galib.mark(s, "homestead-lights", "lights"):
+            for (lx, ly, lw) in hl:
+                galib.glow(s, lx, ly, lw * 2.2, "#ffb85a", 0.3, steps=2)
+    KA.coffee_rows(s, gx0 - 150, gx0 + 120, gy0 + 6, gy0 + 22, KI_["coffee"], 12, light=fsun, rows=2)
     for (x_, y_, h_, sd_) in [(gx0 - 78, gy0 + 2, 128, 3), (gx0 + 62, gy0 + 4, 150, 4), (gx0 + 104, gy0 - 2, 104, 6),
                               (gx0 - 40, gy0 + 9, 118, 7)]:
-        gsh = dict(noon="#a9813f", night="#141334", dawn="#94583c")[mk]
-        s.p(smooth_path([(x_ - h_ * 0.16, y_ + 1), (x_, y_ - 3), (x_ + h_ * 0.3, y_ + 1), (x_ + h_ * 0.12, y_ + 5), (x_ - h_ * 0.08, y_ + 5)]), gsh)
-        banana(x_, y_, h_, sd_)
+        KA.banana(s, x_, y_, h_, KI_["ban"], sd_, light=fsun)
+    if mk != "night":
+        KA.person(s, gx0 - 128, gy0 + 26, 34, KI_["person"], 3, load="bananas", facing=1)
     # eve c3: a small banana grove (Chagga shamba) on the plain that hides the track's middle stretch
+    KA.coffee_rows(s, 800, 960, 836, 852, KI_["coffee"], 13, light=fsun, rows=2)
     for (x_, y_, h_, sd_) in [(842, 842, 46, 11), (872, 838, 54, 12), (905, 828, 50, 13), (930, 830, 42, 14),
                               (858, 850, 58, 15), (892, 846, 52, 16)]:
-        banana(x_, y_, h_, sd_)
+        KA.banana(s, x_, y_, h_ * 1.1, KI_["ban"], sd_, light=fsun)
     if mk != "night":   # c2: a pair of storks and a hornbill over the plain (marked: they glide in the app)
         galib.birds(s, {"bird": "#2a2630" if mk == "noon" else "#3a2a34"},
                     [(1450, 300), (1486, 284), (1516, 310)], s=10, name="birds")
