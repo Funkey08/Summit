@@ -118,26 +118,26 @@ def build(mode, W, H):
         gap = r2.uniform(38, 105)
         kind = r2.random()
         fx = x - gap * r2.uniform(0.35, 0.65)
-        if kind < 0.45:      # long gully tongue, wide at the top, tapering to a point, leaning with the slope
-            fw = r2.uniform(8, 16)
+        if kind < 0.45:      # gully tongue, leaning with the slope
+            # eve c4 (shared: Fuji caps read as spiky fingers/drips): broad blunt tongues, depth <= ~half the width
+            fw = r2.uniform(8, 16) * 1.9
             depth = r2.uniform(45, 110) * centre
             # c18: a tongue reaching below y 500 mirrors as a lone pale stick poking up out of the lake just above
             # the near bank (its wider upper part is hidden by the bank); keep every tip above that line
-            depth = min(depth, 500 - base)
+            depth = min(depth * 0.6, fw * 1.05, 500 - base)
             lean = (fx - sx) * 0.15 * depth / 100
-            edge += [(fx + fw, base + 2), (fx + fw * 0.45 + lean * 0.4, base + depth * 0.4),
-                     (fx + fw * 0.2 + lean * 0.8, base + depth * 0.8), (fx + fw * 0.12 + lean, base + depth),
-                     (fx - fw * 0.22 + lean * 0.97, base + depth * 0.97),
-                     (fx - fw * 0.3 + lean * 0.5, base + depth * 0.5), (fx - fw, base + 3)]
+            edge += [(fx + fw, base + 2), (fx + fw * 0.6 + lean * 0.5, base + depth * 0.6),
+                     (fx + fw * 0.3 + lean, base + depth), (fx - fw * 0.35 + lean, base + depth * 0.92),
+                     (fx - fw * 0.7 + lean * 0.5, base + depth * 0.45), (fx - fw, base + 3)]
         elif kind < 0.88:    # broad short lobe of snow, lopsided
             fw = r2.uniform(14, 28)
             depth = r2.uniform(12, 30) * (0.5 + centre)
             edge += [(fx + fw, base + 1), (fx + fw * 0.25, base + depth), (fx - fw * 0.45, base + depth * 0.5),
                      (fx - fw, base + 2)]
-        else:                # a rock rib notching up into the cap
-            fw = r2.uniform(6, 12)
-            depth = r2.uniform(10, 20)
-            edge += [(fx + fw, base), (fx + fw * 0.1, base - depth), (fx - fw, base + 1)]
+        else:                # a rock rib notching up into the cap (eve c4: flat-shouldered, not a tooth)
+            fw = r2.uniform(6, 12) * 1.6
+            depth = r2.uniform(10, 20) * 0.8
+            edge += [(fx + fw, base), (fx + fw * 0.35, base - depth), (fx - fw * 0.3, base - depth * 0.85), (fx - fw, base + 1)]
         x -= gap
         k += 1
     snow = path([(1200, -10)] + edge + [(400, -10)])
