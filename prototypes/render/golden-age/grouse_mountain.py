@@ -169,7 +169,7 @@ def build(mode, W, H):
     xs = list(range(644, 1436, 14))
     capy = dict(capt)
     rim = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 14, 10, 18)
-    s.p(path(rim + [(1436, SHORE), (644, SHORE)]), c["snow_sh"])
+    _ = rim  # (the rimed second band was dropped: its tips interlocked with the forest tips into sub-grain slivers)
     ft = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 30, 10, 18)
     s.p(path(ft + [(1436, SHORE), (644, SHORE)]), c["gro"])
     band = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30), 8, 14)
@@ -395,7 +395,7 @@ def build(mode, W, H):
     # Canada geese grazing on the lawn and a park bench (day); the lawn stays calm along the foot
     if not night:
         gg = random.Random(6)
-        for (x, y, k) in [(48, 972, 1.1), (84, 980, 1.2), (122, 968, 1.0), (172, 984, 1.25)]:
+        for (x, y, k) in [(44, 972, 1.5), (92, 982, 1.6), (150, 968, 1.4)]:
             fl = 1 if gg.random() < 0.5 else -1
             s.p(smooth_path([(x - 12 * k, y), (x - 4 * k, y - 7 * k), (x + 10 * k, y - 6 * k), (x + 14 * k, y - 1), (x, y + 3 * k)]), "#7a6a58")
             s.p(smooth_path([(x - 6 * k, y - 3 * k), (x + 6 * k, y - 5 * k), (x + 12 * k, y - 1), (x, y + 1)]), "#5a4c40")
