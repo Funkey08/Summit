@@ -27,7 +27,7 @@ from geo import destination, elevation_angle, inverse  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 MEDIA = os.environ.get("TRAIL_MEDIA")
-SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/summit-night/F-terrain-eve/trail")
+SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/summit-night/T-terrain-1228/trail")
 MODS = {"fuji": "fuji", "matterhorn": "matterhorn", "kilimanjaro": "kilimanjaro", "everest": "everest",
         "ama-dablam": "ama_dablam", "table-mountain": "table_mountain", "half-dome": "half_dome",
         "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide",

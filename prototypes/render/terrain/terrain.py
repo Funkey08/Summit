@@ -25,7 +25,7 @@ from geo import destination, elevation_angle, inverse, local_xy  # noqa: E402
 from peaks import PEAKS  # noqa: E402
 from scene import SnowModel  # noqa: E402
 
-OUT = os.environ.get("TERRAIN_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-27/renders/f-terrain")
+OUT = os.environ.get("TERRAIN_OUT", "/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/terrain")
 
 SNOW, ROCK, FOREST, GRASS, WATER = 0, 1, 2, 3, 4
 NH = 4                     # haze steps
