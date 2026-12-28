@@ -55,7 +55,7 @@ def larch(dr, x, yb, h, ramp, sun="left", rng=None, s=1.0, trunk=(70, 52, 40)):
         droop = th * 0.55
         for side in (-1, 1):
             ww = w * rng.uniform(0.75, 1.1)
-            col = dark if side == L else mid
+            col = dark if (side == L and mid != lit) else mid   # night (mid == lit): one silhouette ink
             pts = [(x, yc - th * 0.55), (x + side * ww * 0.55, yc - th * 0.2), (x + side * ww, yc + droop * 0.6),
                    (x + side * ww * 0.7, yc + droop * 0.35), (x + side * ww * 0.35, yc + droop * 0.55), (x, yc + th * 0.2)]
             _poly(dr, pts, col)

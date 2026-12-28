@@ -58,8 +58,9 @@ def b_inks(tod):
         moon = [(60, 62, 110), (96, 98, 150), (140, 142, 196)]
         wood = [(22, 22, 46), (36, 34, 66), (58, 56, 98)]
         green = [tuple(c) for c in P.RAMPS["night"]["forest_larch"]]
+        tree = [green[0], green[1], green[1]]            # night trees: 2-tone silhouettes (no lit sliver)
         return dict(wall=moon, roof=moon, boulder=moon, serp=moon, wood=wood, frame=moon[2], opening=(18, 18, 36),
-                    larch=green, arolla=green, turf=green, shrub=green, trunk=wood[0], lichen=moon[1], seat=wood[0],
+                    larch=tree, arolla=tree, turf=green, shrub=green, trunk=wood[0], lichen=moon[1], seat=wood[0],
                     flowers=[])
     if tod == "dawn":
         k, tgt = 0.35, (70, 68, 112)
@@ -313,6 +314,11 @@ def extras(style, mo):
         houses = []
         lit = []
         rngH = np.random.default_rng(12)
+        # the hamlet lane (Riffelalp photo: a pale gravel lane between the rows), drawn under the chalets
+        lane_c = R["lane"][1] if not is_night else P.mix(R["lane"][0], INDIGO, 0.55)
+        lx = np.linspace(0.70 * W, 0.96 * W, 40)
+        ly = [min(top(x) + (52 + 6 * np.sin(x / W * 23.0)) * s, 0.905 * H) for x in lx]
+        ImageDraw.Draw(img).line(list(zip(lx, ly)), fill=lane_c, width=int(round(4 * s)), joint="curve")
         for tier, (fx0, fx1, dy, hw0, n) in enumerate([(0.77, 0.95, 46, 32, 5), (0.79, 0.965, 70, 42, 4)]):
             xs_h = np.linspace(fx0, fx1, n) + rngH.uniform(-0.012, 0.012, n)
             for i, fx in enumerate(xs_h):
@@ -328,7 +334,7 @@ def extras(style, mo):
         # one larch and an Arolla in front of the hamlet (trees mostly behind, one in front: depth)
         dr = ImageDraw.Draw(img)
         D.larch(dr, 0.935 * W, top(0.935 * W) + 62 * s, 58 * s, B["larch"], sun=SUN, s=s, trunk=B["trunk"])
-        D.arolla(dr, 0.765 * W, top(0.765 * W) + 88 * s, 34 * s, B["arolla"], sun=SUN, s=s, trunk=B["trunk"])
+        D.arolla(dr, 0.765 * W, top(0.765 * W) + 78 * s, 34 * s, B["arolla"], sun=SUN, s=s, trunk=B["trunk"])
         # the white Riffelalp chapel: the scene's one landmark, on the knoll's sun-side shoulder
         cx_ = 0.715 * W
         chapel_inks = dict(inks, wall=P.ramp("#f2eee4", 3, 0.12, 0.06) if tod == "noon"
