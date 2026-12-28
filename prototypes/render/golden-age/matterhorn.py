@@ -243,13 +243,24 @@ def build(mode, W, H):
     strata(north, (sx - 20, sy + 20, 1600, 780), dict(noon="#36467f", night="#6068a6", dawn="#40428a")[_mk], 702, 0.5, 40,
            ln=(50, 200), th=(1.8, 4.8))
     y = sy + 30
+    g4 = random.Random(9071)
     while y < sy + 420:
         x = sx
         while x < sx + 560:
             w = rng.uniform(40, 150)
             t = rng.uniform(4, 14)
             if rng.random() < 0.65:
-                s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
+                # g-details-a c4 (stamp: every ice band was one parallelogram at one slope): each band has its own
+                # tilt, a ragged top, a blunt or torn end, and some are short thick patches or long thin streaks
+                kind_ = g4.random()
+                tl_ = g4.uniform(0.06, 0.24)
+                w_ = w * (0.45 if kind_ < 0.25 else (1.25 if kind_ > 0.8 else 1.0))
+                t_ = t * (1.5 if kind_ < 0.25 else (0.55 if kind_ > 0.8 else g4.uniform(0.8, 1.1)))
+                n_ = 5
+                top_ = [(x + w_ * k / n_, y + w_ * k / n_ * tl_ - (g4.uniform(0, 2.2) if 0 < k < n_ else 0)) for k in range(n_ + 1)]
+                bot_ = [(x + w_ * k / n_ + g4.uniform(-2, 2), y + w_ * k / n_ * tl_ + t_ * (1 - 0.75 * (k / n_) ** g4.uniform(0.8, 2.0)))
+                        for k in range(n_, -1, -1)]
+                s.p(path(top_ + bot_), c["north_snow"])
             x += w + rng.uniform(6, 30)
         y += rng.uniform(30, 48)
     s.add("</g>")
