@@ -84,8 +84,8 @@ def div_y(x):
 PAL = {
     "noon": dict(
         sky=[(0, "#2a5ca8"), (0.6, "#6fa2d4"), (1, "#cfe0ea")],
-        snow="#fbfaf4", snow_shade="#b6c2de", rock="#5e6a88", rock2="#4a5474", hill="#2c4852", hill2="#233c46",
-        forest="#22402f", forest2="#1a3226", canopy="#2f5236", kahi="#16281e", lake=[(0, "#2a3436"), (1, "#141a1c")],
+        snow="#fbfaf4", snow_shade="#b6c2de", rock="#5e6a88", rock2="#4a5474", hill="#3a6658", hill2="#2c5446",
+        forest="#2a5634", forest2="#204528", canopy="#2f5236", kahi="#173020", lake=[(0, "#2a3436"), (1, "#141a1c")],
         tint="#2a2418", tint_a=0.38, streak="#9fb8c8", flax="#3e5a2a", flax2="#2a4220", stalk="#3a2a22",
         cloud="#fbfaf6", cloud_under="#c8d2e2", light="right", moon=None),
     "night": dict(
@@ -226,6 +226,28 @@ def build(mode, W, H):
     rp = random.Random(9)
     # (c7: the random pale streaks were dropped: they read as stray white lines on the water)
     # (the moon's reflection comes from the mirror itself: one crisp disc on the calm lake, notes fault 9)
+    # eve c4 (culture/life: an empty dark lake): the Lake Matheson viewing jetty -- a timber deck on piles running in
+    # from the right, rails, and two visitors at its end taking in the "view of views"
+    jy = WATER + 236
+    s.add(f'<g transform="translate(1610,{jy}) scale(1.9) translate(-1610,{-jy})">')  # near, poster-scale
+    deck = c["kahi"] if mode == "night" else "#8a6a48"
+    deck_sh = c["forest2"] if mode == "night" else "#5e4630"
+    for px in range(1300, 1611, 38):  # piles with short dark reflections
+        s.rect(px, jy, 4, 22, deck_sh)
+        s.rect(px, jy + 22, 4, 10, deck_sh, 'fill-opacity="0.45"')
+    s.p(path([(1290, jy - 2), (1610, jy - 6), (1610, jy + 4), (1290, jy + 6)]), deck)
+    s.p(path([(1290, jy + 6), (1610, jy + 4), (1610, jy + 8), (1290, jy + 9)]), deck_sh)
+    s.p(path([(1292, jy - 16), (1610, jy - 20), (1610, jy - 18), (1292, jy - 14)]), deck_sh)  # rail
+    for px in range(1294, 1611, 34):
+        s.rect(px, jy - 16, 2, 14, deck_sh)
+    pc = {"noon": ("#c8402e", "#2a5a8a", "#2a2a30"), "dawn": ("#c8503a", "#3a4a8a", "#2a2030"),
+          "night": (c["kahi"], c["kahi"], c["kahi"])}[mode]
+    for (hx, col) in [(1318, pc[0]), (1336, pc[1])]:
+        s.rect(hx - 3.5, jy - 26, 7, 14, col)
+        s.rect(hx - 3, jy - 12, 2.6, 11, pc[2])
+        s.rect(hx + 0.4, jy - 12, 2.6, 11, pc[2])
+        s.circle(hx, jy - 30, 3.6, pc[2])
+    s.add("</g>")
 
     # ---- near shore: harakeke (flax) fans of varied size in the bottom-left corner, with dark flower stalks
     s.p(smooth_path([(-10, 900), (160, 912), (330, 950), (450, H + 10)], close=False) + f" L-10,{H + 10} Z", c["flax2"])
