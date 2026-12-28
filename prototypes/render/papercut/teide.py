@@ -140,6 +140,13 @@ def build(p, night):
     sc.add([(bxk - 12, byk - 6), (bxk, byk - 16), (bxk + 12, byk - 6), (bxk + 10, byk - 8), (bxk, byk - 13), (bxk - 10, byk - 8)], p["bike"])
     sc.add([circle(bxk + 2, byk - 34, 3.6, n=14), [(bxk - 4, byk - 30), (bxk + 6, byk - 30), (bxk + 2, byk - 16), (bxk - 4, byk - 16)]],
            p["jacket"], sh=1.5)
+    # El Portillo visitor centre: a white Canarian house with a terracotta roof and wooden balcony by the road
+    vx0 = 1000.0
+    vy0 = float(np.interp(vx0 + 40, rx, ry)) - 2
+    sc.add(rect(vx0, vy0 - 34, vx0 + 80, vy0), p["dome"], sh=2.5)
+    sc.add([(vx0 - 5, vy0 - 33), (vx0 + 40, vy0 - 50), (vx0 + 85, vy0 - 33)], p["taji2"], sh=2.5)
+    sc.add(rect(vx0 + 10, vy0 - 26, vx0 + 70, vy0 - 22), p["lava2"])
+    sc.add([rect(vx0 + 14 + i * 20, vy0 - 20, vx0 + 22 + i * 20, vy0 - 10) for i in range(3)], p["lamp"] if night else p["lava2"])
     for x, col, k in ((860, "jacket2", 1.6), (884, "jacket", 1.5)):
         person(sc, x, float(np.interp(x, rx, ry)) - 2, k, p, col)
         if night:
