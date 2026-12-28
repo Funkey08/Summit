@@ -37,4 +37,20 @@ KIT = {
         flowers=("#3a3e80", "#5a5894", "#4a4282"),
     ),
 }
-KIT["dawn"] = KIT["noon"]
+KIT["dawn"] = dict(
+    larch=dict(lit="#d2a070", mid="#8e6c5c", shade="#4c3c4c", trunk="#5a3438"),
+    pine=dict(lit="#86706a", mid="#524654", shade="#2e2a3e", trunk="#3a2830"),
+    rock=dict(lit="#e4bca8", mid="#a8909a", shade="#6a5a78", deep="#3a3048", lichen="#c4ac9c"),
+    scree=dict(lit="#c8a8a0", shade="#6a5a70"),
+    tuft=("#6e6068", "#3a3442"),
+    cotton=dict(leaf="#5e5058", leaf2="#3a3442", stem="#b89890", head="#fff1e6", head2="#c8b0c0"),
+    house=dict(wall="#ffe2cc", wall2="#a898b0", wood="#7a4438", wood2="#4a2c34", wood3="#2e1c26", frame="#f0d8c8",
+               glass="#2a2030", balcony="#8a5040", eave_sh="#2a2030", roof="#dcb4a8", roof2="#8a7890", roof3="#5e5068",
+               roof_edge="#4a3e54", stone="#b8a0a0", stone2="#7a6a80", deep="#2a2030", ground_sh="#2a2836",
+               ochre="#d8945a", door="#4a2a28", lamp="#ffd27a"),
+    chapel_eave="#b8a0b8",
+    crag=dict(lit="#6a5a5e", mid="#4a4250", shade="#2a2638", deep="#1c1a28", bed="#7a6a6a", lichen="#8a7a80",
+              rust="#5a3a3a", turf="#4a4450"),
+    turf_tex="#5e5660", turf_tex2="#3a3644", path="#a88a80", path_edge="#6a5458",
+    flowers=("#6a62c8", "#f0b848", "#d4507c", "#fff1e6"),
+)
