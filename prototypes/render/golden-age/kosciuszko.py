@@ -81,21 +81,32 @@ def snow_gum(s, P, x, yb, h, seed, night):
     grey, olive, salmon) under a broken crown of grey-green leaf clumps, lit on the left."""
     q = random.Random(seed)
     w = h * 0.05
-    pts = [(x, yb), (x - h * 0.06, yb - h * 0.3), (x + h * 0.05, yb - h * 0.55), (x - h * 0.08, yb - h * 0.78)]
-    left = [(px - w * (1 - i * 0.18), py) for i, (px, py) in enumerate(pts)]
-    right = [(px + w * (1 - i * 0.18), py) for i, (px, py) in enumerate(pts)][::-1]
-    bark = [P.ink("stone", 0), P.ink("stone", 1), P.ink("earth", 0), P.ink("stone", 1)] if not night else \
+    pts = [(x, yb), (x - h * 0.06, yb - h * 0.3), (x + h * 0.05, yb - h * 0.55), (x - h * 0.08, yb - h * 0.78), (x - h * 0.05, yb - h * 0.95)]
+    left = [(px - w * (1 - i * 0.15), py) for i, (px, py) in enumerate(pts)]
+    right = [(px + w * (1 - i * 0.15), py) for i, (px, py) in enumerate(pts)][::-1]
+    bark = [P.ink("wall", 0), P.ink("stone", 1), P.ink("earth", 0), P.ink("stone", 1)] if not night else \
         [P.ink("stone", 1), P.ink("stone", 2), P.ink("broadleaf", 1), P.ink("stone", 3)]
     s.p(g.smooth_path(left + right), bark[0])
-    # ribbon bark: long vertical streaks of colour down the trunk (no texture, three ribbons)
-    for k, col in enumerate(bark[1:]):
-        off = (k - 1) * w * 0.55
-        rib = [(px + off - w * 0.1, py) for px, py in pts] + [(px + off + w * 0.1, py + 4) for px, py in pts][::-1]
-        s.p(g.smooth_path(rib), col)
+    # ribbon bark (culture notes): the smooth cream trunk shedding in irregular patches of salmon, olive and grey,
+    # each a long lens offset left or right of the axis, clipped to the trunk; the shade side a step darker
+    tid = s.clip(g.smooth_path(left + right))
+    s.add(f'<g clip-path="url(#{tid})">')
+    s.p(g.path([(px + w * 0.2, py) for px, py in pts] + [(px + w * 1.5, py) for px, py in pts][::-1]), bark[1])
+    cols = [bark[2], P.ink("broadleaf", 1), bark[1], bark[2], P.ink("broadleaf", 1)]
+    for k, t in enumerate([0.08, 0.26, 0.42, 0.58, 0.72]):
+        i = min(len(pts) - 2, int(t * (len(pts) - 1)))
+        u = t * (len(pts) - 1) - i
+        px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u
+        py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u
+        L = h * q.uniform(0.07, 0.12)
+        off = (-0.5 if k % 2 else 0.45) * w
+        s.p(g.smooth_path([(px + off, py), (px + off - w * 0.55, py - L * 0.5), (px + off, py - L), (px + off + w * 0.5, py - L * 0.45)]),
+            cols[k])
+    s.add("</g>")
     # two crooked limbs
     for (a, b, c_) in [((x + h * 0.05, yb - h * 0.55), (x + h * 0.28, yb - h * 0.72), (x + h * 0.36, yb - h * 0.8)),
                        ((x - h * 0.08, yb - h * 0.78), (x - h * 0.2, yb - h * 0.9), (x - h * 0.3, yb - h * 0.95))]:
-        s.p(g.path([(a[0] - 5, a[1]), (b[0], b[1] - 4), (c_[0], c_[1] - 3), (c_[0], c_[1] + 3), (b[0], b[1] + 4), (a[0] + 5, a[1] + 8)]), bark[0])
+        s.p(g.path([(a[0] - 9, a[1]), (b[0], b[1] - 7), (c_[0], c_[1] - 5), (c_[0], c_[1] + 5), (b[0], b[1] + 7), (a[0] + 9, a[1] + 14)]), bark[0])
     # the crown: broken clumps (shade under, lit top-left) at the limb ends and the leader
     for (cx, cy, rw) in [(x + h * 0.36, yb - h * 0.84, h * 0.2), (x - h * 0.3, yb - h * 0.99, h * 0.18),
                          (x - h * 0.05, yb - h * 1.0, h * 0.22), (x + h * 0.14, yb - h * 0.95, h * 0.16)]:
