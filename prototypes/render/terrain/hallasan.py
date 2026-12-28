@@ -136,10 +136,10 @@ def stone_walls(img, sc, lab, tod, s):
     vx, vy = 0.55 * W, y0 - 120 * s
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     u = (xx - vx) / np.clip(yy - vy, 1, None)
-    for ub in np.sort(rng.uniform(-6, 6, 26)):
+    for ub in np.sort(rng.uniform(-6, 6, 12)):
         seg = (np.abs(u - ub) * (yy - vy) < 1.6 * s * (1 + (yy - y0) / max(1, y1 - y0)))
         band = rng.uniform(0, 1)
-        seg &= (yy > y0 + band * (y1 - y0) * 0.6) & (yy < y0 + (band * 0.6 + 0.35) * (y1 - y0))
+        seg &= (yy > y0 + band * (y1 - y0) * 0.6) & (yy < y0 + (band * 0.6 + 0.18) * (y1 - y0))
         walls |= seg
     walls &= past
     arr[walls] = ink
@@ -200,7 +200,7 @@ def hareubang(img, x, yb, h, tod):
     dr.ellipse([x - w * 0.62, yb - h * 0.86, x + w * 0.62, yb - h * 0.66], fill=b[1])       # hat brim
     dr.rounded_rectangle([x - w * 0.42, yb - h, x + w * 0.42, yb - h * 0.76], radius=w * 0.3, fill=b[1])
     dr.rectangle([x + w * 0.12, yb - h, x + w * 0.42, yb - h * 0.76], fill=b[0])
-    e = w * 0.13
+    e = w * 0.16
     for ex in (-0.2, 0.2):
         dr.ellipse([x + ex * w - e, yb - h * 0.62 - e, x + ex * w + e, yb - h * 0.62 + e], fill=b[2])
     dr.rectangle([x - w * 0.36, yb - h * 0.38, x + w * 0.36, yb - h * 0.3], fill=b[0])      # hands on the belly
@@ -250,10 +250,14 @@ def silver_grass(layer, x0, x1, yb_fn, tod, s, seed=3, n=26, hmin=50, hmax=110):
             a = rng.uniform(-0.45, 0.45)
             tx, ty = x + a * h, yb - h * rng.uniform(0.75, 1.0)
             dr.line([(x, yb), (tx, ty)], fill=blade, width=max(2, int(2 * s)))
-            # plume: a drooping feather toward the wind (right)
-            pw = h * 0.07
-            dr.polygon([(tx - pw, ty + h * 0.05), (tx + pw * 0.6, ty - h * 0.04), (tx + h * 0.16, ty + h * 0.1),
-                        (tx + pw * 0.4, ty + h * 0.14)], fill=plume[2 if a < 0.1 else 1])
+            # plume: a drooping feather toward the wind (right): a stem + 3-4 short barbs, 2-px strokes
+            pc = plume[2 if a < 0.1 else 1]
+            lw2 = max(2, int(2 * s))
+            ex, ey = tx + h * 0.15, ty + h * 0.12
+            dr.line([(tx, ty), (tx + h * 0.08, ty - h * 0.02), (ex, ey)], fill=pc, width=lw2)
+            for q in (0.25, 0.5, 0.75):
+                bx, by = tx + (ex - tx) * q, ty + (ey - ty) * q - h * 0.02 * (1 - q)
+                dr.line([(bx, by), (bx + h * 0.05, by + h * 0.07)], fill=pc, width=lw2)
 
 
 def jeju_horse(img, x, yb, h, coat, dark, face=1, graze=False):
@@ -335,7 +339,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         black_pine(dr, 0.90 * W, gy(0.90 * W) + 8 * s, 150 * s, R[tod]["forest_pine"], r["basalt"][0], s, 1)
         black_pine(dr, 0.06 * W, gy(0.06 * W) + 8 * s, 120 * s, R[tod]["forest_pine"], r["basalt"][0], s, 2)
-        hareubang(img, 0.78 * W, gy(0.78 * W) + 12 * s, 64 * s, tod)
+        hareubang(img, 0.78 * W, gy(0.78 * W) + 14 * s, 92 * s, tod)
         lay = mo.layer(img)
         silver_grass(lay, 0.0, W, lambda x: gy(x) + 34 * s, tod, s, seed=3, n=18, hmin=44, hmax=86)
         img = mo.mark("silver_grass", lay, img, dict(kind="sway", period_s=5), depth="near")
