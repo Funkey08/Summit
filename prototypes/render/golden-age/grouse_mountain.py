@@ -213,7 +213,7 @@ def build(mode, W, H):
 
     def tree_line(x0, x1, yfun, hmin, hmax, ink):
         """Trees behind a tier as ONE ragged band of spires in groups with gaps (galib.stand_edge)."""
-        pts = GL.stand_edge(x0, x1, yfun, hr.randrange(10 ** 6), height=(hmin, hmax), width=(8, 13), group=(2, 6),
+        pts = GL.stand_edge(x0, x1, yfun, hr.randrange(10 ** 6), height=(hmin, hmax), width=(11, 16), group=(2, 6),
                             gap=(6, 30))
         pts += [(pts[-1][0], yfun(pts[-1][0]) + 14), (x0, yfun(x0) + 14)]
         s.p(path(pts), ink)
