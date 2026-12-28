@@ -143,6 +143,13 @@ enum SnapshotRunner {
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
                 m.openPermitForPlan()
             }),
+            // Clipped and issued over a day scene (the stamp and sling on the paper form by day).
+            ("07g-permit-carabiner-clipped-day", { m in
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+                m.snapshotClipped = true
+                m.openPermitForPlan()
+            }),
             ("13b-settings-start-tear", { m in m.tab = .settings; m.overwriteForSnapshot { s in s.settings.startGesture = .tear } }),
             ("08-climb-p040", { m in
                 m.openPermitForPlan()
