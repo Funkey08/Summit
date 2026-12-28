@@ -183,6 +183,13 @@ def build(mode, W, H):
     s.p(path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)]), c["glacier_shade"])
     s.p(path([(640, 690), (1120, 700), (980, WATER + 6), (790, WATER + 6)]), c["north"])
     s.p(path([(640, 690), (760, 720), (840, WATER + 6), (790, WATER + 6)]), c["east_dark"])
+    # g-details-a: the moraine wedges carry the far crayon too (their big flat planes read as cut paper)
+    _wd = path([(640, 690), (1120, 700), (980, WATER + 6), (790, WATER + 6)])
+    _kp.crayon(s, _wd, (630, 680, 1120, WATER + 6), dict(noon="#36467f", night="#23265a", dawn="#40428a")[_mk], 704,
+               step=10, ln=(14, 28), wd=3.0, slope=0.35, density=0.35)
+    _wp = path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)])
+    _kp.crayon(s, _wp, (330, 680, 800, WATER + 6), dict(noon="#aebfdc", night="#434b88", dawn="#9d90c0")[_mk], 705,
+               step=10, ln=(14, 28), wd=3.0, slope=-0.3, density=0.35)
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
