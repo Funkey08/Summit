@@ -291,7 +291,7 @@ def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
     sl = c["slate"]
     storeys = int(rng.integers(4, 7))
     hgt = hgt * storeys / 5
-    ret = w * 0.12
+    ret = max(6.0, w * 0.12)          # c1 check.py: 1-2 px return walls on far blocks were specks
     face = [st[1], st[0], st[2], c["stone_dark"]][
         int(rng.choice(4, p=[0.5, 0.3, 0.2, 0.0]))]
     dr.rectangle([x0, yb - hgt, x0 + w, yb], fill=face)
@@ -315,8 +315,8 @@ def tenement(dr, x0, yb, w, hgt, c, rng, night, lit_roof=True):
                     (x0 + w * 0.7, top - ret * 0.2)], fill=sl[1])
         # chimney stacks on the ridge
         for fx in (0.18, 0.55, 0.85):
-            if rng.random() < 0.75:
-                cw, ch = max(2, w * 0.08), rh * 0.55
+            if rng.random() < 0.75 and w >= 50:      # c1 check.py: chimneys on small blocks were specks
+                cw, ch = max(6, w * 0.08), max(6, rh * 0.55)
                 cx = x0 + w * fx
                 dr.rectangle([cx, top - rh - ch, cx + cw, top - rh + 1], fill=c["chimney"])
     # windows: storey rows, skipped where a storey is under ~6 px (the grain rule: no 1-2 px specks)
