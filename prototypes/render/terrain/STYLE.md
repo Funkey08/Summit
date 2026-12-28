@@ -330,3 +330,118 @@ uv run --with numpy --with pillow --with scipy python detail_crops.py AFTER.png 
   only against the same image's own before.
 - detail_crops writes 2x windows (<= 960 px wide, red frame ticks every 100 px) of the near and middle bands,
   BEFORE stacked over AFTER: look at them before and after every detail change.
+
+## 17. Detail (cycle 3, from the blind review)
+Two blind reviewers (opposite label orders, both caught the canary) preferred builder C's details
+(`tlib/detail_c.py`, `tlib/detail_c_jp.py`, branch night/2026-12-28-pm/t-details-c) on every Matterhorn pair:
+"the only version where life and texture run through the whole land and detail grows with nearness". C is the
+grammar to continue. Its faults (below) and its check failures (Matterhorn noon carpet 42, specks 3477; Fuji noon
+specks 5362, carpet 68, hairlines 45) are what this section's numbers fix. App px = the 1280x820 app crop; C draws
+on the ss=2 canvas, so canvas px = 2 x app px. Measures: `detail.py` (sec. 16; `--hero-box`, `carpet`) and
+`check.py` (sec. 15).
+
+### 17.1 Size follows distance (one rule for every item)
+- px per metre at camera distance d (m): `ppm(d) = ppx * 57.2958 / d` (C's `ppm(sc, d)`; ppx = canvas px per
+  degree). An item's drawn size = its true metres x ppm(d) x E, with E = 1.0 for buildings (they stay in scale with
+  each other) and 1.3-2.0 for plants, animals, people and flags (bigger-than-true is liked).
+- Below 3 app px an item is not drawn as an item: it becomes part of a tone patch of its stand / field (17.4).
+- Articulation by size, not by band name: an item >= 40 app px tall gets every sub-part (trunk, branch gaps,
+  lit/shade/accent tones, contact shadow, ground tufts at its foot); 12-40 px gets body + 2-3 tones + shadow;
+  6-12 px gets a two-tone silhouette (shade underside + lit cap); < 6 px only inside a clump or patch.
+- Contrast fades with distance: C's `con = clip(1.15 - d / 1500, 0.22, 1.0)` (turf) and haze `t = clip((d - 300)
+  / 4000, 0, 0.35)` (shrubs/trees); keep a far mark's luma step to its ground at 8-24, never more than the hero's.
+
+### 17.2 Targets per depth band (app px; check at full size and with detail.py)
+| band (detail.py) | typical camera distance | item size | smallest designed mark | tones per object (`tones`) | max one flat patch (`fill_max`) | what is drawn |
+|---|---|---|---|---|---|---|
+| near | < ~300 m | 12-140 px tall | 3 x 3, typical 4-12 | 3-5 (>= 3.0) | 0.30 | single tufts, boulders, shrubs, people, animals, houses with every part |
+| middle | ~300 m - 2 km | 6-40 px | 3 x 3, typical 6-16 patches | 2-4 (>= 2.5) | 0.30 (check `mid_slab` FAIL > 0.45) | stands of crowns with gaps, hamlets of 3-7 roofs, scree aprons, cushions, field strips |
+| far | > 2 km below the hero | 3-12 px | tone patches 6-20 px across | 2-3, low contrast | 0.40 | turf/forest texture as 2-tone patches, rock ledges as short lit/dark lens pairs |
+| hero | the mountain | - | - | keeps the most contrast | - | faces, aretes, snow; see 17.3 |
+
+`fill_max` = the largest one-ink patch's share of the band's land (`ink_max` = the largest single ink's share, for
+reference). Lakes count unless a depth PNG marks them water (label 5), so read it on land bands. Noon calibration:
+pixel set near 0.19-0.38, middle 0.07-0.26 (Rainier's lake 0.48); C Matterhorn near 0.15 / middle 0.18;
+A and B Matterhorn near 0.39-0.40 (one flat bank patch).
+
+Image measures (detail.py), with the targets I suggest from the pixel set the user called balanced:
+- `blocky_fg` <= **0.15** (pixel set 0.07-0.19, terrain-1228 0.16-0.55, C Matterhorn noon 0.165, C Fuji 0.25).
+- `grain_ratio` (near/hero mark size) <= **0.75**, compared with the same image's before (pixel set 0.24-0.74).
+- `edge_near_hero` **0.7-1.6** and `edge_middle_hero` **0.5-1.5** (pixel-set noon median ~1.0; terrain-1228
+  Matterhorn 1.84 = foreground busier than the mountain). Above 1.6 the foreground out-details the hero.
+- `carpet` (new, per band) <= **0.10** of the band's 96x96 tiles (17.5).
+
+### 17.3 The hero keeps the finest drawing (reviewer fault: "the mountain's own faces now coarser than the new foreground")
+- The hero's edge density must be at least **0.65 x the near band's** (`edge_near_hero` <= 1.6) and its own shape
+  count per 10k px (`shapes_10k`) at least **0.5 x the near band's**. C Matterhorn noon is at the edge (edge
+  near/hero 1.07, hero 294 shapes/10k vs near 118: fine), but at 2x its posterized faces are 20-60 px planes beside
+  near marks of 4-12 px; when the foreground gets finer, give the faces their own fine marks: strata ledges along the
+  dip (`ledges`), lit rib lips 3-6 px, snow flutes, gully shade wedges, all in the hero's own inks.
+- Measure the hero by the mountain, not by rows: `detail.py --hero-box x,y,w,h` or the automatic bright/skyline
+  hero (`hero_auto`); a foothill forest counted as hero made Fuji's grain ratio look worse for finer detail.
+
+### 17.4 Building dense detail that passes check.py (carpet <= 25, specks <= 2500, hairlines <= 40)
+check.py counts a speck = a one-ink component < 9 px after a 3x3 mode filter, and a carpet tile = a 64x64 tile with
+>= 18 components whose bbox is < 6 x 6 px. So:
+- Every one-ink mark >= 3 x 3 app px (C's `S_MIN = 6` canvas px) AND its lit/shade sub-marks too: C's lit crowns of
+  1.5-2.5 app px are what give its 3477-5362 specks. Draw a sub-tone only when it stays >= 3 app px (C does this in
+  `turf_patch`; do it in every crown, flower and tuft).
+- In a field of many small items, at most ~15 marks under 6 x 6 px per 64 x 64 tile: merge tiny repeats into larger
+  clumps (3-7 crowns fused into one stand silhouette with one lit edge), and paint far texture as **tone patches**
+  6-20 px across (2 tones, ragged edge) instead of dots. Flowers as drifts: 3-6 marks of >= 4 px fused per drift.
+- Strokes (stems, branches, poles, fences) >= 2 app px and in ONE ink, or each column of a stem is a hairline.
+- Lake reflections and water lines are not detail: keep 1-px glints out (hairlines).
+- The leader branch (night/2026-12-28-pm/t-details) adds `tlib/detail_c_print.py`: after the app downsample,
+  `screen_print` maps land to the image's K dominant inks, mode-votes 3x3 and folds ink islands < `min_px` into
+  their neighbours (protect lit windows/stars). It removes specks after the fact; crowns bigger than `min_px`
+  survive it, so carpets still need 17.5's stands. The leader's Fuji noon (15:06, stands + print pass) reads carpet
+  0.0 in every band (C: far 0.72).
+
+### 17.5 Carpets: graded sizes, stands with gaps
+An even field of same-size marks reads as noise even when the grain is fine (C's Fuji foothill forest: ~4-5 px
+crowns at a ~5 px pitch over 300 x 80 px). `detail.py` reports `carpet` per band = share of 96x96 tiles (step 48)
+holding >= 150 one-ink marks of 4-400 px with median area <= 24 px and even spacing (nearest-neighbour IQR/median
+< 0.55). Calibration: C's Fuji far band 0.72 (36 of 50 tiles, 250-300 marks of median 8 px per tile); every
+pixel-set noon band 0.0 (densest tile 102 marks); terrain-1228 0.0 everywhere. Look at the flagged tiles at 2x with
+`detail_crops.py IMG --out DIR --bands none --carpets` (each band's flagged tiles, else its densest tile): the
+measure also flags dense fields of tiny fragments of bigger items (the leader's Kilimanjaro noon banana slope, middle
+0.28, which is varied at 2x), so a flag is a place to look, not a verdict; the leader's Rainier noon spire forest
+(hero 0.22, far 0.43) is a real one (one wall of same-size spires).
+Build forests as stands: crowns graded 3 size classes (1 : 1.6 : 2.5) by distance and by stand (bigger at the stand's
+edge and foot), stands separated by gaps/gullies 1-3 crowns wide, ragged tops, a lit side; keep `carpet` <= 0.10.
+
+### 17.6 C's grammar (what exists and how it is built)
+- Builders: `blob` (jittered n-gon around an ellipse, optional flat seat), `band`/`taper` (strokes as polygons,
+  >= 4 canvas px), `_arc` (pick the outline's sun-side arc for a lit plane), `ground_shadow` (ragged flat lens in a
+  cool dark of the ground: ground x 0.62 toward (40,50,90)), `Inks(night=True)` (moonlit indigo, tone order kept,
+  pale moon edge, windows 60-80 % lit).
+- Ground: `tuft` (5-9 tapered blades, 2-3 tones), `turf_patch` (2-tone low clump), `flower_drift`, `cottongrass`,
+  `scree` (stones graded by size, bigger lower), `stone`, `boulder` (9-12-sided body, lit top plane, shade side,
+  under-band, cracks, lichen, tufts at the foot), `ledges` (lit lip over a dark undercut along the dip), `path`.
+- Plants: `cushion` (juniper/alpenrose: 7-11 lobes in shade/mid/lit passes, flowers), `arolla` (tiers of 2-3 clumps,
+  trunk + branches through gaps, 4 tones), `larch` (drooping branch fans, trunk between tiers), `stand`; Japan:
+  `cherry` (blossom clusters on dark branch lines), `redpine` (flat pads on a leaning red trunk), `broadleaf`,
+  `willow`, `reeds`.
+- Buildings: `_gable_house` (three-quarter view, lit gable end + shaded long side, stone base, timber upper, eaves
+  with a shadow band, framed windows, chimney), `chalet`, `stadel`, `chapel`; `jhouse` (hip-and-gable tiled roof,
+  ridge tiles, upswept corners, white plaster, dark timber), `torii`, `fence`.
+- Life: `sheep`, `walker`, `rowboat`, `cairn`, `birds`.
+- Placement (matterhorn_c/fuji_c): every item is placed by the DEM, not by hand: material (`mat` from the label
+  image) + slope + altitude + distance masks (e.g. shrubs on grass, slope 8-36 deg, 90-1400 m; buildings on slope
+  < 32 deg, 60-900 m; strata on rock slope > 30 deg, < 2.2 km), a jittered grid `sample` whose acceptance falls with
+  the item's px size (`(cell / size)^2`), each item's ground colour read under its foot (`gcol`) to build a local
+  ramp, and painter's order by distance (far first).
+
+### 17.7 Do not (the reviewers' faults on C, and the checks')
+- No low-poly faceted boulders with straight slash strokes: near boulders get rounded, glacier-polished outlines
+  (>= 12 vertices with jitter), facet edges that curve, cracks as tapered dark wedges that follow the planes, never
+  straight sticks across the body.
+- No flat dark mass with stick dashes (C's left crag): a crag is strata ledges + lit lips + gully shade + scree at
+  its foot, at least 3 tones, max 0.35 of the crag in one ink.
+- No flat tan/turf patch behind a hamlet: paths, yards, walls, a field strip or a stand of trees fill it.
+- No stamped identical animals or people: vary size (+-15 %), facing, pose (head down grazing / up), and wool tone;
+  never two identical within 200 px.
+- No even carpets of same-size crowns (17.5).
+- No flat bottom bands: the frame foot is a bank with an uneven lip, tufts and stones, not a ruled stripe.
+- No birds at night (and no daytime-only life at night: grazing sheep go to the fold, walkers carry lamps).
+- No sub-3-px lit flecks (specks) and no 1-px stems (hairlines).
