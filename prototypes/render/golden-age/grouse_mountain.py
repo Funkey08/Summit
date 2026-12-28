@@ -218,7 +218,7 @@ def build(mode, W, H):
         pts += [(pts[-1][0], yfun(pts[-1][0]) + 14), (x0, yfun(x0) + 14)]
         s.p(path(pts), ink)
 
-    for tier, (y0, dens) in enumerate([(566, 0.3), (580, 0.5), (596, 0.7), (612, 0.85)]):
+    for tier, (y0, dens) in enumerate([(570, 0.35), (590, 0.6), (610, 0.8)]):
         def yb_of(xx, y0=y0):
             return y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
         x = -10.0
@@ -381,7 +381,7 @@ def build(mode, W, H):
     # Canada geese grazing on the lawn and a park bench (day); the lawn stays calm along the foot
     if not night:
         gg = random.Random(6)
-        for (x, y, k) in [(420, 968, 1.0), (452, 974, 1.1), (486, 966, 0.95), (760, 980, 1.15), (800, 972, 1.0)]:
+        for (x, y, k) in [(48, 972, 1.1), (84, 980, 1.2), (122, 968, 1.0), (172, 984, 1.25)]:
             fl = 1 if gg.random() < 0.5 else -1
             s.p(smooth_path([(x - 12 * k, y), (x - 4 * k, y - 7 * k), (x + 10 * k, y - 6 * k), (x + 14 * k, y - 1), (x, y + 3 * k)]), "#7a6a58")
             s.p(smooth_path([(x - 6 * k, y - 3 * k), (x + 6 * k, y - 5 * k), (x + 12 * k, y - 1), (x, y + 1)]), "#5a4c40")
@@ -390,14 +390,7 @@ def build(mode, W, H):
             s.circle(hx - fl * 2 * k, y - 19 * k, 3 * k, "#1c1c22")
             s.rect(hx - fl * 2 * k - 2 * k, y - 19 * k, 4 * k, 2 * k, "#f4f2ea")
             s.rect(x - 1, y + 2, 2, 5 * k, "#1c1c22")
-        bx_ = 620
-        s.rect(bx_ - 40, 958, 80, 6, "#7a5a3a")
-        s.rect(bx_ - 40, 944, 80, 5, "#7a5a3a")
-        for lx_ in (bx_ - 34, bx_ + 30):
-            s.rect(lx_, 964, 4, 14, "#3a3a3a")
-        for (px2, col) in [(bx_ - 16, "#c8392e"), (bx_ + 12, "#2a5a8a")]:
-            s.p(path([(px2 - 7, 958), (px2 + 7, 958), (px2 + 6, 930), (px2 - 6, 930)]), col)
-            s.circle(px2, 924, 6, "#8a5a3a")
+        # (the park bench was dropped: it broke the calm foot band under the app's plan line)
 
     # Brockton Point lighthouse (10.5 m): a square white tower on an arch over the path, red lantern
     lx, ly = 250, WALL + 26
@@ -455,32 +448,35 @@ def build(mode, W, H):
     s.p(path([(cx - 34, H + 10), (cx - 20, 700), (cx - 12, 200), (cx - 6, -10), (cx + 6, -10), (cx + 14, 200), (cx + 26, 700), (cx + 44, H + 10)]), c["bark"])
     s.p(path([(cx - 8, H + 10), (cx - 4, 400), (cx, -10), (cx + 3, -10), (cx + 4, 400), (cx + 8, H + 10)]), c["cedar"], 'fill-opacity="0.35"')
     sp = random.Random(13)
-    y = -30.0
+    y = -40.0
     k = 0
-    while y < 700:
-        L = 90 + min(k, 8) * 16 + sp.uniform(-30, 30)
+    while y < 690:
+        L = 110 + min(k, 8) * 18 + sp.uniform(-40, 40)
         for side in (-1, 1):
-            if side == 1 and sp.random() < 0.45:
+            if side == 1 and sp.random() < 0.5:
                 continue
-            Lk = L * (1.0 if side == -1 else sp.uniform(0.35, 0.55))
-            thk = sp.uniform(0.65, 1.35)
-            droop = sp.uniform(0.12, 0.32)
-            # a J spray: the branch droops from the trunk and its tip turns up; foliage hangs under it in a
-            # fringe of broad scallops (>= 18 px), with a lit band along the top edge
-            n_ = 14
-            top, bot, lit = [], [], []
-            for i in range(n_ + 1):
-                u = i / n_
-                xx = cx + side * Lk * u
-                yt_ = y + Lk * droop * math.sin(math.pi * u * 0.85) - 16 * u ** 4
-                th = (14 + 24 * math.sin(math.pi * min(1.0, u * 1.1))) * thk + 4
-                sc = 7 * abs(math.sin(u * Lk / 22.0 * math.pi))
-                top.append((xx, yt_))
-                bot.append((xx, yt_ + th + sc))
-                lit.append((xx, yt_ + 6 + 3 * math.sin(u * 5)))
-            s.p(path(top + bot[::-1]), c["cedar"])
-            s.p(path(top + lit[::-1]), c["cedar_lit"])
-        y += sp.uniform(46, 78)
+            Lk = L * (1.0 if side == -1 else sp.uniform(0.3, 0.5))
+            droop = sp.uniform(0.18, 0.34)
+            # a redcedar branch: it droops from the trunk and its tip turns up (the J); the foliage hangs under it
+            # as flat lacy sprays -- rounded hanging masses of varied size along the branch, lit on their sun side
+
+            def bpt(u):
+                return (cx + side * Lk * u, y + Lk * droop * math.sin(math.pi * u * 0.8) - 22 * u ** 3)
+            pts = [bpt(i / 12) for i in range(13)]
+            s.p(path([(x_, y_ - 2.5 * (1 - i / 12) - 1) for i, (x_, y_) in enumerate(pts)] +
+                     [(x_, y_ + 2.5 * (1 - i / 12) + 1) for i, (x_, y_) in enumerate(pts)][::-1]), c["bark"])
+            u = sp.uniform(0.18, 0.3)
+            while u < 1.02:
+                bx, by = bpt(min(u, 1.0))
+                w = sp.uniform(44, 70) * (0.7 + 0.5 * (1 - u))
+                h = sp.uniform(22, 40) * (0.8 + 0.4 * (1 - u))
+                sh = [(bx - w / 2, by - 6), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.55), (bx + w * 0.18, by + h),
+                      (bx - w * 0.16, by + h * 0.92), (bx - w * 0.46, by + h * 0.5)]
+                s.p(smooth_path(sh), c["cedar"])
+                s.p(smooth_path([(bx - w * 0.1, by - 7), (bx + w / 2, by - 8), (bx + w * 0.44, by + h * 0.4),
+                                 (bx + w * 0.15, by + h * 0.2)]), c["cedar_lit"])
+                u += sp.uniform(0.09, 0.15) * 160 / max(Lk, 60)
+        y += sp.uniform(50, 86)
         k += 1
     return s.text()
 
