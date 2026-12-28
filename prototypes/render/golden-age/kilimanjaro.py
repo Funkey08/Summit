@@ -564,8 +564,17 @@ def build(mode, W, H):
         for (nx, ny) in [(18, -58), (22, -68), (26, -78), (30, -87)]:
             s.p(path([(nx, ny), (nx + 3, ny - 1), (nx + 4, ny + 3), (nx + 1, ny + 3)]), spot)
         s.add("</g>")
-    giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
-    giraffe(1095, 892, 1.05, False, False)
+    # g-details-b c3 (lead: the giraffes are flat cut-outs): Masai giraffes with patched coats, shaded far legs, mane
+    gI = dict(noon=dict(coat="#e6c890", patch="#9a5a2a", patch_sh="#7a4220", shade="#b08a58", mane="#5a3418",
+                        hoof="#3a2418", ground_sh="#a9813f"),
+              night=dict(coat="#4a4880", patch="#26244e", patch_sh="#1e1c44", shade="#2e2c5c", mane="#1a1838",
+                         hoof="#121230", ground_sh="#141334"))
+    gI["dawn"] = gI["noon"]
+    KA.giraffe(s, 1300, 880, 102, gI[mk], 41, facing=-1, browse=True)   # browsing the mid acacia
+    KA.giraffe(s, 1095, 892, 92, gI[mk], 42, facing=1)
+    if False:
+        giraffe(1300, 880, 1.2, True, True)  # browsing the mid acacia
+        giraffe(1095, 892, 1.05, False, False)
     # g-details-b c3: the near plain is never empty (ref-4, Commons Moshi roadside photos): dry tufts graded by
     # depth on both side banks (calm foot kept in the middle), a few laterite stones seated in the grass, villagers
     # walking the red track with loads on their heads

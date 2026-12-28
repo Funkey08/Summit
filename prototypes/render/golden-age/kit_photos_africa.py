@@ -424,6 +424,57 @@ def enkaji(svg, x, y, w, I, seed, light=-1):
                        (dx + w * 0.07, y)]), I["door"])
 
 
+def giraffe(svg, x, y, h, I, seed, facing=1, browse=False):
+    """Masai giraffe (Commons photos, Arusha/Amboseli): sloping back, long neck, ossicones, mane; the coat as a
+    network of jagged leaf-shaped patches on a cream ground (not dots); far legs in shade; contact shadow.
+    I: coat, patch, patch_sh, shade, mane, hoof, ground_sh. h = height to the ossicones."""
+    g = _rng(seed)
+    f = facing
+    s = h / 100.0
+    def P(px, py):
+        return (x + f * px * s, y + py * s)
+    svg.p(smooth_path([P(-34, 1), P(0, -2), P(34, 1), P(0, 3)]), I["ground_sh"])
+    # legs: far pair in shade first, then near pair; slightly knobbed knees, dark hooves
+    for (lx, far) in [(-16, True), (17, True), (-21, False), (12, False)]:
+        col = I["shade"] if far else I["coat"]
+        dx = 2 if far else 0
+        svg.p(path([P(lx - 2.6 + dx, -44), P(lx + 2.6 + dx, -44), P(lx + 1.9 + dx, -24), P(lx + 2.3 + dx, -20),
+                    P(lx + 1.6 + dx, -2), P(lx - 1.4 + dx, -2), P(lx - 1.9 + dx, -20), P(lx - 1.6 + dx, -24)]), col)
+        svg.p(path([P(lx - 1.6 + dx, -2.5), P(lx + 1.8 + dx, -2.5), P(lx + 2.0 + dx, 0), P(lx - 1.8 + dx, 0)]), I["hoof"])
+    # body (sloping from withers to rump) and neck
+    body = [P(-27, -46), P(-25, -54), P(-10, -58), P(8, -62), P(20, -64), P(26, -58), P(24, -46), P(10, -42), P(-14, -42)]
+    nt = (44, -96) if not browse else (50, -90)
+    neck = [P(16, -60), P(22, -72), P(30, -84), P(nt[0] - 6, nt[1]), P(nt[0] + 2, nt[1] + 2), P(38, -80), P(30, -64), P(26, -54)]
+    svg.p(smooth_path(body), I["coat"])
+    svg.p(smooth_path(neck), I["coat"])
+    # mane along the back of the neck
+    svg.p(path([P(16, -61), P(22, -73), P(30, -85), P(nt[0] - 6, nt[1] - 1), P(nt[0] - 7, nt[1] + 2), P(28, -82),
+                P(20, -70), P(14, -60)]), I["mane"])
+    # head, ossicones, ear
+    hx, hy = nt
+    svg.p(smooth_path([P(hx - 6, hy - 1), P(hx, hy - 5), P(hx + 10, hy - 1), P(hx + 14, hy + 3), P(hx + 11, hy + 6),
+                       P(hx + 1, hy + 4)]), I["coat"])
+    for ox in (-2, 2):
+        svg.p(path([P(hx + ox - 0.8, hy - 4), P(hx + ox + 0.8, hy - 4), P(hx + ox + 0.9, hy - 10), P(hx + ox - 0.9, hy - 10)]), I["mane"])
+    svg.p(path([P(hx - 4, hy - 2), P(hx - 9, hy - 5), P(hx - 5, hy + 1)]), I["patch"])
+    # coat: jagged patches tiled over body and neck (clipped), cream gaps between them
+    clip = svg.clip(smooth_path(body) + " " + smooth_path(neck))
+    svg.add(f'<g clip-path="url(#{clip})">')
+    for py in range(-100, -38, 6):
+        off = (py // 6) % 2 * 3
+        for px in range(-30, 50, 6):
+            cx, cy = px + off + g.uniform(-0.8, 0.8), py + g.uniform(-0.8, 0.8)
+            r = 2.3 * g.uniform(0.85, 1.15)
+            pts = [P(cx + r * math.cos(a) * g.uniform(0.75, 1.1), cy + r * math.sin(a) * g.uniform(0.75, 1.1))
+                   for a in [k * math.pi / 3 + 0.3 for k in range(6)]]
+            svg.p(path(pts), I["patch"] if cy > -58 or g.random() < 0.85 else I["patch_sh"])
+    # belly shade
+    svg.p(path([P(-30, -40), P(30, -40), P(26, -47), P(-24, -46)]), I["shade"], 'fill-opacity="0.55"')
+    svg.add("</g>")
+    # tail
+    svg.p(path([P(-26, -54), P(-30, -40), P(-29, -36), P(-27.5, -40), P(-25, -52)]), I["mane"])
+
+
 def grass_tuft(svg, x, y, h, I, seed, light=-1, n=7):
     """Dry savanna tuft: arching filled blades in two tones over a small shadow. I: blade, blade_sh, ground_sh."""
     g = _rng(seed)
