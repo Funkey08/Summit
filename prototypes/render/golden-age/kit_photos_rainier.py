@@ -362,12 +362,12 @@ def marmot(svg, x, y, s, I, seed, facing=1, light=1):
                        (x, y + s * 0.04)]), I["deep"])
     # tail behind
     svg.p(smooth_path([(x - f * s * 0.2, y - s * 0.08), (x - f * s * 0.55, y - s * 0.02), (x - f * s * 0.62, y + s * 0.04),
-                       (x - f * s * 0.2, y + s * 0.02)]), I["dark"])
+                       (x - f * s * 0.2, y + s * 0.02)]), I.get("tail", I["dark"]))
     body = [(x - s * 0.3, y), (x - s * 0.34, y - s * 0.35), (x - s * 0.22, y - s * 0.68), (x + f * s * 0.02, y - s * 0.8),
             (x + s * 0.2, y - s * 0.66), (x + s * 0.32, y - s * 0.3), (x + s * 0.28, y)]
     svg.p(smooth_path(body), I["mid"])
     svg.p(smooth_path([(x - s * 0.3, y), (x - s * 0.33, y - s * 0.3), (x - f * s * 0.05, y - s * 0.38), (x + s * 0.28, y - s * 0.2),
-                       (x + s * 0.28, y)]), I["dark"])
+                       (x + s * 0.28, y)]), I.get("rump", I["dark"]))
     svg.p(smooth_path([(x + light * s * 0.05, y - s * 0.75), (x + light * s * 0.28, y - s * 0.55), (x + light * s * 0.26, y - s * 0.32),
                        (x + light * s * 0.08, y - s * 0.5)]), I["lit"])
     hx, hy = x + f * s * 0.1, y - s * 0.9
@@ -380,7 +380,7 @@ def marmot(svg, x, y, s, I, seed, facing=1, light=1):
                        (hx + f * s * 0.06, hy + s * 0.09)]), I["white"])
     svg.p(path([(hx + f * s * 0.0, hy - s * 0.12), (hx + f * s * 0.12, hy - s * 0.1), (hx + f * s * 0.03, hy - s * 0.07)]), I["white"])
     svg.p(smooth_path([(x + f * s * 0.05, y - s * 0.6), (x + f * s * 0.26, y - s * 0.52), (x + f * s * 0.22, y - s * 0.44),
-                       (x + f * s * 0.06, y - s * 0.5)]), I["dark"])  # forearms held in front
+                       (x + f * s * 0.06, y - s * 0.5)]), I.get("rump", I["dark"]))  # forearms held in front
 
 
 def nutcracker(svg, x, y, s, I, seed, facing=1):

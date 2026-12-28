@@ -101,7 +101,10 @@ KI_NOON = dict(
     lily=dict(white="#fbf8ee", shade="#d8d4e2", centre="#e0b838", leaf="#6e8e4a", leaf2="#46602e"),
     huck=dict(lit="#7c9a46", mid="#56722e", shade="#34481e", red="#b0482e"),
     tuft=("#a4b05a", "#5e6a2a"),
-    marmot=dict(lit="#e0d8c4", mid="#a89a86", dark="#4a3c32", white="#f4f0e4", deep="#3a3442"),
+    # c3 (Commons 'Glacier Hoary Marmot.jpg', CC BY-SA 3.0): silvery grizzled body, black cap over the eyes, white
+    # muzzle, a grey-brown rump and a rusty tail
+    marmot=dict(lit="#eeece4", mid="#c6c0b2", dark="#2e2a28", rump="#948a7c", tail="#9a6a40", white="#f8f6ee",
+                deep="#3a3442"),
     deer=dict(lit="#b4946a", mid="#8a6c4c", dark="#4a3626", deep="#2e2a24"),
     bird=dict(body="#b8b6b0", wing="#26262c", flash="#f2f0ea"),
     walk=dict(lit="#c8a476", mid="#a48058", mid2="#b89062", gap="#5a4430", deep="#3a2c22"),
