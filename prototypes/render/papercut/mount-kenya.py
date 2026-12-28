@@ -185,6 +185,20 @@ def wall_crags(sc, xs, top, items, col, lit=None):
         sc.add(tops, lit)
 
 
+def tuft(x, y, h, seed):
+    """A tussock tuft: a small fan of pointed grass blades (cut as one piece)."""
+    rnd = random.Random(seed)
+    pts = [(x - h * 0.45, y)]
+    n = 5
+    for i in range(n):
+        a = math.pi * (0.2 + 0.6 * i / (n - 1)) + rnd.uniform(-0.08, 0.08)
+        L = h * rnd.uniform(0.75, 1.0)
+        bx_ = x - h * 0.3 + h * 0.6 * i / (n - 1)
+        pts += [(bx_ - h * 0.06, y - h * 0.25), (x + math.cos(a) * L * -1, y - math.sin(a) * L), (bx_ + h * 0.06, y - h * 0.25)]
+    pts.append((x + h * 0.45, y))
+    return pts
+
+
 def build(p, night, dawn=False):
     sc = Scene(shadow=p["shadow"], shadow_alpha=p["shadow_alpha"])
     sc.add(rect(-10, -60, W + 10, H + 10), p["sky0"])
@@ -281,8 +295,10 @@ def build(p, night, dawn=False):
     sc.add(list(zip(sxc - wid * 0.45, sy)) + list(zip((sxc + wid * 0.45)[::-1], sy[::-1])), p["stream"])
     # mid floor tussocks
     rnd = random.Random(193)
-    tus = [scallop(rnd.uniform(420, 1100), rnd.uniform(520, 600), r, r * 0.45, lobes=6, phase=rnd.random() * 3, depth=0.2)
-           for r in [rnd.uniform(4, 8) for _ in range(46)]]
+    tus = []
+    for i in range(40):
+        x, y = rnd.uniform(420, 1100), rnd.uniform(520, 600)
+        tus.append(tuft(x, y, 7 + (y - 520) * 0.08 + rnd.uniform(0, 3), i))
     sc.add(tus, p["tussock2"], sh=0.8)
     # far groundsels on the valley floor (small, first depth band)
     for x, y, h, b, sd in ((520, 560, 34, 2, 21), (556, 566, 26, 1, 22), (980, 552, 30, 2, 23), (1020, 548, 22, 1, 24),
@@ -323,8 +339,7 @@ def build(p, night, dawn=False):
     gx, gy = wavy(-20, W + 20, 690, 5, 2.0, seed=197)
     sc.add(band(gx, gy, H + 20), p["fg"], sh=4)
     rnd = random.Random(199)
-    tus = [scallop(rnd.uniform(0, 1280), rnd.uniform(700, 724), r, r * 0.5, lobes=6, phase=rnd.random() * 3, depth=0.2)
-           for r in [rnd.uniform(7, 12) for _ in range(30)]]
+    tus = [tuft(rnd.uniform(0, 1280), rnd.uniform(704, 726), rnd.uniform(14, 22), 100 + i) for i in range(26)]
     sc.add(tus, p["tussock"], sh=1)
     # boulder (ref-1's lichen boulder) left of centre, hyrax on top
     bx, by = 330.0, 726.0
