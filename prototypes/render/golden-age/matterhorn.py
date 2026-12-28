@@ -430,10 +430,11 @@ def build(mode, W, H):
     # broken tapered dashes, longer and wider toward the viewer, low contrast; never a full-width ruled stripe
     rl = random.Random(4417)
     ri = {"noon": "#3e6380", "night": "#222a5e", "dawn": "#4e4c8c"}.get(mode, "#3e6380")   # c2: dawn lanes in the violet water
-    for (lx0, lx1, ly) in [(330, 760, 826), (560, 1060, 842), (210, 620, 856), (760, 1180, 862)]:
+    # c4: two calm lanes also cross the squeezed peak mirror (breaks its ruled facet edges, as wind does on Riffelsee)
+    for (lx0, lx1, ly) in [(330, 760, 826), (560, 1060, 842), (210, 620, 856), (760, 1180, 862), (520, 1000, 797), (640, 1130, 811)]:
         x = lx0 + rl.uniform(0, 30)
         while x < lx1:
-            t_ = (ly - 820) / 50.0
+            t_ = max(0.2, (ly - 820) / 50.0)
             ln_ = rl.uniform(18, 46) * (0.8 + 0.8 * t_)
             th = 1.6 + 1.6 * t_
             yy = ly + rl.uniform(-2.5, 2.5) + 6 * math.sin(x / 140.0)
