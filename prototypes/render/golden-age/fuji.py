@@ -529,6 +529,10 @@ def build(mode, W, H):
         with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
             galib.glow(s, lx - 2, ly - 70, 50, "#ffc56a", 0.34, steps=3)
     kj.toro(s, lx, ly, 112, J["stone"], 51, Lj, light="#ffcf6a" if night else (("#ffcf8a") if mode == "dusk" else None))
+    if night:   # the lantern lights its own stone: warm planes on the platform top and under the cap (flat inks)
+        u_ = 112 / 120.0
+        s.p(path([(lx - 22 * u_, ly - 66 * u_), (lx + 22 * u_, ly - 66 * u_), (lx + 16 * u_, ly - 67.6 * u_), (lx - 16 * u_, ly - 67.6 * u_)]), "#a08068")
+        s.p(path([(lx - 26 * u_, ly - 93.2 * u_), (lx + 26 * u_, ly - 93.2 * u_), (lx + 30 * u_, ly - 94.6 * u_), (lx - 30 * u_, ly - 94.6 * u_)]), "#7a6070")
 
     # fallen maple leaves on the bank under the tree
     # g-details-a c2: kochia bushes on the park bank (crimson in autumn, Oishi Park), seated, bigger toward the viewer
