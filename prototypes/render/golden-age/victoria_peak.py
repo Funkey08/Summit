@@ -71,7 +71,7 @@ def tower(s, x, w, top_, base, ramp, rng, night, sidew=0.3, lit_share=0.7, wins=
                     if rng.random() < 0.05:
                         out.append((xx + ln / 2, y))
                 xx += ln + 4
-            y += 11
+            y += 13
     return out
 
 
@@ -186,15 +186,16 @@ def build(mode, W, H):
     s.p(g.path([(1270, 292), (1320, 380), (1300, 470), (1370, 560), (1620, 560), (1620, 300)]), fo[3])
     # the lit flank: one broad paler face on the Gap's slope toward the light
     s.p(g.path([(560, 860), (640, 740), (700, 620), (760, 524), (800, 486), (830, 560), (780, 700), (720, 860), (620, 1030), (470, 1030)]), fo[0])
-    # (c4: no round crown swells on the faces -- they read as floating lily pads)
-    gf = random.Random(11)
-    for k in range(0):
-        cx = gf.uniform(860, 1560)
-        cy = top(cx) + gf.uniform(60, 300)
-        r = gf.uniform(34, 60)
-        col = fo[0] if cx < 1030 else fo[1]
-        s.p(g.smooth_path([(cx - r, cy + r * 0.3), (cx - r * 0.7, cy - r * 0.4), (cx, cy - r * 0.6), (cx + r * 0.7, cy - r * 0.35),
-                           (cx + r, cy + r * 0.3)]), col)
+    # c4 polish: the Peak's road (Lugard/Harlech Road) contouring round the right hump as one pale line, and a few
+    # Peak villas along it (low white blocks at the Mid-Levels' scale, trees behind them) -- the hill's right half
+    # was one plain green mass
+    road = [(x, top(x) + 96 + 14 * math.sin((x - 1040) / 120.0)) for x in range(1030, 1630, 20)]
+    s.p(g.smooth_path(road + [(x, y + 7) for x, y in road[::-1]]), RES[mode][1] if not night else fo[0])
+    for k, (vx, vw, vh) in enumerate([(1170, 56, 34), (1310, 48, 30), (1470, 62, 36)]):
+        vy = top(vx) + 96 + 14 * math.sin((vx - 1040) / 120.0) - 2
+        g.broadleaf(s, vx + vw * 0.8, vy, vh * 1.7, fo[0], fo[2], light=lt, seed=40 + k)
+        lights += tower(s, vx, vw, vy - vh, vy, RES[mode], rng, night, sidew=0.34, lit_share=0.75)
+        s.rect(vx - 3, vy - vh - 5, vw + 6, 5, RES[mode][1] if not night else RES[mode][2])  # flat roof slab, eaves
     s.add("</g>")
     # the masts on the summit (white, red tips; red aviation lights at night)
     for (mx_, mh) in [(992, 74), (1018, 56)]:
@@ -231,9 +232,8 @@ def build(mode, W, H):
                              (814, 40, 830, 1010)]:
         lights += tower(s, tx, tw, tt, tb, rr, rng, night, sidew=0.34)
         s.rect(tx + 2, tt - 6, tw * 0.4, 6, rr[1])  # the lift house on the roof
-    for (cx, cy, r) in [(540, 800, 30), (686, 810, 34), (870, 860, 32), (470, 830, 34)]:
-        s.p(g.smooth_path([(cx - r, cy + 40), (cx - r, cy - r * 0.3), (cx - r * 0.3, cy - r * 0.9), (cx + r * 0.5, cy - r * 0.8),
-                           (cx + r, cy - r * 0.1), (cx + r, cy + 40)]), fo[2] if night else fo[1])
+    for k, (cx, cy, h_) in enumerate([(520, 930, 120), (690, 935, 104), (880, 940, 116), (360, 925, 110), (200, 930, 96)]):
+        g.broadleaf(s, cx, cy, h_, fo[0] if not night else fo[1], fo[1] if not night else fo[2], light=lt, seed=60 + k)
 
     # ---- the near band: the lookout's bank under banyans, a white railing, visitors, the darkest band
     near = [(x, 900 + 30 * math.sin((x + 140) / 300.0) - 0.02 * x) for x in range(-10, 1621, 20)]
