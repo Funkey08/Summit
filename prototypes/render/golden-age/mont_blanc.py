@@ -203,7 +203,7 @@ def build(mode, W, H):
     def fbase(x):
         return 690 + 30 * math.sin(x / 260.0) + 0.04 * (x - 800)
     g.forest_band(s, P, -10, 1630, fbase, lambda x: 1030, seed=9, ramp="conifer", step=0, light=lt, gullies=4,
-                  height=(10, 22), width=(8, 13), group=(3, 8), gap=(6, 34), lit_min=12)
+                  height=(10, 22), width=(8, 13), group=(3, 8), gap=(6, 34), lit_min=17)
     g.forest_band(s, P, -10, 1630, lambda x: 758 + 22 * math.sin(x / 170.0 + 1.3) + 0.05 * (x - 800),
                   lambda x: 1030, seed=17, ramp="conifer", step=1, light=0, gullies=0,
                   height=(8, 15), width=(7, 11), group=(4, 9), gap=(4, 20))
