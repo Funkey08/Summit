@@ -129,6 +129,11 @@ def build(p, night):
     sc.add(band(tx, ty, 600.0), p["rock"], sh=4.5)
     slope_shade(sc, tx, ty, 60, p["rock_sh"], thresh=0.5)
     # (no separate lit columns or ice strips: on a paper face they read as pasted posts and stickers)
+    # lower buttresses: a stacked lighter card in front of the towers' foot for depth
+    t2 = smooth(ty, 141) + 150 + 14 * np.sin(tx / 47.0 + 0.6)
+    t2 = np.maximum(t2, ty + 60)
+    sc.add(band(tx, t2, 600.0), p["rock_lit"], sh=3)
+    slope_shade(sc, tx, t2, 30, p["rock"], thresh=0.3)
     gl = float(np.interp(424, tx, ty))
     sc.add([(408, gl + 4), (440, gl + 6), (452, gl + 26), (420, gl + 30)], p["ice"], sh=1.2)
     # pale scree apron under the walls, tongues up the gullies, then moraines
