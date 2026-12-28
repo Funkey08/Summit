@@ -26,7 +26,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
-        east="#a8978a", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
+        east="#a8978a", east_mid="#968478", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
         block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
         crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
         slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
@@ -38,7 +38,7 @@ PAL = {
         far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
         # G-s1 c4 (balance-c3 sev 3: the peak went navy and vanished into the sky): the moonlit (right) face is
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
-        east="#0e1032", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
+        east="#0e1032", east_mid="#0c0d2d", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
         block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
@@ -48,7 +48,7 @@ PAL = {
     "dawn": dict(
         sky=[(0, "#2a2f7c"), (0.45, "#6f5c9e"), (0.8, "#e59a90"), (1, "#f7c38e")],
         far="#7a6fa6", far_snow="#f3c6b8", far_shade="#a493c0",
-        east="#ea8a5c", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_snow="#9ea4d8",
+        east="#ea8a5c", east_mid="#d87a54", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_snow="#9ea4d8",
         block="#b85a44", glacier="#f6cdbf", glacier_shade="#a99ccc", foot="#5a5690",
         crag="#1c1d3a", crag2="#2a2a4c", crag_rust="#4a2f3a", crag_lichen="#4e4c6a",
         slope="#6a4a4a", slope2="#4e3842", lip="#5e4a56", lip2="#433848",
@@ -139,6 +139,21 @@ def build(mode, W, H):
     rng = random.Random(31)
     ec = s.clip(east)
     s.add(f'<g clip-path="url(#{ec})">')
+    # g-details-b (ref-1/ref-3/ref-4: the east face is banded gneiss): a few broad strata bands of unequal
+    # thickness in a mid rock ink, rising gently to the right like the ledges, their lower edges stepped, and
+    # two couloirs falling from under the summit block; snow ledges then sit on the band tops
+    em = c.get("east_mid", c["east_dark"])
+    gs = random.Random(5)
+    for (y0, th) in [(sy + 105, 26), (sy + 170, 40), (sy + 250, 22), (sy + 300, 34)]:
+        top, bot = [], []
+        for k in range(0, 9):
+            xx = sx - 360 + k * 85
+            yy = y0 - (xx - sx) * 0.17
+            top.append((xx, yy + gs.uniform(-3, 3)))
+            bot.append((xx + 30, yy + th * gs.uniform(0.6, 1.2) - 30 * 0.17))
+        s.p(path(top + bot[::-1]), em)
+    for (x0, w0, ln) in [(sx - 30, 18, 230), (sx - 110, 24, 300)]:
+        s.p(path([(x0, sy + 60), (x0 + w0, sy + 66), (x0 + w0 * 2.2 - ln * 0.35, sy + 60 + ln), (x0 - ln * 0.35, sy + 60 + ln)]), em)
     y = sy + 78
     while y < sy + 380:
         x = sx - 330 + rng.uniform(0, 60)
@@ -147,6 +162,9 @@ def build(mode, W, H):
             t = rng.uniform(4, 8)
             tilt = rng.uniform(-0.24, -0.1)
             if rng.random() < 0.55:
+                # g-details-b (ref-1/ref-3: snow lies ON rock steps): each ledge seated on the dark step under it
+                s.p(path([(x + w * 0.08, y + t * 0.5 + 1), (x + w, y + w * tilt + t * 0.3), (x + w * 0.96, y + w * tilt + t * 1.05),
+                          (x + w * 0.45, y + w * 0.5 * tilt + t * 1.75), (x + w * 0.12, y + t * 1.2)]), c["east_dark"])
                 s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
             x += w + rng.uniform(30, 70)
         y += rng.uniform(28, 44)
@@ -221,7 +239,7 @@ def build(mode, W, H):
     for (x0, y0, L) in [(20, 220, 170), (150, 360, 210), (30, 470, 150), (280, 540, 190), (420, 640, 160)]:
         dip = 0.42 + gb.uniform(-0.06, 0.06)
         t1, t2 = gb.uniform(24, 32), gb.uniform(16, 22)
-        s.p(path([(x0 + 8, y0), (x0 + L, y0 + L * dip), (x0 + L - 30, y0 + L * dip + t2), (x0 + 24, y0 + t2 + 4)]), K["deep"])
+        s.p(path([(x0 + 8, y0), (x0 + L, y0 + L * dip), (x0 + L - 30, y0 + L * dip + t2), (x0 + 24, y0 + t2 + 4)]), K["shade"])
         s.p(path([(x0 + 22, y0 - t1), (x0 + L * 0.8, y0 + L * dip - t1 * 0.5), (x0 + L, y0 + L * dip), (x0, y0)]), K["bed"])
     for (lx, ly, lw, lh) in [(80, 300, 40, 26), (210, 440, 30, 22)]:
         s.p(blob(lx, ly, lw / 2, lh / 2, gb, n=7, jitter=0.3), K["lichen"])

@@ -25,7 +25,7 @@ KIT = {
         rock=dict(lit="#6a72b0", mid="#3c427c", shade="#22265a", deep="#0e1030", lichen="#545e98"),
         scree=dict(lit="#5a62a0", shade="#262a5e"),
         tuft=("#2c3470", "#161a42"),
-        cotton=dict(leaf="#232a5e", leaf2="#14183e", stem="#4a4a80", head="#b9bdea", head2="#7a80c0"),
+        cotton=dict(leaf="#232a5e", leaf2="#14183e", stem="#4a4a80", head="#8a90c8", head2="#5a60a0"),
         house=dict(wall="#7a80bc", wall2="#363a74", wood="#2c2850", wood2="#1a1636", wood3="#100e26", frame="#4e5288",
                    glass="#0c0c24", balcony="#3a3256", eave_sh="#0e0c24", roof="#7a7eb8", roof2="#3e4280", roof3="#2a2c5e",
                    roof_edge="#1c1e4a", stone="#50548c", stone2="#2c2e64", deep="#0b0c26", ground_sh="#0b0c26",
@@ -34,7 +34,7 @@ KIT = {
         crag=dict(lit="#262c5a", mid="#181c40", shade="#0e1030", deep="#090a22", bed="#323a72", lichen="#2a3062",
                   rust="#201c3e", turf="#1a1e46"),
         turf_tex="#21275c", turf_tex2="#0e1030", path="#3e4278", path_edge="#1a1c44",
-        flowers=("#4a4e98", "#8a86b8", "#6a5a9a", "#b9bdea"),
+        flowers=("#3a3e80", "#5a5894", "#4a4282"),
     ),
 }
 KIT["dawn"] = KIT["noon"]
