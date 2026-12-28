@@ -25,11 +25,11 @@ PAL = {
     'night': dict(
         sky=['#0c1230', '#111a3a', '#172245', '#1d2a50', '#24335b', '#2c3d66'],
         sun=None, cloud='#3d4c7a', cloud_sh='#323f6c', cloud_sh2='#2a3660',
-        kibo='#2f3866', kibo2='#29315c', kibo_sh='#232a52', ice='#d6dff4', ice_sh='#9aa8d2', maw='#3a4478', maw2='#2e376a',
+        kibo='#4a5590', kibo2='#424c86', kibo_sh='#38417a', ice='#e2e9f8', ice_sh='#a8b5dc', maw='#3a4478', maw2='#2e376a',
         far='#263258', plain=['#2a3050', '#252b49', '#212642', '#1c213b'], dust='#323a5c',
         swamp='#34477a', swamp2='#2b3d6e', reed='#1c2640', reed2='#222d4a',
         acacia='#121a2e', acacia2='#0e1526', acacia3='#172038', trunk='#141024', trunk2='#100c1c',
-        ele='#2c3150', ele2='#252a46', ele3='#20243e', tusk='#9aa2c2', gir='#3a3550', gir_sp='#2a2640',
+        ele='#161a2e', ele2='#121528', ele3='#0e1122', tusk='#9aa2c2', gir='#3a3550', gir_sp='#2a2640',
         zebra='#8e95b5', zstripe='#1a1a2c', shuka='#5a2a3e', shuka2='#6e3044', skin='#2a2030', bead='#6a6040',
         hut='#33304a', hut2='#2a2740', thatch='#3e3a55', boma='#262238', car='#2e3346', car2='#252a3c', tent='#6a6f8e',
         foot='#151a30', grass='#2e3452', grass2='#262c48', bird='#9aa2c2', star='#fff4d6', moon='#fff1cf', glow='#ffc163', window='#ffcf6e',
@@ -372,7 +372,7 @@ def render(mode, out, OW, OH):
             circle(cv, x + 22 * sc, yb - 10 * sc, 1.6 * sc, P['glow'])
 
     # acacia groves at several depths (small, clustered) so the plain reads as savanna, not stripes
-    for (gx, gy, n, sc0, seed) in [(150, hz + 30, 4, 0.32, 61), (1150, hz + 22, 3, 0.3, 62), (360, hz + 140, 3, 0.45, 63),
+    for (gx, gy, n, sc0, seed) in [(150, hz + 30, 4, 0.32, 61), (1150, hz + 22, 3, 0.3, 62), (360, hz + 116, 3, 0.4, 63),
                                    (820, hz + 104, 2, 0.45, 64)]:
         g = R(seed)
         for k in range(n):
@@ -397,6 +397,13 @@ def render(mode, out, OW, OH):
     for k, (x, f) in enumerate([(160, 1), (186, -1), (206, 1), (236, 1), (262, -1)]):
         zebra(x * 1.2 - 20, hz + 92 + (k % 2) * 4, 1.5, f)
     landcruiser(470, hz + 86, 1.0)
+    # foreground grass tussocks, drawn before the near animals so no blade crosses a body (read as see-through)
+    gg = R(21)
+    for _ in range(70):
+        x = gg.uniform(0, W)
+        y = gg.uniform(hz + 120, H - 80)
+        for j in range(5):
+            blade(cv, x + j * 2.4 - 5, y, gg.uniform(6, 16), gg.uniform(-5, 5), 1.6, P['grass'] if j % 2 else P['grass2'])
     # near band: Maasai herders with their cattle, big acacia framing right
     for k, x in enumerate([700, 730, 760]):
         maasai(x - 30 + k * 18, hz + 168 + k * 2, 2.5, spear=(k != 1))
@@ -416,11 +423,12 @@ def render(mode, out, OW, OH):
         curve(cv, [(x + 13, yb - 16), (x + 16, yb - 20), (x + 19, yb - 21)], P['tusk'], 1.0)
         cv.restore()
     # near elephant family crossing, termite mound, gazelles and an ostrich pair
-    elephant(250, hz + 226, 2.5)
-    elephant(372, hz + 232, 2.8)
-    elephant(462, hz + 234, 1.5, calf=True)
-    spoly(cv, [(560, hz + 214), (566, hz + 186), (572, hz + 168), (578, hz + 160), (584, hz + 176), (594, hz + 196), (602, hz + 214)], P['hut2'])
-    spoly(cv, [(566, hz + 212), (572, hz + 176), (578, hz + 162), (581, hz + 180), (584, hz + 212)], P['hut'])
+    # (kept above the bottom ~120 px so the plan-line strip stays calm grass)
+    elephant(250, hz + 196, 2.4)
+    elephant(366, hz + 200, 2.6)
+    elephant(488, hz + 204, 1.45, calf=True)
+    spoly(cv, [(560, hz + 190), (566, hz + 162), (572, hz + 144), (578, hz + 136), (584, hz + 152), (594, hz + 172), (602, hz + 190)], P['hut2'])
+    spoly(cv, [(566, hz + 188), (572, hz + 152), (578, hz + 138), (581, hz + 156), (584, hz + 188)], P['hut'])
     gz = R(77)
     for k in range(6):
         x = 900 + k * 22 + gz.uniform(-6, 6)
@@ -441,7 +449,7 @@ def render(mode, out, OW, OH):
         circle(cv, x + 7.5, yb - 29, 1.6, P['skin'] if not night else P['ele'])
     # warthog family and a flock of helmeted guineafowl in the near grass
     for k, (x, sc) in enumerate([(640, 2.2), (684, 1.3), (712, 1.2), (740, 1.3)]):
-        yb = hz + 230 + (k % 2) * 3
+        yb = hz + 204 + (k % 2) * 3
         c = P['ele2']
         for lx in (-5, -2, 3, 6):
             line(cv, [(x + lx * sc, yb - 5 * sc), (x + lx * sc, yb)], c, 1.6 * sc)
@@ -452,7 +460,7 @@ def render(mode, out, OW, OH):
     gf = R(88)
     for k in range(9):
         x = 960 + k * 14 + gf.uniform(-5, 5)
-        yb = hz + 222 + gf.uniform(-4, 4)
+        yb = hz + 196 + gf.uniform(-4, 4)
         oval(cv, x, yb - 4, 4.2, 3.2, P['zstripe'] if not night else P['ele3'])
         for j in range(3):
             circle(cv, x - 2 + j * 2, yb - 4 + (j % 2), 0.5, P['zebra'])
@@ -460,13 +468,6 @@ def render(mode, out, OW, OH):
         line(cv, [(x, yb - 1), (x, yb + 1)], P['trunk'], 0.6)
     acacia(1170, hz + 190, 2.6, 11)
     acacia(70, hz + 170, 1.8, 12)
-    # foreground grass tussocks (kept low so the foot stays calm)
-    gg = R(21)
-    for _ in range(70):
-        x = gg.uniform(0, W)
-        y = gg.uniform(hz + 120, H - 80)
-        for j in range(5):
-            blade(cv, x + j * 2.4 - 5, y, gg.uniform(6, 16), gg.uniform(-5, 5), 1.6, P['grass'] if j % 2 else P['grass2'])
     rect(cv, -10, H - 60, W + 20, 70, P['foot'])
     spoly(cv, [(-10, H - 60)] + [(x, H - 64 + 3 * math.sin(x / 140)) for x in range(0, 1300, 50)] + [(1300, H - 60), (1300, H - 50), (-10, H - 50)], P['foot'])
 
