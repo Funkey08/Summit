@@ -32,7 +32,7 @@ NIGHT = dict(
     cloud="#3b4775", cloud2="#34406b",
     far="#2d3963", far_snow="#7f8fb4", mid="#283359", mid_snow="#6b7ba3",
     rock="#2e3152", rock_shade="#232644", rock_band="#282b4a", snow="#c8d3e8", snow_shade="#9aa8c6",
-    ledge="#8f9cc0", ledge_sh="#6a77a0",
+    ledge="#6a76a0", ledge_sh="#525d86",
     glacier="#8e9cbd", foot="#262946",
     lip="#22262f", riff="#141a1c", riff2="#1a2124",
     slope="#1f2a2a", slope2="#243131", meadow="#1a2423", meadow2="#151e1d",
