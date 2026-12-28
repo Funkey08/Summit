@@ -149,6 +149,10 @@ def sprite_specs(mo, final, W, H, gif=False):
             m = dict(type="twinkle", period=P, min=lo, max=1.0, cells=cells[:400], x=x0, y=y0)
         elif kind == "cross":
             p = it.get("path") or [[0, 0], [1, 0]]
+            if isinstance(p, dict):                        # tlib.motion dx/dy (frame fractions): a track through
+                cx_, cy_ = (x0 + x1) / 2 / W, (y0 + y1) / 2 / H     # the sprite's centre (slot 3, night 12-28)
+                dx_, dy_ = float(p.get("dx", 0.2)), float(p.get("dy", 0.0))
+                p = [[cx_ - dx_ / 2, cy_ - dy_ / 2], [cx_ + dx_ / 2, cy_ + dy_ / 2]]
             p0 = np.array([p[0][0] * W, p[0][1] * H])
             p1 = np.array([p[-1][0] * W, p[-1][1] * H])
             c = np.array([(x0 + x1) / 2, (y0 + y1) / 2])

@@ -33,7 +33,7 @@ FRAME = dict(fov=27.0, exag=1.15, summit_x=0.68, summit_y=0.30, dmax_km=40, d0=4
 LAND = dict(
     treeline=1600, forest_slope=60, grass_slope=0, grass_below=0,
     # winter (the ski season, Dec-Apr): the top ~400 m white with snow on the trees (ref-1, ref-2)
-    snow=dict(line=880, amp=90, wavelength_m=900, slope_lo=34, slope_max=58, slope_m_per_deg=14,
+    snow=dict(line=1040, amp=150, wavelength_m=700, slope_lo=30, slope_max=58, slope_m_per_deg=14,
               sun_az=200, aspect_m=80, seed=11),
     haze_km=[6.0, 11.0, 16.0], lake_tol=1.5, lake_max_m=9000, mode=9, min_area=900,
     forest_smooth=dict(k=0.02, thr=0.5),
@@ -146,7 +146,7 @@ def mountain_structure(img, sc, lab, tod, s):
         t2[forest & near & (np.abs(xr - x) < w * taper)] = 0
         x += rng.uniform(30, 60) * s
     # snow: frosted stands in the lower part of the cap, white runs between; ragged frosted edge
-    snow_line = 880.0
+    snow_line = 1040.0
     low_cap = snow & (h < snow_line + 260)
     frost = low_cap & (strip > 0.55) & (n1 > 0.4) & (np.abs(xx - sx) < 380 * s)
     runs = np.zeros_like(frost)
