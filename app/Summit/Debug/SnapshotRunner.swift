@@ -114,7 +114,7 @@ enum SnapshotRunner {
                 m.task = ""
             }),
             ("01j-plan-sheet-peak", { m in m.snapshotTicketOpen = true; m.snapshotExpeditionMenu = "peak" }),
-            // Keyboard focus on the sheet: a word (its rule turns solid ink) and Begin (accent keyline).
+            // Keyboard focus on the sheet: a word (its rule turns solid ink) and Begin (ink keyline).
             ("01k-plan-sheet-focus-word-day", { m in
                 m.snapshotTicketOpen = true
                 m.snapshotExpeditionMenu = "focus-peak"
@@ -122,6 +122,13 @@ enum SnapshotRunner {
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
             ("01l-plan-sheet-focus-begin", { m in m.snapshotTicketOpen = true; m.snapshotExpeditionMenu = "focus-begin" }),
+            // The pointer over a word: its hairline turns accent (the only editability cue on the sheet).
+            ("01m-plan-sheet-hover-day", { m in
+                m.snapshotTicketOpen = true
+                m.snapshotExpeditionMenu = "hover-peak"
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)

@@ -627,6 +627,12 @@ extension AppModel {
         guard snapshotTicketOpen, let w = snapshotExpeditionMenu, w.hasPrefix("focus-") else { return nil }
         return String(w.dropFirst(6))
     }
+
+    /// Snapshot runs only: a word of the plan sheet drawn under the pointer ("hover-peak").
+    var snapshotHover: String? {
+        guard snapshotTicketOpen, let w = snapshotExpeditionMenu, w.hasPrefix("hover-") else { return nil }
+        return String(w.dropFirst(6))
+    }
 }
 
 /// The words of the plan sentence that open a slip of choices.
@@ -843,7 +849,7 @@ struct PlanSentenceSheet: View {
     private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
         let on = word == w
         let focused = focusedWord == w || model.snapshotFocus == w.rawValue
-        let hovered = hoveredWord == w
+        let hovered = hoveredWord == w || model.snapshotHover == w.rawValue
         return Button {
             withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
         } label: {
@@ -857,7 +863,7 @@ struct PlanSentenceSheet: View {
                     if on || focused {
                         Rectangle().fill(on ? Palette.accent : Self.ink).frame(height: 2)
                     } else {
-                        Rectangle().fill(hovered ? Palette.accent : Self.rule).frame(height: 1)
+                        Rectangle().fill(hovered ? Palette.accent : Self.rule).frame(height: hovered ? 1.5 : 1)
                     }
                 }
                 .contentShape(Rectangle())
