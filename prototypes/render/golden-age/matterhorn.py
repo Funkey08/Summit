@@ -187,20 +187,63 @@ def build(mode, W, H):
         y += rng.uniform(30, 48)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
-    # g-details-b (ref-1: under the pyramid snowfields and dark rock interlock): blunt pale snow tongues hang from
-    # the glacier band into the rock band, and broad rock ribs with an asymmetric shoulder rise into the snow
-    for (x0, w0, d0) in [(360, 110, 26), (610, 80, 18), (1010, 130, 30), (1250, 90, 20)]:
-        yb = 688 + (x0 / 1600) * 18
-        s.p(path([(x0, yb - 3), (x0 + w0, yb - 1), (x0 + w0 * 0.82, yb + d0), (x0 + w0 * 0.55, yb + d0 * 1.15),
-                  (x0 + w0 * 0.2, yb + d0 * 0.8)]), c["glacier_shade"])
-    for (x0, w0, h0) in [(500, 70, 40), (820, 95, 32)]:
-        yb = 690 + (x0 / 1600) * 18
-        s.p(path([(x0, yb + 2), (x0 + w0 * 0.62, yb - h0), (x0 + w0 * 0.8, yb - h0 * 0.86), (x0 + w0, yb + 2)]), c["foot"])
-    # the valley wedge under the pyramid: two moraine spurs closing in a V toward the lake (Zmutt side),
-    # the near spur's lit flank and the gorge in shadow, so the foot band reads as land in depth
-    s.p(path([(470, 684), (640, 690), (790, WATER + 6), (330, WATER + 6)]), c["glacier_shade"])
-    s.p(path([(640, 690), (1120, 700), (980, WATER + 6), (790, WATER + 6)]), c["north"])
-    s.p(path([(640, 690), (760, 720), (840, WATER + 6), (790, WATER + 6)]), c["east_dark"])
+    # g-details-b c2 (ref-1: under the pyramid the glaciers end on dark grey-violet moraine and lower rock): the
+    # flat pale/blue band is redrawn as moraine spurs falling toward the lake, each with a lit flank toward the
+    # light and a shade flank, crest gullies, and short blunt snow patches lying on their upper benches
+    MO = dict(noon=dict(lit="#7a7a96", mid="#5a5f86", shade="#434b74", deep="#343c64", snow="#eef3fa", snow2="#bccbe6"),
+              night=dict(lit="#2c3068", mid="#1e2152", shade="#171a46", deep="#11143a", snow="#9aa6d8", snow2="#4a5290"),
+              dawn=dict(lit="#8c6c88", mid="#5a5690", shade="#463f78", deep="#383268", snow="#f6cdbf", snow2="#a99ccc"))[mode]
+    mr = random.Random(4242)
+    # the glacier snouts: the pale band's lower edge broken into blunt lobes over the moraine
+    s.p(path([(0, 676)] + [(x, 672 + (x / 1600) * 20 + 7 * math.sin(x / 37.0) + 5 * math.sin(x / 13.0 + 1)) for x in range(0, 1601, 20)]
+             + [(1600, WATER + 6), (0, WATER + 6)]), MO["mid"])
+    spurs = [(330, 676, 210), (515, 702, 150), (640, 668, 270), (880, 694, 180), (1040, 674, 250), (1290, 700, 160),
+             (1420, 682, 230)]
+    for i, (xt, yt, L) in enumerate(spurs):
+        yt += mr.uniform(-4, 6)
+        yb_ = WATER + 6
+        hh_ = yb_ - yt
+        # lateral moraine ridges (ref-1): a short steep head, then a long crest falling to the lake, so the band
+        # reads as overlapping diagonal ridges of uneven size, never a row of domes
+        crest = [(xt, yt), (xt + L * 0.18, yt + hh_ * 0.12), (xt + L * 0.45, yt + hh_ * 0.42), (xt + L * 0.75, yt + hh_ * 0.72),
+                 (xt + L, yb_)]
+        left = [(xt - hh_ * 0.5, yb_), (xt - hh_ * 0.25, yt + hh_ * 0.4), (xt - 6, yt + 6)]
+        right = [(xt + L * 1.18, yb_), (xt + L * 0.6, yt + hh_ * 0.62), (xt + L * 0.22, yt + hh_ * 0.2)]
+        if lit_e:
+            s.p(path(crest + left), MO["lit"])
+            s.p(path(crest + right), MO["shade"])
+        else:
+            s.p(path(crest + left), MO["shade"])
+            s.p(path(crest + right), MO["lit"])
+        wd = L * 0.5
+        # a gully down the lit face, following the crest's fall (never a vertical post), and a dark ledge
+        gx, gy = xt + L * 0.08, yt + hh_ * 0.12
+        s.p(path([(gx, gy), (gx + L * 0.35, gy + hh_ * 0.42), (gx + L * 0.33, gy + hh_ * 0.42 + 5), (gx - 3, gy + 5)]), MO["mid"])
+        # (c2: the dark ledge dashes read as stray strokes; dropped, draws kept so the snow stays put)
+        mr.uniform(0.3, 0.5), mr.uniform(0.55, 0.7)
+        # moraine blocks strewn down the lit face (ref-1: the moraine is blocky debris), graded larger toward the lake
+        br_ = random.Random(5150 + i)
+        BI = dict(lit=MO["lit"], mid=MO["mid"], shade=MO["shade"], deep=MO["deep"])
+        for j in range(7):
+            u = br_.uniform(0.25, 0.95)
+            bx_ = xt + (L * 0.6 * u - hh_ * 0.35 * (1 - u) * br_.random()) if lit_e else xt + L * (0.4 + 0.7 * u)
+            by_ = yt + hh_ * u * br_.uniform(0.75, 1.0)
+            if by_ > yb_ - 6:
+                continue
+            bw_ = 5 + 7 * u
+            kp.boulder(s, bx_, by_, bw_, bw_ * 0.5, BI, 5200 + i * 10 + j, light=LT, lichen=False)
+        # short blunt snow patches on the upper bench (depth <= half the width; shade lip on the lower edge)
+        if i % 3 != 2:
+            pw = wd * mr.uniform(0.28, 0.42)
+            # snow lying on the ridge head and down the upper crest on the lit face (ref-1), blunt lower end
+            q = mr.uniform(0.26, 0.36)
+            sn = [(xt - 4, yt - 1), (xt + L * 0.18, yt + hh_ * 0.12), (xt + L * q, yt + hh_ * (q - 0.03)),
+                  (xt + L * (q - 0.05), yt + hh_ * q + 4), (xt + L * 0.1, yt + hh_ * 0.2 + 2), (xt - 9, yt + 9)]
+            if not lit_e:
+                sn = [(xt + 4, yt - 1), (xt + L * 0.18, yt + hh_ * 0.12), (xt + L * q, yt + hh_ * (q - 0.03)),
+                      (xt + L * (q + 0.03), yt + hh_ * q + 4), (xt + L * 0.24, yt + hh_ * 0.2 + 2), (xt + 9, yt + 9)]
+            s.p(path([(x_, y_ + 3) for x_, y_ in sn]), MO["snow2"])
+            s.p(path(sn), MO["snow"])
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
@@ -374,7 +417,7 @@ def build(mode, W, H):
     # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
     gid = s.uid("lg")
     s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
-                  f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'y2="{WATER + 125}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
                   f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     if mode == "night":
@@ -400,7 +443,40 @@ def build(mode, W, H):
     kp.turf_texture(s, 1000, 1300, 882, 960, KI["turf_tex"], 42, slope=0.04, n=14, ln=(40, 90), th=(3.4, 6), grow=1.6)
     # (centre texture lens row dropped: the calm foot)
     kp.turf_texture(s, -20, 1300, 905, 960, KI["turf_tex2"], 44, slope=0.04, n=8, ln=(60, 130), th=(3.4, 5.5))
+    # g-details-b c2 (ref-1/ref-2: the shore turf is sedge tussocks combed along the slope, darker hollows
+    # between them): side banks get dense tussock lenses in two inks graded by nearness; the calm centre gets
+    # only long low-contrast lenses in the turf's own next tone (no edges above the speck threshold)
+    kp.turf_texture(s, -20, 115, 850, 1030, KI["turf_tex2"], 45, slope=0.07, n=60, ln=(16, 40), th=(3.0, 5.0), grow=2.0)
+    kp.turf_texture(s, 1120, 1300, 884, 1030, KI["turf_tex2"], 46, slope=0.03, n=56, ln=(16, 40), th=(3.0, 5.0), grow=2.0)
+    kp.turf_texture(s, 0, 140, 870, 1030, KI["turf_tex"], 47, slope=0.07, n=40, ln=(14, 32), th=(2.6, 4.0), grow=1.8)
+    kp.turf_texture(s, 1110, 1300, 900, 1030, KI["turf_tex"], 48, slope=0.03, n=40, ln=(14, 32), th=(2.6, 4.0), grow=1.8)
+    calm = dict(noon="#7a8540", night="#141638", dawn="#55515c")[mode]
+    kp.turf_texture(s, 200, 1090, 866, 1030, calm, 49, slope=0.035, n=60, ln=(40, 110), th=(3.0, 5.0), grow=1.7)
     s.add("</g>")
+    # the wet bank at the waterline: a dark rim with small water-worn stones graded by nearness (ref-1/ref-2)
+    for k, x0 in enumerate(range(-10, 1300, 22)):
+        yb = 846 + 58 * (x0 + 10) / 1620 - 2
+        g = random.Random(9000 + k)
+        if g.random() < 0.55 and not (170 < x0 < 1100 and yb > 851):
+            w = g.uniform(5, 9) * (1.4 if (x0 < 190 or x0 > 1090) else 0.8)
+            kp.boulder(s, x0 + g.uniform(0, 14), yb + g.uniform(2, 7), w, w * 0.45, KI["rock"], 9100 + k, light=LT, lichen=False)
+    # side banks: graded stones (small far, large near) and more sedge tussocks, a second path edge of stones
+    gs2 = random.Random(8181)
+    for i in range(18):
+        side = i % 2
+        x_ = gs2.uniform(0, 165) if side == 0 else gs2.uniform(1115, 1290)
+        y_ = gs2.uniform(872, 1015) + (x_ / 1600) * 20
+        if side == 1 and y_ < 890:
+            y_ += 20
+        sc_ = 0.5 + 1.3 * (y_ - 860) / 160
+        kp.boulder(s, x_, y_, 8 * sc_ * gs2.uniform(0.8, 1.3), 4 * sc_, KI["rock"], 8200 + i, light=LT, lichen=(sc_ > 1.2))
+    for i in range(22):
+        side = i % 2
+        x_ = gs2.uniform(-10, 165) if side == 0 else gs2.uniform(1115, 1300)
+        y_ = gs2.uniform(876, 1020) + (x_ / 1600) * 20
+        galib.tussock(s, x_, y_, 9 + 16 * (y_ - 860) / 160, KI["tuft"][0], KI["tuft"][1], 900 + i, light=LT, culture="alpine")
+    for (cx_, cy_, w_, sd) in [(60, 980, 110, 61), (150, 1000, 60, 62), (1180, 990, 120, 63), (1270, 960, 50, 64), (1130, 896, 60, 65)]:
+        kp.flower_drift(s, cx_, cy_, w_, w_ * 0.18, KI["flowers"], sd, n=int(w_ / 7), size=3.6 + (cy_ - 880) / 60)
     kp.path_strip(s, [(330, 860), (250, 872), (150, 892), (40, 922), (-20, 945)], 8, 26, KI["path"], KI["path_edge"])
     kp.cairn(s, 262, 857, 40, KI["rock"], 3, light=LT)
     kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
@@ -423,7 +499,7 @@ def build(mode, W, H):
                                  (95, 902, 150, 68, 4)]:
         kp.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None)
     cot = KI["cotton"]
-    for (x_, y_, h_, n_, sd) in [(175, 912, 92, 6, 1), (720, 932, 70, 4, 2), (1050, 930, 86, 5, 3), (20, 940, 96, 6, 4),
+    for (x_, y_, h_, n_, sd) in [(175, 912, 92, 6, 1), (720, 932, 70, 4, 2), (1128, 940, 86, 5, 3), (20, 940, 96, 6, 4),
                                  (1220, 958, 100, 6, 5)]:
         kp.cotton_grass(s, x_, y_, h_, cot, sd, n=n_, spread=44, light=LT)
     return s.text()
