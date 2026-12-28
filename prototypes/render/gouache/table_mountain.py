@@ -27,8 +27,8 @@ PAL = {
     'night': dict(
         sky=['#090f2a', '#0d1533', '#121c3e', '#182449', '#1f2d55', '#273761'],
         sun=None, moon='#fff1cf', star='#fff4d6', glow='#ffcf6e', litw='#ffcf6e',
-        cloth='#4a5680', cloth_sh='#3a4670', cloth_sh2='#2e3a62',
-        cliff='#3a4268', cliff2='#30385c', cliff3='#283050', bed='#444c74', slope='#1c2440', slope2='#182038',
+        cloth='#7884ae', cloth_sh='#5c6894', cloth_sh2='#2e3a62',
+        cliff='#4e5786', cliff2='#434b7a', cliff3='#383f6c', bed='#5a6290', slope='#1c2440', slope2='#182038',
         city='#2c3250', city2='#262c48', city3='#20263e', tower='#323a5c', tower2='#2a3152', crane='#5a3048', crane2='#2a3a5a',
         stadium='#6a72a0', stadium_sh='#4a5280', win='#ffcf6e',
         sea=['#0e1636', '#111a3c', '#141f44', '#18264c', '#1c2c54'], cap='#4a5a8a', foam='#8a98c6', foam2='#5e6c9c',
