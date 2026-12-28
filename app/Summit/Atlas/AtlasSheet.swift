@@ -33,7 +33,7 @@ struct AtlasSheet: View {
     /// The poster's largest size (16:9).
     static let maxArt = CGSize(width: 782, height: 440)
     /// The paper's band above the poster (the printed heading line and the close mark).
-    static func topBand(compact: Bool) -> CGFloat { compact ? 48 : 52 }
+    static func topBand(compact: Bool) -> CGFloat { compact ? 54 : 60 }
     /// Window space kept around the whole sheet, so its four edges show.
     static func edge(compact: Bool) -> CGFloat { compact ? 18 : 22 }
 
@@ -252,7 +252,8 @@ struct AtlasSheet: View {
         }
         .padding(.horizontal, PlanForm.margin)
         .frame(height: compact ? 32 : 36)
-        .padding(.top, compact ? 3 : 4)
+        // The band's top air: the close ring sits ~14 pt under the paper's edge (was ~8.5 pt, against a 28 pt side margin).
+        .padding(.top, compact ? 8 : 10)
     }
 
     /// The close mark: a small ink cross in a ruled circle, printed on the paper.
