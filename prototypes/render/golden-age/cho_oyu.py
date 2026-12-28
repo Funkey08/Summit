@@ -373,7 +373,7 @@ def build(mode, W, H):
                                  (616, 790, 110, 20, -0.02)]:
         tone = mix(c["plain"], c["stubble"], gf.uniform(0.3, 0.5))
         top = [(x0 + w * t, y0 + w * t * tilt + 2 * math.sin(t * 3 + x0)) for t in (0, 0.33, 0.66, 1)]
-        bot = [(x + 6, y + h) for x, y in top][::-1]
+        bot = [(x + (x - 820) * 0.07, y + h) for x, y in top][::-1]  # sides converge toward the massif (perspective)
         s.p(smooth_path(top, close=False) + " L" + " L".join(f"{x:.1f},{y:.1f}" for x, y in bot) + " Z", tone)
         for k in (1, 2):  # furrows
             t = k / 3
