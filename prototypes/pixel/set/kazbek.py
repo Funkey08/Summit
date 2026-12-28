@@ -360,8 +360,8 @@ class Scene:
                 while x < cx + half - k * 3:
                     w = 6 + int(rh.random() * 4)
                     h = 4 + int(rh.random() * 2)
-                    if rh.random() < 0.7:
-                        houses.append((x, yb + int(rh.random() * 2), w, h, int(rh.random() * 4)))
+                    if rh.random() < 0.8:
+                        houses.append((x, yb + int(rh.random() * 2), w, h, (0, 3, 0, 3, 1, 0, 3, 2)[int(rh.random() * 8)]))
                     x += w + 1 + (4 if rh.random() < 0.35 else 0)
         houses.sort(key=lambda t: t[1])
         # lanes first (pale tracks under the clusters)
