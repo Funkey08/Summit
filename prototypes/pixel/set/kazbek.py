@@ -33,6 +33,7 @@ PAL = {                     # Kazbegi in July: red-brown andesite, white ribs, g
         pine=['#30493a', '#22362b'],                                        # pine plantation
         church=['#6e5e54', '#352b2a'],                                      # the church's stone in silhouette
         roof=['#bf4a3a', '#4c8f5c', '#4f76ac', '#c8d0d8'],                  # tin roofs: red, green, blue, silver
+        roofd=['#8e3a30', '#3a6e48', '#3b5a88', '#a9b6cc'],                 # their shaded slopes
         wall=['#dcd5c6', '#aaa294'],
         bark=['#f2eee2', '#2e2a26'],
         flower=['#ecd44c', '#9a7cd2'],                                      # Inula yellow, scabious violet
@@ -50,6 +51,7 @@ PAL = {                     # Kazbegi in July: red-brown andesite, white ribs, g
         pine=['#121a20', '#0d1418'],
         church=['#f0d49a', '#c09a62'],                                      # floodlit stone
         roof=['#4a3446', '#2c3a44', '#2c3654', '#56607a'],
+        roofd=['#302d46', '#1b2830', '#242238', '#4a4462'],                 # existing night hexes (no new colours)
         wall=['#4c4a5c', '#3a384a'],
         bark=['#8a90a8', '#101418'],
         flower=['#3a4250', '#30344a'],
@@ -117,6 +119,53 @@ def tin_house(img, P, x, yb, w, h, roofc, night=False, lit_win=False):
         for k in range(2):
             put(img, wx, yb - h + 2 + k, P('win') if (lit_win or not night) else wa[1])
             put(img, wx + 1, yb - h + 2 + k, P('win') if (lit_win or not night) else wa[1])
+
+
+def tin_house2(img, P, x, yb, w, h, ci, kind, night=False, lit_win=False):
+    """A Gergeti house with a pitched tin roof. kind 'side': long wall facing us, the shaded gable end at the
+    left with its triangle, the lit front slope as a parallelogram, a darker eave row; kind 'gable': the
+    gable end facing us, roof triangle with a shade (left) and a lit (right) slope."""
+    wa, rf, rd = P.ramp('wall'), P.ramp('roof'), P.ramp('roofd')
+    lit, sh = rf[ci], rd[ci]
+    if kind == 'gable':
+        for y in range(yb - h, yb):
+            for xx in range(x, x + w):
+                put(img, xx, y, wa[0] if xx < x + w - 1 else wa[1])
+        cx = x + (w - 1) / 2.0
+        rh = (w + 3) // 3 + 1
+        for k in range(rh):                                     # k = 0 at the eaves
+            y = yb - h - 1 - k
+            hw = (w / 2.0 + 1) * (1 - k / float(rh)) + 0.3
+            for xx in range(int(math.floor(cx - hw + 0.5)), int(math.ceil(cx + hw - 0.5)) + 1):
+                put(img, xx, y, lit if xx + 0.5 > cx + 0.5 else sh)
+        for k in range(2):
+            put(img, x + w // 2 - 1 + k, yb - 3, P('win') if (lit_win or not night) else wa[1])
+            put(img, x + w // 2 - 1 + k, yb - 2, P('win') if (lit_win or not night) else wa[1])
+        return
+    g = 4                                                       # the gable end at the left, in shade
+    rh = 3
+    for y in range(yb - h, yb):
+        for xx in range(x - g, x):
+            put(img, xx, y, wa[1])
+        for xx in range(x, x + w):
+            put(img, xx, y, wa[0])
+    xc = x - g / 2.0
+    for k in range(rh):                                         # gable triangle (k = 0 under the ridge)
+        y = yb - h - rh + k
+        hw = (k + 1) * (g / 2.0) / rh
+        for xx in range(int(round(xc - hw)), int(round(xc + hw))):
+            put(img, xx, y, wa[1])
+    for k in range(rh + 1):                                     # roof slope, ridge (k = 0) to eave
+        y = yb - h - rh - 1 + k
+        xl = int(round(xc + k * (x - xc) / float(rh + 1)))
+        for xx in range(xl, x + w + 1):
+            put(img, xx, y, sh if k == rh else lit)
+        put(img, xl - 1, y, sh)                                 # the rake over the gable, in shade
+    wx = x + 1 if w < 7 else x + 2
+    for k in range(2):
+        for wxx in ([wx] if w < 7 else [wx, x + w - 3]):
+            put(img, wxx + k, yb - 3, P('win') if (lit_win or not night) else wa[1])
+            put(img, wxx + k, yb - 2, P('win') if (lit_win or not night) else wa[1])
 
 
 class Scene:
@@ -365,26 +414,65 @@ class Scene:
                 if abs(y - cy - math.sin(x / 5.0) * hw * 0.5) < 0.8 or abs(y - cy + math.sin(x / 7.0 + 1) * hw * 0.6) < 0.6:
                     c = hz[0] if not night else P.ramp('sky')[4]
                 put(land, x, y, c)
-        # houses: clusters grown along lanes on the slope
+        # Gergeti grown along curving lanes: lanes first, then clusters of 2-4 houses of varied size and
+        # orientation, gardens, hay ricks and fruit trees in the gaps between clusters
         rh = rng(21)
-        self.houses = houses = []
-        for (cx, cyb, half, rows) in ((176, 150, 16, 3), (214, 147, 20, 3), (252, 146, 12, 2), (196, 162, 14, 2)):
-            for k in range(rows):
-                yb = cyb - k * 5
-                x = cx - half + k * 3 + int(rh.random() * 3)
-                while x < cx + half - k * 3:
-                    w = 6 + int(rh.random() * 4)
-                    h = 4 + int(rh.random() * 2)
-                    if rh.random() < 0.8:
-                        houses.append((x, yb + int(rh.random() * 2), w, h, (0, 3, 0, 3, 1, 0, 3, 2)[int(rh.random() * 8)]))
-                    x += w + 1 + (4 if rh.random() < 0.35 else 0)
-        houses.sort(key=lambda t: t[1])
-        # lanes first (pale tracks under the clusters)
-        for (xa, xb, yy) in ((160, 232, 151), (196, 240, 147), (178, 214, 163)):
+        lanes = [(162, 238, lambda x: 151.0 - 3.0 * math.sin((x - 162) / 76.0 * math.pi)),
+                 (188, 266, lambda x: 143.5 + 1.8 * math.sin((x - 188) / 13.0)),
+                 (170, 230, lambda x: 163.0 - (x - 170) * 0.07 + math.sin(x / 8.0)),
+                 (214, 262, lambda x: 137.5 + (x - 214) * 0.06 + 1.2 * math.sin((x - 214) / 9.0)),
+                 (236, 280, lambda x: 155.0 - (x - 236) * 0.12)]
+        for (xa, xb, f) in lanes:                                     # 2-row pale lanes
             for x in range(xa, xb):
-                put(land, x, yy + int(math.sin(x / 9.0) * 1.2), hy[1] if not night else gr[2])
-        for i, (x, yb, w, h, rc) in enumerate(houses):
-            tin_house(land, P, x, yb, w, h, rc, night=night, lit_win=(i % 3 != 1))
+                yy = int(round(f(x)))
+                put(land, x, yy, hy[1] if not night else gr[2])
+                put(land, x, yy + 1, hy[2] if not night else gr[3])
+        for k in range(12):                                           # a lane dropping between the two
+            x, y = 206 - k * 0.9, 150 + k
+            put(land, int(x), int(y), hy[1] if not night else gr[2])
+            put(land, int(x) + 1, int(y), hy[2] if not night else gr[3])
+        self.houses = houses = []
+        trees, ricks, gardens = [], [], []
+        for li, (xa, xb, f) in enumerate(lanes):
+            x = xa + 3 + int(rh.random() * 4)
+            while x < xb - 6:
+                n = 2 + int(rh.random() * 3)                          # one cluster
+                for _ in range(n):
+                    kind = 'gable' if rh.random() < 0.4 else 'side'
+                    w = (5 + int(rh.random() * 3)) if kind == 'gable' else (5 + int(rh.random() * 5))
+                    h = 4 + int(rh.random() * 2)
+                    above = rh.random() < 0.6                         # house above or below the lane
+                    yb = int(round(f(x))) - (0 if above else -h - 5) - int(rh.random() * 2)
+                    ci = (0, 3, 0, 3, 1, 0, 3, 2, 3, 0)[int(rh.random() * 10)]
+                    x0 = x + (4 if kind == 'side' else 0)
+                    if x0 + w < xb + 4:
+                        houses.append((x0, yb, w, h, ci, kind))
+                    x = x0 + w + 2 + int(rh.random() * 2)
+                gap = 7 + int(rh.random() * 7)                        # gardens, ricks, fruit trees in the gap
+                gx = x
+                gy = int(round(f(gx + gap / 2.0)))
+                r = rh.random()
+                if r < 0.45:
+                    gardens.append((gx, gy - 6, gap - 2, 4))
+                    trees.append((gx + gap - 2, gy - 1))
+                elif r < 0.75:
+                    ricks.append((gx + 2, gy - 1))
+                    trees.append((gx + gap // 2 + 2, gy + 6))
+                else:
+                    trees.append((gx + 2, gy - 1))
+                    trees.append((gx + gap - 2, gy + 5))
+                x += gap
+        for (gx, gy, gw, gh) in gardens:                              # vegetable rows, 2-px beds
+            for y in range(gy, gy + gh):
+                for x in range(gx, gx + gw):
+                    put(land, x, y, gr[0] if (y - gy) // 2 % 2 == 0 else gr[2])
+        houses.sort(key=lambda t: t[1])
+        for i, (x, yb, w, h, ci, kind) in enumerate(houses):
+            tin_house2(land, P, x, yb, w, h, ci, kind, night=night, lit_win=(i % 3 != 1))
+        for (rx, ry) in ricks:                                        # hay ricks: domed stacks, lit right
+            for (dy, xa_, xb_) in ((0, -2, 3), (-1, -2, 3), (-2, -2, 3), (-3, -1, 2), (-4, 0, 1)):
+                for x in range(rx + xa_, rx + xb_ + 1):
+                    put(land, x, ry + dy, hy[0] if x > rx else hy[1])
 
         def crown(img, cx, cb, rr, seed, ramp=None, pale=False, stub=True):
             g = ramp or gr
@@ -403,9 +491,8 @@ class Scene:
                     put(img, cx + k, y, P('bark', 1))
 
         rw = rng(9)
-        for (gx, gy) in ((165, 156), (190, 148), (200, 155), (236, 150), (240, 158), (262, 152), (226, 166),
-                         (182, 167), (158, 165), (282, 150)):
-            crown(land, gx + int(rw.random() * 3), gy, 2.6 + rw.random() * 1.4, 300 + gx)
+        for (gx, gy) in ([(t[0], t[1]) for t in trees] + [(282, 150), (158, 165), (270, 146)]):
+            crown(land, gx + int(rw.random() * 2), gy, 2.2 + rw.random() * 1.2, 300 + gx)
         despeckle(land, mask=land >= 0)
 
         # 6. the near hay meadow: flowers in drifts, haystacks, cattle and a horse grazing, a crooked birch
