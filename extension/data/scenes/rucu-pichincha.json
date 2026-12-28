@@ -1766,8 +1766,8 @@
    "type": "foreground",
    "name": "afg-leftlip",
    "side": "left",
-   "rise": 90,
-   "reach": 0.4,
+   "rise": 128,
+   "reach": 0.42,
    "ink": "mat.tussock",
    "mix": [
     "ground3",
@@ -1777,54 +1777,65 @@
    "points": [
     [
      -60,
-     96
+     136.5
     ],
     [
      0,
-     92
+     130.8
     ],
     [
      130,
-     84
+     119.5
     ],
     [
      270,
-     66
+     93.9
     ],
     [
      400,
-     42
+     59.7
     ],
     [
      520,
-     14
+     19.9
     ],
     [
      620,
-     -30
+     -42.7
     ]
    ],
    "items": [
     {
+     "species": [
+      [
+       "tree/eucalyptus",
+       "eucalyptus",
+       1
+      ]
+     ],
+     "h": 220,
+     "x": 24
+    },
+    {
      "species": "penco",
-     "h": 80,
+     "h": 112,
      "x": 90
     },
     {
      "species": "scrub",
-     "h": 52,
+     "h": 73,
      "x": 190,
      "n": 2,
      "spread": 40
     },
     {
      "asset": "rock/boulder-c",
-     "h": 34,
+     "h": 48,
      "x": 290
     },
     {
      "species": "penco",
-     "h": 46,
+     "h": 64,
      "x": 380
     }
    ]
