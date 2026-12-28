@@ -571,3 +571,59 @@ def denali(V, p, tod):
     wheels = [(-5.0, -0.8, 0.95, 0.95), (4.6, -0.8, 0.95, 0.95)]
     out.append(("ell", V.place_e(wheels, ub, gb), T(tod, "#1e2222", "#0c1030", "#1a1428")))
     return out
+
+
+# ------------------------------------------------------------------ Rainier from Reflection Lakes (eve c3)
+def _paradise_inn(w, h):
+    """Paradise Inn: a long stone foot, timber walls, a steep shingled main gable and dormers."""
+    foot = K._R(-w / 2, -h * 0.18, w / 2, 0)
+    wall = K._R(-w * 0.46, -h * 0.45, w * 0.46, -h * 0.18)
+    roof = np.array([[-w * 0.52, -h * 0.42], [-w * 0.2, -h], [w * 0.2, -h], [w * 0.52, -h * 0.42]])
+    dorm = [np.array([[x - w * 0.05, -h * 0.6], [x, -h * 0.78], [x + w * 0.05, -h * 0.6]]) for x in (-w * 0.3, w * 0.3)]
+    return [foot], [wall], [roof], dorm
+
+
+def rainier(V, p, tod):
+    far, mid, near, win = K.tones(p, tod)
+    out = []
+    fir = T(tod, "#24382c", "#10163c", "#221c34")
+    meadow = T(tod, "#5f7a3e", "#1a2150", "#4a3c58")
+    meadow2 = T(tod, "#7a8f45", "#20285a", "#5a4864")
+    left, pl = V.mound([(-0.03, 0.86), (0.08, 0.85), (0.2, 0.87), (0.3, 0.92), (0.38, 0.98), (0.42, 1.03)])
+    right, pr = V.mound([(0.6, 1.03), (0.68, 0.92), (0.8, 0.875), (0.92, 0.865), (1.03, 0.86)])
+    trees = []
+    for u_, h in ((0.01, 34.0), (0.04, 26.0), (0.065, 30.0), (0.27, 15.0), (0.295, 19.0),
+                  (0.66, 14.0), (0.685, 18.0), (0.955, 30.0), (0.985, 24.0), (1.01, 28.0)):
+        prof = pl if u_ < 0.5 else pr
+        trees += V.place(K.conifer(h, 0.17, 7), u_, K.ground(prof, u_) + 0.006)
+    out.append(("poly", trees, fir))
+    out.append(("poly", [left, right], meadow))
+    lo, plo = V.mound([(-0.03, 0.93), (0.12, 0.915), (0.26, 0.95), (0.34, 1.03)])
+    ro, pro = V.mound([(0.68, 1.03), (0.8, 0.95), (1.03, 0.94)])
+    out.append(("poly", [lo, ro], meadow2))
+    # lupine (blue-violet) and paintbrush (red) drifts in the meadow banks
+    rng = np.random.default_rng(61)
+    lup, pb = [], []
+    for prof, u0, u1 in ((pl, 0.0, 0.34), (plo, 0.0, 0.3), (pr, 0.66, 1.0), (pro, 0.74, 1.0)):
+        for _ in range(14):
+            u_ = rng.uniform(u0, u1)
+            g = K.ground(prof, u_) + rng.uniform(0.008, 0.03)
+            if g > 1.0:
+                continue
+            (lup if rng.random() < 0.6 else pb).append((0.0, 0.0, rng.uniform(0.45, 0.8), rng.uniform(0.3, 0.45),
+                                                       u_, g))
+    out.append(("ell", [e for x, y, rx, ry, u_, g in lup for e in V.place_e([(x, y, rx, ry)], u_, g)],
+                T(tod, "#6a5cc8", "#2a2c6a", "#6a4a8a")))
+    out.append(("ell", [e for x, y, rx, ry, u_, g in pb for e in V.place_e([(x, y, rx, ry)], u_, g)],
+                T(tod, "#d8452f", "#3a2a5a", "#c84a4a")))
+    # Paradise Inn on the right bank (poster licence: it stands up the road at Paradise)
+    ui = 0.875
+    gi = K.ground(pr, ui) + 0.005
+    foot, wall, roof, dorm = _paradise_inn(19.0, 9.0)
+    out.append(("poly", V.place(foot, ui, gi), T(tod, "#8a8478", "#262c5e", "#5a4c5e")))
+    out.append(("poly", V.place(wall, ui, gi), T(tod, "#7a5236", "#1e2454", "#4a3440")))
+    out.append(("poly", V.place(roof, ui, gi), T(tod, "#4a5a4c", "#151b46", "#2e2a40")))
+    out.append(("poly", V.place(dorm, ui, gi), T(tod, "#3a4a3e", "#12183e", "#262238")))
+    wins = [K._R(-7.6 + 2.5 * k, -3.3, -6.5 + 2.5 * k, -2.2) for k in range(6)]
+    out.append(("poly", V.place(wins, ui, gi), T(tod, "#2a2420", "#ffc46b", "#ffd08a")))
+    return out

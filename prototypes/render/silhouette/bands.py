@@ -58,6 +58,10 @@ CFG = {
     "denali": dict(bands=[0.05, 0.5, 2.0, 5.0, 9.0, 15.0, 25.0, 36.0, 55.0, 75.0, 100.0],
                    snow=dict(line=2300, amp=120, wl=1500, curv_m=6.0, slope_max=60, slope_m=6,
                              slope_sc=400.0, curv_clip=60.0)),
+    # eve c3: Rainier from Reflection Lakes (9.6 km): glaciers to about 2000 m, the lake mirrors the south side
+    "rainier": dict(bands=[0.05, 0.3, 1.0, 2.5, 4.5, 7.0, 13.0, 20.0, 35.0, 60.0],
+                    snow=dict(line=2150, amp=120, wl=1200, curv_m=6.0, slope_max=52, slope_m=6,
+                              slope_sc=300.0, curv_clip=60.0)),
 }
 
 

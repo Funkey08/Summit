@@ -42,6 +42,9 @@ MASK_HIDE = {
     # the cables route climbs the hidden east side (the data marks the face stretch hidden): the sheer NW face and
     # the lit flank are hidden, only the arrival on the summit crown shows
     "half-dome": [[(540, 302), (960, 302), (990, 640), (540, 640)]],
+    # Paradise and the Skyline Trail lie on the pressed-down lower slope that reads as hazy foothills (and the
+    # squash bends that stretch into a vertical jump): show the route from the snow line up
+    "rainier": [[(600, 560), (600, 405), (980, 405), (1000, 393), (1180, 393), (1180, 560)]],
 }
 MIN_RUN = 60.0   # px: a shown stretch shorter than this, apart from the summit run, reads as a stray stroke
 
