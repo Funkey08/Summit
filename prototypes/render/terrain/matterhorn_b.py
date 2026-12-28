@@ -264,12 +264,12 @@ def extras(style, mo):
         # behind the hamlet, sized by nearness (lower foot = nearer = taller), one larch in front
         rngT = np.random.default_rng(7)
         dr = ImageDraw.Draw(img)
-        tx = np.sort(rngT.uniform(0.66 * W, 1.0 * W, 26))
+        tx = np.sort(rngT.uniform(0.64 * W, 1.0 * W, 34))
         for x in tx:
-            if rngT.random() < 0.18:
+            if rngT.random() < 0.15:
                 continue                                # clearings
-            yb = top(x) + rngT.uniform(4, 14) * s
-            hgt = (26 + 0.05 * (yb - 0.78 * H) / s) * s * rngT.uniform(0.75, 1.25)
+            yb = top(x) + rngT.uniform(4, 20) * s
+            hgt = (44 + 0.08 * (yb - 0.78 * H) / s) * s * rngT.uniform(0.7, 1.25)
             if rngT.random() < 0.55:
                 D.larch(dr, x, yb, hgt * 1.15, B["larch"], sun=SUN, rng=rngT, s=s, trunk=B["trunk"])
             else:
@@ -331,7 +331,7 @@ def extras(style, mo):
         kit.chapel(img, cx_, top(cx_) + 34 * s, 70 * s, chapel_inks, sun=SUN, night=is_night)
         # a Stadel granary on stone stilts at the hamlet's right edge (Zermatt Hinterdorf; kit.stadel)
         for sx_, sw_ in ((0.945, 34),):
-            kit.stadel(img, sx_ * W, top(sx_ * W) + 46 * s, sw_ * s, inks, sun=SUN)
+            kit.stadel(img, sx_ * W, top(sx_ * W) + 46 * s, sw_ * s, B, sun=SUN)
         # Swiss flag on a pole by the chapel (motion: flutter); moonlit (dimmed) at night
         lay = mo.layer(img)
         fx = 0.748 * W

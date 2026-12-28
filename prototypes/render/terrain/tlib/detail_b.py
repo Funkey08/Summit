@@ -199,8 +199,8 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
     frame, pane = inks.get("frame", (236, 232, 222)), inks["opening"]
     wf = w * 0.52                                        # gable front
     ws = w - wf
-    h_stone = w * 0.20
-    h_wood = w * (0.24 + 0.17 * storeys)
+    h_stone = w * 0.18
+    h_wood = w * (0.14 + 0.15 * storeys)
     h = h_stone + h_wood
     x0 = x - w / 2
     if not flip:
@@ -227,9 +227,9 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
         for yy in np.arange(yt + step, ym - s, step):
             dr.rectangle([xf0, yy, xf1, yy + max(1, 0.9 * s)], fill=wood[1] if front_lit else wood[0])
     # roof: low gable of gneiss slabs; front gable triangle in wood, side plane in courses
-    pitch = 0.55
+    pitch = 0.62
     rise = (wf / 2) * pitch
-    eave = w * 0.13
+    eave = w * 0.16
     ax = (xf0 + xf1) / 2
     apex = (ax, yt - rise)
     _poly(dr, [(xf0, yt + 0.5), apex, (xf1, yt + 0.5)], wood[2] if front_lit else wood[1])
@@ -237,21 +237,26 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
     far = (xs1 + eave) if not flip else (xs0 - eave)
     near_e = xf1 + eave * 0.5 if not flip else xf0 - eave * 0.5
     ylow = yt + eave * 0.45
-    plane = [apex, (apex[0] + dxs, apex[1] + rec), (far, ylow + rec), (near_e, ylow)]
+    # seen from above (the knoll lies below the eye): the ridge runs back and UP, so the side plane shows deep
+    up = rise * 0.55
+    plane = [apex, (apex[0] + dxs, apex[1] - up), (far, ylow - up * 0.6 + rec), (near_e, ylow)]
     side_lit = L == (not flip)
     _poly(dr, plane, roof[2] if side_lit else roof[1])
     # slab courses: 2-3 darker bands parallel to the eave across the side plane
     for k in (0.38, 0.68):
         a = (apex[0] + (near_e - apex[0]) * k, apex[1] + (ylow - apex[1]) * k)
-        b = (apex[0] + dxs + (far - apex[0] - dxs) * k, apex[1] + rec + (ylow + rec - apex[1] - rec) * k)
-        if abs(ylow - apex[1]) * 0.3 >= 3 * s:
+        b = (plane[1][0] + (plane[2][0] - plane[1][0]) * k, plane[1][1] + (plane[2][1] - plane[1][1]) * k)
+        if abs(ylow - apex[1]) * 0.3 >= 2 * s:
             _poly(dr, [a, b, (b[0], b[1] + max(1.5, 1.2 * s)), (a[0], a[1] + max(1.5, 1.2 * s))],
                   roof[1] if side_lit else roof[0])
-    # barge edge over the gable (thick grey slab edge, dark underside = eave shadow)
-    bw = max(2 * s, w * 0.045)
+    # barge edge over the gable: a pale slab edge (reads as the roof's inverted V) over a dark eave shadow
+    bw = max(2 * s, w * 0.06)
     lo = (xf0 - eave * 0.5, ylow)
     ro = (xf1 + eave * 0.5, ylow)
-    _poly(dr, [lo, apex, ro, (ro[0], ro[1] + bw * 0.6), (apex[0], apex[1] + bw), (lo[0], lo[1] + bw * 0.6)], roof[0])
+    _poly(dr, [lo, apex, ro, (ro[0], ro[1] + bw * 1.3), (apex[0], apex[1] + bw * 1.6), (lo[0], lo[1] + bw * 1.3)],
+          _mix(wood[0], (0, 0, 0), 0.4))
+    _poly(dr, [lo, apex, ro, (ro[0], ro[1] + bw * 0.6), (apex[0], apex[1] + bw), (lo[0], lo[1] + bw * 0.6)],
+          roof[2] if not side_lit else roof[1])
     # eave shadow under the side plane's eave on the wall
     _poly(dr, [(sx_near, yt), (sx_far, yt + rec), (sx_far, yt + rec + bw * 1.3), (sx_near, yt + bw * 1.3)],
           _mix(wood[0], (0, 0, 0), 0.35))
@@ -277,7 +282,7 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
         rows = storeys
         for r in range(rows):
             cy = yt + h_wood * (r + 0.55) / (rows + 0.25)
-            for face, (a, b), n in ((0, (xf0, xf1), 2), (1, (xs0, xs1), 1 if ws < w * 0.5 else 2)):
+            for face, (a, b), n in ((0, (xf0, xf1), 2), (1, (xs0, xs1), 1)):
                 for i in range(n):
                     cx = a + (b - a) * (i + 0.5) / n
                     if face == 1:
@@ -285,7 +290,7 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
                     else:
                         cy2 = cy
                     on = night and rng.random() < lit
-                    fr = max(0.9 * s, ww * 0.22)
+                    fr = max(0.9 * s, ww * 0.16)
                     if not night:
                         dr.rectangle([cx - ww / 2 - fr, cy2 - ww / 2 - fr, cx + ww / 2 + fr, cy2 + ww / 2 + fr],
                                      fill=frame if face == 0 or not L else _mix(frame, wood[0], 0.35))
@@ -321,32 +326,37 @@ def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shr
     noise = ndi.zoom(g, (H / (g.shape[0] - 2), W / (g.shape[1] - 2)), order=1)[:H, :W]
     ys = np.arange(int(y0), int(min(H, y1)))
     out = 0
-    for y in ys[:: max(1, int(2 * s))]:
+    src = np.asarray(img.convert("RGB")).copy()          # the land's own ink under each mark (ground-derived)
+    for y in ys[:: max(1, int(3 * s))]:
         t = np.clip((y - y0) / max(1, (y1 - y0)), 0, 1)
-        th = (3.5 + 15 * t ** 1.4) * s                    # tuft height grows with nearness
-        sp = max(5 * s, th * 1.6) / density
+        th = (4 + 14 * t ** 1.4) * s                      # tuft height grows with nearness
+        sp = max(9 * s, th * 2.6) / density
         row = np.nonzero(mask[y])[0]
         if not len(row):
             continue
-        p = 2 * s / sp
+        p = 3 * s / sp
         for xx in row[rng.random(len(row)) < p]:
             nz = noise[y, xx]
-            if nz < 0.35:
+            if nz < 0.55:                                # clumps only: bare runs between patches
                 continue
-            if th < 6 * s:                               # far: a 2-tone dash (lit top, shade foot)
-                hw = th * rng.uniform(0.6, 1.0)
-                dr.rectangle([xx - hw, y - th * 0.5, xx + hw, y], fill=ramp[0])
-                dr.rectangle([xx - hw * 0.6, y - th * 0.5, xx + hw * 0.4, y - th * 0.2], fill=ramp[2])
+            g = tuple(int(c) for c in src[y, xx])
+            far = th < 7 * s
+            kd, kl = (0.28, 0.22) if far else (0.55, 0.45)
+            rp = [_mix(g, ramp[0], kd), _mix(g, ramp[1], 0.35), _mix(g, ramp[2], kl)]
+            if th < 7 * s:                               # far: a low 2-tone lens (shade foot, lit cap): tone texture
+                hw = th * rng.uniform(0.9, 1.4)
+                dr.ellipse([xx - hw, y - th * 0.45, xx + hw, y + th * 0.1], fill=rp[0])
+                dr.ellipse([xx - hw * 0.8, y - th * 0.5, xx + hw * 0.3, y - th * 0.15], fill=rp[2])
             else:
-                tuft(dr, xx, y, th, ramp, rng=rng, s=s)
+                tuft(dr, xx, y, th, rp, rng=rng, s=s)
             out += 1
-            if shrubs is not None and nz > 0.82 and rng.random() < 0.10 and th > 6 * s:
-                shrub(dr, xx, y + s, th * 2.2, shrubs, flower=(flowers[0] if flowers else None), rng=rng, s=s)
-            elif flowers and nz > 0.7 and rng.random() < 0.25:
-                col = flowers[int(rng.integers(0, len(flowers)))]
-                fr = max(1.5 * s, th * 0.10)
+            if shrubs is not None and nz > 0.9 and rng.random() < 0.12 and th > 8 * s:
+                shrub(dr, xx, y + s, th * 2.4, shrubs, flower=(flowers[0] if flowers else None), rng=rng, s=s)
+            elif flowers and nz > 0.86 and th > 7 * s and rng.random() < 0.3:
+                col = _mix(flowers[int(rng.integers(0, len(flowers)))], g, 0.15)
+                fr = max(1.5 * s, th * 0.09)
                 for _ in range(int(rng.integers(2, 4))):
-                    fx, fy = xx + rng.normal(0, th * 0.5), y - th * rng.uniform(0.3, 0.9)
+                    fx, fy = xx + rng.normal(0, th * 0.4), y - th * rng.uniform(0.5, 0.95)
                     dr.rectangle([fx - fr, fy - fr, fx + fr, fy + fr], fill=col)
     return out
 
