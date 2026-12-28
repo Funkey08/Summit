@@ -21,7 +21,7 @@ NOON = dict(
     tundra="#b0703a", tundra2="#c99a3c", tundra3="#8a4a2e", spruce="#2c3f33", spruce2="#24352b",
     pond="#6f9cbc", refl="#9db8cc", refl_snow="#c9d8e4", reed="#a88a4a",
     moose="#3a2a22", antler="#c9b48a", caribou="#8a6e52", caribou2="#efe6d6", crane="#9a9aa0", crane2="#b8402e",
-    person="#2f3440", jacket="#d0452f", canoe="#c8372d", lamp="#5f6672", tent="#e0a030",
+    person="#2f3440", jacket="#d0452f", canoe="#c8372d", lamp="#5f6672", tent="#e0a030", fireweed="#c8408a", moose2="#5a4232",
     shadow=(22, 30, 58), shadow_alpha=80,
 )
 NIGHT = dict(NOON,
@@ -31,13 +31,13 @@ NIGHT = dict(NOON,
     tundra="#2a1e24", tundra2="#33282a", tundra3="#21181c", spruce="#0f141c", spruce2="#0c1018",
     pond="#1f2a50", refl="#3a4670", refl_snow="#6f7fa6", reed="#2a2620",
     moose="#0f0c0c", antler="#4a4436", caribou="#1c1816", caribou2="#55535a", crane="#2a2a30", crane2="#3a1a20",
-    person="#0f1014", jacket="#5c2530", canoe="#3a1a20", lamp="#f5c75a", tent="#f5c75a",
+    person="#0f1014", jacket="#5c2530", canoe="#3a1a20", lamp="#f5c75a", tent="#f5c75a", fireweed="#3a1a30", moose2="#1a1414",
     shadow=(4, 6, 16), shadow_alpha=120,
 )
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a", cloud="#ffe6d8",
     far="#c7b8c8", snow="#ffe1cc", snow_sh="#e9bfbd", snow_sh2="#d3a8b0", belt="#fde6dc",
-    pond="#a59cc4", refl="#c3b0c8", refl_snow="#f0cfc8", shadow=(40, 22, 48))
+    pond="#a59cc4", refl="#c3b0c8", refl_snow="#f0cfc8", shadow=(40, 22, 48), dawn=True)
 
 MOON = (1170.0, 94.0)
 TOP = 196.0
@@ -72,16 +72,20 @@ def spruce(sc, x, y, h, p, tone="spruce"):
 
 
 def moose(sc, x, y, s, p, facing=-1):
+    """Bull moose: humped shoulders, long drooping muzzle with a bell, palmate antlers, long legs."""
     f = facing
-    body = [(x - 16 * s, y - 14 * s), (x - 12 * s, y - 24 * s), (x + 8 * s, y - 27 * s), (x + 16 * s, y - 22 * s), (x + 16 * s, y - 13 * s),
-            (x - 14 * s, y - 12 * s)]
-    body = [(x + f * (px - x), py) for px, py in body]
-    head = [(x + f * 14 * s, y - 24 * s), (x + f * 25 * s, y - 20 * s), (x + f * 27 * s, y - 15 * s), (x + f * 22 * s, y - 14 * s),
-            (x + f * 14 * s, y - 19 * s)]
-    legs = [rect(x + f * dx * s - 1.4 * s, y - 13 * s, x + f * dx * s + 1.4 * s, y) for dx in (-12, -8, 9, 13)]
-    sc.add([body, head] + legs, p["moose"], sh=2)
-    sc.add([[(x + f * 16 * s, y - 25 * s), (x + f * 8 * s, y - 33 * s), (x + f * 12 * s, y - 30 * s), (x + f * 18 * s, y - 34 * s),
-             (x + f * 22 * s, y - 31 * s), (x + f * 19 * s, y - 25 * s)]], p["antler"], sh=1.5)
+
+    def T(pts):
+        return [(x + f * px * s, y + py * s) for px, py in pts]
+    body = T([(-17, -14), (-18, -22), (-12, -27), (-2, -28), (6, -32), (12, -30), (16, -24), (17, -14), (8, -12), (-10, -12)])
+    head = T([(12, -30), (18, -29), (26, -24), (29, -19), (27, -16), (22, -17), (16, -22)])
+    bell = T([(19, -19), (21, -12), (18, -12), (17, -19)])
+    legs = [T([(dx - 1.6, -13), (dx + 1.6, -13), (dx + 1.2, 0), (dx - 1.2, 0)]) for dx in (-14, -9, 9, 13)]
+    sc.add([body, head, bell] + legs, p["moose"], sh=2)
+    sc.add(T([(-14, -15), (-15, -21), (-8, -25), (4, -27), (10, -27), (14, -22), (14, -15)]), p["moose2"])
+    ant = T([(14, -31), (8, -36), (6, -41), (9, -40), (11, -37), (13, -42), (15, -38), (17, -42), (19, -37), (22, -40),
+             (21, -35), (17, -31)])
+    sc.add(ant, p["antler"], sh=1.5)
 
 
 def caribou(sc, x, y, s, p, facing=1):
@@ -124,6 +128,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(1150, 352, 90, n=90), p["cloud"])
+        sc.add(circle(1150, 352, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(1150, 352, 33, n=60), p["sun"])
     else:
         sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
         sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)
@@ -133,15 +141,18 @@ def build(p, night):
     # the massif: one white sheet, blue-grey basins cut along falling edges, two stacked lower snow ridges
     mx, my = massif()
     sc.add(band(mx, my, 640.0), p["snow"], sh=4.5)
-    slope_shade(sc, mx, my, 70, p["snow_sh"], thresh=0.25)
+    # shade cut as straight-edged planes on the right-falling faces (one per summit and spur), no round basins
+    sc.add([(806, 199), (832, 208), (870, 232), (930, 258), (990, 270), (1050, 296), (1010, 318), (940, 336),
+            (880, 322), (842, 276)], p["snow_sh"])
+    # (no shade wedge between the two summits: a narrow V reads as a crack)
+    sc.add([(1110, 330), (1170, 360), (1240, 392), (1300, 420), (1300, 452), (1230, 440), (1160, 400)], p["snow_sh"])
+    sc.add([(940, 336), (1010, 318), (1050, 296), (1080, 316), (1040, 352), (980, 366)], p["snow_sh2"])
     t2 = smooth(my, 81) + 90 + 10 * np.sin(mx / 47.0)
     t2 = np.maximum(t2, my + 50)
     sc.add(band(mx, t2, 640.0), p["snow"], sh=3)
-    slope_shade(sc, mx, t2, 46, p["snow_sh"], thresh=0.2)
     t3 = smooth(my, 161) + 170 + 12 * np.sin(mx / 61.0 + 1.0)
     t3 = np.maximum(t3, t2 + 40)
     sc.add(band(mx, t3, 640.0), p["snow_sh"], sh=3)
-    slope_shade(sc, mx, t3, 36, p["snow_sh2"], thresh=0.15)
     # (no separate rock ribs: short dark strips on the white massif read as floating posts)
     # cloud belt low on the massif, summit clear
     cx = np.linspace(-20, W + 20, 300)
@@ -186,10 +197,20 @@ def build(p, night):
     bx, by = wavy(-20, W + 20, 724, 4, 2.2, seed=111)
     sc.add(band(bx, by, H + 20), p["tundra"], sh=4)
     rnd = random.Random(113)
-    patches = [scallop(rnd.uniform(0, 1280), rnd.uniform(744, 790), rnd.uniform(20, 46), rnd.uniform(5, 9), lobes=7,
-                       phase=rnd.random() * 3, depth=0.15) for _ in range(14)]
-    sc.add(patches[:7], p["tundra3"])
-    sc.add(patches[7:], p["tundra2"])
+    # fireweed stands (magenta spikes) and dwarf-birch red along the bank top; the foot below stays calm
+    birch = [scallop(x, float(np.interp(x, bx, by)) + 6, r, r * 0.45, lobes=7, phase=x * 0.01, depth=0.2)
+             for x, r in ((60, 30), (200, 22), (420, 26), (640, 20), (790, 28), (1240, 24))]
+    sc.add(birch, p["tundra3"], sh=1.5)
+    fw_s, fw_f = [], []
+    for cx_, n in ((120, 7), (470, 5), (720, 6), (860, 5), (1220, 6)):
+        for j in range(n):
+            x = cx_ + (j - n / 2) * 9 + rnd.uniform(-2, 2)
+            y = float(np.interp(x, bx, by)) + 10
+            h = rnd.uniform(34, 52)
+            fw_s.append([(x - 1.2, y), (x - 0.6, y - h * 0.55), (x + 0.6, y - h * 0.55), (x + 1.2, y)])
+            fw_f.append([(x - 3.2, y - h * 0.5), (x - 1.0, y - h), (x + 1.0, y - h), (x + 3.2, y - h * 0.5)])
+    sc.add(fw_s, p["reed"], sh=1)
+    sc.add(fw_f, p["fireweed"], sh=1)
     reeds = []
     for i in range(40):
         x = rnd.uniform(-10, 1290)
