@@ -505,6 +505,10 @@ def print_pass(path, iters=3, protect_rgb=None, boxes=((510, 690, 610, 770), (75
 def extras(style, tod):
     def f(img, sc, lab, ss):
         s = grain.scale_of(img)
+        # c5 (audit: the mountain coarser than the meadow): Berann's calm fine detail from the DEM first (lit rib
+        # crests, gully shade steps, sparse strata on the cleavers), then the broad cleaver/glacier steps
+        from tlib import hero_a
+        img = hero_a.hero_detail(img, sc, lab, style, box=(0.03, 0.22, 0.98, 0.45), dmin=5000.0, seed=11, log=print)
         img = mountain_steps(img, sc, lab, style, s)
         img = wall_stands(img, sc, lab, style, tod, s)
         img = mirror_stands(img, lab, tod, s)
