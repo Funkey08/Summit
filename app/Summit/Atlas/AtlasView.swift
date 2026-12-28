@@ -400,30 +400,34 @@ struct RoutePanel: View {
         let m = model.mountain(id)
         HStack(alignment: .top, spacing: 18) {
             ZStack {
-                if let m, model.poster != m.id {
+                if let m {
+                    // The card opens the climb sheet (AtlasSheet). It reads as a print you can pick
+                    // up: a flat offset shadow (no blur) that deepens as the card lifts on hover, the
+                    // pointing hand, and a printed "Plan this climb" slip that turns accent.
+                    let lifted = cardHover || model.snapshotCardHover
                     Button {
                         withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
                     } label: {
                         ScaledScene(renderSize: Self.card, scene: SceneHost(mountain: m, progress: 0, look: model.look))
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(alignment: .bottomTrailing) {
-                                Label("Poster", systemImage: "arrow.up.left.and.arrow.down.right")
-                                    .font(Typo.body(11.5, .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 9)
-                                    .frame(height: 24)
-                                    .background(Capsule().fill(Palette.glass))
-                                    .padding(8)
-                                    .opacity(cardHover ? 1 : 0)
-                                    .scaleEffect(cardHover ? 1 : 0.92, anchor: .bottomTrailing)
+                            .overlay(alignment: .bottomLeading) {
+                                CardOpenSlip(lifted: lifted).padding(.leading, 10).padding(.bottom, 10)
                             }
-                            .scaleEffect(cardHover ? 1.015 : 1)
                     }
                     .buttonStyle(PressableStyle())
-                    .onHover { h in withAnimation(Motion.quick) { cardHover = h } }
-                    .help("Open the poster")
-                    .accessibilityLabel("Open the poster of \(m.name)")
-                    .posterMatch(m.id, in: posterNS)
+                    .background {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.black.opacity(lifted ? 0.24 : 0.14))
+                            .offset(x: lifted ? 4 : 2, y: lifted ? 6 : 2)
+                    }
+                    .offset(y: lifted ? -3 : 0)
+                    .onHover { h in
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { cardHover = h }
+                        (h ? NSCursor.pointingHand : NSCursor.arrow).set()
+                    }
+                    .help("Open the climb sheet: a large poster and the climb's settings")
+                    .accessibilityLabel("Plan the climb of \(m.name)")
+                    .accessibilityHint("Opens a sheet with a large poster and the climb settings")
                     .id(m.id)
                     .transition(.opacity)
                 }

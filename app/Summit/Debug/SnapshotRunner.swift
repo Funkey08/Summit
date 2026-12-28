@@ -129,6 +129,23 @@ enum SnapshotRunner {
             ("01f-expedition-long-name", { m in m.selectPeak("villarrica") }),
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
+            // The Atlas card hovered and opened as the climb sheet, day (morning) and night scene.
+            ("04h-atlas-card-hover", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.snapshotCardHover = true
+            }),
+            ("04hn-atlas-card-hover-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.snapshotCardHover = true
+            }),
+            ("04o-atlas-card-open", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.poster = "matterhorn"
+            }),
+            ("04on-atlas-card-open-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.poster = "matterhorn"
+            }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
             // The torn-tag start (Settings > Start a climb by: Tearing the tag), unchanged.
             ("06-permit-before-tear", { m in m.snapshotStartGesture = .tear; m.openPermitForPlan() }),

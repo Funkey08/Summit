@@ -68,9 +68,16 @@ struct SectionsView: View {
             TopBar()
             // The poster sits over everything, the top bar included.
             if let id = model.poster {
-                PosterView(id: id)
-                    .transition(.opacity)
-                    .zIndex(5)
+                if model.tab == .atlas {
+                    // The Atlas card opens the climb sheet (paper form + taped poster).
+                    AtlasSheet(id: id)
+                        .transition(.opacity)
+                        .zIndex(5)
+                } else {
+                    PosterView(id: id)
+                        .transition(.opacity)
+                        .zIndex(5)
+                }
             }
         }
         .environment(\.posterNamespace, posterNS)
