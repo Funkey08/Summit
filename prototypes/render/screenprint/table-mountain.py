@@ -113,11 +113,15 @@ def scene(pr, tod, d):
             pr.poly("B", fac, 0.26)
     # Platteklip Gorge: a shaded cleft right of centre, widening down into the slope
     pg = 905
-    pr.poly("K", [(pg - 12, rid(pg) + 36), (pg + 10, rid(pg) + 36), (pg + 2, rid(pg) + 120), (pg - 2, rid(pg) + 120)], 0.1 if not night else 0.12)
-    # broad cliff faces turned from the light: the massif's blue plate raised one step (0.40 -> 0.52)
+
+    def foot_y(x):
+        return max(rid(x) + 30, 300 + 140 + 14 * math.sin(x / 70.0) + 7 * math.sin(x / 23.0))
+    pr.poly("K", [(pg - 12, rid(pg) + 36), (pg + 10, rid(pg) + 36), (pg + 9, foot_y(pg + 9) - 1), (pg - 9, foot_y(pg - 9) - 1)], 0.1 if not night else 0.12)
+    # broad cliff faces turned from the light: the massif's blue plate raised one step (0.40 -> 0.52), run from
+    # the cliff top to the wavy cliff foot (panels ending mid-face read as hanging boards)
     for (x0, x1) in [] if dusk else [(690, 742), (812, 846), (968, 1030)]:
-        yt = max(rid(x0), rid(x1)) + 26
-        face = [(x0, yt), (x1, yt + 4), (x1 - 6, yt + 92), (x0 + 8, yt + 86)]
+        bot = [(x, foot_y(x) - 1) for x in range(int(x1 - 6), int(x0 + 8) - 1, -4)]
+        face = [(x0, rid(x0) + 4), (x1, rid(x1) + 4)] + bot
         if night:
             pr.poly("R", face, 0.85)
         else:
