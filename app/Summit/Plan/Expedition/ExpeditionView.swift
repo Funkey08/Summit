@@ -58,9 +58,11 @@ struct ExpeditionView: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     // The open sheet lines up with the poster title's left edge (the title may
-                    // slide right of the margin; the sheet follows up to 56 pt).
+                    // slide right of the margin to clear land; the sheet follows up to 120 pt,
+                    // past that it keeps the poster margin).
+                    let slide = max(0, (titleX ?? Layout.margin) - Layout.margin)
                     PlanTicket(darkInk: darkInk, open: $ticketOpen,
-                               indent: min(56, max(0, (titleX ?? Layout.margin) - Layout.margin)),
+                               indent: slide <= 120 ? slide : 0,
                                compact: geo.size.height < 780)
                         .padding(.leading, Layout.margin)
                         .padding(.bottom, Layout.ticketInset)
