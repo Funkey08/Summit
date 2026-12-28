@@ -575,7 +575,20 @@ def build(mode, W, H):
         pts_.append((x_ + L_ * 0.25, y_ + sl * L_ * 0.25 + th * 0.3))
         if mk0 == "night":   # c4: thin drifts at night read as specks (check.py 816 -> 1372); the night plain stays quiet
             continue
-        s.p(smooth_path(pts_), col)
+        # c4 polish (smooth lenses counted as long straight edges: near blockiness 0.12 -> 0.16): each drift is a
+        # grass drift with a tufted crest of blade tips (own rng, so the drift placement stays put)
+        tr = random.Random(int(x_ * 7 + y_ * 13))
+        nb = max(6, int(L_ / 5))
+        top, bot = [], []
+        for i in range(nb + 1):
+            t = i / nb
+            bx_ = x_ + L_ * t
+            by_ = y_ + sl * L_ * t
+            hump = th * math.sin(math.pi * t) ** 0.7
+            tip = (th * 0.5 + 1.2) * tr.uniform(0.6, 1.3) if i % 2 and 0 < i < nb else 0.0
+            top.append((bx_ + tr.uniform(-0.8, 0.8), by_ - hump - tip))
+            bot.append((bx_, by_ + th * 0.3 * math.sin(math.pi * t) + tr.uniform(-0.4, 0.4)))
+        s.p(path(top + bot[::-1]), col)
     cpath = [(592, 858), (700, 866), (820, 874), (960, 872), (1060, 880), (1130, 886)]
     lpts, rpts = [], []
     for i, (px_, py_) in enumerate(cpath):
