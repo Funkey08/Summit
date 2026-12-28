@@ -51,7 +51,7 @@ struct ExpeditionView: View {
                         .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    PlanTicket(darkInk: darkInk, open: $ticketOpen)
+                    PlanTicket(darkInk: darkInk, open: $ticketOpen, compact: geo.size.height < 760)
                         .padding(.leading, Layout.margin)
                         .padding(.bottom, Layout.ticketInset)
                 }
@@ -378,6 +378,8 @@ struct PlanTicket: View {
     /// Dark print ink (bright scene behind) or cream (dark scene).
     var darkInk: Bool = true
     @Binding var open: Bool
+    /// A short window (under 760 pt): the form sheet's rows close up so it covers less scene.
+    var compact = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: Field?
@@ -396,7 +398,9 @@ struct PlanTicket: View {
         Group {
             if open {
                 settings
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+                    // The sheet rises a little from the foot as it fades in (opacity only with
+                    // reduced motion).
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
             } else {
                 foldedLine
                     .transition(.opacity)
@@ -562,9 +566,9 @@ struct PlanTicket: View {
                         .accessibilityLabel("Summit position \(PlanForm.coordinates(m))")
                 }
             }
-            .padding(.bottom, 9)
+            .padding(.bottom, compact ? 7 : 9)
             Rectangle().fill(PlanForm.ink).frame(height: 1.5).accessibilityHidden(true)
-            FormRow(label: "Task", firm: focus == .task) {
+            FormRow(label: "Task", firm: focus == .task, compact: compact) {
                 TextField("", text: $model.task,
                           prompt: Text("Write the task you want to finish").foregroundStyle(PlanForm.pencil))
                     .textFieldStyle(.plain)
@@ -573,7 +577,7 @@ struct PlanTicket: View {
                     .focused($focus, equals: .task)
                     .accessibilityLabel("Today I'm working on")
             }
-            FormRow(label: "Peak") {
+            FormRow(label: "Peak", compact: compact) {
                 HStack(spacing: 8) {
                     Text(m?.name ?? "No peak")
                         .font(Typo.body(14, .semibold))
@@ -592,20 +596,20 @@ struct PlanTicket: View {
                         .padding(.trailing, -6)
                 }
             }
-            FormRow(label: "Minutes") {
+            FormRow(label: "Minutes", compact: compact) {
                 CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
                                selection: model.plan.minutes, spacing: 6) { model.selectDuration($0) }
                     .padding(.leading, -7)
             }
             if let m {
-                FormRow(label: "Set off") {
+                FormRow(label: "Set off", compact: compact) {
                     CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: 4) { t in
                         model.look.timeOfDay = t
                     }
                     .padding(.leading, -7)
                 }
                 if SeasonRule.applies(to: m) {
-                    FormRow(label: "Season") {
+                    FormRow(label: "Season", compact: compact) {
                         CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6) { s in
                             model.look.season = s == SeasonRule.typical(for: m) ? nil : s
                         }
@@ -637,11 +641,11 @@ struct PlanTicket: View {
                 Spacer(minLength: 12)
                 formBegin
             }
-            .padding(.top, 18)
+            .padding(.top, compact ? 13 : 18)
         }
         .padding(.horizontal, PlanForm.margin)
-        .padding(.top, 20)
-        .padding(.bottom, 20)
+        .padding(.top, compact ? 16 : 20)
+        .padding(.bottom, compact ? 16 : 20)
         .frame(width: PlanForm.width)
         .background { FormPaper() }
     }

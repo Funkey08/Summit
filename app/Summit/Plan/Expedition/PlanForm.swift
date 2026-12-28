@@ -13,6 +13,7 @@ enum PlanForm {
     /// The label column (TASK, PEAK, MINUTES, SET OFF, SEASON) and the ruled rows' height.
     static let labelWidth: CGFloat = 78
     static let rowHeight: CGFloat = 35
+    static let compactRowHeight: CGFloat = 31
 
     static let paper = Color(hex: 0xF8F1E4)
     static let ink = Color(hex: 0x2B2F3A)
@@ -47,6 +48,8 @@ struct FormRow<Content: View>: View {
     var label: String
     /// A firmer rule (keyboard focus in the row's field).
     var firm = false
+    /// Closer rows for short windows.
+    var compact = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -58,7 +61,7 @@ struct FormRow<Content: View>: View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(height: PlanForm.rowHeight)
+        .frame(height: compact ? PlanForm.compactRowHeight : PlanForm.rowHeight)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(firm ? PlanForm.ink : PlanForm.rule)
