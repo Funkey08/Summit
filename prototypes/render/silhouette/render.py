@@ -240,7 +240,7 @@ PEAKS = {
     # eve c3: Rainier from Reflection Lakes: glaciers mirrored in the lake, subalpine fir spires, lupine and
     # paintbrush meadow banks, the stone-and-timber Paradise Inn
     "rainier": dict(
-        dem_bands=True, sun={"noon": (115.0, 30.0), "night": (115.0, 30.0), "dusk": (260.0, 14.0)},
+        dem_bands=True, sun={"noon": (115.0, 30.0), "night": (115.0, 30.0), "dusk": (215.0, 14.0)},
         squash={4: (0.55, 716.0), 5: (0.3, 716.0), 6: (0.25, 716.0), 7: (0.2, 716.0), 8: (0.15, 716.0)},
         reveal={4: (3,), 5: (3, 4), 6: (3, 4, 5), 7: (3, 4, 5, 6), 8: (3, 4, 5, 6, 7)},
         valley_mist=(4, 470.0, 716.0, 0.6),
