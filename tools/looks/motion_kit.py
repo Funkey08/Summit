@@ -332,11 +332,11 @@ def summit_plume(summit, length=150, height=None, color=(244, 246, 250), shade=N
     rng = np.random.default_rng(seed)
     L = int(length)
     H = int(height or max(18, L * 0.22))
-    shade = shade or tuple(int(c * 0.86) for c in color[:3])
+    shade = shade or tuple(int(c * 0.9) for c in color[:3])
     im = Image.new("RGBA", (L, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     top = H * 0.25
-    for k, (col, dy, lf) in enumerate(((shade, H * 0.28, 0.82), (color, 0.0, 1.0))):
+    for k, (col, dy, lf) in enumerate(((shade, H * 0.16, 0.62), (color, 0.0, 1.0))):
         pts = [(0, top + dy + 2)]
         nt = 3
         for j in range(1, nt + 1):
