@@ -646,6 +646,12 @@ struct PlanSheet: View {
         // An offset paper shadow, no blur.
         .background(Rectangle().fill(Color.black.opacity(0.22)).offset(x: 7, y: 7))
         .environment(\.colorScheme, .light)
+        // Opening the sheet puts the cursor on the task line (keyboard focus was on the folded
+        // line's Plan, which is gone now), so Tab, Esc and Return keep working from the keyboard.
+        .onAppear {
+            guard !model.snapshotTicketOpen else { return }
+            DispatchQueue.main.async { focus = .task }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Itinerary")
     }
