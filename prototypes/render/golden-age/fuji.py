@@ -573,7 +573,7 @@ def build(mode, W, H):
     KO = {"noon": ["#e0603e", "#b83a30", "#7e2428", "#4e2a22"], "night": ["#4a2e5a", "#361f4a", "#24143a", "#120a24"],
           "dusk": ["#e0604a", "#a83a3a", "#6e2430", "#3a1e26"]}[mode]
     for k_, (kx, kdy, kr) in enumerate([(1140, 30, 14), (1172, 44, 17), (1214, 36, 15), (1262, 58, 21), (1370, 52, 19),
-                                        (40, 22, 15)]):
+                                        (176, 14, 12)]):   # left one beside the lantern stones (was hidden behind the grass)
         kj.kochia(s, kx, bank_y(kx) + kdy, kr, KO, 700 + k_, Lj)
     # the lantern's foot: two seated stones and grass tufts
     kj.shore_stones(s, lx - 50, lx - 28, lambda x: ly + 3, J["stone"], 52, size=(10, 14))
