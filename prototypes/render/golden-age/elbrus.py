@@ -96,6 +96,16 @@ def build(mode, W, H):
         y0 = _sky(x0) - 3
         s.p(path([(x0, y0), (x0 + w, y0 + 4), (x0 + w * 0.7, y0 + h), (x0 + w * 0.2, y0 + h * 0.8)]), c["crown"])
     s.add("</g>")
+    # eve c4 (lead: the lava band is plain): the band's sunlit facets -- under each dome's lit face a broad zone of
+    # paler ash scree whose lower edge waves and whose right edge falls along the fall line (lit from the left,
+    # like the snow faces above); the shaded sides stay dark lava (thin ledges read as worms, so: big shapes)
+    def _sly(x):
+        return 560 + 22 * math.sin(x / 90.0) + 14 * math.sin(x / 37.0 + 1)
+    for (xa, xb, drop, ph) in [(-20, 770, 56, 0.4)]:  # a second zone under the East dome read as a pasted box
+        top_ = [(x, _sly(x) + 2) for x in range(xa, xb + 1, 8)]
+        bot_ = [(x, _sly(x) + drop + 10 * math.sin(x / 47.0 + ph) + 6 * math.sin(x / 19.0 + ph))
+                for x in range(xa, xb - 60, 8)]
+        s.p(path(top_ + [(xb - 60, _sly(xb - 60) + drop + 18)] + bot_[::-1]), c["ash"])
     # lava base: a darker ash band low down (snow-streak posts dropped: they read as hanging sticks)
     s.p(smooth_path([(-20, 640), (300, 620), (700, 650), (1100, 630), (1640, 646), (1640, 700), (-20, 700)]), c["lava2"])
     s.add("</g>")
