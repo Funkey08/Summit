@@ -50,6 +50,10 @@ Ratios
   carpet       per band: share of 96x96 tiles (step 48, >= 70 % in the band) that are an even field of tiny alike
                marks: >= 150 one-ink marks of 4-400 px, median area <= 24 px, nearest-neighbour spacing IQR/median
                < 0.55 (an even crown carpet is noise even when the grain looks fine; STYLE 17.5). Target <= 0.10.
+               Rows in `at`: [x, y, marks, median area, spacing spread, cover (marks' area / tile)]. It also flags
+               dense fields of tiny FRAGMENTS of bigger items (t-details Kilimanjaro noon middle 0.28: banana fans on
+               a slope, varied at 2x): always look at the tiles (`detail_crops.py --carpets`); cover does not
+               separate the two (0.5-0.67 both).
   hero2        the hero bounded by the mountain, not by rows (STYLE 17.3): `--hero-box x,y,w,h` (app px), else
                `hero_auto` = the bright (top 20 % luma) land connected to the skyline within 0.25 W of the summit,
                down by 0.35 x its own height, within the columns where the skyline stands above it. A non-noon image
@@ -375,7 +379,7 @@ def mark_table(idx, lab, amin=9, amax=400):
     return A, Y, X, R
 
 
-CARPET = dict(T=96, step=48, nmin=150, med_area=24, cv_nn=0.55, band=0.7, amin=4, amax=400)
+CARPET = dict(T=96, step=48, nmin=150, med_area=24, cv_nn=0.55, band=0.7, amin=4, amax=400, cover=0.0)
 
 
 def carpet_bands(idx, lab, marks=None):
@@ -409,8 +413,9 @@ def carpet_bands(idx, lab, marks=None):
                 nn = d[:, 1]
                 qn = np.percentile(nn, [25, 50, 75])
                 cvn = float((qn[2] - qn[0]) / max(1e-6, qn[1]))
-                row = [x, y, n, float(np.median(a)), round(cvn, 2)]
-                if n >= CARPET["nmin"] and row[3] <= CARPET["med_area"] and cvn < CARPET["cv_nn"]:
+                row = [x, y, n, float(np.median(a)), round(cvn, 2), round(float(a.sum()) / (T * T), 2)]
+                if (n >= CARPET["nmin"] and row[3] <= CARPET["med_area"] and cvn < CARPET["cv_nn"]
+                        and row[5] >= CARPET["cover"]):
                     hits.append(row)
                 if worst is None or n > worst[2]:
                     worst = row

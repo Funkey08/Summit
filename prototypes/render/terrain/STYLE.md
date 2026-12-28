@@ -403,7 +403,10 @@ crowns at a ~5 px pitch over 300 x 80 px). `detail.py` reports `carpet` per band
 holding >= 150 one-ink marks of 4-400 px with median area <= 24 px and even spacing (nearest-neighbour IQR/median
 < 0.55). Calibration: C's Fuji far band 0.72 (36 of 50 tiles, 250-300 marks of median 8 px per tile); every
 pixel-set noon band 0.0 (densest tile 102 marks); terrain-1228 0.0 everywhere. Look at the flagged tiles at 2x with
-`detail_crops.py IMG --out DIR --bands none --carpets` (each band's flagged tiles, else its densest tile).
+`detail_crops.py IMG --out DIR --bands none --carpets` (each band's flagged tiles, else its densest tile): the
+measure also flags dense fields of tiny fragments of bigger items (the leader's Kilimanjaro noon banana slope, middle
+0.28, which is varied at 2x), so a flag is a place to look, not a verdict; the leader's Rainier noon spire forest
+(hero 0.22, far 0.43) is a real one (one wall of same-size spires).
 Build forests as stands: crowns graded 3 size classes (1 : 1.6 : 2.5) by distance and by stand (bigger at the stand's
 edge and foot), stands separated by gaps/gullies 1-3 crowns wide, ragged tops, a lit side; keep `carpet` <= 0.10.
 
