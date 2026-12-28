@@ -97,11 +97,11 @@ def far_shore(img, lab, R, tod, s, seed=5):
     rng = np.random.default_rng(seed)
     dr = ImageDraw.Draw(img)
     g = R["paddy"]
-    fields = [tuple(c) for c in (R["_dem_grass"][1], R["_dem_grass"][2], R["_dem_forest"][2])]   # the land's own inks
+    fields = [tuple(c) for c in (R["_dem_grass"][1], R["_dem_grass"][2])]   # the land's own inks
     y = float(np.median(line)) - 26 * s
     lane_y = None
     while y < np.median(line) - 4 * s:
-        hrow = (3 + 3 * (y - (np.median(line) - 26 * s)) / (22 * s)) * s
+        hrow = (5 + 3 * (y - (np.median(line) - 26 * s)) / (22 * s)) * s
         x = rng.uniform(0, 30 * s)
         while x < W:
             w = rng.uniform(30, 80) * s
@@ -271,13 +271,15 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
         taken = set()
         for i in order:
             y, x = ys[i] + 1, xs[i]
-            b = (x // int((4 if nt else 11) * s), y // int(16 * s))
+            if not nt and y >= np.median(line) - 60 * s:     # cycle 3: none in the sparse band above the shore
+                continue
+            b = (x // int(4 * s), y // int(16 * s))
             if b in taken:
                 continue
             taken.add(b)
             col = tuple(int(v) for v in a[min(H - 1, y + 2), x])
             lit_c = D.mix(col, (240, 236, 180) if not nt else (150, 160, 210), 0.22)
-            h = s * (rng.uniform(5.0, 8.0) if nt else rng.uniform(8.0, 11.0))
+            h = s * rng.uniform(5.0, 8.0)
             r = h * 0.8
             dr.ellipse([x - r, y - h, x + r, y + 1 * s], fill=col)
             if not nt and h > 6.5 * s:
