@@ -40,7 +40,7 @@ PAL = {
         star='#ffffff', star2='#ffffff',
     ),
     'night': dict(
-        sky=['#060a1a', '#0b1226', '#121a33', '#1b2441', '#28304f', '#3a3a5c'],
+        sky=['#060a1a', '#0c1428', '#1a2242', '#2a3056', '#3a3a62', '#514a70'],
         sun='#f3efd8', cloud=['#4c5270', '#3e4462', '#323853', '#272c44'],
         forest=['#1c2a30', '#16232a', '#111c22', '#0c151a'],
         slab=['#3c4458', '#323a4c', '#2a3142', '#222838'],
@@ -391,8 +391,15 @@ class Scene:
             rect(fg, x, RAIL, x + 2, RAIL + 7, R[1])
             put(fg, x, RAIL + 2, R[0])
             put(fg, x, RAIL + 3, R[0])
-        # lamp posts
+        # lamp posts (at night a warm pool of light on the deck)
         for lx in (26, 132):
+            if night:
+                cy, ry = RAIL + 12, 4.0
+                for y in range(RAIL + 9, RAIL + 17):
+                    t = (y - cy) / ry
+                    if abs(t) < 1:
+                        hw = int(round(16 * math.sqrt(1 - t * t)))
+                        rect(fg, lx + 1 - hw, y, lx + 1 + hw, y + 1, P('people', 3))
             rect(fg, lx, 150, lx + 2, RAIL + 9, P('lamp'))
             rect(fg, lx - 2, 148, lx + 4, 152, P('lamp'))
             rect(fg, lx - 1, 149, lx + 3, 151, P('lampg'))
