@@ -231,24 +231,33 @@ def scene(pr, tod, d):
         pr.line("K", [(bx_ - bw * 0.6, by_ - bh * 0.4), (bx_ + bw * 0.2, by_ - bh * 0.55)], 1.0, 0.25)
 
     # a mule deer doe and fawn crossing the apron (big ears, black-tipped tail)
-    for (dx, db, s) in [(860, AY + 92, 2.6), (770, AY + 98, 1.8)]:
+    for (dx, db, s) in [(826, AY + 92, 2.6), (738, AY + 98, 1.8)]:
+        def P(u, v):
+            return (dx + u * s, db - v * s)
         pr.ellipse("K", dx + 6, db + 1, 14 * s, 2.2, 0.25)
-        body = [(dx - 10 * s, db - 18 * s), (dx + 8 * s, db - 20 * s), (dx + 11 * s, db - 13 * s), (dx - 10 * s, db - 11 * s)]
-        for k in ("B", "R", "Y", "K"):
-            pr.poly(k, body, 0.0)
-        for k, v in ({"R": 0.55, "Y": 0.75, "B": 0.35} if not night else {"K": 0.85}).items():
-            pr.poly(k, body, v)
-        for lx in (-8, -5, 6, 9):
-            pr.line("K", [(dx + lx * s, db - 12 * s), (dx + lx * s, db)], 1.0 * s, 0.85)
-        neck = [(dx + 6 * s, db - 19 * s), (dx + 10 * s, db - 19 * s), (dx + 14 * s, db - 29 * s), (dx + 10 * s, db - 30 * s)]
-        pr.poly("K" if night else "R", neck, 0.85 if night else 0.55)
-        if not night:
-            pr.poly("Y", neck, 0.75)
-            pr.poly("B", neck, 0.35)
-        pr.ellipse("K", dx + 15 * s, db - 30 * s, 3.2 * s, 2.2 * s, 0.8)
-        pr.poly("K", [(dx + 11 * s, db - 31 * s), (dx + 7 * s, db - 36 * s), (dx + 12 * s, db - 33 * s)], 0.8)
-        pr.poly("K", [(dx + 14 * s, db - 32 * s), (dx + 15 * s, db - 38 * s), (dx + 16 * s, db - 32 * s)], 0.8)
-        pr.ellipse("K", dx - 11 * s, db - 17 * s, 1.4 * s, 2.4 * s, 1.0)
+        tawny = {"R": 0.55, "Y": 0.75, "B": 0.35} if not night else {"K": 0.85}
+        body = [P(-11, 12.5), P(-12, 16), P(-9, 19.5), P(0, 19.5), P(7, 20.5), P(10.5, 18.5), P(11, 14), P(8, 11.5), P(-8, 11.5)]
+        neck = [P(6, 19.5), P(9.5, 21), P(14.5, 27.5), P(12, 29.5), P(8.5, 26.5), P(5, 19)]
+        head = [P(11, 29.5), P(14, 31), P(19.5, 28.5), P(20.5, 27), P(18.5, 26), P(13, 27)]
+        for part in (body, neck, head):
+            for k in ("B", "R", "Y", "K"):
+                pr.poly(k, part, 0.0)
+            for k, v in tawny.items():
+                pr.poly(k, part, v)
+        for lx, kx in ((-9, -9.5), (-6, -6.8), (7, 7.6), (9.5, 10)):  # slim legs with a slight knee
+            pr.line("K", [P(lx, 12), P(kx, 6), P(lx, 0)], 0.9 * s, 0.85)
+        for ear in ([P(11.5, 29.5), P(6.5, 32.5), P(7.5, 34.5), P(12.8, 31.8)],
+                    [P(13.2, 30.8), P(15.2, 35.2), P(17, 34.5), P(15.2, 30.5)]):  # big mule ears, broad leaves
+            for k in ("B", "R", "Y", "K"):
+                pr.poly(k, ear, 0.0)
+            for k, v in tawny.items():
+                pr.poly(k, ear, v)
+            pr.poly("K", ear, 0.35 if not night else 0.85)
+        if not night:  # pale rump patch and the black-tipped tail hanging down
+            for k in ("B", "R", "Y"):
+                pr.ellipse(k, dx - 9.8 * s, db - 15.5 * s, 1.3 * s, 3.0 * s, 0.0)
+        pr.line("K", [P(-11.6, 18.5), P(-12.2, 13.5)], 1.0 * s, 0.9)
+        pr.ellipse("K", dx + 19.8 * s, db - 27.4 * s, 0.9 * s, 0.9 * s, 1.0)  # nose
 
     # ---- visitors at the rail: a family with binoculars and a ranger in the flat hat --------
     def person(x, base, s, coat, hat=None):
