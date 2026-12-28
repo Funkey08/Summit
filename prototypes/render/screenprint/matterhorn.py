@@ -377,7 +377,7 @@ def scene(pr, tod, d):
 
     # ---- near shore: turf, boulders, cotton grass, cairn, hikers ----------------------
     # boulders: blue-grey slabs with a key shadow facet
-    for (x, y, w, h) in [(120, LB + 4, 70, 26), (560, LB + 2, 50, 18), (1040, LB + 2, 60, 22)]:
+    for (x, y, w, h) in [(205, LB + 4, 62, 24), (560, LB + 2, 50, 18), (1040, LB + 2, 60, 22)]:  # (left one moved in: the zoom cut it)
         bp = [(x - w, y + 6), (x - w * 0.6, y - h), (x + w * 0.3, y - h - 4), (x + w, y + 6)]
         for k in ("Y", "R"):
             pr.poly(k, bp, 0.0)
