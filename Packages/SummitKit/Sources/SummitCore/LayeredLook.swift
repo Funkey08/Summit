@@ -137,12 +137,28 @@ public struct LayeredLook: Codable, Sendable {
         case route
     }
 
-    public func drawOrder(_ key: String) -> [Item] {
+    /// The layer the route + hiker sit above when `layers.json` has no `route` (the app then draws the look's
+    /// v1 `trail.json` or its own projected route): the layer just before the nearest (last) layer, so the
+    /// nearest land hides them; the back layer when a phase has only one layer.
+    public static func defaultSlot(_ layers: [Layer]) -> String? {
+        guard let last = layers.last else { return nil }
+        return layers.count >= 2 ? layers[layers.count - 2].name : last.name
+    }
+
+    /// Where the route is drawn in a phase: `route.slot`, else (with `fallback`) `defaultSlot`.
+    public func routeSlot(_ key: String, fallback: Bool = false) -> String? {
+        if let r = route { return r.slot }
+        guard fallback, let ph = phases[key] else { return nil }
+        return Self.defaultSlot(ph.layers)
+    }
+
+    public func drawOrder(_ key: String, fallbackRoute: Bool = false) -> [Item] {
         guard let ph = phases[key] else { return [] }
+        let slot = routeSlot(key, fallback: fallbackRoute)
         var out: [Item] = []
         for l in ph.layers {
             out.append(.layer(l))
-            if route?.slot == l.name { out.append(.route) }
+            if slot == l.name { out.append(.route) }
             for s in ph.sprites ?? [] where s.z == l.name { out.append(.sprite(s)) }
         }
         return out

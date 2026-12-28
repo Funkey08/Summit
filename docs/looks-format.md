@@ -225,7 +225,11 @@ bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, or
 - `route` (optional, peak-wide, every phase must have a layer named `slot`): `points` =
   `[x, y, t]` in canvas px, t = route progress 0..1 ascending (terrain: from its trail export x 2;
   golden-age: hand-fitted or omitted). The app draws dashes ahead, the accent walked line and the
-  hiker there, paced along the route like the v1 `trail.json`. Without `route`: no trail.
+  hiker there, paced along the route like the v1 `trail.json`. Without `route`, the app still draws a
+  route: the peak folder's v1 `trail.json` (+ `trail-mask.png`) when present, else its own projected
+  route (cut where the scene hides it), at the default slot = the layer just before the nearest (last)
+  layer (the back layer when a phase has one layer; `layers.py default_route_slot`), masked by the
+  layers above that slot.
 - `loop` (s): every sprite's `period` divides it, so the whole phase repeats seamlessly after
   `loop` seconds. Pick periods so that `loop` is a whole number of 90 ms GIF frames (a multiple of
   0.9 s: 9, 18, 36, 72, 144) for exact GIF loops.

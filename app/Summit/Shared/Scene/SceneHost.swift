@@ -140,7 +140,18 @@ struct SceneHost: View {
                 LayeredLookView(mountain: mountain, look: images, layered: layered, dir: dir,
                                 hour: mountain.trail.hour(at: max(0, min(1, progress))) + hourShift,
                                 progress: showTrail ? max(0, min(1, progress)) : nil, focusX: focusX,
-                                start: start, animated: !reduceMotion)
+                                start: start, animated: !reduceMotion,
+                                fallback: {
+                                    // No route in layers.json: the look's v1 trail.json, else the app's projection.
+                                    if let lt = images.trail { return lt }
+                                    guard let tm = libs.assets.flatMap({ memo.scene(mountain: mountain, library: libs.library,
+                                                                                     assets: $0, progress: progress,
+                                                                                     size: CGSize(width: 1280, height: 820),
+                                                                                     focusX: 0.66, hourShift: hourShift,
+                                                                                     season: season, fades: false)?.trail })
+                                    else { return nil }
+                                    return LayeredLooks.projected(tm, crop: appCropRect(mountain))
+                                })
                     .overlay(alignment: .topTrailing) {
                         if posterLabel {
                             Text(mountain.name.uppercased())

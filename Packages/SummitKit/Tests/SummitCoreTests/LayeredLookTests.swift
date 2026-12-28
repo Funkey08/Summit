@@ -77,6 +77,38 @@ struct LayeredLookParserTests {
         #expect(throws: LayeredLookError.self) { _ = try LayeredLook.parse(Data("{".utf8)) }
     }
 
+    @Test func routeFallsBackToTheLayerBeforeTheNearest() throws {
+        // No route in layers.json: the app's route (v1 trail.json or its projection) goes just before the last layer.
+        let look = try LayeredLook.parse(Self.data { $0["route"] = nil })
+        #expect(look.drawOrder("h12.00").count == 3)                       // no route unless asked
+        #expect(look.routeSlot("h12.00") == nil)
+        #expect(look.routeSlot("h12.00", fallback: true) == "back")        // back, near -> before near
+        #expect(look.drawOrder("h12.00", fallbackRoute: true)[1] == .route)
+        #expect(look.routeSlot("h21.00", fallback: true) == "back")        // one layer -> the back layer
+        let l = { (n: String) in LayeredLook.Layer(name: n, file: n + ".png", x: 0, y: 0, w: 1, h: 1) }
+        #expect(LayeredLook.defaultSlot([l("sky"), l("far"), l("hero"), l("near")]) == "hero")
+        #expect(LayeredLook.defaultSlot([]) == nil)
+        // An explicit route always wins.
+        let own = try LayeredLook.parse(Self.data())
+        #expect(own.routeSlot("h12.00", fallback: true) == "back")
+    }
+
+    @Test func optionalDawnAndDuskPhasesJustWork() throws {
+        let look = try LayeredLook.parse(Self.data { d in
+            var p = d["phases"] as! [String: Any]
+            p["h18.00"] = p["h21.00"]; p["h06.00"] = p["h21.00"]
+            d["phases"] = p
+        })
+        #expect(look.phaseKeys == ["h06.00", "h12.00", "h18.00", "h21.00"])
+        let hours = look.phaseKeys.compactMap(LayeredLook.hour(ofPhase:))
+        let at = { (h: Double) in LookMaths.blend(hour: h, phases: hours) }
+        #expect(at(17).a == 1 && at(17).t > 0)        // noon -> dusk ring starts 18 - 1.5
+        #expect(at(18.2).a == 2 && at(18.2).t == 0)   // dusk alone
+        #expect(at(20.5).a == 2 && at(20.5).b == 3)   // dusk -> night (span 3, fade 1.5)
+        #expect(at(5).a == 3 && at(5).b == 0)         // night -> dawn across midnight
+        #expect(at(30).a == at(6).a)                  // clock hours past 24 wrap
+    }
+
     @Test func manifestsV1AndV2() {
         let v1 = Data(#"{"format": "summit-looks/1", "id": "terrain", "name": "Terrain", "projection": true}"#.utf8)
         let v2 = Data(#"{"format": "summit-looks/2", "id": "demo", "name": "Motion demo", "hidden": true}"#.utf8)
@@ -98,6 +130,39 @@ struct LayeredLookParserTests {
                 #expect(FileManager.default.fileExists(atPath: url.deletingLastPathComponent().appendingPathComponent(l.file).path))
             }
         }
+    }
+    @Test func everyBundledLayeredLookIsValid() throws {
+        // The checks tools/looks/layers.py validate() makes that need no image decoding: schema, motions,
+        // periods, slots (LayeredLook.check) and every layer/sprite file present. Names the failing file.
+        let root = Paths.repo.appendingPathComponent("assets/looks")
+        let fm = FileManager.default
+        var n = 0
+        for look in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {
+            for peak in (try? fm.contentsOfDirectory(atPath: root.appendingPathComponent(look).path)) ?? [] {
+                let dir = root.appendingPathComponent(look).appendingPathComponent(peak)
+                let url = dir.appendingPathComponent("layers.json")
+                guard fm.fileExists(atPath: url.path) else { continue }
+                n += 1
+                let parsed: LayeredLook
+                do { parsed = try LayeredLook.parse(Data(contentsOf: url)) } catch {
+                    Issue.record("assets/looks/\(look)/\(peak)/layers.json: \(error)"); continue
+                }
+                for key in parsed.phaseKeys {
+                    var files: [String] = []
+                    for item in parsed.drawOrder(key) {
+                        switch item {
+                        case .layer(let l): files.append(l.file)
+                        case .sprite(let s): files += s.frames
+                        case .route: break
+                        }
+                    }
+                    for f in files where !fm.fileExists(atPath: dir.appendingPathComponent(f).path) {
+                        Issue.record("assets/looks/\(look)/\(peak)/layers.json: missing file \(f)")
+                    }
+                }
+            }
+        }
+        #expect(n >= 1)
     }
 }
 

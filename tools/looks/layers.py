@@ -359,14 +359,25 @@ def load(dir):
         return json.load(fh)
 
 
-def draw_order(ph, route):
+def default_route_slot(layers):
+    """The layer the app draws its own route above when layers.json has no `route` (the look's v1
+    trail.json, else the app projection): the layer just before the nearest (last) one; the back layer when a
+    phase has one layer. Same as LayeredLook.defaultSlot in Swift."""
+    if not layers:
+        return None
+    return layers[-2]["name"] if len(layers) >= 2 else layers[-1]["name"]
+
+
+def draw_order(ph, route, fallback_route=False):
     """Back-to-front list of ("layer", L) / ("route", R) / ("sprite", S): after each layer comes the route if
     its slot is that layer, then the sprites whose z is that layer (file order; so clouds above the slot pass
-    in front of the route)."""
+    in front of the route). With fallback_route and no route, the ("route", None) item sits at
+    default_route_slot."""
     out = []
+    slot = route.get("slot") if route else (default_route_slot(ph["layers"]) if fallback_route else None)
     for L in ph["layers"]:
         out.append(("layer", L))
-        if route and route.get("slot") == L["name"]:
+        if slot is not None and slot == L["name"]:
             out.append(("route", route))
         out += [("sprite", S) for S in ph.get("sprites", []) if S["z"] == L["name"]]
     return out
@@ -667,6 +678,38 @@ def demo(root):
         ex.set_route_from_trail(os.path.join(src, "trail.json"), slot="back")
         ex.set_loop(144)
         ex.write(out)
+    demo_fallback(root)
+    return out
+
+
+def demo_fallback(root, peak="matterhorn"):
+    """A layered peak with NO `route` (demo-motion/<peak>): back + near layers cut from the golden-age stills,
+    one drifting cloud, and the v1 trail.json + trail-mask.png copied in, so the app shows its route fallback
+    (the v1 trail at the default slot, hidden by the near layer)."""
+    import shutil
+    import motion_kit as mk
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(os.path.dirname(os.path.dirname(here)), "assets", "looks", "golden-age", peak)
+    out = os.path.join(root, "demo-motion", peak)
+    os.makedirs(out, exist_ok=True)
+    for phase, light, shade in (("noon", (250, 244, 226, 255), (214, 222, 230, 255)),
+                                ("night", (120, 134, 170, 255), (84, 96, 136, 255))):
+        key = PHASE_ALIASES[phase]
+        still = Image.open(os.path.join(src, f"{key}.jpg")).convert("RGB").resize(SIZE, Image.LANCZOS)
+        a = np.asarray(still)
+        near = np.zeros(a.shape[:2] + (4,), np.uint8)
+        y0 = int(SIZE[1] * 0.86)
+        near[y0:, :, :3] = a[y0:]
+        near[y0:, :, 3] = 255
+        ex = LookExport(peak, "demo-motion", phase)
+        ex.add_layer("back", still, opaque=True)
+        ex.add_layer("near", near)
+        ex.add_sprites(mk.cloud_drift(mk.poster_cloud(560, 150, light, shade, 5), y=260, period=72, start=0.3),
+                       z="back")
+        ex.set_loop(72)
+        ex.write(out)
+    for f in ("trail.json", "trail-mask.png"):
+        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
     return out
 
 
