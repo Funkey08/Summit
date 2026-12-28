@@ -32,9 +32,10 @@ D.DAY.update(
     bark=[(48, 36, 30), (80, 60, 44), (118, 92, 66)],
     iron_red=[(110, 38, 30), (156, 54, 40), (194, 76, 52), (222, 116, 84)],
     iron_rust=[(98, 52, 34), (142, 78, 44), (180, 108, 62), (210, 146, 92)],
-    iron_grey=[(110, 116, 124), (150, 156, 162), (190, 194, 196), (222, 224, 222)],
+    iron_grey=[(84, 92, 104), (118, 126, 136), (152, 158, 166), (186, 190, 194)],
     thatch=[(96, 72, 42), (138, 106, 60), (178, 146, 88), (212, 184, 120)],
-    wall_cream=[(172, 156, 132), (214, 200, 172), (238, 228, 204)],
+    wall_cream=[(150, 128, 104), (196, 176, 144), (228, 212, 180)],
+    wall_pink=[(150, 100, 92), (196, 140, 124), (224, 178, 156)],
     wall_ochre=[(160, 112, 66), (200, 150, 90), (226, 184, 124)],
     wall_white=[(170, 172, 180), (220, 220, 214), (246, 244, 236)],
     wall_teal=[(64, 120, 122), (92, 158, 156), (132, 192, 184)],
@@ -45,6 +46,9 @@ D.DAY.update(
     skin_ea=(92, 58, 42), pole=[(70, 52, 40), (110, 86, 62)], tyre=(28, 26, 30),
     smoke=[(186, 186, 192), (222, 222, 224)],
 )
+# fewer inks (check.py ink_count): the shade trees and coffee share the forest / banana / acacia ramps
+D.DAY.update(coffee=list(D.DAY["montane"]), mango=list(D.DAY["montane"]), raintree=list(D.DAY["banana"]),
+             grevillea=list(D.DAY["acacia"][:3]))
 
 
 def _lit_win(night, frac):
@@ -52,14 +56,67 @@ def _lit_win(night, frac):
 
 
 def crown(dr, cx, cy, rx, ry, n, ramp, rng, lit, rmin=None, flat=False, gaps=0.1):
-    J._crown_clusters(dr, cx, cy, rx, ry, n, ramp, rng, lit, rmin or S_MIN * 0.9, flat=flat, gaps=gaps)
+    J._crown_clusters(dr, cx, cy, rx, ry, max(2, int(n * 0.6)), ramp, rng, lit, rmin or S_MIN * 1.4, flat=flat, gaps=gaps)
 
 
 # ---------------------------------------------------------------------------------------------- plants
+def _bn(inks, t):
+    """Banana ramp; at night shifted a step down (pale moonlit fronds read as crosses)."""
+    bn = D.hazed(inks, inks.ramp("banana"), t)
+    if inks.night:
+        bn = [mix(bn[0], (0, 0, 0), 0.15), bn[0], mix(bn[0], bn[1], 0.6), bn[1]]
+    return bn
+
+
+def grove_mass(dr, x0, x1, ybase, h, inks, rng, lit=-1, t=0.0, plants=0, ground=None):
+    """A banana / home-garden grove as ONE mass: a dark seated body, a ragged top of frond clumps of graded sizes
+    (bigger toward the sun side and the foot), the sun-side caps lit, a few torn frond tips breaking the outline,
+    a cool contact shadow; `plants` articulated bananas stand at its front edge."""
+    bn = _bn(inks, t)
+    span = max(h, x1 - x0)
+    if ground is not None:
+        poly(dr, [(x0 - h * 0.1, ybase - 2), (x1 + h * 0.2, ybase - 2), (x1 + h * 0.5, ybase + h * 0.12),
+                  (x0 + h * 0.2, ybase + h * 0.12)], mix(tuple(int(c * 0.6) for c in ground), (40, 50, 90), 0.2))
+    lobes = []
+    x = x0 + rng.uniform(0, h * 0.2)
+    while x < x1:
+        e = min(x - x0, x1 - x) / max(1.0, span * 0.5)            # 0 at the ends .. 1 in the middle
+        r = h * rng.choice([rng.uniform(0.22, 0.3), rng.uniform(0.3, 0.4), rng.uniform(0.42, 0.55)], p=[0.35, 0.45, 0.2])
+        top = ybase - h * (0.45 + 0.55 * min(1.0, e * 2.5) ** 0.6) * rng.uniform(0.8, 1.1)
+        lobes.append((x, top + r * 0.6, r))
+        x += r * rng.uniform(1.0, 1.5)
+    # body down to the base
+    pts = [(x0, ybase)] + [(lx, ly) for lx, ly, _ in lobes] + [(x1, ybase)]
+    poly(dr, pts, bn[0])
+    for lx, ly, r in lobes:
+        poly(dr, blob(lx, ly, r * 1.15, r * 0.85, 9, rng, 0.28), bn[0])
+    for lx, ly, r in lobes:
+        side = (lx - (x0 + x1) / 2) * lit / max(1.0, span)
+        if r * 0.7 >= S_MIN * 1.3:
+            poly(dr, blob(lx + lit * r * 0.3, ly - r * 0.25, r * 0.75, r * 0.5, 8, rng, 0.25), bn[1])
+        if side > -0.15 and r * 0.4 >= S_MIN * 1.1:
+            poly(dr, blob(lx + lit * r * 0.45, ly - r * 0.45, r * 0.42, r * 0.28, 7, rng, 0.2), bn[2])
+    # torn frond tips breaking the top outline (two segments with a tear)
+    for lx, ly, r in lobes:
+        if r < S_MIN * 2.6 or rng.random() > 0.45:
+            continue
+        a = -math.pi / 2 + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1)
+        L, w = r * 1.5, max(S_MIN, r * 0.32)
+        p0 = (lx, ly - r * 0.5)
+        for s, (f0, f1) in enumerate(((0.0, 0.48), (0.58, 1.0))):
+            q0 = (p0[0] + math.cos(a) * L * f0, p0[1] + math.sin(a) * L * f0 + (f0 ** 2) * L * 0.4)
+            q1 = (p0[0] + math.cos(a) * L * f1, p0[1] + math.sin(a) * L * f1 + (f1 ** 2) * L * 0.4)
+            ww = w * (1.0 - 0.45 * f0)
+            taper(dr, q0, q1, ww, ww * 0.7, bn[1] if (math.cos(a) * lit > 0) else bn[0])
+    for j in range(plants):
+        px = x0 + span * (0.15 + 0.7 * (j + rng.uniform(0.1, 0.9)) / max(1, plants))
+        banana(dr, px, ybase + h * 0.05, h * rng.uniform(1.05, 1.35), inks, rng, lit, ground, t)
+
+
 def banana(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
     """Highland banana: a tapering pseudo-stem, 5-8 long arching fronds, each frond a midrib with segments of
     leaf blade split by tears (gaps), the inner fronds dark, sun-side fronds lit; one dry brown frond hanging."""
-    bn = D.hazed(inks, inks.ramp("banana"), t)
+    bn = _bn(inks, t)
     st = D.hazed(inks, inks.ramp("bstem"), t)
     dry = D.hazed(inks, inks.ramp("banana_dry"), t)
     if ground is not None:
@@ -142,20 +199,15 @@ def coffee_row(dr, x0, x1, y, h, inks, rng, lit=-1, t=0.0, ground=None):
         poly(dr, [(x0, y - 1), (x1, y - 1), (x1 + h * 0.3, y + h * 0.16), (x0 + h * 0.3, y + h * 0.16)],
              mix(tuple(int(c * 0.62) for c in ground), (40, 50, 90), 0.18))
     x = x0
-    while x < x1:
-        w = h * rng.uniform(0.7, 1.0)
+    while x < x1:                                  # each bush one dark mound + one lit cap (no sub-3-px glints)
+        w = h * rng.uniform(0.8, 1.1)
         cx = x + w / 2
-        for _ in range(int(rng.integers(4, 7))):
-            lx, ly = cx + rng.normal(0, w * 0.22), y - h * rng.uniform(0.3, 0.6)
-            poly(dr, blob(lx, ly, w * 0.32, h * 0.32, 8, rng, 0.2, flat=y), cf[0])
-        for _ in range(3):
-            lx, ly = cx + lit * w * 0.1 + rng.normal(0, w * 0.15), y - h * rng.uniform(0.55, 0.75)
-            poly(dr, blob(lx, ly, w * 0.24, h * 0.2, 8, rng, 0.2), cf[1])
-        if h * 0.07 >= S_MIN:
-            for _ in range(int(rng.integers(1, 3))):
-                gx, gy = cx + lit * w * rng.uniform(0.05, 0.3), y - h * rng.uniform(0.7, 0.85)
-                poly(dr, blob(gx, gy, max(S_MIN * 0.6, w * 0.1), max(S_MIN * 0.5, h * 0.07), 6, rng, 0.2), cf[2])
-        x += w * rng.uniform(0.8, 1.0)
+        poly(dr, blob(cx, y - h * 0.4, w * 0.6, h * 0.45, 9, rng, 0.2, flat=y), cf[0])
+        if w * 0.3 >= S_MIN * 1.2:
+            poly(dr, blob(cx + lit * w * 0.15, y - h * 0.62, w * 0.36, h * 0.2, 8, rng, 0.2), cf[1])
+        if w * 0.16 >= S_MIN * 1.2:
+            poly(dr, blob(cx + lit * w * 0.25, y - h * 0.7, w * 0.16, h * 0.1, 6, rng, 0.2), cf[2])
+        x += w * rng.uniform(0.85, 1.0)
 
 
 def montane_stand(dr, x0, x1, ytop_of, ybot, h, inks, rng, lit=-1, t=0.0):
@@ -177,7 +229,7 @@ def montane_stand(dr, x0, x1, ytop_of, ybot, h, inks, rng, lit=-1, t=0.0):
                 continue
             r = r0 * rng.choice([rng.uniform(0.6, 0.85), rng.uniform(0.85, 1.1), rng.uniform(1.2, 1.5)], p=[0.35, 0.45, 0.2])
             cy = y + rng.normal(0, r0 * 0.15)
-            crown(dr, x, cy, r, r * 0.7, max(3, int(r / 5)), mf, rng, lit, rmin=S_MIN * 0.9, gaps=0.05)
+            crown(dr, x, cy, r, r * 0.7, max(2, int(r / 10)), mf, rng, lit, rmin=S_MIN * 1.6, gaps=0.05)
             x += r * rng.uniform(1.0, 1.5)
 
 
@@ -342,11 +394,21 @@ def house(dr, x, y, s, inks, rng, lit=-1, ground=None, frac=0.7, roof="iron_red"
             poly(dr, [(fx, wy - fh / 2), (fx + fw, wy - fh / 2), (fx + fw, wy + fh / 2), (fx, wy + fh / 2)], c)
     # roof
     o = max(5.0, s * 0.08)
-    rh = s * (0.16 if hip is None else 0.2)
+    rh = s * (0.26 if hip is None else 0.3)
     el, er = (xl - o, yt + o * 0.3), (xr + o, yt + o * 0.3)
     ee = (xe + rx + (o if rx > 0 else -o), yt + o * 0.3 + ry)
     rl = (xl + w * 0.22 + rx * 0.5, yt - rh + ry * 0.5)
     rr = (xr - w * 0.22 + rx * 0.5, yt - rh + ry * 0.5)
+    # veranda: a deep shadow under the front eave over the left part of the front, lit posts, a floor slab
+    if w >= 30:
+        vx0, vx1 = (xl, xl + w * 0.55) if rx > 0 else (xr - w * 0.55, xr)
+        vh = hw * 0.62
+        poly(dr, [(vx0, y - pl), (vx1, y - pl), (vx1, yt), (vx0, yt)], mix(wl[0], (24, 26, 48), 0.5))
+        for k in range(3):
+            px = vx0 + (vx1 - vx0) * (0.08 + 0.42 * k)
+            band(dr, (px, y - pl), (px, yt), max(4.0, w * 0.035), wl[2])
+        poly(dr, [(vx0 - 2, y), (vx1 + 2, y), (vx1 + 2, y - pl), (vx0 - 2, y - pl)], mix(wl[1], (90, 90, 90), 0.3))
+        del vh
     # eave shadow on the walls
     es = max(5.0, hw * 0.16)
     poly(dr, [(xl, yt), (xr, yt), (xr, yt + es), (xl, yt + es)], mix(wl[0], (30, 36, 70), 0.4))

@@ -61,6 +61,197 @@ def crests(W, H):
     return out
 
 
+def _hero_tones(img, sc, lab, night):
+    """Kibo: calm lit/shade steps from DEM normals smoothed over ~1 km (two value steps on rock, one shade step on
+    the glacier fields) and a fine low-contrast patch texture on the heath / moorland flank below."""
+    from scipy import ndimage as ndi
+    a = np.asarray(img).astype(np.float32)
+    h = np.nan_to_num(sc.h, nan=-1)
+    lab = lab.astype(np.int16)
+    land = (lab >= 1) & (lab < T.SKY0)
+    mat = np.where(land, (lab - 1) // (3 * T.NH), -1)
+    sl = np.radians(np.nan_to_num(sc.slope, nan=0.0))
+    asp = np.radians(np.nan_to_num(sc.aspect, nan=0.0))
+    nx, ny, nz = np.sin(sl) * np.sin(asp), np.sin(sl) * np.cos(asp), np.cos(sl)
+    k = 31
+    nx, ny, nz = (ndi.uniform_filter(v, k) for v in (nx, ny, nz))
+    saz, salt = math.radians(165.0), math.radians(40.0)
+    lam = nx * math.cos(salt) * math.sin(saz) + ny * math.cos(salt) * math.cos(saz) + nz * math.sin(salt)
+    hero = land & (h > 3900)
+    if hero.sum() < 100:
+        return img
+    q1, q2 = np.percentile(lam[hero], [30, 72])
+    step = np.where(lam < q1, 0, np.where(lam < q2, 1, 2)).astype(np.uint8)
+    step = ndi.median_filter(step, 9)
+    snow = hero & (mat == T.SNOW)
+    rock = hero & (mat != T.SNOW)
+    # steps reuse the scene's own tone inks (the label one tone darker / lighter, same material and haze), so the
+    # hero gains drawing but no new inks
+    L = lab.astype(np.int32)
+    flatL = L[land]
+    cols = np.zeros((256, 3), np.float32)
+    have = np.zeros(256, bool)
+    u, first = np.unique(flatL, return_index=True)
+    cols[u] = a[land][first]
+    have[u] = True
+    luma_c = cols @ np.array([0.299, 0.587, 0.114], np.float32)
+
+    def shifted(mask, darker):
+        ys, xs = np.nonzero(mask)
+        l0 = L[ys, xs]
+        best = l0.copy()
+        for dl in (-T.NH, T.NH):
+            l1 = np.clip(l0 + dl, 0, 255)
+            ok = have[l1] & (((l1 - 1) // (3 * T.NH)) == ((l0 - 1) // (3 * T.NH)))
+            ok &= (luma_c[l1] < luma_c[l0]) if darker else (luma_c[l1] > luma_c[l0])
+            best = np.where(ok, l1, best)
+        a[ys, xs] = cols[best]
+    shifted(rock & (step == 0), True)
+    shifted(rock & (step == 2) & (lam > np.percentile(lam[hero], 88)), False)
+    shifted(snow & (step == 0), True)
+    # heath / moorland flank: sparse low patches one tone down, wider than tall (fine low-contrast texture)
+    fl = land & (h > 2700) & (h <= 3900) & (mat != T.SNOW)
+    if fl.any():
+        r = np.random.default_rng(55)
+        Hh, Ww = h.shape
+        g = r.random((Hh // 14 + 2, Ww // 30 + 2)).astype(np.float32)
+        n = ndi.zoom(g, (14, 30), order=1)[:Hh, :Ww]
+        pat = ndi.median_filter((n > 0.66).astype(np.uint8), 7).astype(bool)
+        shifted(fl & pat, True)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+
+
+def _belt(a, b, style, W, H):
+    """Re-cut last night's belt as cloud: banks of scalloped lobes in 3 size classes with shaded undersides and a
+    sun-side lit crescent, broken by gaps where the montane forest shows through. Gaps are painted on both a and b
+    (not part of the drift), the cloud only on a."""
+    A = np.asarray(a).astype(np.int16)
+    B = np.asarray(b).astype(np.int16)
+    light, shade = np.array(style["cloud"][0], np.float32), np.array(style["cloud"][1], np.float32)
+    y0, y1 = int(H * 0.5), int(H * 0.8)
+    reg = A[y0:y1].astype(np.float32)
+    sat = reg.max(-1) - reg.min(-1)
+    lum = reg @ np.array([0.299, 0.587, 0.114], np.float32)
+    C = np.any(A[y0:y1] != B[y0:y1], axis=-1) & (sat < 44) & (lum > 130)
+    cols = np.where(C.any(0))[0]
+    if len(cols) < 50:
+        return a, b
+    top = np.full(W, np.nan)
+    bot = np.full(W, np.nan)
+    for x in cols:
+        rr = np.nonzero(C[:, x])[0]
+        top[x], bot[x] = rr[0] + y0, rr[-1] + y0
+    xs = np.arange(W)
+    ok = ~np.isnan(bot)
+    botf = np.interp(xs, xs[ok], bot[ok])
+    topf = np.interp(xs, xs[ok], top[ok])
+    kk = 81
+    botf = np.convolve(np.pad(botf, kk // 2, mode="edge"), np.ones(kk) / kk, mode="valid")
+    topf = np.convolve(np.pad(topf, kk // 2, mode="edge"), np.ones(kk) / kk, mode="valid")
+    band = float(np.median(botf - topf))
+    # forest colour under the belt (sampled just below its underside)
+    fy = np.clip((botf + 8).astype(int), 0, H - 1)
+    forest = np.median(A[fy, xs].reshape(-1, 3), axis=0).astype(np.float32)
+    forest_d = forest * 0.82
+    # fill the old cloud: DEM flank (b) above a ragged forest top, forest below
+    rng = np.random.default_rng(505)
+    ftop = botf - band * (0.35 + 0.12 * np.sin(xs / W * 31.0) + 0.08 * np.sin(xs / W * 77.0 + 1.0))
+    rows = np.arange(y0, y1)[:, None]
+    fill = np.where((rows >= ftop[None, :])[..., None], forest[None, None, :], B[y0:y1].astype(np.float32))
+    crowns = (rows >= ftop[None, :] - band * 0.08 * (np.sin(xs / 9.0) > 0.3)[None, :]) & (rows < ftop[None, :] + band * 0.06)
+    fill = np.where(crowns[..., None] & (rows >= ftop[None, :] - band * 0.1)[..., None], forest_d[None, None, :], fill)
+    A2 = A[y0:y1].astype(np.float32)
+    A2[C] = fill[C]
+    B2 = B[y0:y1].astype(np.float32)
+    B2[C] = fill[C]
+    # banks with gaps
+    banks = []
+    x = -0.03 * W
+    while x < W * 1.03:
+        L = W * rng.uniform(0.1, 0.26)
+        banks.append((x, x + L))
+        x += L + W * rng.uniform(0.025, 0.06)
+    img = Image.fromarray(np.clip(A2, 0, 255).astype(np.uint8), "RGB")
+    dr = ImageDraw.Draw(img)
+    mid = tuple(int(v) for v in shade * 0.5 + light * 0.5)
+    sh = tuple(int(v) for v in shade)
+    under = sh
+    lt = tuple(int(v) for v in light)
+    for bx0, bx1 in banks:
+        lobes = []
+        x = bx0
+        while x < bx1:
+            e = min(x - bx0, bx1 - x) / max(1.0, (bx1 - bx0) * 0.5)
+            r = band * rng.choice([rng.uniform(0.16, 0.22), rng.uniform(0.28, 0.36), rng.uniform(0.45, 0.6)],
+                                  p=[0.3, 0.45, 0.25]) * (0.35 + 0.65 * min(1.0, e * 2.2) ** 0.35)
+            xi = int(np.clip(x, 0, W - 1))
+            yb = botf[xi] - y0
+            cy = yb - band * 0.2 - r * 0.75 * min(1.0, e * 2.2) ** 0.35
+            lobes.append((cy, x, r, yb))
+            x += r * rng.uniform(0.8, 1.25)
+        if not lobes:
+            continue
+        # body down to the underside
+        pts = [(bx0, lobes[0][3])] + [(lx, cy) for cy, lx, r, yb in lobes] + [(bx1, lobes[-1][3])]
+        pts += [(lx, yb) for cy, lx, r, yb in reversed(lobes)]
+        dr.polygon(pts, fill=sh)
+        for cy, lx, r, yb in sorted(lobes):                   # higher lobes first; lower lobes overlap them
+            rx_ = r * 1.18
+            dr.ellipse([lx - rx_, cy - r, lx + rx_, cy + r], fill=mid if (yb - cy) < band * 0.6 else sh)
+            # sun-side crescent (sun from the right / above)
+            bx_, by_ = int(lx - rx_ - 2), int(cy - r - 2)
+            m = Image.new("L", (int(2 * rx_) + 5, int(2 * r) + 5), 0)
+            md = ImageDraw.Draw(m)
+            md.ellipse([2, 2, 2 + 2 * rx_, 2 + 2 * r], fill=255)
+            ox, oy = -r * 0.32, r * 0.4
+            md.ellipse([2 + ox, 2 + oy, 2 + 2 * rx_ + ox, 2 + 2 * r + oy], fill=0)
+            img.paste(lt, (bx_, by_), m)
+        # shaded underside, wavy
+        und = [(bx0, lobes[0][3])]
+        for cy, lx, r, yb in lobes:
+            und.append((lx, yb - band * rng.uniform(0.1, 0.18)))
+        und += [(bx1, lobes[-1][3]), (bx1, lobes[-1][3] + 1), (bx0, lobes[0][3] + 1)]
+        dr.polygon(und, fill=under)
+    A3 = np.asarray(img)
+    a_out = np.asarray(a).copy()
+    a_out[y0:y1] = A3
+    b_out = np.asarray(b).copy()
+    b_out[y0:y1] = np.clip(B2, 0, 255).astype(np.uint8)
+    return Image.fromarray(a_out, "RGB"), Image.fromarray(b_out, "RGB")
+
+
+def _bank_edge(dr, W, H, inks, night):
+    """The near bank's top edge (kilimanjaro.extras' shore_bank at 0.94, seed 12): grass tussocks, a few stones and
+    a red-earth path along it; the foot below stays calm."""
+    r = np.random.default_rng(12)
+    xs = np.linspace(0, W, 64)
+    ph = r.uniform(0, 6.28, 3)
+    ye = H * 0.94 + H * 0.012 * (np.sin(xs / W * 5.1 + ph[0]) + 0.6 * np.sin(xs / W * 11.3 + ph[1]) + 0.8 * (xs / W - 0.5))
+    edge = lambda x: float(np.interp(x, xs, ye))
+    rr = np.random.default_rng(77)
+    er = inks.ramp("earth")
+    bank = K.NIGHT["bank"] if night else K.DAY["bank"]
+    # red-earth path along the edge, dipping into the bank on the right
+    pts_t, pts_b = [], []
+    for x in np.linspace(W * 0.3, W * 0.74, 24):
+        y = edge(x) + 6 + 10 * math.sin(x / W * 9.0)
+        pts_t.append((x, y))
+        pts_b.append((x + 10, y + 14 + 4 * math.sin(x / W * 17.0)))
+    D.poly(dr, pts_t + pts_b[::-1], D.mix(er[0], bank, 0.35))
+    D.poly(dr, pts_t + [(x - 4, y + 7) for x, y in pts_t[::-1]], D.mix(er[1], bank, 0.2))
+    sv = [D.mix(c, bank, 0.45) for c in inks.ramp("savanna")]
+    rk = [D.mix(D.nightify(c) if night else c, bank, 0.3) for c in [(90, 84, 80), (130, 122, 112), (172, 162, 146)]]
+    x = 10.0
+    while x < W:
+        y = edge(x) + rr.uniform(4, 12)
+        if rr.random() < 0.16:
+            D.stone(dr, x, y + 4, rr.uniform(9, 16), rk, rr, LIT)
+        else:
+            s = rr.uniform(16, 34)
+            D.tuft(dr, x, y, s, sv, rr, LIT)
+        x += rr.uniform(30, 80)
+
+
 def extras(style):
     night = style is NIGHT
     hour = "h21.00" if night else "h12.00"
@@ -73,11 +264,13 @@ def extras(style):
         save_ac = K.acacia
         K.acacia = lambda *a, **k: None              # last night's silhouette acacias are replaced below
         try:
+            img = _hero_tones(img, sc, lab, night)
             img = _heath(style, img, sc, lab)
             a = base_on(img.copy(), sc, lab, ss)
             b = base_off(img.copy(), sc, lab, ss)
         finally:
             K.acacia = save_ac
+        a, b = _belt(a, b, style, W, H)
         mo = motion.Motion(PEAK, hour)
         img = motion.mark_diff(mo, "cloud-belt", a, b, dict(kind="puff", period_s=7.2), depth="hero", inks=style["cloud"])
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -104,53 +297,47 @@ def extras(style):
                     inks, np.random.default_rng(s), LIT, 0.25))
             x += w + W * rng.choice([0.008, 0.02, 0.035])
 
-        # ---- 2. the Chagga home-garden belt on the forested spur (ridge 1): bananas, coffee, homesteads ---
+        # ---- 2. the Chagga home-garden belt on the spurs: grove MASSES graded by depth (rows far -> near), gaps of
+        # coffee / clearing between them; only the nearest row gets articulated bananas at its front edge -----
         def spur_rows(crest, y_lo_fn, scale0, scale1, seed, dens, items):
             r = np.random.default_rng(seed)
-            for xi in range(0, W, 6):
-                pass
-            x = 10.0
-            while x < W - 10:
-                xi = int(x)
-                top = crest[xi] + H * 0.012
-                bot = y_lo_fn(xi)
-                if bot - top < H * 0.015:
-                    x += W * 0.03
-                    continue
-                f = r.uniform(0.1, 0.9)
-                y = top + (bot - top) * f
-                k = scale0 + (scale1 - scale0) * f
-                kind = r.choice(["grove", "grove", "coffee", "home", "grev", "gap"], p=[0.3, 0.12, 0.22, 0.16, 0.08, 0.12])
-                s = int(x * 3 + y)
-                if kind == "grove":
-                    ww = k * r.uniform(2.5, 5.0)
-                    items.append((y, lambda dr, x=x, y=y, ww=ww, k=k, s=s: E.banana_grove(
-                        dr, x - ww / 2, x + ww / 2, lambda q: y, k * 1.6, inks, np.random.default_rng(s), LIT, 0.1, 0.6)))
-                elif kind == "coffee":
-                    for j in range(int(r.integers(2, 4))):
-                        yy = y + j * k * 0.32
-                        ww = k * r.uniform(2.5, 4.5)
-                        items.append((yy, lambda dr, x=x + j * k * 0.3, yy=yy, ww=ww, k=k, s=s + j: E.coffee_row(
-                            dr, x - ww / 2, x + ww / 2, yy, k * 0.6, inks, np.random.default_rng(s), LIT, 0.05, g(x, yy))))
-                elif kind == "home":
-                    hk = "hut" if r.random() < 0.4 else "house"
-                    roof = r.choice(["iron_rust", "iron_red", "iron_grey", "iron_rust"])
-                    items.append((y, lambda dr, x=x, y=y, k=k, s=s, hk=hk, roof=roof: (
-                        E.hut(dr, x, y, k * 0.9, inks, np.random.default_rng(s), LIT, g(x, y)) if hk == "hut" else
-                        E.house(dr, x, y, k * 1.2, inks, np.random.default_rng(s), LIT, g(x, y), roof=roof,
-                                wall=("wall_ochre" if s % 2 else "mud")))))
-                    # bananas wrap the homestead (behind and beside)
-                    items.append((y - 1, lambda dr, x=x, y=y, k=k, s=s: E.banana_grove(
-                        dr, x - k * 1.6, x + k * 2.2, lambda q: y - k * 0.1, k * 1.25, inks, np.random.default_rng(s + 5), LIT, 0.1, 0.6)))
-                    if r.random() < 0.5:
-                        smokes.append((x + k * 0.3, y - k * 0.6, k * 1.4))
-                elif kind == "grev":
-                    items.append((y, lambda dr, x=x, y=y, k=k, s=s: E.grevillea(
-                        dr, x, y, k * 4.0, inks, np.random.default_rng(s), LIT, g(x, y), 0.08)))
-                x += k * r.uniform(1.6, 3.2) * dens
+            for f in (0.18, 0.5, 0.82):
+                x = r.uniform(0, W * 0.05)
+                while x < W - 10:
+                    xi = int(x)
+                    top = crest[xi] + H * 0.012
+                    bot = y_lo_fn(xi)
+                    if bot - top < H * 0.02:
+                        x += W * 0.03
+                        continue
+                    y = top + (bot - top) * (f + r.uniform(-0.06, 0.06))
+                    k = scale0 + (scale1 - scale0) * f
+                    gw = k * r.uniform(3.0, 7.0)
+                    s = int(x * 3 + y)
+                    gnd = g(x + gw / 2, y)
+                    kind = r.choice(["grove", "coffee", "home", "gap"], p=[0.55, 0.15, 0.15, 0.15])
+                    if kind in ("grove", "home"):
+                        pl = int(r.integers(1, 4)) if (f > 0.7 and k * 1.25 > 40) else 0
+                        items.append((y, lambda dr, x=x, y=y, gw=gw, k=k, s=s, pl=pl, gnd=gnd: E.grove_mass(
+                            dr, x, x + gw, y, k * 1.25, inks, np.random.default_rng(s), LIT, 0.06, pl, gnd)))
+                    if kind == "home":
+                        hx = x + gw * r.uniform(0.25, 0.6)
+                        hy = y + k * 0.12
+                        hk = "hut" if r.random() < 0.4 else "house"
+                        roof = r.choice(["iron_rust", "iron_red", "iron_grey", "iron_rust"])
+                        items.append((hy, lambda dr, x=hx, y=hy, k=k, s=s, hk=hk, roof=roof: (
+                            E.hut(dr, x, y, k * 0.9, inks, np.random.default_rng(s), LIT, g(x, y)) if hk == "hut" else
+                            E.house(dr, x, y, k * 1.3, inks, np.random.default_rng(s), LIT, g(x, y), roof=roof,
+                                    wall=("wall_ochre" if s % 2 else "mud")))))
+                        if r.random() < 0.6:
+                            smokes.append((hx + k * 0.3, hy - k * 0.6, k * 1.4))
+                    elif kind == "coffee" and k * 0.9 >= 26:
+                        items.append((y, lambda dr, x=x, y=y, gw=gw, k=k, s=s, gnd=gnd: E.coffee_row(
+                            dr, x, x + gw * 0.8, y, k * 0.9, inks, np.random.default_rng(s), LIT, 0.06, gnd)))
+                    x += gw + k * r.uniform(0.8, 2.5) * dens
 
-        spur_rows(c1, lambda xi: min(c2[xi], H * 0.835), 24.0, 40.0, 11, 0.75, mid)
-        spur_rows(c2, lambda xi: H * 0.835, 28.0, 44.0, 23, 1.5, mid)
+        spur_rows(c1, lambda xi: min(c2[xi], H * 0.835), 24.0, 40.0, 11, 1.0, mid)
+        spur_rows(c2, lambda xi: H * 0.835, 28.0, 44.0, 23, 1.6, mid)
 
         # ---- 3. Moshi town on the plain (rows y 0.835-0.94): ppm = H * 0.40 * (y/H - 0.815) / 7 ---------------
         def ppm(y):
@@ -171,7 +358,7 @@ def extras(style):
         for ci, (fx, fy, rx) in enumerate(town):
             r = np.random.default_rng(300 + ci)
             # shade trees mostly behind the roofs
-            for k in range(int(r.integers(3, 6))):
+            for k in range(int(r.integers(2, 4))):
                 x = (fx + r.uniform(-rx, rx)) * W
                 y = (fy - r.uniform(0.004, 0.012)) * H
                 kind = r.choice(["mango", "raintree", "flame", "jacaranda"], p=[0.35, 0.3, 0.2, 0.15])
@@ -185,7 +372,7 @@ def extras(style):
                 y = (fy + r.uniform(-0.006, 0.01)) * H
                 pm = ppm(y)
                 roof = r.choice(["iron_red", "iron_rust", "iron_rust", "iron_grey", "iron_red"])
-                wall = r.choice(["wall_cream", "wall_white", "wall_ochre", "wall_teal", "wall_cream"])
+                wall = r.choice(["wall_cream", "wall_pink", "wall_ochre", "wall_teal", "wall_cream"])
                 st = 2 if r.random() < 0.2 else 1
                 s = int(x * 7 + y)
                 bld.append((y, lambda dr, x=x, y=y, pm=pm, roof=roof, wall=wall, st=st, s=s: E.house(
@@ -265,6 +452,7 @@ def extras(style):
             dr = ImageDraw.Draw(img)
         else:
             draw_bld(dr)
+        _bank_edge(dr, W, H, inks, night)
         for _, f in sorted(near, key=lambda t: t[0]):
             f(dr)
         # town lights (night): warm lamp glows on poles and porches
@@ -295,16 +483,81 @@ def extras(style):
     return fn
 
 
+def clean_specks(path, min_px=9, passes=3, target_inks=46):
+    """Speck clean-up after the app downsample (NOT a print pass: no ink mapping of the image, no folding of
+    designed marks): map land to the image's own kept inks as check.py does, find one-ink islands under `min_px`
+    (anti-alias crumbs where 3+ inks meet), and give each crumb pixel the colour of its nearest pixel outside
+    the crumbs. Marks >= 3x3 app px stay as drawn."""
+    import check as CK
+    from scipy import ndimage as ndi
+    im = Image.open(path).convert("RGB")
+    a = np.asarray(im).copy()
+    H, W, _ = a.shape
+    # ink budget: the rarest kept inks join their nearest kept ink when it is within a small colour step
+    # (shapes are untouched; only near-duplicate tones from haze steps merge)
+    sk = CK.skyline(a)
+    land = np.arange(H)[:, None] >= sk[None, :]
+    for _ in range(30):
+        key, keep, nk = CK.inks_of(a, land)
+        if nk <= target_inks:
+            break
+        kl = key[land]
+        u, c = np.unique(kl, return_counts=True)
+        kc = {int(k): int(n) for k, n in zip(u, c) if k in set(keep.tolist())}
+        means = {k: a[land][kl == k].mean(0) for k in kc}
+        order = sorted(kc, key=lambda k: kc[k])
+        done = False
+        for k in order:
+            others = [(np.linalg.norm(means[k] - means[o]), o) for o in kc if o != k and kc[o] > kc[k]]
+            if not others:
+                continue
+            d, o = min(others)
+            if d < 30:
+                m = land & (key == k)
+                a[m] = np.clip(np.round(a[m] + (means[o] - means[k])), 0, 255).astype(np.uint8)
+                done = True
+                break
+        if not done:
+            break
+    for _ in range(passes):
+        sk = CK.skyline(a)
+        land = np.arange(H)[:, None] >= sk[None, :]
+        key, keep, _n = CK.inks_of(a, land)
+        _s, _c, idx = CK.specks_map(a, land, key, keep)
+        small = np.zeros((H, W), bool)
+        for v in np.unique(idx[land]):
+            if v == 0:
+                continue
+            comp, n = ndi.label(idx == v)
+            sz = np.bincount(comp.ravel())
+            sz[0] = 10 ** 9
+            small |= (sz < min_px)[comp]
+        small &= land
+        if not small.any():
+            break
+        _, (iy, ix) = ndi.distance_transform_edt(small, return_indices=True)
+        a[small] = a[iy[small], ix[small]]
+    Image.fromarray(a).save(path)
+
+
 def main():
     t0 = time.time()
-    sc = T.Scene(PEAK, fov=K.FRAME["fov"], exag=K.EXAG, summit_x=0.56, summit_y=0.36, dmax_km=90, d0=40.0)
+    sc = T.Scene(PEAK, fov=K.FRAME["fov"], exag=K.EXAG, summit_x=float(os.environ.get("KC_SX", 0.58)), summit_y=0.36,
+                 dmax_km=90, d0=40.0)
     sc.cast(2560, 1640)
     os.makedirs(T.OUT, exist_ok=True)
     which = sys.argv[1:] or ["app"]
+    post = not os.environ.get("TRAIL_CAPTURE")
     if "noon" in which or "app" in which:
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-h12.00-app.png", extras(DAY))
+        p = f"{T.OUT}/{PEAK}-h12.00-app.png"
+        T.render(sc, DAY, LAND, (1280, 820), 2, p, extras(DAY))
+        if post and os.path.exists(p):
+            clean_specks(p)
     if "night" in which or "app" in which:
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-h21.00-app.png", extras(NIGHT))
+        p = f"{T.OUT}/{PEAK}-h21.00-app.png"
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
+        if post and os.path.exists(p):
+            clean_specks(p, target_inks=38)
     print(f"total {time.time() - t0:.0f}s")
 
 
