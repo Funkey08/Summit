@@ -250,7 +250,7 @@ def city_bowl(img, sc, lab, ss, spec):
     for row in (1, 0):                                     # back row up the slope first, then the shore row
         x = int(cols.min())
         while x < x1:
-            bw = int(rng.uniform(5, 13) * k)
+            bw = int(rng.uniform(7, 15) * k)
             if shore[x] < 0 or shore[min(W - 1, x + bw)] < 0:
                 x += max(1, int(2 * k))
                 continue
@@ -260,9 +260,10 @@ def city_bowl(img, sc, lab, ss, spec):
             base = int(min(shore[x], shore[min(W - 1, x + bw)])) + 1
             incbd = c0 < x < c1
             if row:                                        # up the slope: taller from the shore, so never floating
-                bh = rng.uniform(9, 14) * k
+                bh = rng.uniform(14, 21) * k
             else:
-                bh = (rng.uniform(9, 24) if incbd and rng.random() < 0.7 else rng.uniform(3.5, 7.5)) * k
+                # c22 (lead: the city read as a thin pale speckle line): taller blocks, CBD towers to ~40 px
+                bh = (rng.uniform(20, 40) if incbd and rng.random() < 0.75 else rng.uniform(6, 11)) * k
             col = pal[int(rng.integers(len(pal)))]
             if row:                                        # farther up: a step into the slope's haze
                 col = tuple(int(0.72 * c + 0.28 * g) for c, g in zip(col, land))
