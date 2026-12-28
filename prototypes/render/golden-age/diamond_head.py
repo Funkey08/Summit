@@ -109,7 +109,7 @@ PAL = {
 
 
 # ------------------------------------------------------------------ motifs
-def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=None):
+def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=None, feather=False):
     """A coconut palm: a curved tapering trunk and drooping fronds (each a thin crescent)."""
     trunk = trunk or c["trunk"]
     frond = frond or c["palm"]
@@ -128,6 +128,27 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
         mx, my = tx + dx * 0.5, ty + dy * 0.2 - L * 0.25 * up - L * 0.12
         nw = L * 0.11
         col = lit if (lit and dx > 0) else frond
+        if feather:
+            # a feathered frond: the rachis as a quadratic curve, a thin upper edge and a lower edge cut into
+            # drooping leaflets (deep / shallow alternating), so the frond reads as a palm leaf, not a blade
+            top_, bot_ = [], []
+            m = 16
+            for j in range(m + 1):
+                t = j / m
+                px_ = (1 - t) ** 2 * tx + 2 * (1 - t) * t * mx + t * t * ex
+                py_ = (1 - t) ** 2 * ty + 2 * (1 - t) * t * my + t * t * ey
+                ddx = 2 * (1 - t) * (mx - tx) + 2 * t * (ex - mx)
+                ddy = 2 * (1 - t) * (my - ty) + 2 * t * (ey - my)
+                ln_ = math.hypot(ddx, ddy) or 1
+                nx_, ny_ = -ddy / ln_, ddx / ln_
+                if ny_ < 0:
+                    nx_, ny_ = -nx_, -ny_
+                env = math.sin(math.pi * min(1.0, t * 1.05)) ** 0.6
+                top_.append((px_ - nx_ * nw * 0.22 * env, py_ - ny_ * nw * 0.22 * env))
+                deep = (3.4 if j % 2 else 0.6) * nw * 0.6 * env
+                bot_.append((px_ + nx_ * deep + ddx / ln_ * nw * 1.1 * (j % 2), py_ + ny_ * deep + ddy / ln_ * nw * 1.1 * (j % 2)))
+            s.p(path(top_ + bot_[::-1]), col)
+            continue
         s.p(f"M{tx:.1f},{ty:.1f} Q{mx:.1f},{my - nw:.1f} {ex:.1f},{ey:.1f} Q{mx:.1f},{my + nw:.1f} {tx:.1f},{ty + 1:.1f} Z", col)
     s.circle(tx, ty + 1, max(1.0, w * 1.1), trunk)
 
@@ -430,7 +451,7 @@ def build(mode, W, H):
 
     # ---------------- framing at the right: a near coconut palm leaning in over a hibiscus bush
     nr = random.Random(55)
-    palm(s, 1560, 1040, 640, -170, c, nr, trunk=c["near_trunk"], frond=c["near_palm"], lit=c["near_lit"], n=15, w=17)
+    palm(s, 1570, 1040, 760, -190, c, nr, trunk=c["near_trunk"], frond=c["near_palm"], lit=c["near_lit"], n=10, w=20, feather=True)
     hb = random.Random(19)
     s.p(smooth_path([(1330, 1030), (1350, 960), (1420, 930), (1500, 924), (1580, 940), (1620, 1030)]), c["hib_leaf"])
     for k in range(14):
