@@ -67,11 +67,12 @@ REF = [(40, 330), (90, 318), (150, 296), (200, 272), (240, 252), (260, 243), (28
 
 
 def fx(x):
-    return 700 + (x - 440) * 1.6
+    # cycle 5: one larger scale about the plateau (the mountain is the hero; it read small over the wide bay)
+    return 668 + (x - 440) * 1.8
 
 
 def fy(y):
-    return HZ - (330 - y) * 2.9
+    return HZ - (330 - y) * 3.15
 
 
 SKY = [(fx(x), fy(y)) for x, y in REF]
@@ -142,35 +143,44 @@ def render(mode, out, OW, OH):
         lb = [(x, HZ - 40 - 10 * math.sin(x / 90) - 18 * max(0, math.sin(x / 140))) for x in range(-20, 1320, 20)]
         poly(cv, lb + [(1320, HZ + 4), (-20, HZ + 4)], P['slope2'])
         pr = R(5)
-        for _ in range(30):
+        for _ in range(16):  # (cycle 5: soft lighter fynbos patches; the darker ovals read as dark blotches)
             x = pr.uniform(200, 1240)
             y = pr.uniform(HZ - 54, HZ - 14)
-            oval(cv, x, y, pr.uniform(8, 16), pr.uniform(2, 3), mix(P['slope2'], '#000000', 0.12))
+            oval(cv, x, y, pr.uniform(12, 22), pr.uniform(2.5, 3.5), mix(P['slope2'], P['slope'], 0.35))
 
     # the tablecloth: a flat white cloud lying on the plateau and spilling down the front face (day and dusk)
     if not night or True:
         x0, x1 = fx(330), fx(552)
         ytop = fy(245)
         cr = R(3)
-        top = [(x0 - 10, ytop + 4)]
+        top = [(x0 - 12, ytop + 4), (x0 - 6, ytop - 4)]
         x = x0
         while x < x1:
-            top.append((x, ytop - 10 - cr.uniform(0, 6)))
-            x += cr.uniform(18, 30)
-        top.append((x1 + 14, ytop + 2))
+            top.append((x, ytop - 8 - cr.uniform(0, 12)))
+            x += cr.uniform(30, 52)
+        top += [(x1 + 10, ytop - 2), (x1 + 14, ytop + 6), (x1 + 6, ytop + 13)]  # rounded ends (no Catmull-Rom whiskers)
         spill = []
         for k in range(14):
             u = k / 13
-            xx = x1 - u * (x1 - x0)
+            xx = (x1 - 6) - u * (x1 - x0 - 4)
             spill.append((xx, ytop + 14 + 10 * abs(math.sin(u * 7.3)) + 6 * math.sin(u * 3.1)))
         cpath = smooth_path(top + spill)
         cv.drawPath(cpath, paint(P['cloth'], 0.96 if not night else 0.7))
         with Clip(cv, cpath):
             poly(cv, [(x0 - 20, ytop + 8), (x1 + 20, ytop + 8), (x1 + 20, ytop + 60), (x0 - 20, ytop + 60)], P['cloth_sh'])
-        # spilling tongues that fade halfway down (two flat tones, no blur)
-        for (xr, w, L) in [(380, 34, 16), (450, 44, 22), (515, 30, 14)]:
-            xc = fx(xr)
-            spoly(cv, [(xc - w, ytop + 14), (xc + w, ytop + 14), (xc + w * 0.55, ytop + 14 + L * 0.8), (xc, ytop + 14 + L), (xc - w * 0.55, ytop + 14 + L * 0.8)], P['cloth_sh'], 0.9 if not night else 0.6)
+        # the cloth pours over the front edge as one thin veil with a broad, softly lobed foot (separate tongues
+        # read as icicles); two flat tones, no blur
+        yt = ytop + 8
+        foot = []
+        for k in range(41):
+            xx = x0 + (x1 - x0) * k / 40
+            u = (xx - x0) / (x1 - x0)
+            dep = 26 + 12 * (0.5 + 0.5 * math.cos(2 * math.pi * (u * 2.6 + 0.2))) + 8 * (0.5 + 0.5 * math.cos(2 * math.pi * u * 1.3))
+            dep *= min(1.0, u / 0.08, (1 - u) / 0.08)
+            foot.append((xx, yt + dep))
+        cv.drawPath(smooth_path(foot, close=False), paint(P['cloth_sh'], 0.5 if not night else 0.35))
+        cv.drawPath(smooth_path([(xx, yt + (yy - yt) * 0.45) for xx, yy in foot], close=False),
+                    paint(P['cloth'], 0.85 if not night else 0.55))
 
     # ------------------------------------------------------------- the city ribbon at the waterline
     cr = R(12)
