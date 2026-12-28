@@ -10,7 +10,7 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3A8CCB", K="#1D2236"),
+    "noon": dict(paper="#FAF7F0", Y="#F0BD48", R="#DA4A2E", B="#3A8CCB", K="#1D2236"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
 
@@ -21,6 +21,11 @@ def scene(pr, tod, d):
     L = [l["ridge"] for l in d["layers"]]
     sx, sy = d["summit"]["x"], d["summit"]["y"]
     HZ = 640.0
+    # the mountain is the hero: Kibo scaled 1.3x about (summit x, the cloud belt), true shape kept
+    KZ, YB = 1.3, 500.0
+    r2 = L[2]
+    L[2] = [YB - (YB - sp.ridge_y(r2, sx + (i * 1600.0 / (len(r2) - 1) - sx) / KZ)) * KZ for i in range(len(r2))]
+    sy = YB - (YB - sy) * KZ
 
     def knock(pts, keep=()):
         for k in ("B", "R", "Y", "K"):
@@ -52,15 +57,9 @@ def scene(pr, tod, d):
             pr.poly("R", wisp, 0.35)
     else:
         pr.rect("B", 0, 0, 1600, HZ + 40, 0.42)
-        pr.ellipse("B", 1470, 120, 52, val=0.0)
-        pr.ellipse("Y", 1470, 120, 52, val=1.0)
-        for i in range(12):
-            a = i * math.pi / 6 + 0.26
-            c, s_ = math.cos(a), math.sin(a)
-            pr.poly("Y", [(1470 + 66 * c - 6 * s_, 120 + 66 * s_ + 6 * c), (1470 + 90 * c, 120 + 90 * s_), (1470 + 66 * c + 6 * s_, 120 + 66 * s_ - 6 * c)], 1.0)
-        # high wisps (paper) to the right of the peak
-        for (x, y, w) in [(1250, 210, 120), (1330, 235, 80)]:
-            pr.poly("B", [(x - w, y), (x + w, y - 6), (x + w * 0.8, y + 6), (x - w * 0.7, y + 8)], 0.0)
+        pr.ellipse("B", 1470, 130, 42, val=0.0)  # a plain printed sun disc (no clip-art rays)
+        pr.ellipse("Y", 1470, 130, 42, val=0.9)
+        # (the two flat paper wisps read as stickers in the sky and were dropped)
 
     # ---- distant plateau (40-100 km): flat blue tints -----------------------------------
     for i, (r, v) in enumerate([]):
@@ -82,14 +81,15 @@ def scene(pr, tod, d):
         pr.poly("B", west + [(sx - 60, sp.ridge_y(L[2], sx - 60)), (sx - 330, 520), (-10, 520)], 0.78)
     # glaciers: rim line plus separate broad tongues down the south face (paper, blunt ends)
     dense = sp.densify(p2, 3)
-    rim = [(x, y) for x, y in dense if y < sy + 26 and abs(x - sx) < 190]
-    rim_lo = [(x, y + 6) for x, y in rim[::-1]]
+    rim = [(x, y) for x, y in dense if y < sy + 26 * KZ and abs(x - sx) < 190 * KZ]
+    rim_lo = [(x, y + 7) for x, y in rim[::-1]]
     gl_vals = {"B": 0.0, "R": 0.0} if not night else {"B": 0.45, "R": 0.75}
     if tod == "dusk":  # alpenglow on the ice
         gl_vals = {"B": 0.0, "R": 0.3, "Y": 0.1}
     for k, v in gl_vals.items():
         pr.poly(k, rim + rim_lo, v)
-    for (x0, w, ln, sk) in [(sx - 50, 40, 34, -0.2), (sx + 30, 46, 38, 0.1), (sx + 110, 30, 24, 0.35)]:  # (the far-left tongue sat off the rim and read as a pasted flag)
+    for (u0, w, ln, sk) in [(-50, 40, 34, -0.2), (30, 46, 38, 0.1), (110, 30, 24, 0.35)]:  # (the far-left tongue sat off the rim and read as a pasted flag)
+        x0, w, ln = sx + u0 * KZ, w * KZ, ln * KZ
         y0 = sp.ridge_y(L[2], x0) + 2
         tongue = [(x0 - w / 2, sp.ridge_y(L[2], x0 - w / 2) + 2), (x0 + w / 2, sp.ridge_y(L[2], x0 + w / 2) + 2), (x0 + w * 0.3 + sk * ln, y0 + ln), (x0 - w * 0.05 + sk * ln, y0 + ln + 4),
                   (x0 - w * 0.35 + sk * ln, y0 + ln * 0.8)]
