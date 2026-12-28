@@ -61,7 +61,7 @@ def PAL(mode):
         mon=P.ink("wall", 0), mon_sh=P.ink("wall", 2),
         cloud=(P.ink("cloud", 0), P.ink("cloud", 2)), gull=P.ink("cloud", 0), gull_dk=P["bird"],
         flag=(P["flag_blue"], P["flag_white"]),
-        person=[P["flag_blue"], P["hiker"], P.ink("conifer", 1)], skin=P.ink("wall", 1) if not night else P.ink("wall", 2),
+        person=[P["flag_blue"], P["hiker"] if not night else P.ink("wall", 2), P.ink("conifer", 1)], skin=P.ink("wall", 1) if not night else P.ink("wall", 2),
         moon=P["moon"], light="right" if mode in ("night", "dusk") else "left")
     c["P"] = P
     return c
@@ -469,12 +469,12 @@ def build(mode, W, H):
                 s.p(path([(px2, y - th - 6), (px2 + 3, y - th - 22), (px2 + 6, y - th - 6)]), c["stone_mid"])
 
     tier(730, 380, 1560, (130, 180), (32, 44), 7, gaps=[(690, 740), (1150, 1200)], crow_share=0.0,
-         spire=(1010, 24, 96), wins=False, kmax=2)
+         spire=(1010, 24, 96), wins=bool(c["lit"]), win_share=0.6, kmax=2)
     tree_mass(715, 726, 80, 36, 31)
     tree_mass(1175, 726, 70, 32, 32)
     # the near tier: a few big tenement masses, windows on a handful only (c4: the town is a calm band); at night
     # more of the near houses are lit (STYLE.md 10)
-    ws = 0.6 if c["lit"] else 0.35
+    ws = 0.85 if c["lit"] else 0.35
     tier(812, -20, 470, (100, 136), (52, 70), 9, gaps=[(180, 230)], crow_share=0.4, win_share=ws, kmax=3)
     tree_mass(650, 812, 220, 50, 36)
     tier(816, 840, 1340, (100, 136), (50, 66), 10, gaps=[(1060, 1110)], crow_share=0.4, win_share=ws, kmax=3)
