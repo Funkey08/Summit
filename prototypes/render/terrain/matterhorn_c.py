@@ -216,7 +216,7 @@ def extras(style):
         if crag.any():
             serp = inks.ramp("serp")
             kn = 0.55 if night else 1.0
-            cys, cxs = sample(rng, crag & (tone >= 1), 30, lambda y, x: np.full(len(y), 0.42))
+            cys, cxs = sample(rng, crag, 34, lambda y, x: np.full(len(y), 0.5))
             for y, x in zip(cys, cxs):
                 g0 = gcol(y, x)
                 L = float(rng.choice([40, 60, 90, 130, 170]) * rng.uniform(0.8, 1.2))
@@ -226,7 +226,7 @@ def extras(style):
                     x0, x1 = int(x - L * 0.4), int(x + L * 0.6)
                     if x0 < 0 or x1 >= W or not (crag[y, x0] and crag[y, x1]):
                         continue
-                lt = D.mix(g0, serp[3], 0.55 * kn)
+                lt = D.mix(g0, serp[3], (0.55 if tone[y, x] >= 1 else 0.4) * kn)
                 sh = D.mix(g0, (10, 14, 26), 0.3)
                 tl = float(rng.uniform(-0.12, 0.25))
                 th = float(rng.uniform(7, 14))
@@ -234,10 +234,10 @@ def extras(style):
                 items.append((float(dist[y, x]) - 1, lambda dr, x0=x0, x1=x1, y=y, lt=lt, sh=sh, tl=tl, th=th, seed=seed:
                               _crag_ledge(dr, x0, x1, y, th, tl, lt, sh, np.random.default_rng(seed))))
             # a few fall-line ribbons from lit tops, tapering down
-            rys, rxs = sample(rng, crag & (tone == 2), 90, lambda y, x: np.full(len(y), 0.5))
+            rys, rxs = sample(rng, crag, 90, lambda y, x: np.full(len(y), 0.5))
             for k, (y, x) in enumerate(zip(rys[:5], rxs[:5])):
                 g0 = gcol(y, x)
-                Lr = float(rng.uniform(70, 170))
+                Lr = float(rng.uniform(50, 110))
                 yb = int(min(H - 1, y + Lr))
                 if not crag[yb, x]:
                     continue
@@ -425,7 +425,7 @@ def _ribbon(dr, x, y, yb, col, rng):
     """A fall-line ribbon (lit rib) tapering down from a lit top, slightly wandering."""
     n = 6
     pts = [(x + rng.normal(0, 4) * i / n, y + (yb - y) * i / (n - 1)) for i in range(n)]
-    w = [max(4.0, 14 * (1 - i / (n - 1)) + 4) for i in range(n)]
+    w = [max(4.0, 30 * (1 - i / (n - 1)) ** 0.7 + 4) for i in range(n)]
     D.poly(dr, [(px - wi / 2, py) for (px, py), wi in zip(pts, w)] +
            [(px + wi / 2, py) for (px, py), wi in reversed(list(zip(pts, w)))], col)
 
