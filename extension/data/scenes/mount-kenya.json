@@ -2254,6 +2254,48 @@
         4
       ],
       "leaf": "leafDark"
+    },
+    {
+      "type": "clump",
+      "name": "slopes-groundsel-a",
+      "on": "slopes",
+      "x": 95,
+      "n": 6,
+      "spread": 60,
+      "scale": 5.5,
+      "sink": [
+        6,
+        40
+      ],
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "name": "slopes-groundsel-b",
+      "on": "slopes",
+      "x": 235,
+      "n": 3,
+      "spread": 30,
+      "scale": 5.5,
+      "sink": [
+        10,
+        50
+      ],
+      "species": "groundsel"
+    },
+    {
+      "type": "clump",
+      "name": "slopes-groundsel-c",
+      "on": "slopes",
+      "x": 590,
+      "n": 4,
+      "spread": 44,
+      "scale": 5.5,
+      "sink": [
+        8,
+        36
+      ],
+      "species": "groundsel"
     }
   ]
 }
