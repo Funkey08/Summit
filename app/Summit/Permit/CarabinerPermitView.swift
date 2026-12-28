@@ -31,15 +31,16 @@ struct CarabinerPermitView: View {
     private static let hardwareW: CGFloat = 190
     private static let cardH: CGFloat = 268
     /// The sling's centre line height and its bend's radius.
-    private static let slingY: CGFloat = 150
+    private static let slingY: CGFloat = 160
     private static let slingR: CGFloat = 22
     /// The carabiner's box (it is drawn in a 64 x 120 design space).
     private static let size = CGSize(width: 80, height: 150)
     /// The sling's sewn ends (on the paper) and its bend's centre.
     private static let slingEnd: CGFloat = permitW - 22
     private static let slingBend: CGFloat = permitW + 66
-    /// Clipped: hanging through the loop, the top bar resting on the lower strand.
-    private static let clipPos = CGPoint(x: permitW + 2, y: slingY + slingR - Sling.w / 2 - 13)
+    /// Clipped: hanging through the loop, the top bar resting on the lower strand where it sags
+    /// (about 3 pt below the sewn end under the top bar's apex).
+    private static let clipPos = CGPoint(x: permitW + 2, y: slingY + slingR - Sling.w / 2 - 13 + 3)
     /// The piece of the lower strand in front of the clipped carabiner: over its spine and across the
     /// basket; its end hides under the nose, which is drawn over the tape again from `noseSide` on.
     private static let frontStrand = (permitW + 8, permitW + 66)
@@ -495,10 +496,10 @@ nonisolated struct CarabinerGate: Shape {
 }
 
 /// The webbing sling sewn onto the permit's right edge: one flat tape loop in a dusty blue, its two
-/// ends stitched down on the paper with a bartack each, the loop's bend sticking out on the right with
-/// the tape's darker inner face showing where it turns. Crisp edges, an offset shadow, no blur.
-/// `.front(x0, x1)` draws only the piece of the lower strand that passes in front of a clipped
-/// carabiner's spine (its nose stays in front of the tape on the other side).
+/// ends stitched down on the paper with a bartack each, the loop sagging a little under its own
+/// weight to a bend whose inner face shows a step darker where the tape turns. Crisp edges, an
+/// offset shadow, no blur. `.front(x0, x1)` draws only the stretch of the lower strand between x0
+/// and x1, laid over a clipped carabiner's spine (its nose stays in front of the tape).
 struct Sling: View {
     var end: CGFloat
     var right: CGFloat
@@ -506,28 +507,36 @@ struct Sling: View {
     var r: CGFloat
     var part: SlingPart
 
-    /// Tape width.
+    /// Tape width, and how far the bend sags below the sewn ends.
     static let w: CGFloat = 11
+    static let drop: CGFloat = 9
     static let tape = Color(hex: 0xA9BCD4)
     static let face = Color(hex: 0x8499B6)
     static let thread = Palette.pen
 
     var body: some View {
-        let shape = SlingPath(end: end, right: right, y: y, r: r, part: part)
-        ZStack(alignment: .topLeading) {
-            if case .whole = part {
-                shape.stroke(Palette.shadow, style: StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round))
+        let shape = SlingPath(end: end, right: right, y: y, r: r, drop: Self.drop)
+        let tapeStyle = StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round)
+        switch part {
+        case .whole:
+            ZStack(alignment: .topLeading) {
+                shape.stroke(Palette.shadow, style: tapeStyle)
                     .offset(x: 1.5, y: 3)
-            }
-            shape.stroke(Self.tape, style: StrokeStyle(lineWidth: Self.w, lineCap: .butt, lineJoin: .round))
-            if case .whole = part {
+                shape.stroke(Self.tape, style: tapeStyle)
                 // where the loop turns, the tape's inner face shows a step darker
-                SlingTurnFace(right: right, y: y, inner: r - Self.w / 2, depth: Self.w * 0.6)
+                SlingTurnFace(right: right, y: y + Self.drop, inner: r - Self.w / 2, depth: Self.w * 0.6)
                     .fill(Self.face)
                 // the two sewn ends: a bartack across each strand just inside the paper's edge
                 SlingBartacks(end: end, y: y, r: r, w: Self.w)
                     .stroke(Self.thread, style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
             }
+        case let .front(x0, x1):
+            shape.stroke(Self.tape, style: tapeStyle)
+                .mask(alignment: .topLeading) {
+                    Rectangle()
+                        .frame(width: x1 - x0, height: Self.w + Self.drop + 2)
+                        .offset(x: x0, y: y + r - Self.w / 2 - 1)
+                }
         }
     }
 }
@@ -537,25 +546,27 @@ nonisolated enum SlingPart: Sendable {
     case front(CGFloat, CGFloat)
 }
 
+/// The loop's centre line: straight where it is sewn on the paper, then each strand eases down to
+/// the bend (a half circle `drop` below the sewn ends).
 nonisolated struct SlingPath: Shape {
     var end: CGFloat
     var right: CGFloat
     var y: CGFloat
     var r: CGFloat
-    var part: SlingPart
+    var drop: CGFloat
 
     func path(in rect: CGRect) -> Path {
+        let sewn = end + 20
+        let k = (right - sewn) * 0.5
         var p = Path()
-        switch part {
-        case .whole:
-            p.move(to: CGPoint(x: end, y: y - r))
-            p.addLine(to: CGPoint(x: right, y: y - r))
-            p.addArc(center: CGPoint(x: right, y: y), radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: CGPoint(x: end, y: y + r))
-        case let .front(x0, x1):
-            p.move(to: CGPoint(x: x0, y: y + r))
-            p.addLine(to: CGPoint(x: x1, y: y + r))
-        }
+        p.move(to: CGPoint(x: end, y: y - r))
+        p.addLine(to: CGPoint(x: sewn, y: y - r))
+        p.addCurve(to: CGPoint(x: right, y: y - r + drop),
+                   control1: CGPoint(x: sewn + k, y: y - r), control2: CGPoint(x: right - k * 0.6, y: y - r + drop))
+        p.addArc(center: CGPoint(x: right, y: y + drop), radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+        p.addCurve(to: CGPoint(x: sewn, y: y + r),
+                   control1: CGPoint(x: right - k * 0.6, y: y + r + drop), control2: CGPoint(x: sewn + k, y: y + r))
+        p.addLine(to: CGPoint(x: end, y: y + r))
         return p
     }
 }
