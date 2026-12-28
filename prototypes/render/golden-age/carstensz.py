@@ -120,6 +120,7 @@ def wall_massif(s, c):
     tone = {"wall": c["wall"], "wall_lit": c["wall_lit"], "lit2": lit2, "wall_sh": c["wall_sh"], "deep_sh": deep_sh}
     wd = path(CREST + [(1640, crest_y(1640)), (1640, 660), (270, 660), (270, crest_y(270))])
     s.p(wd, c["wall"])
+    s.add('<g class="wdetail">')  # facets/beds/gullies: left out of the night tarn mirror (specks)
     g = random.Random(305)
     DIP = 0.42  # beds rise to the east (down to the west), steep and long
     # bedding planes: uneven spacing, long runs, each with its own thickness; ends taper
@@ -180,6 +181,7 @@ def wall_massif(s, c):
         y0 = crest_y(x) - 10
         s.p(path([(x - w * 0.5, y0), (x + w * 0.5, y0), (x + w * 0.62 + ln * 0.05, y0 + ln * 0.7), (x + w * 0.4 + ln * 0.08, y0 + ln),
                   (x - w * 0.45 + ln * 0.08, y0 + ln * 0.92), (x - w * 0.6 + ln * 0.04, y0 + ln * 0.5)]), st)
+    s.add('</g><!--/wdetail-->')
 
 
 def talus(s, c):
@@ -334,6 +336,10 @@ def build(mode, W, H):
     s.p(td, s.vgrad(c["tarn"], 684, 760))
     tc = s.clip(td)
     wy, K = 686, 0.16
+    if os.environ.get("CZ_NOMIRROR"):
+        mirror_src = ""
+    if c["moon"]:  # night: the squeezed mirror of the wall aliased into ~600 specks (1209 -> ~630): the tarn at
+        mirror_src = ""  # night is its own dark gradient with moon glints, no mirror
     s.add(f'<g clip-path="url(#{tc})"><g transform="translate(0,{wy + K * 600:.1f}) scale(1,{-K})">{mirror_src}</g>'
           f'<rect x="0" y="{wy}" width="{W}" height="100" fill="{c["tarn_tint"]}" fill-opacity="0.45"/></g>')
     # a broken natural shore: gravel spits, shore rocks half in the water, reed/sedge beds at the inlets
