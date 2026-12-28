@@ -111,7 +111,8 @@ def scene(pr, tod, d):
     # shade facets: from the main high points, blue wedges falling to the right (light from the left)
     for (fx0, w, ln) in [(sx, 120, 230), (sx - 150, 70, 150), (sx - 330, 60, 120), (sx - 540, 50, 100), (sx + 230, 60, 140)]:
         y0 = rid(fx0)
-        fac = [(fx0, y0 + 1), (fx0 + w * 0.5, rid(fx0 + w * 0.5) + 1), (fx0 + w, y0 + ln), (fx0 + w * 0.15, y0 + ln * 0.9)]
+        # run each plane down behind the cloud belt (a flat end mid-face read as a hanging panel)
+        fac = [(fx0, y0 + 1), (fx0 + w * 0.5, rid(fx0 + w * 0.5) + 1), (fx0 + w * 1.3, 575), (fx0 + w * 0.2, 575)]
         fac = [(fx, max(fy, rid(fx) + 1)) for fx, fy in fac]
         pr.poly("B", fac, 0.3 if not night else 0.5)
         if dusk:
