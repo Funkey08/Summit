@@ -138,6 +138,12 @@ def build(mode, W, H):
         run_max = max(run_max, v)
         ridge[i] = run_max
     pts = ridge_pts(ridge, ymap, tol=3.0)
+    # g-details-b c4 (lead + audit: the summit is a sharp point; refs 1-2 from the north shore show Fuji's
+    # crater rim as a short flat top with small bumps, Kengamine a touch higher on the right): the skyline
+    # between the shoulders only is replaced by a rim, everything below it is the data ridge as before
+    rim = [(736, 276.0), (748, 272.6), (758, 273.4), (767, 271.4), (777, 272.8), (788, 271.0), (797, 269.6),
+           (806, 271.2), (815, 273.6), (826, 281.0)]
+    pts = [p for p in pts if p[0] < 730] + rim + [p for p in pts if p[0] > 835]
     sy = min(y for _, y in pts)
     sx = 800.0
     cone = path(pts + [(1600, WATER + 6), (0, WATER + 6)])
@@ -468,6 +474,52 @@ def build(mode, W, H):
                 s.p(smooth_path([(x + LT * rw * 0.15 - rw * 0.5, WATER - rw * 0.5), (x + LT * rw * 0.3, WATER - rw * 0.85),
                                  (x + LT * rw * 0.75, WATER - rw * 0.45), (x + LT * rw * 0.3, WATER - rw * 0.55)]), FT["lit"])
             x += rw * tr_.choice((0.9, 1.1, 1.3, 2.4, 3.4))
+
+    def tree_strip_c4():
+        # g-details-b c4 (audit: a row of identical half-dome bushes alternating red and green, like a border):
+        # each crown is a clump of 2-4 lobes of different size and height (a taller leader, lower side lobes),
+        # some lopsided or with a notch, with an under-shadow lobe and a lit cap only on the sunward lobe;
+        # spacing clumped, and gaps where only low shrubs stand (existing inks only: check.py's ink cap)
+        tr_ = random.Random(6)
+        x = -10
+        j = 0
+        while x < 1620:
+            rw = tr_.uniform(6, 18)
+            col = [c["shore"], FT["shade"], c["shore2"], c["shore"], FT["mid"], c["shore2"], c["shore"]][j % 7]
+            j += 1
+            g = random.Random(4100 + j)
+            kind = g.random()
+            if kind < 0.16:   # a gap with low shrubs only
+                for q in range(g.randint(2, 3)):
+                    sx_ = x + g.uniform(-rw, rw)
+                    sr = g.uniform(2.5, 4.5)
+                    s.p(smooth_path([(sx_ - sr * 1.3, WATER), (sx_ - sr * 0.6, WATER - sr), (sx_ + sr * 0.5, WATER - sr * 0.8),
+                                     (sx_ + sr * 1.2, WATER)]), c["shore2"] if q % 2 else c["shore"])
+            else:
+                hk = g.uniform(0.75, 1.45)
+                lobes = [(x, rw * 0.62, rw * 0.9 * hk)]   # (cx, half width, height)
+                for q in range(g.randint(1, 3)):
+                    side = -1 if q % 2 == 0 else 1
+                    lobes.append((x + side * rw * g.uniform(0.45, 0.85), rw * g.uniform(0.35, 0.55),
+                                  rw * g.uniform(0.4, 0.75) * hk))
+                lobes.sort(key=lambda t: -t[2])
+                for (lx_, lw_, lh_) in lobes:
+                    sk = g.uniform(-0.25, 0.25)
+                    s.p(smooth_path([(lx_ - lw_ * 1.35, WATER), (lx_ - lw_ * 1.05, WATER - lh_ * 0.55),
+                                     (lx_ - lw_ * 0.4 + sk * lw_, WATER - lh_ * 0.95), (lx_ + sk * lw_, WATER - lh_),
+                                     (lx_ + lw_ * 0.5 + sk * lw_, WATER - lh_ * 0.85), (lx_ + lw_ * 1.1, WATER - lh_ * 0.45),
+                                     (lx_ + lw_ * 1.35, WATER)]), col)
+                # under-shadow: the lower shade-side of the clump in the darkest shore ink
+                if rw > 9 and col != c["shore"]:
+                    s.p(smooth_path([(x - LT * rw * 0.9, WATER), (x - LT * rw * 0.75, WATER - rw * 0.3 * hk),
+                                     (x - LT * rw * 0.2, WATER - rw * 0.22 * hk), (x + LT * rw * 0.2, WATER)]),
+                        c["shore"])
+                if col in (FT["shade"], FT["mid"]):
+                    lx_, lw_, lh_ = lobes[0]
+                    s.p(smooth_path([(lx_ + LT * lw_ * 0.15 - lw_ * 0.5, WATER - lh_ * 0.55), (lx_ + LT * lw_ * 0.3, WATER - lh_ * 0.92),
+                                     (lx_ + LT * lw_ * 0.85, WATER - lh_ * 0.5), (lx_ + LT * lw_ * 0.3, WATER - lh_ * 0.62)]), FT["lit"])
+            x += rw * tr_.choice((0.9, 1.1, 1.3, 2.4, 3.4))
+    tree_strip = tree_strip_c4
     tree_strip()
 
     # ---- lake with the mirrored mountain
@@ -659,7 +711,9 @@ def build(mode, W, H):
     kj.torii(s, tx0, tyb, 104, J["torii"], light=LT)
 
     # ---- stone lantern (night: lit) on the bank
-    lx, ly = 470, 975
+    # g-details-b c4 (audit: the lantern stood in the calm bottom-centre strip): moved onto the left bank,
+    # in front of the kochia, just outside the strip
+    lx, ly = 196, 992
     if mode == "night":
         # c18: a soft falloff (three stops, smaller) so the glow is light, not a translucent disc with an edge
         with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
