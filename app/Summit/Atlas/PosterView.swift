@@ -152,16 +152,7 @@ struct PosterView: View {
                 .minimumScaleFactor(0.6)
                 .padding(.top, compact ? 2 : 4)
                 .padding(.trailing, 64)
-            if compact {
-                Text("\(f.summit) summit · \(f.gain) climb · set off \(f.setOff) · top \(f.top)")
-                    .font(Typo.body(11.5, .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(PlanForm.pencil)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.top, 2)
-            }
-            if !compact { Spacer(minLength: 12) }
+            if !compact { Spacer(minLength: 12) } else { Spacer(minLength: 4) }
             VStack(spacing: 0) {
                 FormRow(label: "Task", firm: taskFocused, compact: compact) {
                     TextField("", text: $model.task,
@@ -204,9 +195,11 @@ struct PosterView: View {
                     }
                 }
             }
-            .padding(.top, compact ? 8 : 0)
+            .padding(.top, 0)
             if compact {
-                Spacer(minLength: 10)
+                Spacer(minLength: 4)
+                compactReadout(f)
+                Spacer(minLength: 4)
             } else {
                 Spacer(minLength: 12)
                 readout(f)
@@ -266,6 +259,24 @@ struct PosterView: View {
             .foregroundStyle(PlanForm.pencil)
             .lineLimit(1)
             .fixedSize()
+    }
+
+    /// The minimum window's readout: the same four numbers on one ruled line, labels inline.
+    private func compactReadout(_ f: PeakFacts) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach([("Summit", f.summit), ("Climb", f.gain), ("Set off", f.setOff), ("Top", f.top)], id: \.0) { c in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(c.0).formLabel()
+                    Text(c.1)
+                        .font(Typo.body(13.5, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(PlanForm.ink)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// The peak's numbers as a printed readout above Begin: four small labels over figures.
