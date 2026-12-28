@@ -88,7 +88,7 @@ NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], grass=[(30, 36, 70), (44, 50, 92), (6
                  saltire=((40, 50, 110), (150, 150, 200)), lamp=(255, 214, 140)))
 
 DUSK = dict(
-    sun_az=250, sun_alt=5, tone_edges=[0.34, 0.66],
+    sun_az=238, sun_alt=12, tone_edges=[0.24, 0.56],
     sky_grad=[(252, 208, 158), (232, 170, 160), (168, 146, 182), (88, 96, 158)], sky_stops=[0, 0.14, 0.45, 1],
     sky=[(252, 208, 158), (244, 188, 152), (226, 168, 160), (196, 152, 172), (160, 138, 178),
          (128, 122, 176), (100, 106, 166), (82, 90, 154)],
@@ -96,14 +96,14 @@ DUSK = dict(
     pal=dict(snow=[(150, 132, 180), (244, 196, 184), (255, 230, 206)],
              rock=[(70, 50, 68), (130, 84, 84), (200, 128, 98)],
              forest=[(36, 44, 60), (46, 56, 66), (60, 68, 72)],
-             grass=[(84, 78, 76), (150, 120, 92), (212, 160, 108)]),
+             grass=[(104, 92, 108), (156, 124, 100), (212, 160, 108)]),
     bank=(32, 30, 46), tuft=(70, 66, 70),
     cult=dict(
-        gorse=(56, 56, 62), gorse_lit=(84, 76, 70), gorse_bloom=(220, 170, 80), bracken=(150, 92, 70),
+        gorse=(84, 76, 92), gorse_lit=(118, 98, 92), gorse_bloom=(220, 170, 80), bracken=(150, 92, 70),
         stone=[(110, 90, 110), (170, 130, 124), (214, 166, 136)], stone_dark=(80, 66, 86), scree=(176, 130, 120),
         slate=[(60, 56, 84), (90, 82, 106)], chimney=(110, 86, 96),
         window=(70, 60, 80), lit_window=(255, 200, 120), tent=(250, 222, 206), tent_shade=(190, 164, 180),
-        parl=(190, 160, 156), parl_roof=(96, 84, 100), tree=[(34, 34, 50), (48, 46, 60), (66, 60, 68)],
+        parl=(190, 160, 156), parl_roof=(96, 84, 100), tree=[(54, 48, 68), (76, 64, 82), (106, 84, 94)],
         trunk=(40, 34, 46), wall=(150, 116, 112), wall_top=(196, 150, 128), road=(90, 80, 96),
         rail=(30, 28, 40), gull=(250, 226, 210), gull_shade=(170, 150, 170),
         cloud=[(255, 222, 196), (236, 180, 170), (190, 150, 176)],
@@ -188,13 +188,23 @@ def repaint_hill(img, sc, lab, ss, style):
     if nb:
         sz = ndi.sum(brack, lb, range(1, nb + 1))
         brack = np.isin(lb, 1 + np.nonzero(sz > 0.0006 * W * H)[0])
-    # the crag face: columnar dolerite in vertical ribs (refs 3, 6), two inks, ribs of uneven width
-    cliff = terr & (mat == T.ROCK) & (h >= 100) & (h < 200) & (d > 600)
+    # the crag face: columnar dolerite in vertical ribs (refs 3, 6), two inks, ribs of uneven width; its foot is
+    # ragged (scree fans and grass tongues), never the level 100 m contour (c1 zoom: read as a ruler)
+    qx = max(2, int(3 * ss))
+    xs_ = (np.arange(W) // qx) * qx
+    foot_h = 100 + 10 * (np.interp(xs_, np.arange(W), _vnoise2(1, W, 0.03 * W, 41)[0]) - 0.5) \
+        + 0 * (np.interp(xs_, np.arange(W), _vnoise2(1, W, 0.008 * W, 42)[0]) - 0.5)
+    rockish = terr & (mat == T.ROCK)
+    xcol = np.arange(W)[None, :]
+    regrass = rockish & ((h < foot_h[None, :] + 4) | ((xcol > (sc.summit_x + 0.06) * W) & (xcol < 0.82 * W) & (h < 170)))
+    arr[regrass] = allg[regrass]
+    mat = np.where(regrass, T.GRASS, mat)
+    cliff = terr & (mat == T.ROCK) & (h >= 100) & (h < 170) & (d > 600)
     q = max(2, int(0.006 * W))
     xq = np.arange(W) // q
     rib = (((xq * 2654435761) % 1000) / 1000.0 < 0.42) | (((xq // 3) * 40503 % 7) == 0)
     rk = ink("rock", np.zeros_like(tone))
-    sel = cliff & rib[None, :] & (tone >= 1) & (np.arange(W)[None, :] > (sc.summit_x + 0.1) * W)
+    sel = cliff & rib[None, :] & (tone >= 1) & (np.arange(W)[None, :] > (sc.summit_x + 0.05) * W)
     arr[sel] = rk[sel]
     # the Radical Road: a pale path along the foot of the scree apron
     foot = scree & ~np.roll(scree, -max(1, int(ss)), axis=0)
