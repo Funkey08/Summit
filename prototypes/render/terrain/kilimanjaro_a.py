@@ -29,6 +29,11 @@ from tlib import detail_a as D  # noqa: E402
 
 SUN = "right"          # sun az 165 from a north-looking view: light from the front right
 K.acacia = lambda *a, **k: None          # last night's flat acacia silhouettes: redrawn below as layered canopies
+# c5 (audit-c4: "a row of identical white scallops with a hard outline, like a paper frill", x 0-1280 y 500-590):
+# the belt breaks into banks of different lengths (five gaps), heaps swell and thin along it (stronger envelope),
+# cusps rounded wider, the underside more ragged, no small lobe standing tall
+K.BELT.update(gaps=((0.09, 0.035), (0.27, 0.03), (0.47, 0.02), (0.66, 0.04), (0.86, 0.03)), taper=0.06,
+              envelope=0.75, smooth=0.016, rag=0.32, lift_cap=0.35)
 
 DAY = dict(K.DAY, village=None)
 NIGHT = dict(K.NIGHT, village=None)
