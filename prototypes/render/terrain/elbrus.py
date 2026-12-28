@@ -71,6 +71,7 @@ def day_style(tod="noon"):
 
 
 DAY = day_style("noon")
+LAND_N = dict(LAND, mode=11, min_area=1400)          # night: calmer label regions (snow/rock edges speckle more)
 NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=80, moon=(0.0, 20.0, 9.0), moon_xy=(0.88, 0.12)),
                   moon_light=False, tod="night")
 # dusk: the domes glow pink-gold at sunset (notes), the crest already in shadow
@@ -355,7 +356,8 @@ def main():
             sc.cast(2560, 1640)
             for hour, st in shots:
                 mo = motion.Motion(PEAK, hour)
-                T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+                T.render(sc, st, LAND if st is not NIGHT else LAND_N, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png",
+                         extras(st, mo))
                 if mo.items:
                     mo.save(T.OUT, scale_to=(1280, 820))
     if "wall" in which:
