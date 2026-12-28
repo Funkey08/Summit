@@ -39,6 +39,17 @@ struct AtlasView: View {
                     AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
+                    if let id = model.atlasSlip, let l = labels.first(where: { $0.id == id }) {
+                        // The slip is laid out in the whole map area (inset a little), beside its pin.
+                        PinSlipPlacement(anchor: l.point, keepClear: Self.pinBox(l.point).union(l.rect.insetBy(dx: -6, dy: -3)), margin: 10) {
+                            AtlasSlip(id: id, close: { closeSlip() })
+                                .contentShape(Rectangle())
+                                .onTapGesture {}
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .id(id)
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                    }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .coordinateSpace(.named(Self.space))
@@ -56,24 +67,20 @@ struct AtlasView: View {
                     }
                 }
             }
-            // The 1100 pt window has no room for the full 360 pt scale beside the route panel (the row
-            // overflowed and pushed the scale onto the window's left edge): narrow the scale there.
-            ViewThatFits(in: .horizontal) {
-                bottomRow(scaleWidth: 360)
-                bottomRow(scaleWidth: 288)
-                bottomRow(scaleWidth: 250)
-                // With the scale on the logo's 86 pt edge the 1100 pt window needs a tighter row.
-                bottomRow(scaleWidth: 250, gap: 18)
-                bottomRow(scaleWidth: 230, gap: 18)
+            // Map first: the route panel is gone; the time choice is one printed scale bar along the map's foot.
+            AtlasScaleBar(minutes: model.plan.minutes) { m in
+                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
+                    model.selectDuration(m)
+                    if let s = model.atlasSlip, model.entry(s)?.minutes == m { model.atlasFocus = nil }
+                }
             }
-            // The time scale starts on the SUMMIT logo's left edge and the route panel ends with the tabs'
-            // right edge (the map art itself does not move).
             .padding(.leading, TopBar.leading)
             .padding(.trailing, 24)
-            .padding(.bottom, 24)
-            .padding(.top, 8)
+            .padding(.bottom, 18)
+            .padding(.top, 2)
         }
         .background(Palette.sand)
+        .onExitCommand { if model.atlasSlip != nil { closeSlip() } }
         .onAppear {
             if world.isEmpty { world = WorldDots.load(from: model.library?.directory)?.cells() ?? [] }
             from = state
@@ -89,16 +96,15 @@ struct AtlasView: View {
         }
     }
 
-    /// The time scale and the route panel under the map.
-    private func bottomRow(scaleWidth: CGFloat, gap: CGFloat = 28) -> some View {
-        HStack(alignment: .top, spacing: gap) {
-            TimeScale(minutes: model.plan.minutes) { m in
-                withAnimation(Motion.respecting(reduceMotion, Motion.standard)) { model.selectDuration(m) }
-            }
-            .frame(width: scaleWidth)
-            .padding(.top, 14)
-            Spacer(minLength: 0)
-            RoutePanel()
+    /// The box a pin draws in (the slip never covers it).
+    static func pinBox(_ p: CGPoint) -> CGRect {
+        CGRect(x: p.x - 9, y: p.y - 10, width: 18, height: 18)
+    }
+
+    private func closeSlip() {
+        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) {
+            model.atlasSlip = nil
+            model.atlasFocus = nil
         }
     }
 
@@ -106,7 +112,7 @@ struct AtlasView: View {
     static func mapRect(in size: CGSize) -> CGRect {
         let latSpan = WorldDots.latTop - WorldDots.latBottom
         let aspect = 360 / latSpan
-        let avail = CGRect(x: 32, y: 4, width: size.width - 64, height: size.height - 8)
+        let avail = CGRect(x: 24, y: 4, width: size.width - 48, height: size.height - 8)
         var w = avail.width, h = w / aspect
         if h > avail.height { h = avail.height; w = h * aspect }
         return CGRect(x: avail.midX - w / 2, y: avail.minY + (avail.height - h) / 2, width: w, height: h)
@@ -120,9 +126,14 @@ struct AtlasView: View {
             withAnimation(anim) {
                 model.selectPeak(id)
                 model.atlasFocus = e.minutes == model.plan.minutes ? nil : id
+                // A second click on the open pin folds its slip away.
+                model.atlasSlip = model.atlasSlip == id ? nil : id
             }
-        } else if model.atlasFocus != nil {
-            withAnimation(anim) { model.atlasFocus = nil }
+        } else if model.atlasFocus != nil || model.atlasSlip != nil {
+            withAnimation(anim) {
+                model.atlasFocus = nil
+                model.atlasSlip = nil
+            }
         }
     }
 }
@@ -217,17 +228,18 @@ struct AtlasMarkers: View, Animatable {
                 return (l, a.size + (b.size - a.size) * t, a.fill.mixed(b.fill, Double(t)),
                         a.outline + (b.outline - a.outline) * Double(t), a.ring + (b.ring - a.ring) * Double(t))
             }
-            // Small markers first, the chosen one on top.
-            for (l, s, fill, outline, ring) in styled.sorted(by: { $0.1 < $1.1 }) {
+            // Small markers first, the chosen one on top. The chosen time's peaks stand as printed
+            // map pins (accent when chosen), the other lengths as quiet dots; both fit the label room.
+            for (l, s, fill, _, ring) in styled.sorted(by: { $0.1 < $1.1 }) {
                 let c = l.point
-                var tri = Path()
-                tri.move(to: CGPoint(x: c.x - s, y: c.y + s * 0.7))
-                tri.addLine(to: CGPoint(x: c.x, y: c.y - s))
-                tri.addLine(to: CGPoint(x: c.x + s, y: c.y + s * 0.7))
-                tri.closeSubpath()
-                ctx.fill(tri, with: .color(fill.color))
-                if outline > 0.01 {
-                    ctx.stroke(tri, with: .color(Palette.ink2.opacity(0.75 * outline)), lineWidth: 0.9)
+                let pin = min(1, max(0, (s - 3.8) / 2.2))
+                if pin < 0.999 {
+                    let r: CGFloat = 2.4
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                             with: .color(Palette.mutedOnSand.opacity(0.62 * (1 - pin))))
+                }
+                if pin > 0.001 {
+                    AtlasPin.draw(in: ctx, at: c, size: s, fill: fill.color, opacity: pin)
                 }
                 if ring > 0.01 {
                     let r = s + 6
@@ -511,5 +523,295 @@ struct RoutePanel: View {
     private func rowValue(_ s: String) -> some View {
         Text(s).font(Typo.body(12.5, .semibold)).monospacedDigit().foregroundStyle(Palette.ink).gridColumnAlignment(.trailing)
             .contentTransition(.numericText())
+    }
+}
+
+/// A printed map pin: a round head on a short point, with a paper eye and a tiny ground tick.
+/// It fits the marker room the labels keep clear of (tip at +0.72 s, head top at -1.0 s).
+enum AtlasPin {
+    static func draw(in ctx: GraphicsContext, at c: CGPoint, size s: CGFloat, fill: Color, opacity: Double) {
+        let r = s * 0.58
+        let hc = CGPoint(x: c.x, y: c.y - s * 0.42)
+        let tip = CGPoint(x: c.x, y: c.y + s * 0.72)
+        var tick = Path()
+        tick.move(to: CGPoint(x: tip.x - s * 0.42, y: tip.y))
+        tick.addLine(to: CGPoint(x: tip.x + s * 0.42, y: tip.y))
+        ctx.stroke(tick, with: .color(Palette.ink2.opacity(0.4 * opacity)), lineWidth: 1)
+        var p = Path(ellipseIn: CGRect(x: hc.x - r, y: hc.y - r, width: r * 2, height: r * 2))
+        p.move(to: CGPoint(x: hc.x - r * 0.7, y: hc.y + r * 0.5))
+        p.addLine(to: tip)
+        p.addLine(to: CGPoint(x: hc.x + r * 0.7, y: hc.y + r * 0.5))
+        p.closeSubpath()
+        ctx.fill(p, with: .color(fill.opacity(opacity)))
+        let e = r * 0.38
+        ctx.fill(Path(ellipseIn: CGRect(x: hc.x - e, y: hc.y - e, width: e * 2, height: e * 2)),
+                 with: .color(Palette.paper.opacity(opacity)))
+    }
+}
+
+/// Places one view (the slip) beside an anchor inside the container: right of the pin when
+/// there is room, else left, else above or below; always clamped inside, never over `keepClear`.
+struct PinSlipPlacement: Layout {
+    var anchor: CGPoint
+    var keepClear: CGRect
+    var margin: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let v = subviews.first else { return }
+        let s = v.sizeThatFits(.unspecified)
+        let r = Self.frame(size: s, keepClear: keepClear.offsetBy(dx: bounds.minX, dy: bounds.minY),
+                           area: bounds.insetBy(dx: margin, dy: margin))
+        v.place(at: r.origin, proposal: ProposedViewSize(s))
+    }
+
+    static func frame(size s: CGSize, keepClear k: CGRect, area: CGRect, gap: CGFloat = 14) -> CGRect {
+        let clampY = { (y: CGFloat) in min(max(area.minY, y), area.maxY - s.height) }
+        // Beside the pin, its top a little above the pin so the slip reads as hung from it.
+        let y = clampY(k.minY - 22)
+        if k.maxX + gap + s.width <= area.maxX { return CGRect(x: k.maxX + gap, y: y, width: s.width, height: s.height) }
+        if k.minX - gap - s.width >= area.minX { return CGRect(x: k.minX - gap - s.width, y: y, width: s.width, height: s.height) }
+        let x = min(max(area.minX, k.midX - s.width / 2), area.maxX - s.width)
+        let above = k.minY - gap - s.height
+        let yy = above >= area.minY ? above : clampY(k.maxY + gap)
+        return CGRect(x: x, y: yy, width: s.width, height: s.height)
+    }
+}
+
+/// The paper slip pinned beside a peak: a small poster (opens the big poster), the name in the
+/// poster face, flag and country, height and trail, set-off and season, the task and Begin.
+struct AtlasSlip: View {
+    var id: String
+    var close: () -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.posterNamespace) private var posterNS
+    @State private var thumbHover = false
+
+    static let width: CGFloat = 292
+    static let thumb = CGSize(width: 268, height: 128)
+
+    var body: some View {
+        @Bindable var model = model
+        if let m = model.mountain(id) {
+            let f = PeakFacts(mountain: m, look: model.look)
+            let fits = m.minutes == model.plan.minutes
+            VStack(alignment: .leading, spacing: 0) {
+                thumbnail(m)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(m.name)
+                        .font(Typo.poster(25))
+                        .tracking(Typo.posterTracking(25))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
+                    Text("\(m.minutes) min")
+                        .font(Typo.body(12, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(fits ? Palette.accentInk : Palette.muted)
+                        .fixedSize()
+                }
+                .padding(.top, 10)
+                HStack(spacing: 6) {
+                    FlagView(code: m.countryCode, height: 10)
+                    Text("\(m.country) · \(f.summit)")
+                        .font(Typo.body(12))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(1)
+                }
+                .padding(.top, 3)
+                Text("\(m.trail.name) · set off \(f.setOff), top \(f.topMarked)")
+                    .font(Typo.body(12))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.top, 2)
+                perforation.padding(.vertical, 10)
+                VStack(alignment: .leading, spacing: 4) {
+                    LookControls(mountain: m, look: $model.look, only: .setOff, printed: true)
+                    LookControls(mountain: m, look: $model.look, only: .season, printed: true)
+                }
+                .padding(.leading, -6)
+                if fits {
+                    TextField("", text: $model.task, prompt: Text("Today I'm working on…").foregroundStyle(Palette.muted))
+                        .textFieldStyle(.plain)
+                        .font(Typo.body(13, .medium))
+                        .foregroundStyle(Palette.ink)
+                        .padding(.vertical, 6)
+                        .overlay(alignment: .bottom) { Rectangle().fill(Palette.ink2.opacity(0.35)).frame(height: 1) }
+                        .padding(.top, 8)
+                        .accessibilityLabel("Task")
+                    Button("Begin the climb") {
+                        model.selectPeak(m.id)
+                        model.openPermitForPlan()
+                    }
+                    .buttonStyle(FilledButtonStyle(fill: Palette.ink2, height: 34, font: Typo.body(13, .semibold)))
+                    .keyboardShortcut(.defaultAction)
+                    .padding(.top, 10)
+                } else {
+                    Text("A \(m.minutes)-minute climb; your time is \(model.plan.minutes) min.")
+                        .font(Typo.body(12))
+                        .foregroundStyle(Palette.muted)
+                        .padding(.top, 8)
+                    Button("Choose \(m.minutes) min") {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
+                            model.selectDuration(m.minutes)
+                            model.selectPeak(m.id)
+                            model.atlasFocus = nil
+                        }
+                    }
+                    .buttonStyle(OutlineButtonStyle(height: 34))
+                    .padding(.top, 8)
+                }
+            }
+            .padding(12)
+            .frame(width: Self.width, alignment: .leading)
+            .background {
+                ZStack {
+                    // Offset paper shadow, no blur.
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Palette.ink2.opacity(0.16))
+                        .offset(x: 3, y: 4)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Palette.paper)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .strokeBorder(Palette.rule, lineWidth: 1)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Palette.ink2)
+                        .frame(width: 22, height: 22)
+                        .background(RoundedRectangle(cornerRadius: 11, style: .circular).fill(Palette.paper.opacity(0.92)))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .padding(18)
+                .help("Close (Esc)")
+                .accessibilityLabel("Close the slip")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("\(m.name), \(m.minutes)-minute climb")
+        }
+    }
+
+    private func thumbnail(_ m: Mountain) -> some View {
+        ZStack {
+            if model.poster != m.id {
+                Button {
+                    withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
+                } label: {
+                    ScaledScene(renderSize: Self.thumb, scene: SceneHost(mountain: m, progress: 0, look: model.look))
+                        .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+                        .overlay(alignment: .bottomTrailing) {
+                            Label("Poster", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .font(Typo.body(11, .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .frame(height: 22)
+                                .background(RoundedRectangle(cornerRadius: 11, style: .circular).fill(Palette.glass))
+                                .padding(6)
+                                .opacity(thumbHover ? 1 : 0)
+                        }
+                }
+                .buttonStyle(PressableStyle())
+                .onHover { h in withAnimation(Motion.quick) { thumbHover = h } }
+                .help("Open the poster")
+                .accessibilityLabel("Open the poster of \(m.name)")
+                .posterMatch(m.id, in: posterNS)
+            }
+        }
+        .frame(width: Self.thumb.width, height: Self.thumb.height)
+    }
+
+    /// A printed perforation, like the tear line of a tag.
+    private var perforation: some View {
+        Canvas { ctx, sz in
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: sz.height / 2))
+            p.addLine(to: CGPoint(x: sz.width, y: sz.height / 2))
+            ctx.stroke(p, with: .color(Palette.ink2.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        }
+        .frame(height: 2)
+    }
+}
+
+/// The time choice as one quiet printed scale bar along the map's foot, with the legend.
+struct AtlasScaleBar: View {
+    var minutes: Int
+    var choose: (Int) -> Void
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 18) {
+            Text("Minutes of focus").kickerStyle(Palette.mutedOnSand, size: 10.5).fixedSize()
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 0) {
+                    ForEach(Array(Durations.all.enumerated()), id: \.element) { i, d in
+                        Button { choose(d) } label: {
+                            ZStack {
+                                Rectangle().fill(i % 2 == 0 ? Palette.ink2 : Palette.panel)
+                                if d == minutes {
+                                    Rectangle().fill(Palette.accent).matchedGeometryEffect(id: "seg", in: ns)
+                                }
+                            }
+                            .frame(height: 8)
+                            .contentShape(Rectangle().inset(by: -8))
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityLabel("\(d) minutes")
+                        .accessibilityAddTraits(d == minutes ? .isSelected : [])
+                    }
+                }
+                .overlay(Rectangle().strokeBorder(Palette.ink2, lineWidth: 1.2))
+                HStack(spacing: 0) {
+                    ForEach(Durations.all, id: \.self) { d in
+                        Button { choose(d) } label: {
+                            Text("\(d)")
+                                .font(Typo.body(12, d == minutes ? .bold : .regular))
+                                .monospacedDigit()
+                                .foregroundStyle(d == minutes ? Palette.accentInk : Palette.ink2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityHidden(true)
+                    }
+                }
+            }
+            .frame(width: 300)
+            .padding(.top, 6)
+            Spacer(minLength: 12)
+            HStack(spacing: 16) {
+                legend(pin: Palette.accent, "Chosen climb")
+                legend(pin: Palette.ink2, "Fits your time")
+                legend(pin: nil, "Other lengths")
+            }
+            .fixedSize()
+        }
+        .frame(height: 40)
+    }
+
+    private func legend(pin: Color?, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Canvas { ctx, sz in
+                let c = CGPoint(x: sz.width / 2, y: sz.height / 2 + 1)
+                if let pin {
+                    AtlasPin.draw(in: ctx, at: c, size: 6, fill: pin, opacity: 1)
+                } else {
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.4, y: c.y - 2.4, width: 4.8, height: 4.8)),
+                             with: .color(Palette.mutedOnSand.opacity(0.62)))
+                }
+            }
+            .frame(width: 14, height: 16)
+            Text(text).font(Typo.body(11.5)).foregroundStyle(Palette.mutedOnSand).fixedSize()
+        }
     }
 }

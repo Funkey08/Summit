@@ -108,6 +108,11 @@ enum SnapshotRunner {
             ("03-atlas", { m in m.tab = .atlas }),
             ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
+            // Pins and a paper slip (c-atlas-pins): the slip at a chosen peak, at a peak of another length,
+            // and at a pin near the map's bottom-right corner (the slip clamps inside the map).
+            ("04p-atlas-pin-slip", { m in m.tab = .atlas; m.selectPeak("matterhorn"); m.atlasSlip = "matterhorn" }),
+            ("05p-atlas-pin-slip-other", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro"; m.atlasSlip = "kilimanjaro" }),
+            ("04q-atlas-pin-slip-edge", { m in m.tab = .atlas; m.atlasFocus = "observation-hill"; m.atlasSlip = "observation-hill" }),
             ("06-permit-before-tear", { m in m.openPermitForPlan() }),
             ("07-permit-after-tear", { m in m.snapshotPermitTorn = true; m.openPermitForPlan() }),
             ("07b-permit-mid-tear", { m in m.snapshotPermitTear = 0.55; m.openPermitForPlan() }),
