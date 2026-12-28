@@ -39,7 +39,7 @@ NIGHT = dict(NOON,
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
     far="#c7b8c8", rock="#b8909a", rock_sh="#9c7888", snow="#ffe1cc", snow_sh="#e9bfbd", tahoma="#94707e",
-    lake="#a59cc4", refl="#c3b0c8", refl_snow="#f6d8cc", shadow=(40, 22, 48))
+    lake="#a59cc4", refl="#c3b0c8", refl_snow="#f6d8cc", shadow=(40, 22, 48), dawn=True)
 
 MOON = (1170.0, 94.0)
 
@@ -75,6 +75,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(1180, 410, 90, n=90), p["sky0"])
+        sc.add(circle(1180, 410, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(1180, 410, 33, n=60), p["sun"])
     else:
         sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
         sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)
@@ -82,13 +86,16 @@ def build(p, night):
     # shade cut along the right flank, Little Tahoma as a darker crag on the right shoulder
     vx, vy = volcano()
     sc.add(band(vx, vy, 640.0), p["rock"], sh=4.5)
-    d = 70 + 90 * np.clip(1 - np.abs(vx - 760) / 420, 0, 1)
-    d = d + 34 * np.cos((vx - 760) / 44.0) ** 2 * np.clip(1 - np.abs(vx - 760) / 460, 0, 1)
-    d = smooth(d, 21)
+    d = 208 + 60 * np.clip(1 - np.abs(vx - 760) / 420, 0, 1)
+    for gx, gd, gw in ((560, 50, 40), (700, 66, 46), (850, 58, 42), (1000, 40, 36)):
+        d = d + gd * np.maximum(0.0, 1 - np.abs(vx - gx) / gw)
     tah = (vx > 950) & (vx < 1060)
     bot = np.minimum(vy + d, 600.0)
     sc.add(band(vx, vy, bot), p["snow"], sh=2)
-    slope_shade(sc, vx, vy, 80, p["snow_sh"], thresh=0.3)
+    # one straight shade plane down the right flank (east side), its lower edge a straight cut
+    m = vx > 820
+    ramp = np.clip((vx[m] - 820) / 300.0, 0, 1)
+    sc.add(band(vx[m], vy[m], np.minimum(vy[m] + 110 * ramp ** 0.8, bot[m])), p["snow_sh"])
     sel = tah
     for r in runs(sel):
         env = np.sin(np.linspace(0, math.pi, len(r))) ** 0.9
@@ -109,6 +116,16 @@ def build(p, night):
             ((180, 580, 34), (720, 576, 30), (1010, 582, 36))], p["snag"], sh=1.2)
     rx2, ry2 = wavy(-20, W + 20, 596, 8, 2.3, seed=133)
     sc.add(band(rx2, ry2, 700.0), p["ridge2"], sh=3)
+    # nearer row of firs on the lake's far shore, bigger, with a few silver snags
+    firs = []
+    for i in range(44):
+        x = rnd.uniform(-10, 1290)
+        y = float(np.interp(x, rx2, ry2)) + rnd.uniform(8, 30)
+        firs.append((x, y, rnd.uniform(36, 58)))
+    for x, y, h in sorted(firs, key=lambda t: t[1]):
+        spruce(sc, x, y, h, p, tone="fir2" if int(x) % 3 else "fir")
+    sc.add([[(x - 1.5, y), (x - 0.7, y - h), (x + 0.7, y - h), (x + 1.5, y)] for x, y, h in
+            ((330, 622, 46), (880, 618, 40), (1130, 624, 50))], p["snag"], sh=1.2)
     # Reflection Lake: partial mirror (dark fir band, then the snowy top squeezed), ripples
     ly0 = 630.0
     sc.add(rect(-20, ly0, W + 20, 724), p["lake"], sh=0)
