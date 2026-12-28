@@ -125,6 +125,27 @@ def land_detail(img, sc, lab, R, tod, s):
                    strength=0.55 if tod == "night" else 1.0,
                    lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206))
     fo = (mat == T.FOREST) & (d < 15000)
+    # lichen and rust on the near crag (notes: Riffelhorn serpentinite with pale lichen patches and rust streaks):
+    # small irregular clusters of 3 lobes, sized by nearness, by day only
+    near_rock = rock & (d < 1600)
+    if tod != "night" and near_rock.any():
+        rng = np.random.default_rng(41)
+        ys, xs = np.nonzero(near_rock)
+        dr = ImageDraw.Draw(img)
+        a_ = np.asarray(img)
+        for i in rng.choice(len(ys), size=min(16, len(ys)), replace=False):
+            y, x = ys[i], xs[i]
+            base_c = tuple(int(v) for v in a_[y, x])
+            col = P.mix(base_c, (206, 192, 120), 0.32) if rng.random() < 0.7 else P.mix(base_c, (176, 92, 52), 0.30)
+            r = s * (4 + 6 * float(np.clip(1 - d[y, x] / 1600, 0, 1)))
+            th = 1.4 * s
+            for k in range(3):                          # flat dashes along the ledges' dip, not round pads
+                ox, oy = rng.normal(0, r * 0.9), k * th * 2.2 - th * 2.2
+                L_ = r * rng.uniform(0.6, 1.1)
+                x0_, y0_ = x + ox - L_, y + oy - 0.22 * L_
+                x1_, y1_ = x + ox + L_, y + oy + 0.22 * L_
+                if near_rock[int(np.clip(y + oy, 0, H - 1)), int(np.clip(x + ox, 0, W - 1))]:
+                    dr.polygon([(x0_, y0_), (x1_, y1_), (x1_ - th, y1_ + th), (x0_ + th, y0_ + th)], fill=col)
     if fo.any():
         img = D.forest_texture(img, fo, dist, ppr, R["forest_larch"] if tod != "night" else R["forest_spruce"], SUN,
                                seed=5, tree_m=16.0, min_h=5.0, max_h=22.0, fade_km=(2.0, 10.0))
@@ -266,10 +287,15 @@ def extras(style, mo):
         kmask[int(0.955 * H):] = False
         ktop = float(min(b for b in ky)) * H
         alp = (P.mix(R["forest_spruce"][0], (20, 30, 30), 0.2), (222, 96, 140) if not is_night else (70, 60, 110))
-        img = D.meadow(img, kmask, ktop, H * 0.95, [P.mix(body, (16, 30, 24), 0.35), R["meadow_alpine"][1]], seed=17,
+        kinks = ([P.mix(body, (16, 30, 24), 0.35), R["meadow_alpine"][1]] if not is_night
+                 else [P.mix(body, (140, 144, 206), 0.22), P.mix(body, (8, 8, 24), 0.3)])     # moonlit tuft tips
+        img = D.meadow(img, kmask, ktop, H * 0.95, kinks, seed=17,
                        flowers=None if is_night else [((44, 60, 172), 0.6), ((246, 244, 236), 0.4)], density=1.1 if not is_night else 0.6,
                        shrub=alp, patch=P.mix(body, (16, 30, 24), 0.15))
         dr = ImageDraw.Draw(img)
+        if is_night:                                   # moonlit rim along the knoll's crest (designed night)
+            rim = [(a * W, b * H + 1.5 * s) for a, b in zip(kx, ky) if a < 0.995]
+            dr.line(rim, fill=P.mix(body, (150, 152, 214), 0.40), width=int(3 * s), joint="curve")
         # larch stand behind the hamlet (ragged top, groups with gaps)
         forests.edge_spires(img, 0.70 * W, 0.99 * W, lambda x: top(x) + 6 * s, "larch", R["forest_larch"], sun=SUN,
                             tree_h=34, seed=7, group=(2, 5), gap=(2, 6))
