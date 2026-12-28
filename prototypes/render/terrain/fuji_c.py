@@ -153,7 +153,7 @@ def extras(style):
                 x = int(xx)
                 y = int(np.clip(row_y + rng.integers(-3, 4), 0, H - 1))
                 d = float(dist[y, x])
-                h = float(np.clip(16.0 * ppm(sc, d), 30, 54))       # cycle 4: no crowns under ~11 app px (carpet)
+                h = float(np.clip(16.0 * ppm(sc, d), 34, 58))       # cycle 4: no crowns under ~11 app px (carpet)
                 step = h * rng.uniform(0.55, 0.85)
                 if belt[y, x] and stands[y, x]:
                     edge = stand_n[y, x] < 0.48                  # ragged stand edges thin out
