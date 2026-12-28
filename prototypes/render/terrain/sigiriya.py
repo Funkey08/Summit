@@ -260,7 +260,7 @@ def paint_route(img, sx, sy, hc, ink):
     X = lambda uu: sx + uu * hc          # noqa: E731
     Y = lambda vv: sy + vv * hc          # noqa: E731
     pale = ink["path"] if ink.get("lamp") is None else P.mix(ink["rock_lit"], ink["rock_mid"], 0.5)
-    pts = [(X(uu), Y(0.72 - 0.06 * (uu + 0.7) / 1.5 + 0.05 - 0.015 * (uu + 0.72) / 1.6 + 0.02))
+    pts = [(X(uu), Y(0.72 - 0.06 * (uu + 0.7) / 1.5 - 0.014))      # the gallery ledge just above the wall's coping
            for uu in np.linspace(-0.72, 0.86, 9)]
     d.line(pts, fill=pale, width=int(2.4 * u))
     tx0, tx1, ty = X(-1.02), X(-0.70), Y(0.84)
