@@ -234,6 +234,14 @@ def build(p, night):
     tx0 = 1170
     ty0 = float(np.interp(tx0, bx, by)) + 10
     sc.add([(tx0 - 30, ty0), (tx0, ty0 - 30), (tx0 + 30, ty0)], p["tent"], sh=2)
+    if night:
+        # a small campfire by the tent and the photographer's headlamp
+        fx1, fy1 = tx0 + 52, ty0 + 2
+        sc.add([(fx1 - 9, fy1), (fx1 - 5, fy1 - 9), (fx1 - 2, fy1 - 5), (fx1, fy1 - 15), (fx1 + 3, fy1 - 6), (fx1 + 6, fy1 - 10),
+                (fx1 + 9, fy1)], p["lamp"])
+        sc.add([(fx1 - 4, fy1), (fx1 - 1, fy1 - 7), (fx1 + 2, fy1 - 3), (fx1 + 4, fy1)], (250, 140, 60))
+        sc.add([rect(fx1 - 12, fy1, fx1 + 12, fy1 + 3)], p["moose"])
+        sc.add(circle(px, py - 46, 2.0, n=8), p["lamp"])
     if not night:
         for x, y, s in ((400, 360, 1.5), (440, 340, 1.3), (480, 352, 1.4), (520, 334, 1.2)):
             crane_bird(sc, x, y + 140, s, p)
