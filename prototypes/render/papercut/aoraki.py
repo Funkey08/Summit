@@ -73,15 +73,21 @@ def flax(sc, x, y, h, p, seed=0):
 def tree_fern(sc, x, y, h, p, seed=0):
     rnd = random.Random(seed)
     sc.add([(x - h * 0.03, y), (x - h * 0.025, y - h), (x + h * 0.025, y - h), (x + h * 0.03, y)], p["trunk"], sh=2)
+    # skirt of dead brown fronds hanging under the crown (says tree fern, not palm)
+    sk = []
+    for i in range(7):
+        a = -math.pi / 2 + (i / 6 - 0.5) * 0.9
+        L = h * 0.24
+        sk.append([(x - h * 0.03, y - h), (x + math.cos(a) * L * 0.6, y - h - math.sin(a) * L), (x + h * 0.03, y - h)])
+    sc.add(sk, p["stalk"], sh=1.2)
     fronds = []
     for i in range(15):
         a = math.pi * (0.02 + 0.96 * i / 14) + rnd.uniform(-0.04, 0.04)
         L = h * rnd.uniform(0.45, 0.6)
-        ex_, ey_ = x + math.cos(a) * L, y - h - math.sin(a) * L * 0.3
-        mx_, my_ = x + math.cos(a) * L * 0.55, y - h - math.sin(a) * L * 0.45 - L * 0.08
-        tx, ty = ex_, ey_ + L * 0.22 * abs(math.cos(a)) + L * 0.05
-        w = h * 0.022
-        fronds.append([(x, y - h - w), (mx_, my_ - w), (tx, ty), (mx_, my_ + w), (x, y - h + w)])
+        mx_, my_ = x + math.cos(a) * L * 0.5, y - h - math.sin(a) * L * 0.32 - L * 0.1
+        tx, ty = x + math.cos(a) * L, y - h - math.sin(a) * L * 0.2 + L * 0.3 * (1 - math.sin(a))
+        w = h * 0.032
+        fronds.append([(x, y - h - w * 0.5), (mx_, my_ - w), (tx, ty), (mx_, my_ + w), (x, y - h + w * 0.5)])
     sc.add(fronds[::2], p["fern"], sh=1.8)
     sc.add(fronds[1::2], p["fern2"], sh=1.8)
 
