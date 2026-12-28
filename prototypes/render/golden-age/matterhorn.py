@@ -147,7 +147,7 @@ def build(mode, W, H):
     # stand on ground (no glacier gap reading as a hanging curtain or arches); lit on the light's side, grained
     _apr = [(x, 640 + 10 * math.sin(x / 31.0) + 6 * math.sin(x / 11.0) + 4) for x in range(int(sx + 330), 290, -10)]
     _apr_d = path(_apr + [(290, 700), (int(sx + 400), 700)])
-    s.p(_apr_d, _mix0(c["east_dark"], c["foot"], 0.55))
+    s.p(_apr_d, _mix0(c["east_dark"], c["foot"], 0.55) if c["light"] == "left" else _mix0(c["north"], c["foot"], 0.5))
     _ag = random.Random(4242)
     _ac = s.clip(_apr_d)
     s.add(f'<g clip-path="url(#{_ac})">')
