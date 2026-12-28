@@ -1,0 +1,620 @@
+"""Victoria Peak (552 m), Hong Kong, from the Avenue of Stars, Tsim Sha Tsui (references/victoria-peak, refs 1-6).
+
+The Peak's multi-humped forested ridge (masts on the summit hump, the anvil Peak Tower on Victoria Gap) over the
+Mid-Levels' white residential towers and the Central/Admiralty skyline (Bank of China, Two IFC, the Observation
+Wheel, The Center), Victoria Harbour with a Star Ferry, a red-sailed junk and a sampan, the TST promenade railing,
+lamp posts and a banyan in front. Noon and 21:00.
+
+Run: nice uv run --with pillow --with numpy python prototypes/pixel/set/victoria-peak.py --out <dir>
+     [--export assets/pixel/victoria-peak-set --check]
+"""
+import argparse, json, math, os, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import (W, H, layer, put, rng, vnoise, Palette, paint_sky, paint_orb, star_field, draw_stars,
+                    cloud_sprite, blit, save_still, check_png, check_frame, mark, export_scene)
+
+PEAK = 'victoria-peak'
+FRAME_MS, NF = 90, 24
+WL = 150          # far waterline (harbourfront wall foot)
+RAIL = 183        # promenade railing top
+HOURS = {'noon': '12.00', 'night': '21.00'}
+
+PAL = {
+    'noon': dict(
+        sky=['#4f86c6', '#5e95cf', '#72a5d6', '#8ab5dc', '#a3c4df', '#bccfdd'],
+        sun='#fffbea', cloud=['#ffffff', '#e4ebf1', '#c3d0de', '#a2b3c8'],
+        forest=['#6f927f', '#56796b', '#42645a', '#30504a'],
+        slab=['#f2eee4', '#d9d4c8', '#b7b4ae', '#9a9ca0'],
+        glass=['#a9bfd0', '#8aa4bb', '#6e88a2', '#55708c', '#3f5874'],
+        steel=['#8c8f96', '#6c707a', '#53586a'],
+        ifc=['#d8e3ea', '#b5c6d3', '#93a8ba'],
+        warm=['#d8b88a', '#b8956a'], red='#b8423a', green='#5f8f5a',
+        win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a',
+        water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
+        ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
+        deck=['#cfc6b8', '#bbb2a4', '#a69e92'], rail=['#7f8790', '#4f5660'],
+        banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#54483e'],
+        people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', lamp='#4a5058', lampg='#e9e4d2',
+        star='#ffffff', star2='#ffffff',
+    ),
+    'night': dict(
+        sky=['#060a1a', '#0b1226', '#121a33', '#1b2441', '#28304f', '#3a3a5c'],
+        sun='#f3efd8', cloud=['#4c5270', '#3e4462', '#323853', '#272c44'],
+        forest=['#1c2a30', '#16232a', '#111c22', '#0c151a'],
+        slab=['#3c4458', '#323a4c', '#2a3142', '#222838'],
+        glass=['#34405a', '#2c374e', '#253044', '#1e283a', '#182030'],
+        steel=['#2c3140', '#242836', '#1c202c'],
+        ifc=['#e8eef4', '#b9c8d8', '#7f93ad'],
+        warm=['#3e3a40', '#2e2b32'], red='#e0443a', green='#1d2a22',
+        win='#ffd27a', lit='#ffe9b0', litw='#f4f6ff', redlit='#ff5a48',
+        water=['#24304a', '#1c2740', '#162036', '#111a2e', '#0c1424'], crest='#3a4868',
+        ferry=['#d8dccc', '#1f4a30', '#14301f'], sail=['#d8503a', '#8a2a22'], hull=['#24181a', '#170f12'],
+        deck=['#4a4a56', '#3e3e4a', '#33333e'], rail=['#5a6070', '#262a34'],
+        banyan=['#2a3a2a', '#1f2c22', '#16201a', '#0e1612'], trunk=['#2a2420', '#1c1816'],
+        people=['#141418', '#5a2a20', '#1f3050', '#6a6050'], kite='#141418', lamp='#20242c', lampg='#ffe6a0',
+        star='#fff8e6', star2='#9aa6c8',
+    ),
+}
+
+
+def smooth_pts(pts):
+    xs = np.arange(W)
+    px, py = zip(*pts)
+    y = np.interp(xs, px, py)
+    # cosine-smooth between knots
+    out = np.zeros(W)
+    for i in range(len(pts) - 1):
+        x0, y0 = pts[i]
+        x1, y1 = pts[i + 1]
+        for x in range(int(x0), min(W, int(x1) + 1)):
+            t = (x - x0) / max(1, x1 - x0)
+            out[x] = y0 + (y1 - y0) * (1 - math.cos(math.pi * t)) / 2
+    return out
+
+
+def rect(img, x0, y0, x1, y1, c):
+    x0, x1 = max(0, int(x0)), min(W, int(x1))
+    y0, y1 = max(0, int(y0)), min(H, int(y1))
+    if x1 > x0 and y1 > y0:
+        img[y0:y1, x0:x1] = c
+
+
+class Scene:
+    def __init__(self, tod):
+        self.night = night = tod == 'night'
+        self.P = P = Palette(PAL[tod], keep_apart=[{'forest', 'glass'}])
+        self.sky = layer()
+        paint_sky(P, self.sky, WL, calm=70)
+        self.orb = (284, 24, 4.6) if night else (286, 20, 5.5)
+        paint_orb(P, self.sky, *self.orb, crescent=night)
+        self.skyset = set(P.ramp('sky'))
+        r = rng(23)
+        self.clouds = [] if night else [
+            dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h) in ((214, 12, 46, 11), (262, 38, 30, 8))]
+        if night:
+            self.clouds = [dict(x=214, y=14, spr=cloud_sprite(P, r, 40, 8))]
+        self.stars = star_field(5, 40, 60)
+        self.ridge = smooth_pts([(0, 100), (22, 92), (50, 82), (72, 86), (98, 78), (122, 83), (140, 80),
+                                 (162, 70), (186, 56), (204, 59), (222, 68), (241, 63), (262, 75), (290, 92),
+                                 (320, 106)])
+        nz = vnoise(31)
+        for x in range(W):           # tree-crown bumps on the skyline, 2-px quantised
+            self.ridge[x] += round((nz((x // 2) * 0.55) - 0.5) * 2.2)
+        self.land = layer()
+        self.lights = layer()
+        self._hill(r)
+        self._midlevels(r)
+        self._skyline(r)
+        self.fg = layer()
+        self._promenade(r)
+
+    # ---- the Peak -------------------------------------------------------------------------------------
+    def _hill(self, r):
+        P, img, night = self.P, self.land, self.night
+        F = P.ramp('forest')
+        n2 = vnoise(77)
+        n3 = vnoise(78)
+        saddles = [72, 122, 140, 222, 262]
+        for x in range(W):
+            top = int(round(self.ridge[x]))
+            slope = self.ridge[min(W - 1, x + 3)] - self.ridge[max(0, x - 3)]
+            for y in range(top, WL):
+                d = y - top
+                v = 1
+                # lit (left-facing, sun to the south-east/high) vs shade slopes
+                if slope < -1.2:
+                    v = 0 if d < 26 else 1
+                elif slope > 1.6:
+                    v = 2
+                # crown clumps: 2x2-quantised noise
+                q = n2(((x // 3) * 7 + (y // 2) * 13) * 0.21)
+                if q > 0.72 and v > 0:
+                    v -= 1
+                elif q < 0.22 and v < 3:
+                    v += 1
+                # gullies falling from the saddles
+                for s in saddles:
+                    gx = s + (y - self.ridge[s]) * 0.18 + (n3(y * 0.08 + s) - 0.5) * 4
+                    if abs(x - gx) < 1.6 and y > self.ridge[s] + 2:
+                        v = 3
+                img[y, x] = F[v]
+            img[top, x] = F[1 if slope < -1.2 else 2]
+        # roads lined with white buildings (Peak Road, Conduit/Barker Road, Old Peak Road)
+        S = P.ramp('slab')
+        roads = [[(8, 108), (40, 101), (70, 98), (100, 96), (130, 94), (140, 85)],
+                 [(150, 100), (175, 92), (205, 90), (236, 86), (262, 92), (292, 104)],
+                 [(140, 85), (160, 80), (176, 74)],
+                 [(206, 72), (226, 76), (242, 72)]]
+        rr = rng(41)
+        for road in roads:
+            for (x0, y0), (x1, y1) in zip(road, road[1:]):
+                n = int(abs(x1 - x0))
+                for i in range(0, n, 1):
+                    x = int(x0 + (x1 - x0) * i / max(1, n))
+                    y = int(round(y0 + (y1 - y0) * i / max(1, n)))
+                    if rr.random() < 0.34 and y > self.ridge[x] + 2:
+                        w = 2 + int(rr.random() * 2)
+                        h = 2 + int(rr.random() * 2)
+                        rect(img, x, y - h, x + w, y, S[1] if not self.night else S[2])
+                        img[y - h:y, x] = S[0] if not self.night else S[1]
+                        if self.night and rr.random() < 0.55:
+                            put(self.lights, x + (1 if w > 2 else 0), y - h + 1, P('win'))
+        # radio masts on the summit hump
+        sx = 186
+        st = int(self.ridge[sx])
+        for mx, mh in ((181, 9), (188, 12), (194, 7)):
+            base = int(self.ridge[mx]) + 1
+            rect(img, mx, base - mh, mx + 2, base, P('slab', 1) if not self.night else P('steel', 1))
+            img[base - mh:base, mx + 1] = P('slab', 3) if not self.night else P('steel', 2)
+            rect(img, mx - 1, base - mh + 3, mx + 3, base - mh + 4, P('slab', 2) if not self.night else P('steel', 2))
+            if self.night:
+                put(self.lights, mx, base - mh, P('redlit'))
+        # Peak Tower: the wok/anvil on Victoria Gap, Peak Galleria below
+        gx = 138
+        gy = int(self.ridge[gx]) + 2
+        rect(img, gx - 9, gy - 3, gx + 9, gy + 2, P('slab', 2))           # galleria
+        rect(img, gx - 9, gy - 3, gx + 9, gy - 2, P('slab', 1))
+        rect(img, gx - 2, gy - 8, gx + 3, gy - 3, P('slab', 2))           # stem
+        rect(img, gx - 8, gy - 12, gx + 9, gy - 9, P('slab', 0))          # the bowl: wide flat top
+        rect(img, gx - 6, gy - 9, gx + 7, gy - 8, P('slab', 1))
+        rect(img, gx - 9, gy - 13, gx - 6, gy - 12, P('slab', 0))         # upturned tips
+        rect(img, gx + 7, gy - 13, gx + 10, gy - 12, P('slab', 0))
+        if self.night:
+            rect(self.lights, gx - 8, gy - 12, gx + 9, gy - 11, P('litw'))
+            rect(self.lights, gx - 6, gy - 9, gx + 7, gy - 8, P('lit'))
+            for k in range(gx - 8, gx + 9, 3):
+                put(self.lights, k, gy - 1, P('win'))
+
+    # ---- Mid-Levels residential towers ---------------------------------------------------------------
+    def _midlevels(self, r):
+        P, img, night = self.P, self.land, self.night
+        S = P.ramp('slab')
+        rr = rng(57)
+        nz = vnoise(58)
+        towers = []
+        for k in range(230):
+            x = int(rr.random() * 312)
+            # carpet top: highest behind Central/Mid-Levels, lower to the far left and right
+            lim = 104 + 10 * (nz(x * 0.03)) + (14 if x > 270 else 0) + (6 if x < 30 else 0)
+            y = int(lim + rr.random() * (WL - 6 - lim))
+            w = 3 + int(rr.random() * 3)
+            h = 7 + int(rr.random() * 12)
+            towers.append((y, x, w, h))
+        towers.sort()
+        for (y, x, w, h) in towers:
+            far = y < 118
+            lit_c, sh_c = (S[1], S[2]) if far else (S[0], S[1])
+            if rr.random() < 0.3:
+                lit_c, sh_c = P('warm', 0) if not night else S[1], P('warm', 1) if not night else S[2]
+            if night:
+                lit_c, sh_c = (S[1], S[2]) if far else (S[0], S[1])
+            rect(img, x, y - h, x + w, y, lit_c)
+            rect(img, x + w - 1, y - h, x + w, y, sh_c)
+            if not night and rr.random() < 0.4:            # a few window rows, broken
+                for wy in range(y - h + 2, y - 1, 3):
+                    rect(img, x, wy, x + w - 1, wy + 1, S[2] if not far else S[3])
+            if night:
+                for wy in range(y - h + 1, y - 1, 2):
+                    for wx in range(x, x + w - 1):
+                        if rr.random() < 0.28:
+                            put(self.lights, wx, wy, P('win'))
+
+    # ---- Central / Admiralty skyline ----------------------------------------------------------------
+    def _tower(self, x0, x1, top, ramp, rr, lit_k=0, sh_k=1, density=0.22, bands=False, cols=False):
+        P, img, night = self.P, self.land, self.night
+        R = P.ramp(ramp)
+        rect(img, x0, top, x1, WL - 1, R[lit_k])
+        rect(img, x1 - max(1, (x1 - x0) // 3), top, x1, WL - 1, R[sh_k])
+        if bands and not night:
+            for y in range(top + 2, WL - 2, 4):
+                rect(img, x0, y, x1, y + 1, R[min(len(R) - 1, sh_k + 1)])
+        if cols and not night:
+            for x in range(x0 + 1, x1 - 1, 3):
+                rect(img, x, top + 1, x + 1, WL - 2, R[min(len(R) - 1, sh_k)])
+        if night:
+            for y in range(top + 1, WL - 2, 2):
+                for x in range(x0, x1 - 1):
+                    if rr.random() < density:
+                        put(self.lights, x, y, P('win'))
+
+    def _skyline(self, r):
+        P, img, night = self.P, self.land, self.night
+        rr = rng(71)
+        # far-right Western: lower towers
+        for (x0, w, top, ramp) in ((262, 7, 112, 'slab'), (270, 6, 118, 'glass'), (277, 8, 110, 'steel'),
+                                   (286, 6, 120, 'slab'), (293, 7, 116, 'glass'), (301, 6, 124, 'slab'),
+                                   (308, 8, 120, 'steel'), (315, 5, 127, 'slab')):
+            self._tower(x0, x0 + w, top, ramp, rr, density=0.2)
+        # Sheung Wan / Central mid towers
+        for (x0, w, top, ramp, kw) in ((210, 9, 104, 'glass', {}), (220, 7, 98, 'slab', {}),
+                                       (228, 8, 108, 'steel', {'bands': True}), (250, 9, 100, 'glass', {}),
+                                       (256, 6, 112, 'slab', {}), (175, 8, 112, 'glass', {}),
+                                       (166, 7, 104, 'steel', {'cols': True}), (156, 8, 116, 'slab', {}),
+                                       (118, 8, 96, 'steel', {'bands': True}), (128, 9, 106, 'glass', {}),
+                                       (138, 7, 112, 'slab', {}), (146, 8, 100, 'glass', {'cols': True}),
+                                       (98, 9, 102, 'glass', {}), (108, 7, 110, 'slab', {}),
+                                       (0, 8, 106, 'glass', {}), (8, 7, 116, 'slab', {}), (15, 9, 100, 'steel', {}),
+                                       (24, 8, 110, 'glass', {}), (54, 8, 104, 'glass', {'cols': True}),
+                                       (62, 7, 114, 'slab', {}), (88, 8, 108, 'steel', {})):
+            self._tower(x0, x0 + w, top, ramp, rr, **kw)
+        # The Center (Sheung Wan): dark steel, stepped diamond crown, red at night
+        cx0, cx1, ct = 238, 247, 78
+        self._tower(cx0, cx1, ct, 'steel', rr, lit_k=1, sh_k=2, bands=True, density=0.1)
+        for k, (a, b) in enumerate(((240, 245), (241, 244), (242, 243))):
+            rect(img, a, ct - 2 - 2 * k, b + (1 if k == 2 else 0), ct - 2 * k, P('steel', 1))
+        rect(img, 242, ct - 11, 244, ct - 6, P('steel', 2))
+        if night:
+            for y in range(ct, WL - 2, 5):
+                rect(self.lights, cx0, y, cx1, y + 1, P('redlit'))
+            for k, (a, b) in enumerate(((240, 245), (241, 244))):
+                rect(self.lights, a, ct - 2 - 2 * k, b, ct - 1 - 2 * k, P('redlit'))
+        # Two IFC: the tallest, tapering in setbacks, crowned with fins
+        self._tower(205, 211, 120, 'glass', rr)             # One IFC (lower)
+        x0, x1 = 189, 201
+        for (a, b, top) in ((x0, x1, 92), (x0 + 1, x1 - 1, 66), (x0 + 2, x1 - 2, 48), (x0 + 3, x1 - 3, 38)):
+            rect(img, a, top, b, WL - 1, P('ifc', 1))
+            rect(img, a, top, a + 3, WL - 1, P('ifc', 0))
+            rect(img, b - 3, top, b, WL - 1, P('ifc', 2))
+        for xx in range(x0 + 4, x1 - 4, 2):                 # mullion pinstripes, broken by floors
+            for y in range(40, WL - 3, 5):
+                rect(img, xx, y, xx + 1, y + 3, P('ifc', 2))
+        for k, xx in enumerate((x0 + 3, x0 + 5, x0 + 7, x1 - 4)):   # crown fins
+            rect(img, xx, 31 + (k % 2) * 2, xx + 1, 38, P('ifc', 0 if k < 2 else 1))
+        rect(img, x0 + 3, 35, x1 - 3, 38, P('ifc', 1))
+        if night:
+            rect(self.lights, x0 + 1, 66, x0 + 4, WL - 2, P('litw'))
+            rect(self.lights, x0 + 3, 31, x1 - 3, 38, P('litw'))
+            for y in range(40, WL - 3, 3):
+                for xx in range(x0 + 4, x1 - 2):
+                    if rr.random() < 0.25:
+                        put(self.lights, xx, y, P('lit'))
+        # Jardine House / low harbourfront blocks with round windows, IFC mall, piers
+        rect(img, 176, 128, 186, WL - 1, P('slab', 0))
+        for y in range(130, WL - 2, 3):
+            for xx in range(177, 185, 2):
+                put(img, xx, y, P('glass', 3) if not night else P('win'))
+        rect(img, 200, 138, 224, WL - 1, P('slab', 1))       # IFC mall podium
+        rect(img, 200, 138, 224, 139, P('slab', 0))
+        # Tamar: government HQ gateway and the lawn to the water
+        rect(img, 66, 120, 74, WL - 1, P('glass', 1))
+        rect(img, 80, 120, 88, WL - 1, P('glass', 1))
+        rect(img, 66, 120, 88, 124, P('glass', 0))
+        rect(img, 72, 120, 74, WL - 1, P('glass', 2))
+        rect(img, 86, 120, 88, WL - 1, P('glass', 2))
+        rect(img, 74, 140, 80, WL - 1, P('green'))
+        rect(img, 88, 142, 100, WL - 1, P('green'))
+        if night:
+            for y in range(125, WL - 2, 2):
+                for xx in list(range(66, 72)) + list(range(80, 86)):
+                    if rr.random() < 0.35:
+                        put(self.lights, xx, y, P('win'))
+        # Bank of China Tower: stacked triangular prisms, white X bracing, two masts
+        bx0, bx1 = 34, 48
+        secs = ((bx0, bx1, 112), (bx0, bx1 - 3, 96), (bx0 + 3, bx1 - 3, 86), (bx0 + 5, bx1 - 5, 76))
+        for (a, b, top) in secs:
+            rect(img, a, top, b, WL - 1, P('glass', 3))
+            mid = (a + b) // 2
+            rect(img, a, top, mid, WL - 1, P('glass', 2))
+        # sloping prism tops
+        for (a, b, top) in secs[1:]:
+            for k in range(0, b - a):
+                y = top - (k * 4) // max(1, b - a)
+                img[y:top, a + k] = P('glass', 2 if a + k < (a + b) // 2 else 3)
+        white = P('slab', 0) if not night else P('litw')
+        tgt = self.lights if night else img
+        for (a, b, top), bot in zip(secs, (WL - 1, 112, 96, 86)):
+            hgt = bot - top
+            for y in range(top, bot):
+                t = (y - top) / max(1, hgt)
+                xa = int(round(a + (b - a - 1) * t))
+                xb = int(round(b - 1 - (b - a - 1) * t))
+                put(tgt, xa, y, white)
+                put(tgt, xb, y, white)
+            rect(tgt, a, bot - 1, b, bot, white) if bot != WL - 1 else None
+            rect(tgt, a, top, a + 1, bot, white)
+            rect(tgt, b - 1, top, b, bot, white)
+        for mx in (bx0 + 6, bx0 + 8):
+            rect(img, mx, 64, mx + 1, 74, P('slab', 0) if not night else P('litw'))
+        # Hong Kong Observation Wheel on the Central harbourfront
+        wx, wy, wr = 160, 138, 9
+        ring = P('slab', 0) if not night else P('litw')
+        for a in range(0, 360, 4):
+            xx = wx + wr * math.cos(math.radians(a))
+            yy = wy + wr * math.sin(math.radians(a))
+            put(tgt if night else img, int(round(xx)), int(round(yy)), ring)
+        for a in range(0, 360, 30):
+            xx = int(round(wx + (wr + 1) * math.cos(math.radians(a))))
+            yy = int(round(wy + (wr + 1) * math.sin(math.radians(a))))
+            rect(img, xx, yy, xx + 2, yy + 2, P('slab', 1) if not night else P('lit'))
+        for (dx0, dx1) in ((-5, -1), (1, 5)):
+            for y in range(wy, WL - 1):
+                t = (y - wy) / (WL - 1 - wy)
+                put(img, int(round(wx + dx0 * t * 0.6)), y, P('steel', 1))
+                put(img, int(round(wx + dx1 * t * 0.6)), y, P('steel', 1))
+        rect(img, wx - 1, wy - 1, wx + 2, wy + 2, P('steel', 0))
+        # harbourfront wall
+        rect(img, 0, WL - 2, W, WL, P('steel', 1) if not night else P('steel', 2))
+        rect(img, 0, WL - 2, W, WL - 1, P('slab', 2))
+
+    # ---- promenade --------------------------------------------------------------------------------
+    def _promenade(self, r):
+        P, fg, night = self.P, self.fg, self.night
+        D = P.ramp('deck')
+        rect(fg, 0, RAIL + 7, W, H, D[0])
+        nz = vnoise(91)
+        for y in range(RAIL + 7, H):
+            for x in range(W):
+                if (x // 16 + y // 6) % 2 == 0 and y > RAIL + 9:
+                    fg[y, x] = D[1]
+        rect(fg, 0, RAIL + 7, W, RAIL + 9, D[2])
+        # railing: 2-row top rail, a mid rail, posts
+        R = P.ramp('rail')
+        rect(fg, 0, RAIL, W, RAIL + 1, R[0])
+        rect(fg, 0, RAIL + 1, W, RAIL + 2, R[1])
+        rect(fg, 0, RAIL + 4, W, RAIL + 5, R[1])
+        for x in range(2, W, 10):
+            rect(fg, x, RAIL, x + 2, RAIL + 7, R[1])
+            put(fg, x, RAIL + 2, R[0])
+            put(fg, x, RAIL + 3, R[0])
+        # lamp posts
+        for lx in (26, 132):
+            rect(fg, lx, 150, lx + 2, RAIL + 9, P('lamp'))
+            rect(fg, lx - 2, 148, lx + 4, 152, P('lamp'))
+            rect(fg, lx - 1, 149, lx + 3, 151, P('lampg'))
+            rect(fg, lx - 1, RAIL + 8, lx + 3, RAIL + 10, P('lamp'))
+        # planter trees (orchid trees in round planters)
+        B = P.ramp('banyan')
+        rr = rng(93)
+        for tx in (82, 188):
+            rect(fg, tx - 5, RAIL + 2, tx + 6, RAIL + 9, P('rail', 1))
+            rect(fg, tx - 5, RAIL + 2, tx + 6, RAIL + 3, P('rail', 0))
+            rect(fg, tx, RAIL - 8, tx + 2, RAIL + 2, P('trunk', 0))
+            self._crown(fg, tx + 1, RAIL - 13, 9, 6, B, rr)
+        # visitors at the railing (seen from behind), a few groups
+        PP = P.ramp('people')
+        for (px, c1, c2, h) in ((44, 1, 3, 10), (49, 0, 3, 11), (104, 2, 3, 10), (150, 0, 3, 11), (155, 1, 3, 9),
+                                (214, 2, 3, 10), (236, 0, 3, 11)):
+            base = RAIL + 8
+            rect(fg, px, base - h + 3, px + 3, base - 4, PP[c1])         # body
+            rect(fg, px, base - 4, px + 1, base, PP[0])                    # legs
+            rect(fg, px + 2, base - 4, px + 3, base, PP[0])
+            rect(fg, px, base - h, px + 3, base - h + 3, P('trunk', 1) if not night else PP[0])   # head (hair)
+        # the banyan framing the right edge: wide crown, aerial roots, thick trunk
+        bx = 296
+        rect(fg, bx - 4, 130, bx + 5, RAIL + 9, P('trunk', 0))
+        rect(fg, bx + 2, 130, bx + 5, RAIL + 9, P('trunk', 1))
+        rect(fg, bx - 8, RAIL + 4, bx + 9, RAIL + 9, P('trunk', 1))
+        for k, (a, b) in enumerate(((bx - 12, bx - 4), (bx + 5, bx + 14))):    # limbs
+            for i in range(b - a):
+                y = 128 - (i if a < bx else (b - a - i)) // 2
+                rect(fg, a + i, y, a + i + 1, y + 3, P('trunk', 0))
+        for k, rx in enumerate((bx - 14, bx - 9, bx + 10, bx + 15, bx + 19)):
+            rect(fg, rx, 118, rx + 2, RAIL + 2 - (k % 2) * 30, P('trunk', 1))
+        for (cx, cy, rx_, ry) in ((300, 96, 26, 16), (276, 108, 16, 11), (316, 116, 14, 14), (296, 120, 20, 9)):
+            self._crown(fg, cx, cy, rx_, ry, B, rr)
+
+    def _crown(self, img, cx, cy, rx, ry, B, rr):
+        n = vnoise(int(cx * 7 + cy))
+        for y in range(int(cy - ry - 2), int(cy + ry + 2)):
+            for x in range(int(cx - rx - 2), int(cx + rx + 2)):
+                if not (0 <= x < W and 0 <= y < H):
+                    continue
+                dx, dy = (x - cx) / rx, (y - cy) / ry
+                ang = math.atan2(dy, dx)
+                rad = 1 + 0.16 * math.sin(ang * 5 + cx) + (n(((x // 2) + (y // 2) * 5) * 0.3) - 0.5) * 0.3
+                d = math.hypot(dx, dy)
+                if d < rad:
+                    lv = (dx * 0.6 + dy * 0.8)
+                    q = n(((x // 3) * 3 + (y // 2) * 11) * 0.37)
+                    k = 0 if lv < -0.35 else 1 if lv < 0.15 else 2 if lv < 0.55 else 3
+                    if q > 0.75 and k > 0:
+                        k -= 1
+                    elif q < 0.2 and k < 3:
+                        k += 1
+                    img[y, x] = B[k]
+
+    # ---- harbour ------------------------------------------------------------------------------------
+    def _water(self, img, fi):
+        P, night = self.P, self.night
+        Wr = P.ramp('water')
+        rows = RAIL + 2 - WL
+        for y in range(WL, RAIL + 2):
+            t = (y - WL) / rows
+            img[y, :] = Wr[0 if t < 0.12 else 1 if t < 0.35 else 2 if t < 0.65 else 3]
+        # partial skyline reflection: broken vertical streaks for ~16 rows
+        lum = np.array([sum(c) for c in P.cols])
+        src_rows = 18
+        jit = vnoise(5)
+        for k in range(src_rows):
+            y = WL + k
+            sy = WL - 2 - k * 2
+            sh = int(round((jit(k * 0.9 + fi * 0.0) - 0.5) * 2))
+            for x in range(W):
+                sx = min(W - 1, max(0, x + sh))
+                c = img[sy, sx]
+                if (x + k) % 5 == 4 and k > 3:
+                    continue
+                if night:
+                    if c in self.litset and (k < 12 or (x * 7 + k) % 3 == 0):
+                        img[y, x] = c if k < 6 else P('crest')
+                    continue
+                l = lum[c]
+                if l > 560 and k < 14:
+                    img[y, x] = Wr[0]
+                elif l < 330 and k < 10:
+                    img[y, x] = Wr[min(4, 2 + (k > 5))]
+        # wind lanes of lit crests over a darker trough row (2-row crests, never lone 1-row dashes)
+        rr = rng(300)
+        lane = vnoise(301)
+        for k in range(220):
+            y = int(WL + 6 + rr.random() * (RAIL - WL - 8))
+            x = int(rr.random() * W)
+            if lane((x + 2.2 * y) * 0.02) < 0.5:
+                continue
+            ln = 3 + int(rr.random() * 3) + (y - WL) // 10
+            if any(self._busy(x + i, y) for i in range(ln)):
+                continue
+            rect(img, x, y, x + ln, y + 1, P('crest'))
+            rect(img, x + 1, y + 1, x + ln - 1, y + 2, Wr[4] if not night else Wr[3])
+        # one glitter path under the sun / moon
+        ox = self.orb[0]
+        gr = rng(400 + fi)
+        for k in range(26):
+            y = int(WL + 3 + (k / 26) * (RAIL - WL - 6))
+            sp = 2 + (y - WL) // 6
+            x = int(ox + (rr.random() - 0.5) * 2 * sp)
+            ln = 2 + int(rr.random() * 3)
+            rect(img, x, y, x + ln, y + 2 if k % 3 == 0 else y + 1, P('sun') if not night else P('crest'))
+
+    def _busy(self, x, y):
+        return False
+
+    # ---- boats ------------------------------------------------------------------------------------
+    def _boats(self, img):
+        P, night = self.P, self.night
+        F = P.ramp('ferry')
+        # Star Ferry (double-ended, green hull, white upper works)
+        fx, fy = 40, 166
+        rect(img, fx, fy, fx + 32, fy + 4, F[1])
+        rect(img, fx + 1, fy + 3, fx + 31, fy + 4, F[2])
+        rect(img, fx + 3, fy - 4, fx + 29, fy, F[0])
+        rect(img, fx + 5, fy - 7, fx + 27, fy - 4, F[1])
+        rect(img, fx + 4, fy - 8, fx + 28, fy - 7, F[2])
+        for wx in range(fx + 5, fx + 27, 3):
+            rect(img, wx, fy - 3, wx + 2, fy - 1, F[2] if not night else P('win'))
+            rect(img, wx, fy - 6, wx + 2, fy - 5, F[0] if not night else P('win'))
+        rect(img, fx + 14, fy - 11, fx + 18, fy - 8, F[0])        # wheelhouse
+        rect(img, fx - 6, fy + 3, fx, fy + 4, P('crest'))         # wake
+        rect(img, fx + 32, fy + 3, fx + 40, fy + 4, P('crest'))
+        rect(img, fx - 12, fy + 4, fx - 4, fy + 5, P('crest'))
+        # a sampan / tug
+        sx, sy = 128, 158
+        rect(img, sx, sy, sx + 12, sy + 2, P('hull', 0))
+        rect(img, sx + 3, sy - 3, sx + 9, sy, P('ferry', 0) if not night else P('slab', 1))
+        rect(img, sx + 3, sy - 4, sx + 10, sy - 3, P('hull', 1))
+        rect(img, sx + 12, sy + 1, sx + 18, sy + 2, P('crest'))
+        # the red-sailed junk (Aqua Luna / Dukling): high stern, three battened fan sails
+        jx, jy = 214, 176
+        H0, H1 = P('hull', 0), P('hull', 1)
+        for i in range(44):
+            sheer = 3 if i < 6 else 2 if i < 12 else 1 if i < 30 else 2 if i < 38 else 4
+            rect(img, jx + i, jy - sheer, jx + i + 1, jy + 3, H0)
+        rect(img, jx + 2, jy + 1, jx + 42, jy + 3, H1)
+        rect(img, jx + 4, jy - 2, jx + 40, jy - 1, P('warm', 0) if not night else P('lit'))
+        S0, S1 = P('sail', 0), P('sail', 1)
+        for (mx, top, bw, tw) in ((jx + 10, jy - 26, 12, 9), (jx + 22, jy - 33, 15, 11), (jx + 34, jy - 22, 9, 7)):
+            rect(img, mx, top - 2, mx + 1, jy - 2, H1)               # mast
+            hgt = jy - 3 - top
+            for y in range(top, jy - 3):
+                t = (y - top) / hgt
+                w = int(round(tw + (bw - tw) * t))
+                lead = int(round(2 * (1 - t)))
+                rect(img, mx - w + 1 + lead, y, mx + 1 + lead, y + 1, S0)
+                rect(img, mx - 1 + lead, y, mx + 1 + lead, y + 1, S1)
+            for y in range(top + 3, jy - 3, 4):                     # battens (curved: drop at the leech)
+                t = (y - top) / hgt
+                w = int(round(tw + (bw - tw) * t))
+                lead = int(round(2 * (1 - t)))
+                rect(img, mx - w + 2 + lead, y, mx + lead, y + 1, S1)
+                put(img, mx - w + 1 + lead, y + 1, S1)
+        # its reflection: a broken red streak
+        for k in range(1, 6):
+            for x in range(jx + 2, jx + 40):
+                if (x + k) % 4 != 0:
+                    img[jy + 3 + k, x] = S1 if k < 4 and (x - jx) % 13 < 9 else img[jy + 3 + k, x]
+        if night:
+            for x in range(jx + 4, jx + 40, 4):
+                put(img, x, jy, P('win'))
+
+    def _kites(self, img):
+        P = self.P
+        for (x, y, s) in ((236, 58, 1), (262, 74, 0), (150, 46, 0), (290, 58, 1), (112, 64, 0)):
+            if self.night:
+                continue
+            c = P('kite')
+            if s:
+                rect(img, x - 3, y, x + 4, y + 1, c)
+                put(img, x - 4, y - 1, c)
+                put(img, x + 4, y - 1, c)
+                rect(img, x, y + 1, x + 1, y + 3, c)
+                put(img, x - 1, y + 3, c)
+                put(img, x + 1, y + 3, c)
+            else:
+                put(img, x - 3, y - 1, c)
+                rect(img, x - 2, y, x, y + 1, c)
+                rect(img, x, y + 1, x + 1, y + 2, c)
+                rect(img, x + 1, y, x + 3, y + 1, c)
+                put(img, x + 3, y - 1, c)
+
+    def frame(self, fi):
+        P, night = self.P, self.night
+        img = self.sky.copy()
+        mark('sky', img)
+        if night:
+            draw_stars(P, img, self.stars, fi, NF, below=np.minimum(self.ridge, H - 1).astype(int), sky=self.skyset)
+        mark('stars', img)
+        for c in self.clouds:
+            blit(img, c['spr'], c['x'], c['y'])
+        mark('clouds-back', img)
+        m = self.land >= 0
+        img[m] = self.land[m]
+        if night:
+            m = self.lights >= 0
+            img[m] = self.lights[m]
+        mark('hero', img)
+        self.litset = {P('win'), P('lit'), P('litw'), P('redlit')}
+        self._water(img, 0)
+        mark('water', img)
+        self._boats(img)
+        mark('boats', img)
+        self._kites(img)
+        mark('birds', img)
+        m = self.fg >= 0
+        img[m] = self.fg[m]
+        mark('foreground', img)
+        return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--export', default=None)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.export:
+        print('export', export_scene(lambda tod: Scene(tod), {'noon': 'noon', 'night': 'night'}, a.export, NF,
+                                     FRAME_MS, check=a.check))
+    stats = {}
+    for tod in ('noon', 'night'):
+        sc = Scene(tod)
+        f0 = sc.frame(0)
+        app, _ = save_still(sc.P, f0, a.out, PEAK, HOURS[tod])
+        stats[tod] = dict(check_frame(sc.P, f0), **check_png(app, sc.P))
+    print(json.dumps(stats))
+
+
+if __name__ == '__main__':
+    main()
