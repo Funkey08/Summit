@@ -65,8 +65,12 @@ def decisions_of(r):
     out = []
     for i, d in enumerate(r.get("decisions") or []):
         if isinstance(d, dict) and d.get("question"):
+            opts = [str(o) for o in (d.get("options") or [])]
+            rec = d.get("recommended")
+            if isinstance(rec, str):  # a recommendation given as option text: match it to its index
+                rec = next((k for k, o in enumerate(opts) if o == rec or o.startswith(rec)), None)
             out.append({"id": d.get("id") or f"{slug_of(r)}-{i}", "question": d["question"],
-                        "options": [str(o) for o in (d.get("options") or [])], "recommended": d.get("recommended")})
+                        "options": opts, "recommended": rec, "first": bool(d.get("first"))})
         elif isinstance(d, str):
             out.append({"id": f"{slug_of(r)}-{i}", "question": d, "options": [], "recommended": None})
     old = r.get("decision")
@@ -194,7 +198,8 @@ def track_of(r):
     return str(r.get("track") or "?")
 
 
-tracks = sorted({track_of(r) for r in records})
+ORDER = [str(t) for t in (state.get("track_order") or [])]  # optional: tracks listed first, in this order
+tracks = sorted({track_of(r) for r in records}, key=lambda t: (ORDER.index(t) if t in ORDER else len(ORDER), t))
 by_track = {t: [r for r in records if track_of(r) == t] for t in tracks}
 for t in tracks:
     by_track[t].sort(key=lambda r: (r.get("kind") == "audit", str(r.get("group") or ""), slug_of(r)))
@@ -225,6 +230,7 @@ for t in tracks:
         for d in decisions_of(r):
             decisions.append((r, d))
 
+decisions.sort(key=lambda rd: not rd[1].get("first"))  # stable: decisions marked "first" lead
 dec_html = []
 for r, d in decisions:
     opts = "".join(
