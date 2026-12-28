@@ -121,6 +121,50 @@ def groundsel(dr, x, yb, h, stem, rosette, s, rng):
         dr.polygon(pts[:6] + [(cx, cy + rw * 0.2), (cx - rw * 0.3, cy + rw * 0.2)], fill=rosette[2])
 
 
+def crown_rock(img, sc, lab, s):
+    """The Stanley crown (ref-1/3): black wet gneiss on every steep face of the summit massif, ice only on the
+    gentler plateau, ridges and glacier tongues. Steep snow pixels (DEM slope, box-voted so the edges follow the
+    real ribs) are repainted with the print's own rock inks (lit side by DEM aspect), far band only."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    arr = np.asarray(img).copy()
+    terr = (lab >= 1) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = (v // T.NH) // 3
+    tone = (v // T.NH) % 3
+    hz = v % T.NH
+    snow = terr & (mat == T.SNOW)
+    rock = terr & (mat == T.ROCK)
+
+    def fit(a):
+        if a.shape == (H, W):
+            return a
+        from scipy.ndimage import zoom
+        return zoom(a, (H / a.shape[0], W / a.shape[1]), order=0)
+    slope = np.nan_to_num(fit(sc.slope), nan=0.0)
+    asp = np.nan_to_num(fit(sc.aspect), nan=0.0)
+    d = np.nan_to_num(fit(sc.dist), nan=0.0)
+    ink = {}
+    for t_ in range(3):
+        for z in range(T.NH):
+            sel = rock & (tone == t_) & (hz == z) & (d > 3000)
+            if sel.sum() > 30:
+                ys, xs = np.nonzero(sel)
+                vals, cnt = np.unique(arr[ys, xs, :3].reshape(-1, 3), axis=0, return_counts=True)
+                ink[(t_, z)] = vals[cnt.argmax()]
+    k = max(3, int(0.008 * W))
+    steep = ndi.uniform_filter((slope > 33).astype(np.float32), k) > 0.5
+    sel = snow & steep & (d > 3000)
+    sel = ndi.binary_opening(sel, iterations=max(1, int(1.5 * s)))
+    lit = ((asp > 60) & (asp < 200))                    # faces toward the morning sun (left/east side) lit
+    for z in range(T.NH):
+        for t_, m_ in ((2, lit), (0, ~lit)):
+            key = (t_, z) if (t_, z) in ink else ((1, z) if (1, z) in ink else None)
+            if key:
+                arr[sel & m_ & (hz == z)] = ink[key]
+    return Image.fromarray(arr)
+
+
 def extras(style, mo):
     tod = style.get("tod", "noon")
     is_night = tod == "night"
@@ -130,6 +174,8 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         terr = (lab >= 1) & (lab < T.WATER_L)
+        # crown_rock(img, sc, lab, s) is NOT applied: slope > 33 strips nearly all ice off the crown (the hero then
+        # loses its white focal point); needs a gentler rule (rock only on the steepest ribs) before use
         sc.paint_base = np.asarray(img).copy()
         col_top = np.where(terr.any(axis=0), terr.argmax(axis=0), H)
         rng = np.random.default_rng(13)
