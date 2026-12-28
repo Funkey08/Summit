@@ -499,7 +499,8 @@ class Scene:
         }
         for (px, kind, c1) in ((42, 'man', 2), (47, 'woman', 1), (52, 'child', 0), (104, 'photo', 0),
                                (148, 'lean', 2), (153, 'woman', 1), (212, 'man', 0), (234, 'woman', 2),
-                               (239, 'man', 1)):
+                               (239, 'man', 1), (174, 'photo', 2), (179, 'child', 1), (120, 'woman', 0),
+                               (262, 'lean', 1)):
             rows = SPR[kind]
             base = RAIL + 9
             for j, row in enumerate(rows):
