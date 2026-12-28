@@ -90,7 +90,7 @@ def far_shore(img, lab, R, tod, s, seed=5):
             w = rng.uniform(30, 80) * s
             xa, xb = int(x), int(min(W - 1, x + w))
             ya, yb = int(y), int(min(H - 1, y + hrow))
-            if rng.random() < 0.55 and yb < line[xa] - 2 * s and land[ya:yb + 1, xa:xb + 1].all():
+            if rng.random() < 0.35 and yb < line[xa] - 2 * s and land[ya:yb + 1, xa:xb + 1].all():
                 dr.rectangle([x, y, x + w - 2 * s, y + hrow - 1 * s], fill=fields[int(rng.integers(len(fields)))])
             x += w
         y += hrow
@@ -109,8 +109,8 @@ def skirt_stands(img, lab, R, tod, s, line):
                                + 6 * np.sin(x / W * 41.0)) * s
     haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
     ramp = [tuple(c) for c in R["_dem_forest"]]          # the skirt's own DEM forest inks (no new inks)
-    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=11 if tod != "night" else 18, seed=17,
-                  clearings=0.25 if tod != "night" else 0.35, gullies=5)
+    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=17 if tod != "night" else 18, seed=17,
+                  clearings=0.32 if tod != "night" else 0.35, gullies=5)
 
 
 def headland(W, H):
