@@ -20,7 +20,7 @@ NOON = dict(
     far="#c6d0de", snow="#fbfbf8", snow_sh="#d0dbea", snow_sh2="#b9c6da", rock="#7c8496",
     bush="#2f4a36", bush2="#24402e", bush3="#1c3424", canopy="#3d5c40",
     lake="#2a2520", refl_snow="#8a8f98", refl_sh="#6f7580", refl_bush="#1a2018",
-    flax="#4f6a32", flax2="#3f5828", stalk="#5a3a2a", flower="#c8372d", fern="#3f6a3a", fern2="#2f5530", trunk="#3a2a22",
+    flax="#4f6a32", flax2="#3f5828", stalk="#5a3a2a", flower="#c8372d", fern="#4f7e46", fern2="#3a6436", trunk="#3a2a22",
     boards="#8a6a4c", boards2="#6a4e38", person="#2f3440", jacket="#d0452f", jacket2="#e0a030",
     pukeko="#3a3f8a", beak="#d0302a", tui="#1f2a2a", tui2="#f4f4ee", lamp="#5f6672", raupo="#8a7a4a",
     shadow=(22, 30, 58), shadow_alpha=80,
@@ -83,15 +83,38 @@ def tree_fern(sc, x, y, h, p, seed=0):
         sk.append([(x - h * 0.03, y - h), (x + math.cos(a) * L * 0.6, y - h - math.sin(a) * L), (x + h * 0.03, y - h)])
     sc.add(sk, p["stalk"], sh=1.2)
     fronds = []
-    for i in range(15):
-        a = math.pi * (0.02 + 0.96 * i / 14) + rnd.uniform(-0.04, 0.04)
-        L = h * rnd.uniform(0.45, 0.6)
-        mx_, my_ = x + math.cos(a) * L * 0.5, y - h - math.sin(a) * L * 0.32 - L * 0.1
-        tx, ty = x + math.cos(a) * L, y - h - math.sin(a) * L * 0.2 + L * 0.3 * (1 - math.sin(a))
-        w = h * 0.032
-        fronds.append([(x, y - h - w * 0.5), (mx_, my_ - w), (tx, ty), (mx_, my_ + w), (x, y - h + w * 0.5)])
+    for i in range(12):
+        a = math.pi * (0.06 + 0.88 * i / 11) + rnd.uniform(-0.04, 0.04)
+        L = h * rnd.uniform(0.48, 0.62)
+        cxs, cys = [], []
+        for k in range(17):
+            t = k / 16
+            # arch: out along the angle, rising a little, then drooping at the tip
+            cxs.append(x + math.cos(a) * L * t)
+            cys.append(y - h - math.sin(a) * L * 0.55 * t + L * 0.55 * t * t * (0.4 + 0.6 * (1 - math.sin(a))))
+        side1, side2 = [], []
+        for k in range(17):
+            t = k / 16
+            w = h * 0.05 * (1 - t) ** 0.6 * (1.0 if k % 2 else 0.45)
+            if k < 16:
+                dx_, dy_ = cxs[k + 1] - cxs[k], cys[k + 1] - cys[k]
+            n_ = math.hypot(dx_, dy_) or 1
+            nx_, ny_ = -dy_ / n_, dx_ / n_
+            side1.append((cxs[k] + nx_ * w, cys[k] + ny_ * w))
+            side2.append((cxs[k] - nx_ * w, cys[k] - ny_ * w))
+        fronds.append(side1 + side2[::-1])
     sc.add(fronds[::2], p["fern"], sh=1.8)
     sc.add(fronds[1::2], p["fern2"], sh=1.8)
+    # a koru (uncurling frond) rising from the crown centre
+    kx, ky = x + h * 0.02, y - h - h * 0.05
+    sp = []
+    for k in range(40):
+        th = 4.2 * math.pi * k / 39
+        r = h * 0.045 * (1 - k / 44)
+        sp.append((kx + r * math.cos(th), ky - h * 0.04 - r * math.sin(th)))
+    inner = [(px_ + (kx - px_) * 0.28, py_ + (ky - h * 0.04 - py_) * 0.28) for px_, py_ in sp]
+    sc.add([(kx - 1.5, y - h), (kx - 1.0, ky - h * 0.02), (kx + 1.0, ky - h * 0.02), (kx + 1.5, y - h)], p["fern"])
+    sc.add(sp + inner[::-1], p["fern"], sh=1)
 
 
 def person(sc, x, y, k, p, col):
