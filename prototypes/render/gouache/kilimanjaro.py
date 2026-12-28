@@ -24,7 +24,7 @@ PAL = {
     ),
     'night': dict(
         sky=['#0c1230', '#111a3a', '#172245', '#1d2a50', '#24335b', '#2c3d66'],
-        sun=None, cloud='#3d4c7a', cloud_sh='#323f6c', cloud_sh2='#2a3660',
+        sun=None, cloud='#6b79aa', cloud_sh='#4b588a', cloud_sh2='#37436f',
         kibo='#4a5590', kibo2='#424c86', kibo_sh='#38417a', ice='#e2e9f8', ice_sh='#a8b5dc', maw='#3a4478', maw2='#2e376a',
         far='#263258', plain=['#2a3050', '#252b49', '#212642', '#1c213b'], dust='#323a5c',
         swamp='#34477a', swamp2='#2b3d6e', reed='#1c2640', reed2='#222d4a',
