@@ -47,7 +47,7 @@ struct ExpeditionView: View {
                     LinearGradient(colors: [(darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(0),
                                             (darkInk ? PosterTitle.cream : PosterTitle.printInk).opacity(darkInk ? 0.2 : 0.34)],
                                    startPoint: .top, endPoint: .bottom)
-                        .frame(height: ticketOpen ? 190 : 110)
+                        .frame(height: 110)
                         .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -540,66 +540,130 @@ struct PlanTicket: View {
             .frame(width: Self.labelWidth, alignment: .leading)
     }
 
-    // Everything the plan holds in three printed rows on one label column: TASK (a ruled line)
-    // with Fold; FOR (printed numbers) and SEASON; SET OFF, the peak pager and Begin.
+    // Everything the plan holds on one form sheet (PlanForm): a printed heading with the peak's
+    // coordinates, five ruled rows on one label column (task, peak, minutes, set off, season)
+    // with the choices circled, then Fold and Begin, the sheet's one accent.
     private var settings: some View {
         @Bindable var model = model
         let m = model.planMountain
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 12) {
-                label("Task")
-                TextField("", text: $model.task,
-                          prompt: Text("Write the task you want to finish").foregroundStyle(dim))
-                    .textFieldStyle(.plain)
-                    .font(Typo.body(14.5, .semibold))
-                    .foregroundStyle(fg)
-                    .focused($focus, equals: .task)
-                    .padding(.vertical, 3)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(focus == .task ? Palette.accent : fg.opacity(0.4))
-                            .frame(height: focus == .task ? 2 : 1)
-                            .animation(Motion.quick, value: focus == .task)
-                    }
-                    .frame(width: Self.taskWidth)
-                    .accessibilityLabel("Today I'm working on")
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text("Planning the climb")
+                    .font(.custom(PosterTitle.titleFace, size: 19))
+                    .textCase(.uppercase)
+                    .tracking(1.6)
+                    .foregroundStyle(PlanForm.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 12)
+                if let m, !m.custom {
+                    Text(PlanForm.coordinates(m))
+                        .formLabel(size: 9)
+                        .monospacedDigit()
+                        .accessibilityLabel("Summit position \(PlanForm.coordinates(m))")
+                }
+            }
+            .padding(.bottom, 9)
+            Rectangle().fill(PlanForm.ink).frame(height: 1.5).accessibilityHidden(true)
+            FormRow(label: "Task", firm: focus == .task) {
+                TextField("", text: $model.task,
+                          prompt: Text("Write the task you want to finish").foregroundStyle(PlanForm.pencil))
+                    .textFieldStyle(.plain)
+                    .font(Typo.body(14, .semibold))
+                    .foregroundStyle(PlanForm.ink)
+                    .focused($focus, equals: .task)
+                    .accessibilityLabel("Today I'm working on")
+            }
+            FormRow(label: "Peak") {
+                HStack(spacing: 8) {
+                    Text(m?.name ?? "No peak")
+                        .font(Typo.body(14, .semibold))
+                        .foregroundStyle(PlanForm.ink)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                    if let m, !m.custom, let code = m.countryCode, !code.isEmpty {
+                        Text(m.country).formLabel(size: 10)
+                    }
+                    Spacer(minLength: 8)
+                    PeakStepper(onPaper: true, cream: false)
+                        .padding(.trailing, -6)
+                }
+            }
+            FormRow(label: "Minutes") {
+                CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
+                               selection: model.plan.minutes, spacing: 6) { model.selectDuration($0) }
+                    .padding(.leading, -7)
+            }
+            if let m {
+                FormRow(label: "Set off") {
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay) { t in
+                        model.look.timeOfDay = t
+                    }
+                    .padding(.leading, -7)
+                }
+                if SeasonRule.applies(to: m) {
+                    FormRow(label: "Season") {
+                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m), spacing: 6) { s in
+                            model.look.season = s == SeasonRule.typical(for: m) ? nil : s
+                        }
+                        .padding(.leading, -7)
+                    }
+                }
+            }
+            HStack(alignment: .center, spacing: 12) {
                 Button {
                     setOpen(false)
                 } label: {
-                    toggleLabel.contentShape(Rectangle())
+                    HStack(spacing: 5) {
+                        Text("Fold").font(Typo.body(12.5, .semibold))
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(PlanForm.ink)
+                    .padding(.vertical, 3)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(PlanForm.ink.opacity(focus == .toggle ? 0.9 : 0.3)).frame(height: 1)
+                    }
+                    .fixedSize()
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .focused($focus, equals: .toggle)
                 .accessibilityLabel("Climb settings")
                 .accessibilityHint("Hides the settings")
-                .help("Fold the settings")
+                .help("Fold the settings (Esc)")
+                Spacer(minLength: 12)
+                formBegin
             }
-            HStack(alignment: .center, spacing: 12) {
-                label("For")
-                PrintedDurations(options: Durations.all, selection: Binding(
-                    get: { model.plan.minutes },
-                    set: { model.selectDuration($0) }
-                ), ink: fg, muted: dim)
-                if let m, SeasonRule.applies(to: m) {
-                    label("Season")
-                        .padding(.leading, 14)
-                    LookControls(mountain: m, look: $model.look, only: .season, printed: true,
-                                 printedInk: fg, printedMuted: dim)
-                }
-            }
-            HStack(alignment: .center, spacing: 12) {
-                label("Set off")
-                if let m {
-                    LookControls(mountain: m, look: $model.look, only: .setOff, printed: true,
-                                 printedInk: fg, printedMuted: dim)
-                }
-                Spacer(minLength: 14)
-                PeakStepper(onPaper: true, cream: !darkInk)
-                beginButton
-                    .padding(.leading, 8)
-            }
+            .padding(.top, 18)
         }
+        .padding(.horizontal, PlanForm.margin)
+        .padding(.top, 20)
+        .padding(.bottom, 20)
+        .frame(width: PlanForm.width)
+        .background { FormPaper() }
+    }
+
+    /// Begin on the form: the sheet's one accent, a flat accent block with ink type
+    /// (ink on the accent 4.8:1; cream on it read 2.5:1).
+    private var formBegin: some View {
+        Button {
+            model.openPermitForPlan()
+        } label: {
+            HStack(spacing: 7) {
+                Text("Begin").font(Typo.body(14, .bold))
+                Image(systemName: "arrow.right").font(.system(size: 11, weight: .heavy))
+            }
+            .foregroundStyle(PlanForm.ink)
+            .padding(.horizontal, 18)
+            .frame(height: 34)
+            .background(Rectangle().fill(Palette.accent))
+            .fixedSize()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .keyboardShortcut(.defaultAction)
+        .disabled(model.planMountain == nil)
+        .help("Begin the climb (Return)")
+        .accessibilityLabel("Begin the climb")
     }
 }
 
