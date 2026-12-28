@@ -81,7 +81,7 @@ def far_shore(img, lab, R, tod, s, seed=5):
     rng = np.random.default_rng(seed)
     dr = ImageDraw.Draw(img)
     g = R["paddy"]
-    fields = [g[1], g[2], P.mix(g[1], R["field_gold"][1], 0.35), P.mix(g[0], g[1], 0.5)]
+    fields = [tuple(c) for c in (R["_dem_grass"][1], R["_dem_grass"][2], R["_dem_forest"][2])]   # the land's own inks
     y = float(np.median(line)) - 26 * s
     while y < np.median(line) - 4 * s:
         hrow = (3 + 3 * (y - (np.median(line) - 26 * s)) / (22 * s)) * s
@@ -108,7 +108,7 @@ def skirt_stands(img, lab, R, tod, s, line):
     top = lambda x: base(x) - (34 + 22 * np.sin(x / W * 7.0 + 0.6) + 12 * np.sin(x / W * 19.0 + 2.0)  # noqa: E731
                                + 6 * np.sin(x / W * 41.0)) * s
     haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
-    ramp = [P.mix(c, haze, 0.30) for c in R["forest_broadleaf"]]
+    ramp = [tuple(c) for c in R["_dem_forest"]]          # the skirt's own DEM forest inks (no new inks)
     forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=11, seed=17,
                   clearings=0.25, gullies=5)
 
@@ -145,6 +145,7 @@ def extras(style, mo):
     tod = style.get("tod", "noon")
     nt = tod == "night"
     R = _ramps(tod)
+    R["_dem_forest"], R["_dem_grass"] = style["pal"]["forest"], style["pal"]["grass"]
     inks = _inks(CULTURE, tod)
     if tod == "noon":
         cherry = [(196, 110, 140), (240, 170, 190), (254, 214, 224)]
@@ -185,7 +186,7 @@ def extras(style, mo):
             lit += kit.town_band(img, 0.04 * W, 0.20 * W, ground, 12 * s, far_inks, sun=SUN, night=nt,
                                  lit=0.7, seed=8, blocks=(10, 24))
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
-            green = [P.mix(c, haze, 0.3) for c in R["forest_broadleaf"]]
+            green = [tuple(c) for c in R["_dem_forest"]]
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
                                clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
             lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=9, sun=SUN, seed=10, tiers=2,
@@ -258,7 +259,7 @@ def extras(style, mo):
             near_inks["wall"] = P.ramp("#a88a68", 3, 0.12, 0.08) if tod == "noon" else \
                 [P.mix(c, SHADE_DAWN, 0.28) for c in P.ramp("#a88a68", 3, 0.12, 0.08)]
         lit += settle.grow(img, rt, 0.74, 0.99, CULTURE, near_inks, house_w=50, sun=SUN, seed=12, tiers=2, clusters=1,
-                           tree=("maple", maple), night=nt, lit=0.72, inset=12, tier_rise=12, houses_out=houses,
+                           tree=("cherry", cherry), night=nt, lit=0.72, inset=12, tier_rise=12, houses_out=houses,
                            density=0.7)
         for x, h in [(0.665, 52), (0.70, 40)]:
             forests.tree(dr, x * W, rt(x * W) + 8 * s, h * s, "cherry", cherry, sun=SUN, rng=rng, s=s)
