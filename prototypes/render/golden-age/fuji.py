@@ -8,6 +8,8 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
+import galib  # noqa: E402  (c2: motion marks + stepped halos)
+from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, blob, mirror, stars, render_all, cumulus, moon_path, cloud_mass)
 
 PEAK = load_peak("fuji")
@@ -56,8 +58,9 @@ def build(mode, W, H):
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if mode == "night":
         moon = (1141, 217)  # eve c4: app (1050, 110), right of the cone, out of the title sky
-        stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(11), 230, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
         s.circle(*moon, 46, "#fbf3d6")
     if mode == "dusk" and False:  # c14: the low band of flat sun-lit sky strips read as stickers; dropped
         for (x, y, w) in [(120, 520, 320), (980, 470, 260), (1180, 560, 380), (60, 600, 240)]:
@@ -262,7 +265,8 @@ def build(mode, W, H):
     BILLOW = True
     for (cx, w, h, sd) in [(440, 400, 60, 3), (735, 200, 40, 5), (1075, 330, 54, 8), (1320, 170, 38, 12)]:
         if BILLOW:
-            bank_cloud(cx, 646, w, h * 1.75, sd)
+            with galib.mark(s, f"cloud-bank-{sd}", "clouds"):
+                bank_cloud(cx, 646, w, h * 1.75, sd)
             continue
         d_ = cloud_mass(s, cx, 646, w, h, sd, c["cloud"], c["cloud"], light=lt, aspect=1.15,
                         lobes_n=max(4, int(w / 30)))
@@ -375,6 +379,7 @@ def build(mode, W, H):
     tree_strip()
 
     rr = random.Random(9)
+    mopen(s, "lake-glints", "glints")
     if mode in ("night", "dusk"):
         if mode == "night":
             # c18 (lead: 'a vertical streak of light standing in the lake reads as a stray column'): no tapering
@@ -394,6 +399,7 @@ def build(mode, W, H):
         # as grey dashes on the bright water)
         for wx in (glints[:14] if mode == "night" else []):
             s.rect(wx - 1.5, WATER + 3 + rr.uniform(0, 7), rr.uniform(3, 5), 1.2, c["win"], 'fill-opacity="0.35"')
+    mclose(s)
 
     # ---- near bank (Oishi Park): diagonal rising to the right, flat ochre masses
     # A narrow bank (a third of the old slab) so the reflection keeps the lower frame: a pale wet edge, a
@@ -476,6 +482,7 @@ def build(mode, W, H):
         s.p(path([(hx_ - w_ / 2 - 3, hy_ - 7), (hx_ + w_ / 2 + 3, hy_ - 7), (hx_ + w_ / 2 - 2, hy_ - 13), (hx_ - w_ / 2 + 2, hy_ - 13)]), c["roof"])
     # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
     for (bx_, by_, bw, flip) in [(905, 800, 44, 1), (1040, 772, 30, -1)]:
+        mopen(s, f"rowboat-{bx_}", "boats")
         s.add(f'<g transform="translate({bx_},{by_}) scale(1.5) translate({-bx_},{-by_})">')
         s.p(path([(bx_ - bw / 2, by_ - 5), (bx_ + bw / 2, by_ - 6), (bx_ + bw * 0.4, by_), (bx_ - bw * 0.42, by_)]), dark)
         s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 4), (bx_ - bw * 0.45, by_ + 4)]),
@@ -484,6 +491,7 @@ def build(mode, W, H):
         s.circle(bx_, by_ - 7 - bw * 0.3, bw * 0.07, dark)
         s.add(f'<path d="M{bx_},{by_ - 5 - bw * 0.18} L{bx_ + flip * bw * 0.55},{by_ + 2}" stroke="{dark}" stroke-width="1.6"/>')
         s.add("</g>")
+        mclose(s)
     # torii in the shallows: two pillars, the tie beam, and the curved kasagi lintel, with a broken reflection
     tx0, tyb, th = 730, 902, 88
     for sgn in (-1, 1):
@@ -503,11 +511,11 @@ def build(mode, W, H):
     stone2 = "#1c1a3c" if mode == "night" else ("#4f3f40" if mode == "dusk" else "#6c6758")
     if mode == "night":
         # c18: a soft falloff (three stops, smaller) so the glow is light, not a translucent disc with an edge
-        s.circle(lx, ly - 76, 64, s.rgrad([(0, "#ffc56a", 0.34), (0.3, "#ffc56a", 0.14), (0.65, "#ffc56a", 0.04),
-                                           (1, "#ffc56a", 0)], lx, ly - 76, 64))
+        with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
+            galib.glow(s, lx, ly - 76, 58, "#ffc56a", 0.34, steps=3)
         # a warm pool of light on the bank under the lantern (flattened radial falloff, no edge)
         s.add(f'<g transform="translate({lx},{ly + 2}) scale(1,0.16) translate({-lx},{-(ly + 2)})">')
-        s.circle(lx, ly + 2, 90, s.rgrad([(0, "#ffc56a", 0.3), (0.4, "#ffc56a", 0.12), (1, "#ffc56a", 0)], lx, ly + 2, 90))
+        galib.glow(s, lx, ly + 2, 84, "#ffc56a", 0.27, steps=3)
         s.add("</g>")
     s.rect(lx - 26, ly - 6, 52, 10, stone2)
     s.rect(lx - 7, ly - 52, 14, 48, stone)

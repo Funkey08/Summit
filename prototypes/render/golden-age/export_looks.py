@@ -97,10 +97,11 @@ def cells(rgba, cw, ch, seed):
     return out
 
 
-def motion_for(name, group, rgba, seed):
+def motion_for(name, group, rgba, seed, cut=False):
     ph = round((sum(map(ord, name)) * 0.137) % 1, 3)
     if group == "clouds":
-        return {"type": "bob", "ax": 26, "ay": 0, "period": 7.2, "phase": ph}
+        # a cloud partly hidden (its foot behind a forest or ridge) keeps its cut edge: sway it less
+        return {"type": "bob", "ax": 10 if cut else 26, "ay": 0, "period": 7.2, "phase": ph}
     if group in ("glints", "water"):
         return {"type": "twinkle", "period": 2.4, "min": 0.25, "max": 1.0, "cells": cells(rgba, 72, 28, seed)}
     if group == "stars":
@@ -157,11 +158,7 @@ def export(mod, out_root=None, gif_dir=None, hours=None, renders=None):
         svg = mod.build(mode, galib.APP[0], galib.APP[1])
         static, marks = galib.split_layers(svg)
         S = raster(static, frame)
-        # where the full picture differs from the static one = what the marks really show (1x renders: memory)
-        F1 = np.asarray(raster(svg, frame, ss=1), dtype=np.int16)
         S1 = np.asarray(raster(static, frame, ss=1), dtype=np.int16)
-        shown = np.abs(F1 - S1).sum(2) > 6
-        del F1, S1
         ex = layers.LookExport(peak, "golden-age", mode)
         ex.add_layer("back", S, opaque=True)
         z = "back"
@@ -182,12 +179,17 @@ def export(mod, out_root=None, gif_dir=None, hours=None, renders=None):
         for i, (name, (group, txt)) in enumerate(marks.items()):
             M = raster(txt, frame, ss=1, alpha=True)
             Ma = np.array(M)
+            # what this mark really shows: the static picture with ONLY this mark in place, minus the static one
+            # (other marks are ignored, so one moving sprite never leaves a hole where another covered it)
+            only = galib._MARK_RE.sub(lambda m, n=name: m.group(0) if m.group(1) == n else "", svg)
+            shown = np.abs(np.asarray(raster(only, frame, ss=1), dtype=np.int16) - S1).sum(2) > 6
+            cut = int(((Ma[..., 3] > 0) & ~shown).sum()) > 400
             Ma[..., 3] = np.where(shown, Ma[..., 3], 0)
             bb = Image.fromarray(Ma[..., 3]).getbbox()
             if bb is None:
                 continue
             spr = Image.fromarray(Ma, "RGBA").crop(bb)
-            mo = dict(over.get(name) or motion_for(name, group, spr, seed=hi * 100 + i))
+            mo = dict(over.get(name) or motion_for(name, group, spr, seed=hi * 100 + i, cut=cut))
             if mo["type"] == "twinkle" and not mo.get("cells") and not mo.get("points"):
                 mo = {"type": "static"}
             ex.add_sprite(name, spr, motion=mo, z=z, x=bb[0], y=bb[1])
