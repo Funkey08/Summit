@@ -26,7 +26,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
-        east="#a8978a", east_mid="#968478", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
+        east="#a8978a", east_mid="#968478", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_step="#33417a", north_snow="#a8bce0",
         block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
         crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
         slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
@@ -38,7 +38,7 @@ PAL = {
         far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
         # G-s1 c4 (balance-c3 sev 3: the peak went navy and vanished into the sky): the moonlit (right) face is
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
-        east="#0e1032", east_mid="#0c0d2d", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
+        east="#0e1032", east_mid="#0c0d2d", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
         block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
@@ -48,7 +48,7 @@ PAL = {
     "dawn": dict(
         sky=[(0, "#2a2f7c"), (0.45, "#6f5c9e"), (0.8, "#e59a90"), (1, "#f7c38e")],
         far="#7a6fa6", far_snow="#f3c6b8", far_shade="#a493c0",
-        east="#ea8a5c", east_mid="#d87a54", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_snow="#9ea4d8",
+        east="#ea8a5c", east_mid="#d87a54", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_step="#3e3f80", north_snow="#9ea4d8",
         block="#b85a44", glacier="#f6cdbf", glacier_shade="#a99ccc", foot="#5a5690",
         crag="#1c1d3a", crag2="#2a2a4c", crag_rust="#4a2f3a", crag_lichen="#4e4c6a",
         slope="#6a4a4a", slope2="#4e3842", lip="#5e4a56", lip2="#433848",
@@ -179,6 +179,9 @@ def build(mode, W, H):
             w = rng.uniform(40, 150)
             t = rng.uniform(4, 14)
             if rng.random() < 0.65:
+                # g-details-b: seated on a darker rock step like the east-face ledges
+                s.p(path([(x + 8, y + t * 0.6), (x + w, y + w * 0.14), (x + w * 0.97, y + w * 0.14 + t * 0.8),
+                          (x + w * 0.6, y + w * 0.12 + t * 1.6), (x + 10, y + t * 1.5)]), c.get("north_step", c["north"]))
                 s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
             x += w + rng.uniform(6, 30)
         y += rng.uniform(30, 48)
