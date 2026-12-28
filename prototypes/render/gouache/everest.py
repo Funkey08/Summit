@@ -168,7 +168,7 @@ def render(mode, out, OW, OH):
         poly(cv, [(712, 306), (748, 330), (782, 360), (800, 392), (800, 520), (744, 520), (730, 380)], P['snow_sh2'])
         # rock spurs rising from the base (broad feet, blunt tops; never hanging drips)
         for x0, w, L in [(476, 40, 44), (600, 52, 64), (720, 38, 40)]:
-            spur(x0, 456, w, L, mix(P['nup'], P['nup_snow_sh'], 0.35), mix(P['nup2'], P['nup_snow_sh'], 0.2))
+            spur(x0, 456, w * 1.2, L * 0.55, mix(P['nup'], P['nup_snow_sh'], 0.35), mix(P['nup2'], P['nup_snow_sh'], 0.2))
         # lower rock skirt
         poly(cv, [(420, 452)] + [(x, 446 + 10 * math.sin(x / 29) + 8 * abs(math.sin(x / 13))) for x in range(430, 810, 10)] + [(810, 520), (420, 520)], P['nup'])
 
@@ -191,9 +191,16 @@ def render(mode, out, OW, OH):
         # big shade face (west face, turned away from the light) stepped in two tones
         poly(cv, [(1136, 194), (1166, 206), (1196, 222), (1232, 214), (1268, 230), (1310, 252), (1310, 560), (1000, 560), (1060, 380)], P['nup_snow_sh'])
         poly(cv, [(1232, 214), (1268, 230), (1310, 252), (1310, 560), (1150, 560), (1190, 360)], P['snow_sh2'])
-        # buttresses: a few broad spurs + narrow ones, uneven gaps (not a curtain)
+        # long, low-contrast ice flutes falling from the crest give the wall its structure (gouache pitfall: separate
+        # buttress mounds read as haystacks), and the rock at the foot is a low ragged band with short broad spurs
+        fl = R(61)
+        for (xt, yt, xb, w) in [(890, 232, 846, 6), (1000, 208, 952, 8), (1090, 200, 1060, 7), (1200, 216, 1196, 6)]:
+            yb = 452 - (xb - 760) * 0.06
+            c = P['nup_snow_sh'] if xt < 1100 else P['snow_sh2']
+            spoly(cv, [(xt - 1, yt), (xt + 1, yt), ((xt + xb) / 2 + w, (yt + yb) / 2), (xb + w * 1.4, yb), (xb - w * 1.4, yb),
+                       ((xt + xb) / 2 - w, (yt + yb) / 2)], mix(c, P['nup2'], 0.25), 0.8)
         for x0, w, L in [(830, 34, 46), (930, 58, 82), (1040, 40, 56), (1150, 66, 96), (1262, 44, 64)]:
-            spur(x0, 452 - (x0 - 760) * 0.06, w, L, mix(P['nup'], P['nup_snow_sh'], 0.3) if x0 < 1110 else mix(P['nup2'], P['snow_sh2'], 0.3),
+            spur(x0, 452 - (x0 - 760) * 0.06, w * 1.2, L * 0.36, mix(P['nup'], P['nup_snow_sh'], 0.3) if x0 < 1110 else mix(P['nup2'], P['snow_sh2'], 0.3),
                  P['nup2'] if x0 < 1110 else mix(P['nup2'], P['rock2'], 0.3))
         # rock base band with snow gullies
         nb = [(760, 470)] + [(x, 452 - (x - 760) * 0.06 + 10 * math.sin(x / 41) + 12 * abs(math.sin(x / 23))) for x in range(770, 1320, 10)]
