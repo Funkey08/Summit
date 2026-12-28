@@ -379,6 +379,24 @@ def scene(pr, tod, d):
             if night:
                 pr.ellipse("B", fx_, fy_, 4.5, 4, 0.6)
 
+    # low juniper and rhododendron shrubs scattered across the meadow (it read plain below the yaks)
+    srng = random.Random(61)
+    for (bx, by, r) in [(360, MY + 84, 28), (585, MY + 90, 22), (1000, MY + 86, 30), (1150, MY + 92, 20)]:
+        for (ex_, ey_, rx_, ry_) in [(bx, by, r, r * 0.5), (bx - r * 0.35, by - r * 0.3, r * 0.5, r * 0.35),
+                                     (bx + r * 0.3, by - r * 0.25, r * 0.45, r * 0.3)]:
+            pr.ellipse("B", ex_, ey_, rx_, ry_, 1.0)
+            pr.ellipse("Y", ex_, ey_, rx_, ry_, 0.0 if night else 0.85)
+            pr.ellipse("K", ex_, ey_, rx_, ry_, 0.45 if not night else 0.75)
+        pr.rect("K", bx - r, by + r * 0.38, bx + r, by + r * 0.5, 0.3)  # contact shadow
+        for j in range(int(r / 4)):
+            fx_ = bx + srng.uniform(-r * 0.7, r * 0.7)
+            fy_ = by + srng.uniform(-r * 0.4, r * 0.25)
+            for k in ("B", "Y", "K"):
+                pr.ellipse(k, fx_, fy_, 3.5, 3, 0.0)
+            pr.ellipse("R", fx_, fy_, 3.5, 3, 1.0 if not night else 0.6)
+            if night:
+                pr.ellipse("B", fx_, fy_, 3.5, 3, 0.6)
+
     # ---- yaks grazing, a trekker with a red jacket ------------------------------------------
     def yak(x, base, s, face=1):
         f = face
