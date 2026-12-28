@@ -137,6 +137,9 @@ def build(mode, W, H):
                      (1226, 312), (1254, 338), (1284, 360), (1316, 366), (1348, 388), (1392, 396), (1430, 384),
                      (1462, 392), (1500, 412), (1546, 406), (1610, 424), (1610, 640), (1170, 640), (1120, 540),
                      (1080, 470), (1050, 400), (1026, 330), (1010, 262)]), c["snow_sh"])
+    # cover the skyline exactly (the smooth outline above leaves white slivers along the crest)
+    ctop = [(x, crest_y(x) - 6) for x in range(1006, 1615, 4)]
+    s.p(path(ctop + [(x, y + 26) for x, y in ctop][::-1]), c["snow_sh"])
     # the dark rock band under the summit plateau (notes, ref-1): one long ribbon across the face, tapering to
     # nothing at both ends, its top a gently stepped snow ledge, its lower edge bitten by blunt snow gullies that
     # rise into it from below (rock fangs hanging down read as blots); lit left of the dome's terminator
@@ -159,9 +162,25 @@ def build(mode, W, H):
     # rock on the steep steps of the right-hand buttresses: bands hung from the skyline (they never float),
     # one value step under the shaded snow, not black
     for (xa, xb, dep) in [(1104, 1166, 40), (1222, 1292, 46), (1312, 1396, 34), (1494, 1550, 26)]:
+        # a rock step of even thickness along the steep drop (a bulging outline read as a hanging slug), its foot
+        # cut square into the snow
         cr = [(x, crest_y(x)) for x in range(xa, xb + 1, 6)]
-        low = [(x + 8, y + dep * (0.5 + 0.5 * math.sin((x - xa) / (xb - xa) * math.pi))) for x, y in cr]
-        s.p(smooth_path([(x, y - 1) for x, y in cr] + low[::-1]), c["rock3"])
+        th = 12 + dep * 0.12
+        low = [(x + 4, y + th) for x, y in cr]
+        s.p(path([(x, y - 2) for x, y in cr] + [(cr[-1][0] + 6, cr[-1][1] + th * 0.8)] + low[::-1]), c["rock3"])
+    # deeper-shaded gullies on the right face, one from the foot of each rock step down to the foothills (ref-1:
+    # the buttress faces are ribbed), narrow at the top, widening to a blunt foot
+    for (x0, lean, w0, w1) in [(1176, 70, 8, 46), (1300, 80, 8, 54), (1404, 60, 8, 40)]:
+        y0 = crest_y(x0) + 14
+        n = 7
+        left, right = [], []
+        for k in range(n + 1):
+            t = k / n
+            y = y0 + (BASE + 40 - y0) * t
+            xc = x0 + lean * t ** 0.9
+            left.append((xc - (w0 + (w1 - w0) * t) * 0.3, y))
+            right.append((xc + (w0 + (w1 - w0) * t) * 0.7 + 4 * math.sin(k * 1.9) * t, y))
+        s.p(smooth_path(left + right[::-1]), c["snow_sh2"])
     s.add("</g>")
 
     # ---- glacier tongues: the massif's own white shows through notches in the foothills; each notch holds the
