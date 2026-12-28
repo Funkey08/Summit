@@ -50,12 +50,16 @@ def scene(pr, tod, d):
     else:
         pr.rect("B", 0, 0, 1600, 900, 0.62)
         for (cx, cy, w) in [(1080, 150, 120), (1290, 230, 80)]:
-            cl = []
-            for i in range(9):
-                cl.append((cx - w + i * w / 4, cy - [0, 18, 30, 24, 36, 28, 20, 10, 0][i] * w / 100))
-            cl = cl + [(cx + w, cy + 6), (cx - w, cy + 6)]
+            # flat-bottomed mid-century cumulus with rounded lobes (a single angular lens read as a sticker)
+            h = w * 0.42
+            for (ex, ey, rx, ry) in [(cx - w * 0.45, cy - h * 0.35, w * 0.32, h * 0.6), (cx - w * 0.05, cy - h * 0.7, w * 0.36, h * 0.9),
+                                     (cx + w * 0.42, cy - h * 0.38, w * 0.3, h * 0.6)]:
+                for k in ("B", "R", "Y", "K"):
+                    pr.ellipse(k, ex, ey, rx, ry, 0.0)
+            cl = [(cx - w * 0.78, cy - h * 0.3), (cx + w * 0.72, cy - h * 0.3), (cx + w * 0.72, cy + 6), (cx - w * 0.78, cy + 6)]
             knock(cl)
-            pr.poly("B", [(cx - w, cy), (cx + w, cy), (cx + w, cy + 6), (cx - w, cy + 6)], 0.2)
+            pr.poly("B", [(cx - w * 0.78, cy), (cx + w * 0.72, cy), (cx + w * 0.72, cy + 6), (cx - w * 0.78, cy + 6)], 0.2)
+            pr.rect("B", cx - w, cy + 6, cx + w, cy + h, 0.62)  # trim lobes under the flat base back to sky
 
     # ---- far High Sierra and Clouds Rest (9-60 km) -------------------------------------------
     for li, tint in ((0, 0.3), (1, 0.45)):
