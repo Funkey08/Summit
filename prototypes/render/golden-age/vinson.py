@@ -47,9 +47,13 @@ OVER = {
                   snow=["#ffe6d2", "#e6bcc0", "#a69ac8", "#7a78b4"], ice=["#c8b8e4", "#9a9ad4", "#6a74b8"],
                   rock=["#a86e62", "#82525a", "#5a3c50", "#3c2a40"], cloud=["#ffe0d0", "#f0b8b4", "#b89ac4", "#8a7cb0"],
                   light="left"),
+    "dawn": dict(sky=["#1c3c8c", "#3a62b0", "#a0b8dc", "#f4e0b8"],
+                 snow=["#fff6e0", "#dcdcf0", "#a8b2da", "#7c88c0"], ice=["#c0dcf0", "#90b8e0", "#6090c8"],
+                 rock=["#9a7a6a", "#76585a", "#523e4a", "#382c3a"], cloud=["#fff4e0", "#e8dcec", "#b8b8d8", "#8e94c4"],
+                 light="left"),
 }
-TENT = {"noon": ["#f2b81e", "#e07a1c", "#b45a1a"], "night": ["#ffb860", "#e8803c", "#a8543a"]}
-PLANE = {"noon": ["#f6f6f2", "#c8ccd8", "#c8302a"], "night": ["#ffe6d6", "#c8a8c0", "#d0443a"]}
+TENT = {"noon": ["#f2b81e", "#e07a1c", "#b45a1a"], "dawn": ["#f6c040", "#e8842a", "#b05a2a"], "night": ["#ffb860", "#e8803c", "#a8543a"]}
+PLANE = {"noon": ["#f6f6f2", "#c8ccd8", "#c8302a"], "dawn": ["#fff4e4", "#ccc8dc", "#cc3a2e"], "night": ["#ffe6d6", "#c8a8c0", "#d0443a"]}
 
 
 def build(mode, W, H):
@@ -144,6 +148,19 @@ def build(mode, W, H):
     for (bx, by, bw, bh) in [(760, 700, 180, 8), (1240, 760, 240, 12), (120, 840, 260, 16)]:
         s.p(g.smooth_path([(bx - bw / 2, by), (bx - bw * 0.2, by - bh), (bx + bw * 0.3, by - bh * 0.8), (bx + bw / 2, by + 2),
                            (bx + bw * 0.1, by + bh * 0.6)]), P.ink("ice", 1))
+    # ---- a nunatak breaking through the glacier at the right (notes): a dark, steep rock with snow on its ledges,
+    # its foot buried in a smooth snow ramp, a blue wind scoop (moat) on its windward side -- never a card on the ice
+    nx, ny = 1500, 800
+    s.p(g.smooth_path([(nx - 170, ny + 6), (nx - 120, ny - 12), (nx - 96, ny - 14), (nx - 80, ny + 4), (nx - 150, ny + 12)]), sn(2))  # scoop
+    s.p(g.path([(nx - 86, ny), (nx - 60, ny - 80), (nx - 30, ny - 112), (nx + 8, ny - 128), (nx + 40, ny - 104), (nx + 90, ny - 88),
+                (nx + 140, ny - 60), (nx + 140, ny)]), P.ink("rock", 1))
+    s.p(g.path([(nx + 8, ny - 128), (nx + 40, ny - 104), (nx + 90, ny - 88), (nx + 140, ny - 60), (nx + 140, ny), (nx + 20, ny),
+                (nx + 30, ny - 60)]), P.ink("rock", 2))
+    for (lx, ly, lw) in [(nx - 52, ny - 92, 70), (nx + 40, ny - 92, 96)]:  # two broad snow ledges (small dashes read as eyes)
+        s.p(g.path([(lx, ly + 6), (lx + lw * 0.3, ly - 6), (lx + lw, ly - 2), (lx + lw - 10, ly + 12), (lx + 8, ly + 16)]),
+            sn(0) if lx < nx + 10 else sn(1))
+    s.p(g.smooth_path([(nx - 100, ny + 14), (nx - 70, ny - 22), (nx, ny - 30), (nx + 80, ny - 26), (nx + 160, ny - 10), (nx + 200, ny + 14)]), sn(0))
+    s.p(g.smooth_path([(nx + 20, ny - 29), (nx + 80, ny - 26), (nx + 160, ny - 10), (nx + 200, ny + 14), (nx + 60, ny + 14)]), sn(1))
     # ---- Vinson Base Camp on the lower Branscomb: dome tents (yellow/orange) and the long cook tent, pulks
     camp = [(300, 742, 34, 0), (352, 736, 30, 1), (404, 746, 36, 0), (470, 734, 28, 1), (540, 744, 32, 0)]
     tn = TENT[mode]
@@ -197,4 +214,4 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if not os.environ.get("GA_OUT"):
         sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
-    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
+    g.render_set(build, PEAK, hours=("noon", "night", "dawn"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
