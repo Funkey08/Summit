@@ -36,8 +36,8 @@ PAL = {
         far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
         # G-s1 c4 (balance-c3 sev 3: the peak went navy and vanished into the sky): the moonlit (right) face is
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
-        east="#0e1032", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_snow="#dde4fa",
-        block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
+        east="#191c48", east_dark="#12143a", east_snow="#5a62a2", north="#6a72b0", north_snow="#dde4fa",
+        block="#0e1030", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
         lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, streak="#f1e2ad",
@@ -308,9 +308,11 @@ def build(mode, W, H):
 
     # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
     hx, hy = 880, ymap(517)
-    if c["hutwin"]:
+    # g-details-a c4 (audit: a lit rectangle hung on the ridge at night with no hut by day): the hut and its light
+    # are left out in both modes (at this size the hut by day is a white speck on the ridge)
+    if False and c["hutwin"]:
         s.rect(hx - 6, hy - 6, 12, 7, c["hut"])
-    if c["hutwin"]:
+    if False and c["hutwin"]:
         with galib.mark(s, "hornli-hut-light", "lights"):
             # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
             s.rect(hx - 4.5, hy - 5, 9, 3, c["hutwin"])

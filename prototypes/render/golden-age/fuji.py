@@ -538,7 +538,7 @@ def build(mode, W, H):
                      plaster=["#f2ece0", "#c4c2c8"], timber="#3a2c28", tile=["#8e94a2", "#6c7282", "#4a5060"],
                      reed="#6a5a32", reed2="#3e3424", grass="#dcc79a", plume="#f2ead6", coat="#2e3e66", hat="#c8b078"),
         "night": dict(maple=["#5a3c6a", "#41295a", "#2c1c46", "#1a1232"], trunk=["#3c3060", "#120a1c"],
-                      cherry=["#8c86a6", "#66608a", "#44406a", "#1c1a3c"], ctrunk=["#3a3462", "#120a1c"],
+                      cherry=["#7e7290", "#5a5078", "#3c365e", "#1a1838"], ctrunk=["#3a3462", "#120a1c"],
                       verm=["#6a3a5a", "#4c2a4a", "#2e1a38"], roof=["#3a3c6a", "#22244a"], deep="#0c0b24",
                       stone=["#5a5a90", "#3a3a6c", "#26264e", "#161638"], wood=["#4a4472", "#2e2a54", "#1c1a3c"],
                       plaster=["#8c8cc0", "#4e4e84"], timber="#14122e", tile=["#4a4c80", "#33356a", "#22244e"],
