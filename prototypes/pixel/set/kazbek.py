@@ -533,18 +533,23 @@ class Scene:
         if not night:                                             # a griffon vulture soaring over the ridges
             bx, by = 166, 54
             col = P('bird')
-            for dx in range(-8, 9):
-                ady = abs(dx)
-                dy = -1 if 2 < ady < 7 else 0
-                put(self.bird, bx + dx, by + dy, col)
-                if ady < 7:
-                    put(self.bird, bx + dx, by + dy + 1, col)
-            for dx in (-9, 9):
-                put(self.bird, bx + dx, by - 1, col)
-            put(self.bird, bx, by - 1, P.ramp('hay')[0] if not night else col)   # the pale ruff
-            put(self.bird, bx + 1, by - 1, P.ramp('hay')[0] if not night else col)
-            put(self.bird, bx, by + 2, col)
-            put(self.bird, bx + 1, by + 2, col)
+            cov = rk[2]                                          # warm brown wing coverts
+            for s in (-1, 1):                                    # broad wings, slight dihedral, fingered tips
+                for k in range(1, 12):
+                    lift = 1 if k >= 7 else 0
+                    rows = (-1, 0, 1) if k <= 8 else (-1, 0)
+                    for dy in rows:
+                        c = cov if (dy == -1 and 2 <= k <= 7) else col
+                        put(self.bird, bx + s * k + (1 if s > 0 else 0), by + dy - lift, c)
+                for (k, dy) in ((12, 0), (12, -1), (13, -1), (13, -2)):   # splayed primaries at the tip
+                    put(self.bird, bx + s * k + (1 if s > 0 else 0), by + dy - 1, col)
+            for dy in (-1, 0, 1, 2):                             # body and short tail
+                put(self.bird, bx, by + dy, col)
+                put(self.bird, bx + 1, by + dy, col)
+            put(self.bird, bx, by - 2, P.ramp('hay')[0])         # the pale head and ruff
+            put(self.bird, bx + 1, by - 2, P.ramp('hay')[0])
+            put(self.bird, bx, by - 1, col)
+            put(self.bird, bx + 1, by - 1, col)
         self.stars = star_field(5, 120, 100)
 
     def frame(self, fi):
