@@ -66,8 +66,8 @@ def inks(tod):
             horse=[(30, 24, 44), (46, 38, 60)], car=[(60, 60, 96), (90, 90, 130)], chuq=(70, 50, 80),
             gully=(40, 40, 72), cloud=[(60, 62, 110), (84, 86, 136), (110, 112, 160)])
     return dict(
-        scoria=[(124, 66, 70), (156, 88, 84), (186, 118, 106)], ridge=[(40, 58, 38), (70, 92, 54)],
-        pa=[(98, 76, 38), (128, 100, 48), (182, 154, 84)], rush=(82, 92, 46), water=(120, 150, 196),
+        scoria=[(124, 66, 70), (156, 88, 84), (186, 118, 106)], ridge=[(50, 70, 44), (84, 108, 62)],
+        pa=[(88, 68, 34), (146, 116, 54), (184, 154, 82)], rush=(82, 92, 46), water=(120, 150, 196),
         wmix=0.32, wdark=0.9, glint=(252, 252, 244), wood=[(106, 76, 52), (158, 120, 80)], roof=(122, 84, 56),
         horse=[(92, 56, 36), (132, 86, 52)], car=[(220, 220, 222), (176, 44, 40)], chuq=(230, 120, 40),
         gully=(96, 92, 98), cloud=[(200, 208, 222), (232, 236, 244), (252, 252, 250)])
@@ -190,8 +190,8 @@ def extras(style, mo):
         if ash.any():
             av = _ndi.uniform_filter(np.where(ash, lum, np.nan_to_num(lum[ash].mean())), size=int(0.04 * W))
             aq = np.quantile(av[ash], 0.4)
-            a_dark = (110, 104, 108) if not is_night else (44, 44, 78)
-            a_lit = (166, 160, 156) if not is_night else (62, 62, 100)
+            a_dark = (122, 116, 118) if not is_night else (44, 44, 78)
+            a_lit = (172, 166, 160) if not is_night else (62, 62, 100)
             arr[ash & (av < aq)] = np.array(a_dark, np.uint8)
             arr[ash & (av >= aq)] = np.array(a_lit, np.uint8)
         ash = hero & (hh <= lo) & (hh > 3950) & notsnow
@@ -286,7 +286,7 @@ def extras(style, mo):
         # the páramo in front: gold sward, a shade band toward the foot (value bands for depth)
         dr.polygon([(x, near_edge(x)) for x in xs] + [(W, H), (0, H)], fill=pa[1])
         dr.polygon([(x, near_edge(x)) for x in xs] + [(x, near_edge(x) + 0.01 * H) for x in xs[::-1]], fill=pa[2])
-        dr.polygon([(x, H * (0.86 + 0.02 * np.sin(x / W * 4.7))) for x in xs] + [(W, H), (0, H)], fill=pa[0])
+        dr.polygon([(x, H * (0.83 + 0.02 * np.sin(x / W * 4.7))) for x in xs] + [(W, H), (0, H)], fill=pa[0])
         # rush clumps along the water (ref-1: dark tufts standing in the lagoon at the right)
         for j in range(16):
             x = rng.uniform(0.25, 0.98) * W
@@ -304,6 +304,17 @@ def extras(style, mo):
             dr.rectangle([cx - cw * 0.3, cy - ch * 1.6, cx + cw * 0.25, cy - ch], fill=col)
         # the pavilion at the left on the far shore (ref-1)
         pavilion(dr, 0.2 * W, shore(0.2 * W) - 0.004 * H, 0.06 * W, ik)
+        # settle_land must not touch props drawn at 1-2 px (posts, legs, wisps, cars): cut them out of the mask
+        mk = LANDMASK["m"]
+
+        def _skip(x0, y0, x1, y1):
+            mk[max(0, int(y0)):min(H, int(y1)), max(0, int(x0)):min(W, int(x1))] = False
+        _skip(0.15 * W, shore(0.2 * W) - 0.05 * H, 0.25 * W, shore(0.2 * W) + 0.01 * H)
+        _skip(0.48 * W, cy - 0.02 * H, 0.72 * W, cy + 0.004 * H)
+        _skip(0.5 * W, sy + 0.08 * H, W, sy + 0.3 * H)
+        for px_ in (0.33, 0.37, 0.4, 0.71, 0.75):
+            yb_ = near_edge(px_ * W) + 0.02 * H
+            _skip((px_ - 0.04) * W, yb_ - 0.09 * H, (px_ + 0.045) * W, yb_ + 0.005 * H)
         # wild horses grazing by the water (ref-5): a small herd, bay/chestnut, on the near shore
         for j, (px, hgt, fc) in enumerate(((0.33, 0.045, 1), (0.37, 0.05, -1), (0.4, 0.042, 1), (0.71, 0.05, -1),
                                            (0.75, 0.044, -1))):
@@ -330,7 +341,7 @@ def extras(style, mo):
         for j in range(12):
             gx = rng.uniform(0.1, 0.95) * W
             gy = rng.uniform(shore(gx) + 0.01 * H, near_edge(gx) - 0.008 * H)
-            if not wat[int(min(H - 1, gy)), int(gx)]:
+            if not wat[int(min(H - 1, gy)), int(gx)] or not mk[int(min(H - 1, gy)), int(gx)]:
                 continue
             gl = rng.uniform(0.01, 0.02) * W
             dl.rectangle([gx - gl, gy, gx + gl, gy + max(2, 0.0025 * H)], fill=ik["glint"] + (200,))
