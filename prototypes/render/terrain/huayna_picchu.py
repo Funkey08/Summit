@@ -341,8 +341,13 @@ def extras(style, mo):
         img = T.shore_bank(img, ik["bank"], 0.94, seed=5, tufts=False)
         dr = ImageDraw.Draw(img)
         guardhouse(dr, 0.84 * W, 0.945 * H, 0.15 * W, ik)
+        lay = mo.layer(img)
+        dl = ImageDraw.Draw(lay)
         for lx, ly, lh, fc in ((0.12, 0.93, 0.07, 1), (0.2, 0.915, 0.055, -1), (0.66, 0.935, 0.06, 1)):
-            llama(dr, lx * W, ly * H, lh * H, ik, fc)
+            llama(dl, lx * W, ly * H, lh * H, ik, fc)
+        img = mo.mark("llamas", lay, img, dict(kind="sway", period_s=8, amplitude_px=2,
+                                               note="grazing llamas: heads dip and rise"), depth="foreground")
+        dr = ImageDraw.Draw(img)
         if tod != "night":
             lay = mo.layer(img)
             for bx, by, bs in ((0.74, 0.30, 9), (0.78, 0.27, 7)):      # condors over the gorge

@@ -363,12 +363,7 @@ def palace(dr, x, yb, s, c, night, rng):
     # flag on the right tower
     fx, fy = x + 0.32 * s, yb - 0.98 * s - 0.26 * s
     dr.line([(fx, fy), (fx, fy - 0.3 * s)], fill=c["rail"], width=max(1, int(0.02 * s)))
-    blue, white = c["saltire"]
-    fw, fh = 0.26 * s, 0.17 * s
-    dr.rectangle([fx, fy - 0.3 * s, fx + fw, fy - 0.3 * s + fh], fill=blue)
-    lw = max(1, int(fh * 0.16))
-    dr.line([(fx, fy - 0.3 * s), (fx + fw, fy - 0.3 * s + fh)], fill=white, width=lw)
-    dr.line([(fx, fy - 0.3 * s + fh), (fx + fw, fy - 0.3 * s)], fill=white, width=lw)
+    FLAG[:] = [fx, fy, s]                 # the cloth is drawn into its own motion layer (saltire_layer)
     # windows in rows
     n = 14
     for r in range(3):
@@ -515,6 +510,35 @@ def draw_town(img, sc, ss, style, night):
             mark("motion_lamps", kind="glow", period_s=0, note="Regent Road lamps (static glow)")
 
 
+FLAG = []
+
+
+def saltire_layer(lay, c):
+    """The Saltire on Holyroodhouse's tower (motion 'flutter'): a clean rectangle, white X on blue."""
+    if not FLAG:
+        return
+    fx, fy, s = FLAG
+    dr = ImageDraw.Draw(lay)
+    blue, white = c["saltire"]
+    fw, fh = 0.26 * s, 0.17 * s
+    dr.rectangle([fx, fy - 0.3 * s, fx + fw, fy - 0.3 * s + fh], fill=blue)
+    lw = max(1, int(fh * 0.16))
+    dr.line([(fx, fy - 0.3 * s), (fx + fw, fy - 0.3 * s + fh)], fill=white, width=lw)
+    dr.line([(fx, fy - 0.3 * s + fh), (fx + fw, fy - 0.3 * s)], fill=white, width=lw)
+
+
+def lamp_glow_layer(lay, c):
+    """Night: a soft two-ring glow round each Regent Road lamp head (motion 'twinkle', slow breathing)."""
+    W, H = lay.size
+    dr = ImageDraw.Draw(lay)
+    py = 0.94 * H
+    for lx in (0.33, 0.62, 0.9):
+        x0, y0 = lx * W, py - 0.137 * H
+        for r, a in ((0.034 * H, 22), (0.027 * H, 30), (0.02 * H, 44), (0.014 * H, 70)):
+            dr.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=tuple(c["lamp"]) + (a,))
+        dr.rectangle([x0 - 0.008 * H, y0 - 0.008 * H, x0 + 0.008 * H, y0 + 0.009 * H], fill=tuple(c["lamp"]) + (255,))
+
+
 def extras(style, night=False, mo=None, hour="h12.00"):
     """Moving things go into their own RGBA layers registered with tlib.motion (STYLE.md sec. 10)."""
     from tlib import motion as _motion
@@ -530,6 +554,13 @@ def extras(style, night=False, mo=None, hour="h12.00"):
         draw_clouds(lay, style, ss)
         img = mo.mark("cumulus", lay, img, dict(kind="drift", period_s=90, path=dict(dx=0.06)), depth="sky")
         draw_town(img, sc, ss, style, night)
+        lay = mo.layer(img)
+        saltire_layer(lay, style["cult"])
+        img = mo.mark("saltire", lay, img, dict(kind="flutter", period_s=1.2), depth="town")
+        if night and style["cult"].get("lamp"):
+            lay = mo.layer(img)
+            lamp_glow_layer(lay, style["cult"])
+            img = mo.mark("lamp-glow", lay, img, dict(kind="twinkle", period_s=6, rate=0.1), depth="foreground")
         if not night:                                  # STYLE.md sec. 9: birds at night are left out
             lay = mo.layer(img)
             draw_gulls(lay, style, ss)
