@@ -34,7 +34,7 @@ PAL = {
         win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a',
         water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
-        deck=['#cfc6b8', '#bbb2a4', '#a69e92'], rail=['#7f8790', '#4f5660'],
+        deck=['#cfc6b8', '#c7beb0', '#a69e92'], rail=['#7f8790', '#4f5660'],
         banyan=['#5f8a4a', '#486f3c', '#34552f', '#243e24'], trunk=['#7a6a58', '#54483e'],
         people=['#3a3a48', '#c75a3a', '#3f6fa8', '#e8d8b0'], kite='#2e2a2a', lamp='#4a5058', lampg='#e9e4d2',
         star='#ffffff', star2='#ffffff',
@@ -87,14 +87,14 @@ class Scene:
         self.P = P = Palette(PAL[tod], keep_apart=[{'forest', 'glass'}])
         self.sky = layer()
         paint_sky(P, self.sky, WL, calm=70)
-        self.orb = (284, 24, 4.6) if night else (286, 20, 5.5)
+        self.orb = (258, 24, 4.6) if night else (256, 20, 5.5)
         paint_orb(P, self.sky, *self.orb, crescent=night)
         self.skyset = set(P.ramp('sky'))
         r = rng(23)
         self.clouds = [] if night else [
-            dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h) in ((214, 12, 46, 11), (262, 38, 30, 8))]
+            dict(x=x, y=y, spr=cloud_sprite(P, r, w, h)) for (x, y, w, h) in ((168, 10, 46, 11), (284, 36, 30, 8))]
         if night:
-            self.clouds = [dict(x=214, y=14, spr=cloud_sprite(P, r, 40, 8))]
+            self.clouds = [dict(x=170, y=12, spr=cloud_sprite(P, r, 40, 8))]
         self.stars = star_field(5, 40, 60)
         self.ridge = smooth_pts([(0, 100), (22, 92), (50, 82), (72, 86), (98, 78), (122, 83), (140, 80),
                                  (162, 70), (186, 56), (204, 59), (222, 68), (241, 63), (262, 75), (290, 92),
@@ -164,27 +164,26 @@ class Scene:
         # radio masts on the summit hump
         sx = 186
         st = int(self.ridge[sx])
-        for mx, mh in ((181, 9), (188, 12), (194, 7)):
+        for mx, mh in ((181, 7), (188, 9), (194, 5)):
             base = int(self.ridge[mx]) + 1
-            rect(img, mx, base - mh, mx + 2, base, P('slab', 1) if not self.night else P('steel', 1))
-            img[base - mh:base, mx + 1] = P('slab', 3) if not self.night else P('steel', 2)
-            rect(img, mx - 1, base - mh + 3, mx + 3, base - mh + 4, P('slab', 2) if not self.night else P('steel', 2))
+            img[base - mh:base, mx] = P('slab', 1) if not self.night else P('steel', 1)
+            img[base - 3:base, mx - 1:mx + 2] = P('slab', 2) if not self.night else P('steel', 2)   # mast hut
             if self.night:
                 put(self.lights, mx, base - mh, P('redlit'))
         # Peak Tower: the wok/anvil on Victoria Gap, Peak Galleria below
-        gx = 138
-        gy = int(self.ridge[gx]) + 2
-        rect(img, gx - 9, gy - 3, gx + 9, gy + 2, P('slab', 2))           # galleria
-        rect(img, gx - 9, gy - 3, gx + 9, gy - 2, P('slab', 1))
-        rect(img, gx - 2, gy - 8, gx + 3, gy - 3, P('slab', 2))           # stem
-        rect(img, gx - 8, gy - 12, gx + 9, gy - 9, P('slab', 0))          # the bowl: wide flat top
-        rect(img, gx - 6, gy - 9, gx + 7, gy - 8, P('slab', 1))
-        rect(img, gx - 9, gy - 13, gx - 6, gy - 12, P('slab', 0))         # upturned tips
-        rect(img, gx + 7, gy - 13, gx + 10, gy - 12, P('slab', 0))
+        gx = 140
+        gy = int(self.ridge[gx]) + 5
+        rect(img, gx - 7, gy - 3, gx + 6, gy + 1, P('slab', 2))           # Peak Galleria, sunk in the gap
+        rect(img, gx - 7, gy - 3, gx + 6, gy - 2, P('slab', 1))
+        rect(img, gx - 2, gy - 6, gx + 2, gy - 3, P('slab', 2))           # stem
+        rect(img, gx - 4, gy - 7, gx + 4, gy - 6, P('slab', 1))           # the wok: curved underside
+        rect(img, gx - 6, gy - 8, gx + 6, gy - 7, P('slab', 1))
+        rect(img, gx - 7, gy - 10, gx + 7, gy - 8, P('slab', 0))          # wide flat rim
+        rect(img, gx + 3, gy - 8, gx + 6, gy - 7, P('slab', 2))
         if self.night:
-            rect(self.lights, gx - 8, gy - 12, gx + 9, gy - 11, P('litw'))
-            rect(self.lights, gx - 6, gy - 9, gx + 7, gy - 8, P('lit'))
-            for k in range(gx - 8, gx + 9, 3):
+            rect(self.lights, gx - 7, gy - 10, gx + 7, gy - 9, P('litw'))
+            rect(self.lights, gx - 5, gy - 8, gx + 5, gy - 7, P('lit'))
+            for k in range(gx - 6, gx + 6, 3):
                 put(self.lights, k, gy - 1, P('win'))
 
     # ---- Mid-Levels residential towers ---------------------------------------------------------------
@@ -366,7 +365,7 @@ class Scene:
         nz = vnoise(91)
         for y in range(RAIL + 7, H):
             for x in range(W):
-                if (x // 16 + y // 6) % 2 == 0 and y > RAIL + 9:
+                if (x // 24 + y // 8) % 2 == 0 and y > RAIL + 9:
                     fg[y, x] = D[1]
         rect(fg, 0, RAIL + 7, W, RAIL + 9, D[2])
         # railing: 2-row top rail, a mid rail, posts
@@ -454,7 +453,7 @@ class Scene:
             for x in range(W):
                 sx = min(W - 1, max(0, x + sh))
                 c = img[sy, sx]
-                if (x + k) % 5 == 4 and k > 3:
+                if k > 3 and jit(x // 2 * 0.7 + k * 0.05) < 0.25 + k * 0.03:
                     continue
                 if night:
                     if c in self.litset and (k < 12 or (x * 7 + k) % 3 == 0):
@@ -510,7 +509,7 @@ class Scene:
         rect(img, fx + 32, fy + 3, fx + 40, fy + 4, P('crest'))
         rect(img, fx - 12, fy + 4, fx - 4, fy + 5, P('crest'))
         # a sampan / tug
-        sx, sy = 128, 158
+        sx, sy = 150, 159
         rect(img, sx, sy, sx + 12, sy + 2, P('hull', 0))
         rect(img, sx + 3, sy - 3, sx + 9, sy, P('ferry', 0) if not night else P('slab', 1))
         rect(img, sx + 3, sy - 4, sx + 10, sy - 3, P('hull', 1))
@@ -540,10 +539,9 @@ class Scene:
                 rect(img, mx - w + 2 + lead, y, mx + lead, y + 1, S1)
                 put(img, mx - w + 1 + lead, y + 1, S1)
         # its reflection: a broken red streak
-        for k in range(1, 6):
-            for x in range(jx + 2, jx + 40):
-                if (x + k) % 4 != 0:
-                    img[jy + 3 + k, x] = S1 if k < 4 and (x - jx) % 13 < 9 else img[jy + 3 + k, x]
+        rect(img, jx + 1, jy + 3, jx + 43, jy + 5, P('water', 4))       # hull shadow on the water
+        for (a, b) in ((jx + 6, jx + 12), (jx + 17, jx + 25), (jx + 31, jx + 36)):
+            rect(img, a, jy + 5, b, jy + 7, S1)                          # broken sail reflections
         if night:
             for x in range(jx + 4, jx + 40, 4):
                 put(img, x, jy, P('win'))
@@ -554,14 +552,14 @@ class Scene:
             if self.night:
                 continue
             c = P('kite')
-            if s:
-                rect(img, x - 3, y, x + 4, y + 1, c)
-                put(img, x - 4, y - 1, c)
-                put(img, x + 4, y - 1, c)
-                rect(img, x, y + 1, x + 1, y + 3, c)
-                put(img, x - 1, y + 3, c)
-                put(img, x + 1, y + 3, c)
-            else:
+            # black kite gliding: bent wings, forked tail
+            rect(img, x - 4, y - 1 + s, x - 2, y + s, c)
+            rect(img, x - 2, y, x + 3, y + 1, c)
+            rect(img, x + 3, y - 1 + s, x + 5, y + s, c)
+            rect(img, x, y + 1, x + 1, y + 2, c)
+            put(img, x - 1, y + 2, c)
+            put(img, x + 1, y + 2, c)
+            if False:
                 put(img, x - 3, y - 1, c)
                 rect(img, x - 2, y, x, y + 1, c)
                 rect(img, x, y + 1, x + 1, y + 2, c)
