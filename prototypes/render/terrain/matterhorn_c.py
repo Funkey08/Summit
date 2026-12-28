@@ -82,6 +82,9 @@ def extras(style):
 
     def fn(img, sc, lab, ss):
         t0 = time.time()
+        P.set_land(lab, ss)
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=420, step=0.1, slope_min=32.0,
+                           L_range=(14, 46), lip=0.2, width=(8.0, 6.0), shade_k=0.88)
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -218,9 +221,8 @@ def extras(style):
             serp = inks.ramp("serp")
             kn = 0.55 if night else 1.0
             cys, cxs = sample(rng, crag, 34, lambda y, x: np.full(len(y), 0.5))
-            for y, x in zip(cys, cxs):
+            for y, x in list(zip(cys, cxs))[:0]:          # cycle 3: stacked ledges read as pancakes; replaced
                 g0 = gcol(y, x)
-                L = float(rng.choice([40, 60, 90, 130, 170]) * rng.uniform(0.8, 1.2))
                 x0, x1 = int(x - L * 0.4), int(x + L * 0.6)
                 if x0 < 0 or x1 >= W or not (crag[y, x0] and crag[y, x1]):
                     L *= 0.5
@@ -245,6 +247,29 @@ def extras(style):
                 lt = D.mix(g0, serp[2], 0.5 * kn)
                 items.append((float(dist[y, x]) - 0.5, lambda dr, x=x, y=y, yb=yb, lt=lt, seed=k:
                               _ribbon(dr, x, y, yb, lt, np.random.default_rng(seed))))
+            # cycle 3 crag (lead fault): rock structure from the DEM instead of stacked ledges. The pale lit
+            # band (it read as a pasted brown blob) is pulled halfway to the mid tone, then the crag gets the
+            # hero's grain at near scale: sub-tones along its real faces, broken ledges along the contours on
+            # every tone, and a few dark fall-line gullies.
+            a2 = np.asarray(img).astype(np.float32)
+            c1 = crag & (tone == 1)
+            c2 = crag & (tone == 2)
+            if c1.any() and c2.any():
+                m1 = a2[c1].mean(0)
+                a2[c2] = a2[c2] * 0.45 + m1 * 0.55
+            img = Image.fromarray(np.clip(a2, 0, 255).astype(np.uint8))
+            img = D.hero_grain(img, sc, lab, style, 0.0, np.random.default_rng(31), n_strata=90, step=0.12,
+                               mask=crag, tones_min=0, L_range=(30, 90), lip=0.22, width=(10.0, 6.0),
+                               shade_k=0.8)
+            for k, (y, x) in enumerate(zip(rys[5:12], rxs[5:12])):
+                g0 = gcol(y, x)
+                Lr = float(rng.uniform(60, 140))
+                yb = int(min(H - 1, y + Lr))
+                if not crag[yb, x]:
+                    continue
+                gc = D.mix(g0, (12, 14, 28), 0.35)
+                items.append((float(dist[y, x]) - 0.4, lambda dr, x=x, y=y, yb=yb, gc=gc, seed=k + 50:
+                              _gully(dr, x, y, yb, gc, np.random.default_rng(seed))))
         # ---- the green slope: a few graded scree aprons instead of scattered dashes (lead fault b) ----------
         for (ax, ay, aw) in [(380, 540, 70), (470, 520, 55), (520, 570, 45)]:
             x, y = int(ax * sx_), int(ay * sx_)
@@ -424,6 +449,20 @@ def _crag_ledge(dr, x0, x1, y, th, tilt, lit, shade, rng):
     D.poly(dr, top + [(a, b + p * 0.7) for (a, b), p in reversed(list(zip(top, prof)))], lit)
 
 
+def _gully(dr, x, y, yb, col, rng):
+    """A fall-line gully: a narrow dark groove widening a little downward, wandering, broken once."""
+    n = 7
+    pts = [(x + rng.normal(0, 5) * i / n, y + (yb - y) * i / (n - 1)) for i in range(n)]
+    w = [6.0 + 6.0 * i / (n - 1) for i in range(n)]
+    cut = int(rng.integers(2, 5))
+    for seg in (range(0, cut), range(cut + 1, n)):
+        seg = list(seg)
+        if len(seg) < 2:
+            continue
+        D.poly(dr, [(pts[i][0] - w[i] / 2, pts[i][1]) for i in seg] +
+               [(pts[i][0] + w[i] / 2, pts[i][1]) for i in reversed(seg)], col)
+
+
 def _ribbon(dr, x, y, yb, col, rng):
     """A fall-line ribbon (lit rib) tapering down from a lit top, slightly wandering."""
     n = 6
@@ -540,7 +579,7 @@ def near_bank(img, sc, ytop, inks, night, style):
         elif k == "path":
             D.path(dr, r[2], inks, rr)
         elif k == "boulder":
-            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts)
+            D.boulder(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1], kind="rock", tufts=tufts, form="gneiss")
         elif k == "cairn":
             D.cairn(dr, r[2], r[3], r[4], inks, rr, LIT, turf[1])
         elif k == "cotton":
@@ -551,6 +590,7 @@ def near_bank(img, sc, ytop, inks, night, style):
     return img
 
 
+HERO_DMIN = 2500.0         # the hero face starts beyond the Riffelhorn (cycle 3 hero grain)
 SUMMIT_X = 0.60              # the before's framing (check.py summit_x 0.55-0.70), so the compare slider lines up
 
 
@@ -573,7 +613,7 @@ def main():
     if "night" in which or "app" in which:
         p = f"{T.OUT}/matterhorn-h21.00-app.png"
         T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
-        P.screen_print(p, k=36, min_px=9, protect=P.warm_lights)
+        P.screen_print(p, k=34, min_px=9, protect=P.warm_lights)
     print(f"total {time.time() - t0:.0f}s")
 
 

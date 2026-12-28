@@ -226,9 +226,84 @@ def stone(dr, x, y, r, ramp, rng, lit=-1, ground=None):
         poly(dr, arc2 + [(cx, cy)], ramp[0])
 
 
-def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None, lichen=True):
+def gneiss_block(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None, lichen=True):
+    """A rounded-angular gneiss block seated in the turf (cycle 3: the faceted low-poly boulders with straight
+    slash strokes read as polygons). Body = a superellipse (rounded corners, nearly flat faces) with a slow
+    wobble and a flat seat; a lit top plane following the upper outline; the shade side as a soft crescent on
+    the side away from the light; 2-3 foliation bands bending with the form; cracks that run around the form
+    (curved, broken); lichen patches; tufts at the foot."""
+    ramp = inks.ramp(kind)
+    w, h = s, s * rng.uniform(0.55, 0.72)
+    if ground is not None:
+        ground_shadow(dr, x - lit * w * 0.08, y + h * 0.03, w * 1.4, ground, lit, h=h * 0.16)
+    cx, cy = x + rng.uniform(-0.04, 0.04) * w, y - h * 0.5
+    th = np.linspace(0, 2 * math.pi, 40, endpoint=False)
+    p = rng.uniform(0.55, 0.75)
+    wob = 1 + 0.05 * np.sin(th * 2 + rng.uniform(0, 6)) + 0.03 * np.sin(th * 3 + rng.uniform(0, 6))
+    ct, st = np.cos(th), np.sin(th)
+    ox = cx + w / 2 * np.sign(ct) * np.abs(ct) ** p * wob
+    oy = cy + h / 2 * np.sign(st) * np.abs(st) ** p * wob
+    oy = np.minimum(oy, y)
+    pts = list(zip(ox.tolist(), oy.tolist()))
+    poly(dr, pts, ramp[1])
+
+    def ring(k, dx, dy, a0, a1):
+        """Outline arc a0..a1 (radians, 0 = right, pi/2 = down) scaled by k about the centre, shifted."""
+        tt = np.linspace(a0, a1, 16)
+        c, s_ = np.cos(tt), np.sin(tt)
+        wb = 1 + 0.05 * np.sin(tt * 2)
+        return list(zip((cx + dx + k * w / 2 * np.sign(c) * np.abs(c) ** p * wb).tolist(),
+                        np.minimum(cy + dy + k * h / 2 * np.sign(s_) * np.abs(s_) ** p * wb, y).tolist()))
+    # shade side: a crescent on the side away from the light (lit = -1: the right side is in shade)
+    sgn = -lit
+    a0, a1 = (-0.45 * math.pi, 0.55 * math.pi) if sgn > 0 else (0.45 * math.pi, 1.45 * math.pi)
+    outer = ring(1.0, 0, 0, a0, a1)
+    inner = ring(0.78, -sgn * w * 0.06, -h * 0.02, a1, a0)
+    poly(dr, outer + inner, ramp[0])
+    # lit top plane: the upper outline toward the light, closed by a gently curved lower edge
+    t0, t1 = (1.0 * math.pi, 1.9 * math.pi) if lit < 0 else (1.1 * math.pi, 2.0 * math.pi)
+    top = ring(0.98, 0, 0, t0, t1)
+    edge = ring(0.62, lit * w * 0.06, -h * 0.12, t1, t0)
+    poly(dr, top + edge, ramp[2])
+    if len(ramp) > 3 and w > 30:
+        poly(dr, ring(0.96, 0, 0, t0 + 0.1, t0 + 0.55) + ring(0.75, lit * w * 0.05, -h * 0.1, t0 + 0.55, t0 + 0.1),
+             ramp[3])
+    # foliation: 2-3 faint bands bending with the form (gneiss), mid-shade tone
+    fol = mix(ramp[1], ramp[0], 0.45)
+    for k in range(int(rng.integers(2, 4)) if w > 40 else 0):
+        fy = cy + h * (-0.05 + 0.18 * k) + rng.uniform(-0.04, 0.04) * h
+        xs_ = np.linspace(cx - w * 0.36, cx + w * 0.36, 9)
+        ys_ = fy + h * 0.1 * ((xs_ - cx) / (w * 0.4)) ** 2 + h * 0.06 * (xs_ - cx) / w * rng.uniform(-1, 1)
+        th_ = max(4.0, h * 0.045)
+        poly(dr, list(zip(xs_.tolist(), ys_.tolist())) + list(zip(xs_[::-1].tolist(), (ys_[::-1] + th_).tolist())),
+             fol)
+    # cracks following the form: a curved arc offset inward from the outline, broken once
+    for _ in range(int(rng.integers(1, 3)) if w > 40 else 0):
+        a = rng.uniform(1.15, 1.75) * math.pi
+        arc = ring(rng.uniform(0.45, 0.7), rng.uniform(-0.1, 0.1) * w, 0, a, a + rng.uniform(0.5, 0.9) * math.pi * 0.6)
+        cut = len(arc) // 2
+        for seg in (arc[:cut - 1], arc[cut + 1:]):
+            for (xa, ya), (xb, yb) in zip(seg[:-1], seg[1:]):
+                band(dr, (xa, ya), (xb, yb), max(4.0, w * 0.022), ramp[0])
+    if lichen and w > 36:
+        li = [mix(c, ramp[1], 0.4) for c in inks.ramp("lichen")]
+        for _ in range(int(rng.integers(3, 6))):
+            lx = cx + rng.uniform(-0.35, 0.3) * w
+            ly = cy + rng.uniform(-0.35, 0.05) * h
+            r = max(S_MIN * 0.8, w * rng.uniform(0.025, 0.05))
+            poly(dr, blob(lx, ly, r * 1.5, r, 7, rng, 0.3), li[int(rng.integers(0, len(li)))])
+    if tufts is not None:
+        for k in range(int(rng.integers(4, 8))):
+            tx = x + rng.uniform(-0.6, 0.6) * w
+            tuft(dr, tx, y + rng.uniform(0, h * 0.06), max(S_MIN * 1.3, w * rng.uniform(0.1, 0.2)), tufts, rng, lit)
+
+
+def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None, lichen=True, form="facet"):
     """A glacier-polished boulder seated in the turf: irregular 9-12 sided body, a lit top plane, a shaded side
-    plane, a darker under-band, 1-2 cracks in the dark ink, lichen accents, a contact shadow, grass at its feet."""
+    plane, a darker under-band, 1-2 cracks in the dark ink, lichen accents, a contact shadow, grass at its feet.
+    form="gneiss": the rounded-angular gneiss block (cycle 3)."""
+    if form == "gneiss":
+        return gneiss_block(dr, x, y, s, inks, rng, lit, ground, kind, tufts, lichen)
     ramp = inks.ramp(kind)
     w, h = s, s * rng.uniform(0.5, 0.75)
     if ground is not None:
@@ -664,3 +739,91 @@ def birds(dr, pts, s, col):
         taper(dr, (x, y), (x - w, y - w * 0.32), max(4.0, w * 0.22), 4.0, col)
         taper(dr, (x, y), (x + w, y - w * 0.28), max(4.0, w * 0.22), 4.0, col)
         poly(dr, blob(x, y + 1, w * 0.18, w * 0.12, 6, np.random.default_rng(int(x)), 0.1), col)
+
+
+# ---------------------------------------------------------------------------------------------- the hero's own grain
+def hero_grain(img, sc, lab, style, dmin, rng, n_strata=260, step=0.09, strata=True, snow_step=True, log=print,
+               mask=None, tones_min=1, L_range=(10, 30), lip=0.16, width=(6.0, 4.0), shade_k=0.92, slope_min=0.0):
+    """Fine, calm detail on the hero mountain from the DEM (cycle 3, lead + reviewers' fault: the hero read
+    coarser than the foreground). Returns a new image.
+    1. tone steps along the real ribs and faces: inside each posterized light band, the brightest third of the
+       DEM light (same sun as the posterizer) is lifted one small step and the darkest third lowered one small
+       step, so ribs and faces gain two calm sub-tones that follow the real relief (smoothed, never speckle);
+    2. rock ledges/strata on the LIT rock faces: short broken marks along the contour (perpendicular to the
+       screen fall line), each a slightly darker under-band with a pale lip, uneven lengths, low contrast;
+    3. snow keeps one soft shade step from the same light (no dark slashes, no spikes)."""
+    import terrain as T
+    from scipy import ndimage as ndi
+    from PIL import Image as _I
+    t0 = __import__("time").time()
+    H, W = lab.shape
+    terr = (lab > 0) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = np.where(terr, (v // T.NH) // 3, -1)
+    tone = np.where(terr, (v // T.NH) % 3, -1)
+    dist = np.nan_to_num(sc.dist, nan=0)
+    hero = terr & ((mat == T.ROCK) | (mat == T.SNOW)) & (dist > dmin)
+    if mask is not None:
+        hero &= mask
+    if not hero.any():
+        return img
+    lam = ndi.uniform_filter(T.light(sc, style["sun_az"], style["sun_alt"]).astype(np.float32), 5)
+    e0, e1 = style["tone_edges"]
+    lo = np.where(tone == 0, lam.min(), np.where(tone == 1, e0, e1))
+    hi = np.where(tone == 0, e0, np.where(tone == 1, e1, lam.max()))
+    p = np.clip((lam - lo) / np.maximum(hi - lo, 1e-3), 0, 1)
+    up = hero & (p > 0.66)
+    dn = hero & (p < 0.30)
+    if not snow_step:
+        up &= mat != T.SNOW
+        dn &= mat != T.SNOW
+    # keep the sub-steps as shapes: drop islands under ~60 canvas px (15 app px)
+    for m in (up, dn):
+        comp, n = ndi.label(m)
+        if n:
+            sz = np.bincount(comp.ravel())
+            sz[0] = 0
+            m &= (sz >= 60)[comp]
+    a = np.asarray(img).astype(np.float32)
+    k_up = np.where(mat == T.SNOW, step * 0.6, step)[..., None]
+    k_dn = np.where(mat == T.SNOW, step * 0.7, step)[..., None]
+    cool = np.array([60, 70, 120], np.float32)
+    a = np.where(up[..., None], a + (255 - a) * k_up, a)
+    a = np.where(dn[..., None], a + (cool - a) * k_dn, a)
+    out = _I.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    if strata:
+        dr = ImageDraw.Draw(out)
+        hh = np.nan_to_num(sc.h, nan=0).astype(np.float32)
+        gy, gx = np.gradient(ndi.uniform_filter(hh, 9))
+        rock_lit = hero & (mat == T.ROCK) & (tone >= tones_min) & (np.nan_to_num(sc.slope) >= slope_min)
+        ys, xs = np.nonzero(rock_lit)
+        if len(ys):
+            pick = rng.choice(len(ys), min(n_strata, len(ys)), replace=False)
+            for j in pick:
+                y, x = int(ys[j]), int(xs[j])
+                g = np.array([gx[y, x], gy[y, x]])
+                gn = float(np.hypot(*g)) or 1.0
+                ux, uy = -g[1] / gn, g[0] / gn             # along the contour
+                if uy * ux > 0.0 and abs(uy) > 0.6:        # keep ledges from standing up as posts
+                    ux, uy = 0.8 * np.sign(ux or 1), 0.6 * np.sign(uy)
+                L = float(rng.uniform(*L_range)) * (1.0 if dist[y, x] < 2 * dmin + 3000 else 0.7)
+                c = a[y, x]
+                sh = tuple(int(v) for v in (c * 0.8 + cool * 0.2) * shade_k)
+                li = tuple(int(v) for v in c + (255 - c) * lip)
+                x0, y0 = x - ux * L / 2, y - uy * L / 2
+                x1, y1 = x + ux * L / 2, y + uy * L / 2
+                # broken: two segments with a gap
+                f = rng.uniform(0.35, 0.65)
+                for (sa, sb) in ((0.0, f - 0.08), (f + 0.06, 1.0)):
+                    pa = (x0 + (x1 - x0) * sa, y0 + (y1 - y0) * sa)
+                    pb = (x0 + (x1 - x0) * sb, y0 + (y1 - y0) * sb)
+                    if math.hypot(pb[0] - pa[0], pb[1] - pa[1]) < 6:
+                        continue
+                    band(dr, (pa[0], pa[1] + width[0] / 2), (pb[0], pb[1] + width[0] / 2), width[0], sh)
+                    band(dr, pa, pb, width[1], li)
+    log(f"    hero_grain: {int(up.sum())} up / {int(dn.sum())} down px, {time_ms(t0)}")
+    return out
+
+
+def time_ms(t0):
+    return f"{(__import__('time').time() - t0):.1f}s"

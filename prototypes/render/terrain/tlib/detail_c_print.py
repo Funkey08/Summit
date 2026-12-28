@@ -16,10 +16,24 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _land(a):
+    if LAND_MASK is not None and LAND_MASK.shape == a.shape[:2]:
+        return LAND_MASK
     import check
     sk = check.skyline(a)
     rows = np.arange(a.shape[0])[:, None]
     return rows >= sk[None, :]
+
+
+LAND_MASK = None
+
+
+def set_land(lab, ss=2):
+    """Remember the render's own land mask (DEM label > 0, at app size) so the print never touches the sky,
+    clouds or birds (check.skyline's jumps at birds let gradient sky into the land)."""
+    global LAND_MASK
+    from scipy import ndimage as ndi
+    m = (lab[::ss, ::ss] > 0) & (lab[::ss, ::ss] < 200)          # terrain + water (sky labels are 200+)
+    LAND_MASK = ndi.binary_erosion(m, iterations=1)
 
 
 def inks_of(a, land, k):

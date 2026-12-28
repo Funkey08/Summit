@@ -31,6 +31,7 @@ LAND = FE.LAND
 DAY = dict(FE.DAY)
 NIGHT = T.moonlit_indigo({k: v for k, v in FE.NIGHT.items() if k != "lights"}, moon_light=False, sun_az=120, sun_alt=30)
 NIGHT = dict(NIGHT, moon_path_style="shimmer", moon_xy=(0.86, 0.14), lights=None)
+HERO_DMIN = 6000.0
 LIT = -1                     # sun az 120, view toward the SSW: items lit from the left
 
 
@@ -73,6 +74,8 @@ def extras(style):
 
     def fn(img, sc, lab, ss):
         t0 = time.time()
+        P.set_land(lab, ss)
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5))
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
@@ -134,7 +137,7 @@ def extras(style):
                 if len(run) < 6:
                     continue
                 mass_items.append((x0, int(run[0]), int(run[-1])))
-        for x0, ya, yb in mass_items:
+        for x0, ya, yb in mass_items[:0]:          # (cycle 3 trial: rectangle masses read as blocks; off)
             d = float(dist[yb, x0])
             items.append((d + 50, lambda dr, x0=x0, ya=ya, yb=yb, c=can[0]:
                           D.poly(dr, [(x0 - 1, ya + 4), (x0 + 11, ya + 4), (x0 + 11, yb), (x0 - 1, yb)], c)))
@@ -453,7 +456,7 @@ def main():
     if "night" in which or "app" in which:
         p = f"{T.OUT}/fuji-h21.00-app.png"
         T.render(sc, NIGHT, LAND, (1280, 820), 2, p, extras(NIGHT))
-        P.screen_print(p, k=36, min_px=9, protect=P.warm_lights)
+        P.screen_print(p, k=34, min_px=9, protect=P.warm_lights)
     print(f"total {time.time() - t0:.0f}s")
 
 
