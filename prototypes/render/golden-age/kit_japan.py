@@ -1,0 +1,378 @@
+"""Japan detail kit after real posters (Track G cycle 2, g-details-a): Fuji from Lake Kawaguchi.
+
+Grammar from the researcher's crops (REF/_poster/details-golden-age/notes.md):
+  Yoshida, Kumoi-zakura 1926 (src-16): cherry = dark tapering branches + many small blossom flecks in 2 pinks + mauve,
+    hung along the limbs, sky through everywhere, no outline around the crown.
+  Broders, Grasse (src-10) jigsaw canopy, read for Japanese maples as horizontal layered tiers of small angular leaf
+    patches (3 reds) with sky holes and dark branch lines between the tiers (notes 'Fuji / Kawaguchi').
+  Yoshida, Lake Kawaguchi 1926 (src-15): reeds as tufts of fine dark lines; posts as stubs.
+  Hasui, Wakasa Kugushi-ko 1920 (src-19) / Amakusa (src-20): lakeside houses with near-black tile roofs carrying fine
+    horizontal line grain, white plaster gables in dark timber frames, eaves casting a dark band; embankment stones as
+    a bead row of rounded stones with a light top.
+  JGR 1930s posters (src-12..14): Fuji over its lake; pagoda, torii, lantern, boats as the culture marks.
+Every function only adds flat-ink shapes to a poster.Svg (no alpha, no blur). L = -1: sun from the left.
+NO evergreens anywhere near the lake (user rule): this kit has no pine or conifer on purpose.
+"""
+import math
+import random
+
+from poster import path, smooth_path
+
+
+def _patch(cx, cy, r, g, n=None, flat=0.75):
+    """A small angular leaf patch (jigsaw polygon, 5-7 corners)."""
+    n = n or g.randint(5, 7)
+    a0 = g.uniform(0, 6.28)
+    return path([(cx + r * g.uniform(0.6, 1.0) * math.cos(a0 + 6.283 * k / n),
+                  cy + r * flat * g.uniform(0.6, 1.0) * math.sin(a0 + 6.283 * k / n)) for k in range(n)])
+
+
+def _limb(s, x0, y0, x1, y1, w0, w1, ink, bend=0.0):
+    """A tapered limb from (x0, y0) to (x1, y1), slightly bent."""
+    dx, dy = x1 - x0, y1 - y0
+    ln = math.hypot(dx, dy) or 1
+    nx, ny = -dy / ln, dx / ln
+    mx, my = (x0 + x1) / 2 + nx * bend * ln, (y0 + y1) / 2 + ny * bend * ln
+    wm = (w0 + w1) / 2
+    s.p(smooth_path([(x0 + nx * w0 / 2, y0 + ny * w0 / 2), (mx + nx * wm / 2, my + ny * wm / 2), (x1 + nx * w1 / 2, y1 + ny * w1 / 2),
+                     (x1 - nx * w1 / 2, y1 - ny * w1 / 2), (mx - nx * wm / 2, my - ny * wm / 2), (x0 - nx * w0 / 2, y0 - ny * w0 / 2)]), ink)
+
+
+def momiji(s, x, y, h, R, T, seed, L=-1, tiers=5, spread=1.5):
+    """Japanese maple (Acer palmatum): a short leaning trunk forking into 3-4 limbs; the crown as 4-6 horizontal
+    umbrella tiers of small angular leaf patches (deep underside, shade, mid, lit sun-side top), sky gaps and dark
+    branch lines between the tiers. R = [lit, mid, shade, deep] leaves, T = [trunk lit, trunk shade]. (x, y) = foot."""
+    g = random.Random(seed)
+    W = h * spread
+    lean = g.uniform(-0.12, 0.12) * h
+    # shadow pool (trunk-shade ink: a leaf-red pool read as a red stain)
+    if h > 60:
+        s.p(smooth_path([(x - h * 0.35, y + 1), (x, y - 3), (x + h * 0.4, y + 1), (x, y + 5)]), T[1])
+    # trunk and limbs (drawn first: the tiers cover most of them, the gaps show them)
+    fork = (x + lean * 0.4, y - h * 0.32)
+    _limb(s, x, y + 2, fork[0], fork[1], h * 0.075, h * 0.05, T[1], 0.04)
+    _limb(s, x - L * h * 0.012, y + 2, fork[0] - L * h * 0.01, fork[1], h * 0.035, h * 0.022, T[0], 0.04)
+    tier_ys = [y - h * (0.42 + 0.58 * k / (tiers - 1)) for k in range(tiers)]
+    tips = []
+    for k, ty in enumerate(tier_ys):
+        wk = W * (1.0 - 0.55 * (k / (tiers - 1)) ** 1.3) * g.uniform(0.85, 1.1)
+        cx = x + lean * (0.5 + 0.5 * k / tiers) + g.uniform(-0.08, 0.08) * W
+        tips.append((cx, ty, wk))
+    for (cx, ty, wk) in tips:   # limbs from the fork out to each tier, both sides, dark lines in the gaps
+        for side in (-1, 1):
+            ex = cx + side * wk * g.uniform(0.18, 0.34)
+            _limb(s, fork[0], fork[1], ex, ty + h * 0.03, h * 0.032, h * 0.008, T[1], 0.08 * side)
+    for (cx, ty, wk) in tips:
+        th = h * g.uniform(0.07, 0.1)
+        cells = []
+        n = int(wk / (h * 0.005)) + 24
+        nc = g.randint(3, 5)
+        cents = sorted(g.uniform(-0.85, 0.85) for _ in range(nc))
+        for q in range(n):
+            u0 = cents[q % nc]
+            u = max(-1.0, min(1.0, u0 + g.gauss(0, 0.13)))
+            v = g.uniform(-1, 1) * (1 - 0.6 * u * u) ** 0.5
+            r = h * g.uniform(0.011, 0.02)
+            cells.append((cx + u * wk / 2, ty + v * th * 0.5 - th * 0.15 * (1 - u * u), r, g.randint(0, 99999)))
+        s.p(" ".join(_patch(px, py + th * 0.28, r, random.Random(sd), flat=0.55) for px, py, r, sd in cells), R[3])
+        s.p(" ".join(_patch(px, py, r, random.Random(sd), flat=0.55) for px, py, r, sd in cells), R[2])
+        s.p(" ".join(_patch(px + L * r * 0.1, py - th * 0.12, r * 0.92, random.Random(sd + 1), flat=0.55) for px, py, r, sd in cells
+                     if py < ty + th * 0.1), R[1])
+        lit = [cel for cel in cells if (cel[0] - cx) * L >= -wk * 0.12 and cel[1] < ty]
+        s.p(" ".join(_patch(px + L * r * 0.2, py - th * 0.22, r * 0.8, random.Random(sd + 2), flat=0.5) for px, py, r, sd in lit), R[0])
+        for q in range(2):   # twigs crossing the tier's underside (dark lines between the tiers)
+            u = g.uniform(-0.4, 0.4)
+            _limb(s, cx + u * wk * 0.5, ty + th * 0.55, cx + (u + g.uniform(-0.25, 0.25)) * wk * 0.5, ty + th * 0.05,
+                  h * 0.01, h * 0.004, T[1])
+
+
+def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
+    """Yoshino cherry after Yoshida (src-16): dark branches thick at the trunk tapering to thin drooping strands,
+    visible through the blossom; blossom = many small flecks in 2 pinks + a mauve shade, hung along the strands.
+    P = [light, mid, mauve, deep]; T = [trunk lit, trunk shade]. (x, y) = foot."""
+    g = random.Random(seed)
+    if h > 60:
+        s.p(smooth_path([(x - h * 0.4, y + 1), (x, y - 3), (x + h * 0.45, y + 1), (x, y + 5)]), T[1])
+    top = (x + g.uniform(-0.05, 0.05) * h, y - h * 0.4)
+    _limb(s, x, y + 2, top[0], top[1], h * 0.08, h * 0.05, T[1], 0.05)
+    _limb(s, x - L * h * 0.015, y + 2, top[0] - L * h * 0.012, top[1], h * 0.03, h * 0.02, T[0], 0.05)
+    strands = []
+    for k in range(n_limbs):
+        a = -math.pi / 2 + (k / (n_limbs - 1) - 0.5) * 2.4 + g.uniform(-0.15, 0.15)
+        ln = h * g.uniform(0.42, 0.62) * (1.0 - 0.25 * abs(k / (n_limbs - 1) - 0.5))
+        ex, ey = top[0] + math.cos(a) * ln * spread * 0.62, top[1] + math.sin(a) * ln * 0.9
+        _limb(s, top[0], top[1], ex, ey, h * 0.035, h * 0.012, T[1], g.uniform(-0.12, 0.12))
+        # drooping strands from the limb's outer half
+        for q in range(3):
+            t = g.uniform(0.45, 1.0)
+            sx_, sy_ = top[0] + (ex - top[0]) * t, top[1] + (ey - top[1]) * t
+            dx = math.cos(a) * h * g.uniform(0.1, 0.22)
+            sx1, sy1 = sx_ + dx, sy_ + h * droop * g.uniform(0.4, 1.0)
+            _limb(s, sx_, sy_, sx1, sy1, h * 0.012, h * 0.004, T[1], 0.15 * (1 if dx > 0 else -1))
+            strands.append((sx_, sy_, sx1, sy1))
+        strands.append((top[0] + (ex - top[0]) * 0.5, top[1] + (ey - top[1]) * 0.5, ex, ey))
+    shade, mid, light = [], [], []
+    for (ax, ay, bx, by) in strands:
+        for q in range(40):
+            t = g.random()
+            px = ax + (bx - ax) * t + g.gauss(0, h * 0.035)
+            py = ay + (by - ay) * t + g.gauss(0, h * 0.03)
+            r = h * g.uniform(0.012, 0.022)
+            d = _patch(px, py, r, g, n=g.randint(4, 6), flat=0.85)
+            u = g.random()
+            if py > ay + (by - ay) * t + h * 0.015 and u < 0.45:
+                shade.append(d)
+            elif (px - x) * L > 0 and py < ay + (by - ay) * t and u < 0.6:
+                light.append(d)
+            else:
+                mid.append(d)
+    s.p(" ".join(shade), P[2])
+    s.p(" ".join(mid), P[1])
+    s.p(" ".join(light), P[0])
+
+
+def susuki(s, x, y, h, grass, plume, dark, seed, n=9):
+    """Japanese silver grass (Yoshida src-15 fine lines): a fountain of fine tapered blades (dark lower, pale upper)
+    with buff feathery plumes as narrow drooping wedges of 3 strands."""
+    g = random.Random(seed)
+    for q in range(n):
+        a = g.uniform(-0.7, 0.7)
+        hh = h * g.uniform(0.55, 1.0) * (1 - 0.3 * abs(a))
+        tx, ty = x + math.sin(a) * hh * 0.8 + a * hh * 0.25, y - math.cos(a * 0.8) * hh
+        bx = x + g.uniform(-h * 0.06, h * 0.06)
+        w = max(1.6, h * 0.018)
+        ink = dark if q % 3 == 0 else grass
+        s.p(smooth_path([(bx - w, y), (bx + (tx - bx) * 0.4 - w * 0.6, y - hh * 0.55), (tx, ty), (bx + (tx - bx) * 0.4 + w * 0.6, y - hh * 0.55),
+                         (bx + w, y)]), ink)
+        if q % 2 == 0:   # plume
+            side = 1 if a >= 0 else -1
+            k = h / 100.0
+            for j in range(3):
+                s.p(smooth_path([(tx, ty), (tx + side * (4 + 3 * j) * k, ty + (2 + j) * k), (tx + side * (7 + 4 * j) * k, ty + (14 + 5 * j) * k),
+                                 (tx + side * (3 + 2 * j) * k, ty + (6 + 2 * j) * k)]), plume)
+
+
+def reeds(s, x0, x1, y_fn, ink, ink2, seed, h=(14, 30), step=(8, 20)):
+    """Reed tufts of 5-12 fine dark strokes standing in the shallows (Yoshida src-15), uneven spacing."""
+    g = random.Random(seed)
+    x = x0 + g.uniform(0, step[0])
+    while x < x1:
+        y = y_fn(x) + 1
+        hh = g.uniform(*h)
+        for q in range(g.randint(5, 12)):
+            a = g.uniform(-0.35, 0.35)
+            bh = hh * g.uniform(0.55, 1.0)
+            bx = x + g.uniform(-3, 3)
+            s.p(path([(bx - 1.0, y), (bx + math.sin(a) * bh, y - bh), (bx + 1.0, y)]), ink if q % 3 else ink2)
+        x += g.uniform(*step) * (2.5 if g.random() < 0.2 else 1.0)
+
+
+def shore_stones(s, x0, x1, y_fn, R, seed, size=(6, 11)):
+    """A bead row of rounded embankment stones following the shore (Hasui src-19): body, lit top, dark joints."""
+    g = random.Random(seed)
+    x = x0
+    while x < x1:
+        w = g.uniform(*size)
+        hh = w * g.uniform(0.5, 0.75)
+        y = y_fn(x + w / 2)
+        s.p(smooth_path([(x - 0.5, y + 1.5), (x, y - hh * 0.6), (x + w * 0.35, y - hh), (x + w * 0.75, y - hh * 0.9), (x + w + 0.5, y - hh * 0.3),
+                         (x + w + 0.5, y + 1.5)]), R[3])
+        s.p(smooth_path([(x + 0.8, y + 0.5), (x + 0.8, y - hh * 0.55), (x + w * 0.35, y - hh * 0.92), (x + w * 0.72, y - hh * 0.82),
+                         (x + w - 0.6, y - hh * 0.25), (x + w - 0.6, y + 0.5)]), R[1])
+        s.p(smooth_path([(x + w * 0.15, y - hh * 0.6), (x + w * 0.38, y - hh * 0.88), (x + w * 0.7, y - hh * 0.8), (x + w * 0.55, y - hh * 0.55)]), R[0])
+        x += w + g.uniform(0.6, 1.8)
+
+
+def toro(s, x, y, h, S, seed, L=-1, light=None):
+    """A stone lantern (kasuga-doro) in 3/4 view: plinth, post, platform, fire box with its window, a hipped cap
+    with upturned corners and a jewel finial; lit plane on the sun side, shade plane on the other, a cast shadow.
+    S = [lit, mid, shade, deep]; light = warm window colour (night) or None. (x, y) = foot centre."""
+    u = h / 120.0
+    f = -L   # +1: shade side to the right
+
+    def block(cy0, cy1, w, sw):
+        # front face (lit) + side face (shade) of a hexagonal block seen 3/4
+        s.p(path([(x - w / 2, cy1), (x - w / 2, cy0), (x + w / 2 - sw * (f > 0), cy0), (x + w / 2 - sw * (f > 0), cy1)]), S[0] if f > 0 else S[2])
+        if f > 0:
+            s.p(path([(x + w / 2 - sw, cy1), (x + w / 2 - sw, cy0), (x + w / 2, cy0 - 1.5 * u), (x + w / 2, cy1 - 1.5 * u)]), S[2])
+        s.p(path([(x - w / 2, cy0), (x + w / 2 - sw, cy0), (x + w / 2, cy0 - 1.5 * u), (x - w / 2 + sw, cy0 - 1.5 * u)]), S[0])
+    s.p(smooth_path([(x - 30 * u, y + 1), (x, y - 4 * u), (x + f * 55 * u, y), (x + f * 30 * u, y + 5 * u), (x - 10 * u, y + 4 * u)]), S[3])
+    block(y - 10 * u, y + 1, 52 * u, 14 * u)                # plinth
+    block(y - 14 * u, y - 10 * u, 40 * u, 10 * u)
+    block(y - 58 * u, y - 14 * u, 15 * u, 5 * u)           # post
+    s.rect(x - 7.5 * u, y - 44 * u, 15 * u, 2.2 * u, S[3])  # carved ring
+    block(y - 66 * u, y - 58 * u, 44 * u, 12 * u)           # platform
+    block(y - 94 * u, y - 66 * u, 32 * u, 9 * u)            # fire box
+    s.rect(x - 10 * u, y - 89 * u, 13 * u, 16 * u, light or S[3])
+    if light:
+        s.rect(x - 10 * u, y - 82 * u, 13 * u, 1.6 * u, S[3])
+    # the cap: a wide hipped roof with upturned corners, lit slope + shade slope, then the finial
+    cy = y - 94 * u
+    s.p(path([(x - 34 * u, cy - 1 * u), (x - 39 * u, cy - 6 * u), (x - 30 * u, cy - 5 * u), (x - 6 * u, cy - 22 * u), (x + 6 * u, cy - 22 * u),
+              (x + 30 * u, cy - 5 * u), (x + 39 * u, cy - 6 * u), (x + 34 * u, cy - 1 * u)]), S[2])
+    s.p(path([(x - 30 * u * (f > 0) - 0 * u, cy - 5 * u), (x - 6 * u, cy - 22 * u), (x + 1 * u, cy - 22 * u), (x - 8 * u + 30 * u * (f < 0), cy - 4 * u)]
+             if f > 0 else [(x + 30 * u, cy - 5 * u), (x + 6 * u, cy - 22 * u), (x - 1 * u, cy - 22 * u), (x + 8 * u, cy - 4 * u)]), S[0])
+    s.p(smooth_path([(x - 5 * u, cy - 22 * u), (x - 5 * u, cy - 26 * u), (x, cy - 33 * u), (x + 5 * u, cy - 26 * u), (x + 5 * u, cy - 22 * u)]), S[1])
+    s.p(path([(x - 34 * u, cy - 1 * u), (x + 34 * u, cy - 1 * u), (x + 30 * u, cy + 1.5 * u), (x - 30 * u, cy + 1.5 * u)]), S[3])
+
+
+def pagoda(s, x, y, h, V, Rf, D, L=-1, light=None, seed=5):
+    """Chureito-style five-storey pagoda in 3/4 view: vermilion storeys (lit front, shade side), each under a wide
+    dark-tiled roof whose eaves sweep up at the corners (lit roof slope + shade slope + dark underside band), a
+    balcony rail line, then the sorin spire with rings. V = [verm lit, verm mid, verm shade], Rf = [roof lit, roof
+    shade], D = deep ink; light = window glow (night) or None. (x, y) = foot centre; h = total height."""
+    u = h / 100.0
+    f = -L
+    base_w = 22 * u
+    yy = y
+    s.p(path([(x - base_w * 0.9, y + 1), (x - base_w * 0.8, y - 3 * u), (x + base_w * 0.8, y - 3 * u), (x + base_w * 0.9, y + 1)]), D)  # stone podium
+    yy -= 3 * u
+    for i in range(5):
+        w = base_w * (1 - 0.11 * i)
+        sh = 9.5 * u * (1 - 0.06 * i)
+        sw = w * 0.3
+        fx0, fx1 = (x - w / 2, x + w / 2 - sw) if f > 0 else (x - w / 2 + sw, x + w / 2)
+        s.rect(fx0, yy - sh, fx1 - fx0, sh, V[0])                        # lit front wall
+        s.rect(fx1 if f > 0 else x - w / 2, yy - sh, sw, sh, V[2])        # shade side wall
+        s.rect(fx0, yy - sh * 0.42, fx1 - fx0, max(0.8, 0.9 * u), V[2])  # balcony rail line
+        # door/window bays: dark (lit at night)
+        bw = (fx1 - fx0) / 3
+        for b in range(3):
+            if b == 1 or i == 0:
+                s.rect(fx0 + bw * b + bw * 0.25, yy - sh * 0.92, bw * 0.5, sh * 0.42, light if (light and b == 1) else D)
+        yy -= sh
+        # the roof: eave line sweeping up at both ends, lit/shade slopes, dark underside band
+        ew = w * 0.95 + 8 * u
+        rise = 5.5 * u
+        tip = 3.2 * u
+        under = [(x - ew, yy - tip), (x - ew * 0.75, yy - 0.6 * u), (x + ew * 0.75, yy - 0.6 * u), (x + ew, yy - tip),
+                 (x + ew * 0.78, yy + 1.4 * u), (x - ew * 0.78, yy + 1.4 * u)]
+        s.p(smooth_path(under), D)
+        top = yy - rise - tip * 0.3
+        s.p(smooth_path([(x - ew - 0.5 * u, yy - tip - 0.4 * u), (x - ew * 0.7, yy - tip * 0.7), (x - w * 0.42, top), (x + w * 0.42, top),
+                         (x + ew * 0.7, yy - tip * 0.7), (x + ew + 0.5 * u, yy - tip - 0.4 * u), (x + ew * 0.75, yy - 0.6 * u),
+                         (x - ew * 0.75, yy - 0.6 * u)]), Rf[1])
+        ridge = x + f * w * 0.12
+        s.p(smooth_path([(x - f * ew - f * 0.5 * u, yy - tip - 0.4 * u), (x - f * ew * 0.7, yy - tip * 0.7), (x - f * w * 0.42, top),
+                         (ridge, top), (ridge + f * ew * 0.1, yy - 0.8 * u), (x - f * ew * 0.75, yy - 0.6 * u)]), Rf[0])
+        yy = top
+    # sorin spire: base, nine rings, finial
+    s.rect(x - 1.6 * u, yy - 24 * u, 3.2 * u, 24 * u, D)
+    for r in range(9):
+        s.rect(x - 2.8 * u, yy - 4 * u - r * 2.2 * u, 5.6 * u, 0.9 * u, D)
+    s.p(smooth_path([(x - 1.8 * u, yy - 24 * u), (x, yy - 29 * u), (x + 1.8 * u, yy - 24 * u)]), D)
+
+
+def torii(s, x, y, h, V, D, L=-1, refl=None):
+    """A vermilion torii: two slightly splayed pillars (lit/shade halves) on black footings, the nuki tie beam, the
+    gakuzuka strut, the shimaki under the black kasagi lintel whose ends sweep up. V = [lit, mid, shade]."""
+    u = h / 100.0
+    f = -L
+    half = 34 * u
+    pw = 7.5 * u
+    for sgn in (-1, 1):
+        bx = x + sgn * half
+        tx = x + sgn * (half - 2.5 * u)
+        s.p(path([(bx - pw / 2, y), (tx - pw * 0.42, y - h + 12 * u), (tx + pw * 0.42, y - h + 12 * u), (bx + pw / 2, y)]), V[0])
+        s.p(path([(bx + f * pw * 0.05, y), (tx + f * pw * 0.05, y - h + 12 * u), (tx + f * pw * 0.42, y - h + 12 * u), (bx + f * pw / 2, y)]), V[2])
+        s.p(path([(bx - pw * 0.62, y + 1), (bx - pw * 0.55, y - 7 * u), (bx + pw * 0.55, y - 7 * u), (bx + pw * 0.62, y + 1)]), D)
+        if refl:
+            s.p(path([(bx - pw / 2, y + 2), (bx + pw / 2, y + 2), (bx + pw * 0.45, y + 2 + h * 0.3), (bx - pw * 0.45, y + 2 + h * 0.3)]), refl)
+    # nuki tie beam (ends poke out), lit top edge
+    ny = y - h + 30 * u
+    s.rect(x - half - 9 * u, ny, 2 * (half + 9 * u), 5.5 * u, V[1])
+    s.rect(x - half - 9 * u, ny, 2 * (half + 9 * u), 1.6 * u, V[0])
+    s.rect(x - 3 * u, y - h + 16 * u, 6 * u, ny - (y - h + 16 * u), V[2])   # gakuzuka strut
+    # shimaki (vermilion) under the kasagi (black), both sweeping up at the ends
+    ky = y - h + 12 * u
+    s.p(smooth_path([(x - half - 13 * u, ky - 3 * u), (x, ky + 0.5 * u), (x + half + 13 * u, ky - 3 * u), (x + half + 12 * u, ky + 2.5 * u),
+                     (x, ky + 5 * u), (x - half - 12 * u, ky + 2.5 * u)]), V[1])
+    s.p(smooth_path([(x - half - 20 * u, ky - 11 * u), (x - half, ky - 5.5 * u), (x, ky - 4 * u), (x + half, ky - 5.5 * u), (x + half + 20 * u, ky - 11 * u),
+                     (x + half + 17 * u, ky - 3.5 * u), (x, ky + 0.8 * u), (x - half - 17 * u, ky - 3.5 * u)]), D)
+    s.p(smooth_path([(x - half - 20 * u, ky - 11 * u), (x - half, ky - 5.5 * u), (x, ky - 4 * u), (x + half, ky - 5.5 * u), (x + half + 20 * u, ky - 11 * u),
+                     (x + half, ky - 4.0 * u), (x, ky - 2.6 * u), (x - half, ky - 4.0 * u)]), V[0] if False else D)
+
+
+def rowboat(s, x, y, w, Wd, D, seed, flip=1, rower=None, refl=None):
+    """A wooden rowboat in 3/4 view: dark hull with a lit plank line and gunwale, the pale inside showing, a thwart,
+    a rower (coat + hat) and an oar in the water. Wd = [wood lit, wood mid, wood shade]. (x, y) = waterline centre."""
+    g = random.Random(seed)
+    k = w / 40.0
+    bow, stern = x + flip * w / 2, x - flip * w / 2
+    hull = [(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (x + flip * w * 0.38, y + 0.5 * k), (x - flip * w * 0.4, y + 0.5 * k)]
+    if refl:
+        s.p(path([(x - w * 0.45, y + 1), (x + w * 0.45, y + 1), (x + w * 0.38, y + 4 * k), (x - w * 0.38, y + 4 * k)]), refl)
+    s.p(path([(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (x + flip * w * 0.3, y - 9.5 * k), (x - flip * w * 0.4, y - 8 * k)]), Wd[0])  # inside
+    s.p(path(hull), Wd[2])
+    s.p(path([(stern, y - 6 * k), (bow + flip * 2 * k, y - 8.5 * k), (bow + flip * 0.5 * k, y - 6.6 * k), (stern + flip * 1 * k, y - 4.4 * k)]), Wd[1])  # gunwale strake
+    s.p(path([(stern + flip * 2 * k, y - 2.4 * k), (x + flip * w * 0.42, y - 3.5 * k), (x + flip * w * 0.4, y - 2.4 * k), (stern + flip * 2.5 * k, y - 1.5 * k)]), Wd[1])
+    s.p(path([(x - 1.2 * k, y - 9.2 * k), (x + 1.2 * k, y - 9.2 * k), (x + 1.2 * k, y - 5.5 * k), (x - 1.2 * k, y - 5.5 * k)]), D)
+    if rower:
+        coat, hat = rower
+        rx = x - flip * w * 0.08
+        s.p(smooth_path([(rx - 3.5 * k, y - 8 * k), (rx - 3 * k, y - 16 * k), (rx, y - 18 * k), (rx + 3 * k, y - 16 * k), (rx + 3.5 * k, y - 8 * k)]), coat)
+        s.circle(rx, y - 20 * k, 2.3 * k, D)
+        s.p(path([(rx - 5.5 * k, y - 20 * k), (rx, y - 24.5 * k), (rx + 5.5 * k, y - 20 * k)]), hat)
+        s.p(path([(rx + flip * 1 * k, y - 14 * k), (rx + flip * 2.4 * k, y - 15 * k), (x + flip * w * 0.62, y + 3 * k), (x + flip * w * 0.6, y + 3.8 * k)]), D)
+
+
+def minka(s, x, y, w, K, seed, L=-1, light=None, storeys=1):
+    """A lake-shore house in 3/4 view (Hasui src-19): white plaster walls in a dark timber frame (lit gable end +
+    shaded long side), a grey-tiled irimoya (hip-and-gable) roof: hipped lower slopes with upturned eave corners,
+    a small gable on top, fine horizontal tile grain, a dark ridge cap, and the eave's shadow band on the wall.
+    K: dict with plaster [lit, shade], timber, tile [lit, mid, shade], deep. (x, y) = front-left foot."""
+    g = random.Random(seed)
+    f = -L
+    P, Tm, Tl, D = K["plaster"], K["timber"], K["tile"], K["deep"]
+    ge = w * 0.42            # gable-end width (front, lit when sun from the left)
+    ls = w * 0.58            # long side (shade)
+    hh = w * (0.32 + 0.22 * (storeys - 1))
+    dep = w * 0.12           # 3/4 depth offset of the far corner
+    gx0, gx1 = x, x + ge
+    lx1 = gx1 + ls
+    s.p(path([(x - 3, y + 1), (lx1 + w * 0.2, y + 1), (lx1 + w * 0.1, y + 4), (x, y + 4)]), D)  # contact shadow
+    # walls: gable end (lit), long side (shade, recedes up by dep)
+    s.p(path([(gx0, y), (gx0, y - hh), (gx1, y - hh), (gx1, y)]), P[0] if f > 0 else P[1])
+    s.p(path([(gx1, y), (gx1, y - hh), (lx1, y - hh - dep), (lx1, y - dep)]), P[1] if f > 0 else P[0])
+    # timber frame: posts, a sill and a mid rail (dark lines)
+    tw = max(1.2, w * 0.028)
+    for px in (gx0, gx1 - tw):
+        s.rect(px, y - hh, tw, hh, Tm)
+    for t in (0.33, 0.66, 1.0):
+        px = gx1 + ls * t - tw
+        s.p(path([(px, y - dep * t), (px, y - hh - dep * t), (px + tw, y - hh - dep * t), (px + tw, y - dep * t)]), Tm)
+    s.p(path([(gx0, y - 1), (gx1, y - 1), (lx1, y - dep - 1), (lx1, y - dep + tw * 0.8), (gx1, y + tw * 0.8), (gx0, y + tw * 0.8)]), Tm)
+    for r in range(storeys):
+        ry = y - hh * (r + 0.55) / storeys
+        s.rect(gx0, ry, ge, tw * 0.8, Tm)
+        # windows on the long side: dark (night: warm) lattice openings, and a door on the gable end
+        for q in range(2):
+            t0 = 0.12 + q * 0.42
+            wx0 = gx1 + ls * t0
+            ww = ls * 0.22
+            wy = ry - hh / storeys * 0.32
+            s.p(path([(wx0, wy - dep * t0), (wx0 + ww, wy - dep * (t0 + 0.22)), (wx0 + ww, wy + hh / storeys * 0.22 - dep * (t0 + 0.22)),
+                      (wx0, wy + hh / storeys * 0.22 - dep * t0)]), light if (light and g.random() < 0.8) else D)
+    s.rect(gx0 + ge * 0.3, y - hh * 0.48 / storeys, ge * 0.32, hh * 0.48 / storeys, D)
+    # roof: hipped lower part over both walls, eaves overhanging, corners swept up
+    ov = w * 0.1
+    ey = y - hh
+    rh = w * 0.3
+    A = (gx0 - ov, ey + ov * 0.2)            # front-left eave corner (swept up)
+    B = (gx1 + ov * 0.3, ey + ov * 0.35)     # front corner (nearest)
+    C = (lx1 + ov, ey - dep + ov * 0.1)      # far eave corner
+    R1 = (gx0 + ge * 0.5, ey - rh)           # ridge start over the gable end
+    R2 = (lx1 - ls * 0.25, ey - dep - rh)    # ridge end
+    s.p(path([(A[0], A[1] + w * 0.035), (B[0], B[1] + w * 0.035), (C[0], C[1] + w * 0.035), C, B, A]), D)   # eave underside/shadow band
+    s.p(path([A, (A[0] - ov * 0.25, A[1] - ov * 0.35), R1, (gx1 - ge * 0.05, ey - rh * 0.55), B]), Tl[0] if f > 0 else Tl[2])   # hip end
+    s.p(path([B, (gx1 - ge * 0.05, ey - rh * 0.55), R1, R2, (C[0] + ov * 0.25, C[1] - ov * 0.35), C]), Tl[1] if f > 0 else Tl[0])
+    # small gable (irimoya) on the hip end: a white triangle with a dark timber edge
+    s.p(path([(R1[0] - ge * 0.16, R1[1] + rh * 0.42), R1, (R1[0] + ge * 0.16, R1[1] + rh * 0.42)]), Tm)
+    s.p(path([(R1[0] - ge * 0.12, R1[1] + rh * 0.38), (R1[0], R1[1] + rh * 0.06), (R1[0] + ge * 0.12, R1[1] + rh * 0.38)]), P[1])
+    # tile grain: fine horizontal lines on the long slope, parallel to the eave
+    for q in range(1, 5):
+        t = q / 5.0
+        p0 = (B[0] + (R1[0] - B[0]) * t * 0.9 + ge * 0.04, B[1] + (R1[1] - B[1]) * t)
+        p1 = (C[0] + (R2[0] - C[0]) * t, C[1] + (R2[1] - C[1]) * t)
+        s.p(path([p0, p1, (p1[0], p1[1] + max(0.7, w * 0.012)), (p0[0], p0[1] + max(0.7, w * 0.012))]), Tl[2])
+    s.p(path([(R1[0] - 1, R1[1] - w * 0.02), (R2[0] + 1, R2[1] - w * 0.02), (R2[0] + 1, R2[1] + w * 0.012), (R1[0] - 1, R1[1] + w * 0.012)]), D)  # ridge cap

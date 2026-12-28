@@ -36,7 +36,7 @@ PAL = {
         cloud="#5c609e", cloud_under="#353874", shore="#0e1030", shore2="#14173a", wall="#2a2a55", roof="#0b0c26",
         win="#ffcf6a", lake=[(0, "#1a1f55"), (1, "#0b0e30")], lake_tint="#0b0e30", lake_a=0.5, streak="#f3e3ae",
         bank="#1c1a3e", bank2="#16143a", bank3="#100e2c", grass="#2c2a58", plume="#8f8cc0",
-        leaf=["#2e2648", "#251e3e", "#3a2e54", "#1a1532"], trunk="#120a1c", light="left"),
+        leaf=["#2e2648", "#251e3e", "#3a2e54", "#1a1532"], trunk="#120a1c", light="right"),  # c2: lit from the moon (right)
     "dusk": dict(
         sky=[(0, "#2e3584"), (0.4, "#7a5d9e"), (0.72, "#e08f8f"), (1, "#f8c483")],
         lit="#9a6f9e", mid="#725e9c", shade="#4e4a88", forest="#33355f", forest2="#2a2c52",
@@ -350,6 +350,18 @@ def build(mode, W, H):
             else:
                 w, h = vr.uniform(12, 18), vr.uniform(4, 5.5)
             top = base - h
+            # g-details-a c2: far-shore houses as small hip-and-gable minka (grey/dark-blue tile, white plaster in a
+            # timber frame, Hasui src-19 far houses), hotels as taller two-storey blocks; lit windows at night
+            import kit_japan as _kj
+            _kj.minka(s, x, base + 3, w * (1.0 if not hotel else 1.05),
+                      dict(plaster=[c["wall"], c["shore2"]], timber=c["shore"], deep=c["shore"],
+                           tile=[{"noon": "#7c8496", "night": "#2a2c5a", "dusk": "#6a5e80"}[mode],
+                                 {"noon": "#5c6478", "night": "#1e2048", "dusk": "#4e4466"}[mode],
+                                 {"noon": "#3e4458", "night": "#14163a", "dusk": "#3a3050"}[mode]]),
+                      int(x * 13), -1 if c["light"] == "left" else 1, light=c["win"], storeys=2 if hotel else 1)
+            if c["win"] and vr.random() < 0.6:
+                glints.append(x + w * 0.6)
+            continue
             s.rect(x, top, w, h + 3, c["wall"])
             s.rect(x, top, w, h + 3, c["shore2"], 'fill-opacity="0.22"')  # walls in the village's shade, not white
             sw_ = w * 0.34
@@ -415,162 +427,97 @@ def build(mode, W, H):
         + " " + " ".join(f"L{x},{y + 1}" for x, y in reversed(BK)) + " Z", c["streak"],
         f'fill-opacity="{0.16 if mode == "night" else 0.55}"')
 
+    # ==== g-details-a c2: plants, rocks and buildings redrawn in the posters' grammar (kit_japan.py: Yoshida
+    # src-15/16, Hasui src-19/20, Broders src-10, JGR src-12..14). NO evergreens by the lake (user rule): the frame is
+    # a Yoshino cherry (left) and a Japanese maple (right); the shore carries reeds, silver grass, embankment stones,
+    # a stone lantern and a pair of lake-shore houses with grey-tiled hip-and-gable roofs.
+    import kit_japan as kj
+    night = mode == "night"
+    J = {
+        "noon": dict(maple=["#e0763e", "#c4482c", "#8e2a24", "#5a1c20"], trunk=["#6a4a3c", "#33221e"],
+                     cherry=["#fbe0e4", "#f0b4c0", "#b77a92", "#6a4a52"], ctrunk=["#5c4040", "#2e1e22"],
+                     verm=["#d8492c", "#b8381f", "#86281c"], roof=["#5c6070", "#3c3e4c"], deep="#262630",
+                     stone=["#b4ad98", "#8f8a7a", "#6c6758", "#4c4840"], wood=["#c8a878", "#8a6644", "#5a3e2a"],
+                     plaster=["#f2ece0", "#c4c2c8"], timber="#3a2c28", tile=["#8e94a2", "#6c7282", "#4a5060"],
+                     reed="#6a5a32", reed2="#3e3424", grass="#dcc79a", plume="#f2ead6", coat="#2e3e66", hat="#c8b078"),
+        "night": dict(maple=["#5a3c6a", "#41295a", "#2c1c46", "#1a1232"], trunk=["#3c3060", "#120a1c"],
+                      cherry=["#8a84ba", "#635d98", "#433e76", "#1c1a42"], ctrunk=["#3a3462", "#120a1c"],
+                      verm=["#6a3a5a", "#4c2a4a", "#2e1a38"], roof=["#3a3c6a", "#22244a"], deep="#0c0b24",
+                      stone=["#5a5a90", "#3a3a6c", "#26264e", "#161638"], wood=["#4a4472", "#2e2a54", "#1c1a3c"],
+                      plaster=["#8c8cc0", "#4e4e84"], timber="#14122e", tile=["#4a4c80", "#33356a", "#22244e"],
+                      reed="#16163a", reed2="#0c0b24", grass="#3a3868", plume="#8f8cc0", coat="#20224a", hat="#4a4672"),
+        "dusk": dict(maple=["#e2703e", "#b8482e", "#7e2a2a", "#4a1c24"], trunk=["#6a4248", "#2e1d22"],
+                     cherry=["#ffd8d8", "#eaa8b8", "#a87896", "#5a3a52"], ctrunk=["#5a3a44", "#2a1a22"],
+                     verm=["#d0584a", "#a84238", "#76303a"], roof=["#5a5272", "#3a3456"], deep="#2a2236",
+                     stone=["#b49a90", "#8a7276", "#644e5a", "#3e3040"], wood=["#c89a7a", "#8a5c50", "#5a3a3a"],
+                     plaster=["#ffe2cc", "#a890aa"], timber="#33242e", tile=["#8a7c98", "#6a5e80", "#4a405e"],
+                     reed="#5a3a36", reed2="#2a2236", grass="#c48a62", plume="#f6d9b8", coat="#3a3460", hat="#c09070"),
+    }[mode]
+    Lj = -1 if c["light"] == "left" else 1
+    win = c["win"]
+
     def bank_y(x):
         for (xa, ya), (xb, yb) in zip(BK, BK[1:]):
             if xa <= x <= xb:
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return BK[-1][1]
-    # reeds: short dark blades standing in the shallows, in three stands (c3 calm: balance +0.55, foot 0.111 -- half
-    # the blades, wider; fewer larger fallen leaves; susuki clumps of fewer, thicker blades)
-    rd = random.Random(31)
-    for (x0r, x1r) in [(560, 760), (1040, 1180), (20, 90)]:
-        for _ in range(int((x1r - x0r) / 11)):
-            xr = rd.uniform(x0r, x1r)
-            yb_ = bank_y(xr) + 2
-            hr_ = rd.uniform(18, 42) * (1 - 0.5 * abs((xr - x0r) / (x1r - x0r) - 0.5))
-            lean = rd.uniform(-5, 7)
-            s.p(path([(xr - 2.4, yb_), (xr + lean, yb_ - hr_), (xr + 2.4, yb_)]), c["bank3"] if mode != "night" else "#0c0b24")
+
+    # reeds in the shallows (fine dark strokes), mostly at the two ends of the bank; a low stand mid-way
+    kj.reeds(s, 1130, 1260, bank_y, J["reed"], J["reed2"], 31, h=(18, 40), step=(7, 15))
+    kj.reeds(s, 560, 700, bank_y, J["reed"], J["reed2"], 32, h=(10, 20), step=(12, 26))
+    kj.reeds(s, -10, 130, bank_y, J["reed"], J["reed2"], 33, h=(22, 46), step=(7, 14))
+    # embankment stones: a bead row along the water at both corners (Hasui src-19), bigger toward the viewer
+    kj.shore_stones(s, -10, 230, lambda x: bank_y(x) + 4, J["stone"], 41, size=(9, 15))
+    kj.shore_stones(s, 1150, 1420, lambda x: bank_y(x) + 4, J["stone"], 42, size=(8, 13))
+
+    # ---- the far-shore temple: the five-storey pagoda in its grove (cherries and maples, deciduous), two halls
+    px0, pyb = 268, 690
+    for (dx, hh_, kind, sd) in [(-38, 30, "c", 1), (34, 26, "m", 2), (-16, 20, "m", 3), (54, 22, "c", 4)]:
+        if kind == "c":
+            kj.cherry(s, px0 + dx, pyb + 4, hh_, J["cherry"], J["ctrunk"], 600 + sd, Lj, spread=1.4, n_limbs=4)
+        else:
+            kj.momiji(s, px0 + dx, pyb + 4, hh_, J["maple"], J["trunk"], 600 + sd, Lj, tiers=3, spread=1.3)
+    kj.minka(s, px0 - 66, pyb + 6, 28, dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"]), 611, Lj,
+             light=win)
+    kj.minka(s, px0 + 44, pyb + 7, 24, dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"]), 612, Lj,
+             light=win)
+    kj.pagoda(s, px0, pyb, 86, J["verm"], J["roof"], J["deep"], Lj, light=win)
+
+    # rowboats on Kawaguchiko (marked: they drift), each with a short dim reflection
+    for (bx_, by_, bw, flip) in [(905, 800, 66, 1), (1040, 772, 45, -1)]:
+        mopen(s, f"rowboat-{bx_}", "boats")
+        kj.rowboat(s, bx_, by_, bw, J["wood"], J["deep"], bx_, flip, rower=(J["coat"], J["hat"]), refl=c["lake_tint"])
+        mclose(s)
+    # the torii in the shallows with a broken reflection under each pillar
+    kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl=c["lake_tint"])
+
+    # ---- lake-shore houses on the right bank (behind the maple): white plaster, dark timber, grey tile roofs
+    HK = dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"])
+    kj.minka(s, 1188, bank_y(1188) + 16, 74, HK, 621, Lj, light=win, storeys=2)
+    kj.minka(s, 1290, bank_y(1290) + 20, 62, HK, 622, Lj, light=win)
+
+    # ---- stone lantern on the bank's left corner (night: lit), seated with stones and grass
+    lx, ly = 186, 984
+    if night:
+        with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
+            galib.glow(s, lx - 2, ly - 70, 50, "#ffc56a", 0.34, steps=3)
+    kj.toro(s, lx, ly, 112, J["stone"], 51, Lj, light="#ffcf6a" if night else (("#ffcf8a") if mode == "dusk" else None))
+
     # fallen maple leaves on the bank under the tree
     fl_ = random.Random(33)
-    for _ in range(12):
+    for _ in range(16):
         fx = fl_.uniform(1190, 1400)
-        fy = fl_.uniform(bank_y(fx) + 10, H)
-        r = fl_.uniform(4.5, 7.5)
-        s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]),
-            c["leaf"][fl_.randrange(4)])
+        fy = fl_.uniform(bank_y(fx) + 30, H)
+        r = fl_.uniform(3.5, 6.5)
+        s.p(path([(fx, fy - r), (fx + r * 1.4, fy), (fx, fy + r * 0.8), (fx - r * 1.4, fy)]), J["maple"][fl_.randrange(4)])
 
-    # silver grass (susuki) clumps: thin curved blades and plumes
-    def susuki(bx, by, n, hgt, seed):
-        g = random.Random(seed)
-        for _ in range(n):
-            a = g.uniform(-0.5, 0.6)
-            h = hgt * g.uniform(0.7, 1.1)
-            tx, ty = bx + math.sin(a) * h, by - math.cos(a) * h
-            cx_, cy_ = bx + math.sin(a) * h * 0.3, by - h * 0.6
-            s.add(f'<path d="M{bx + g.uniform(-8, 8):.1f},{by} Q{cx_:.1f},{cy_:.1f} {tx:.1f},{ty:.1f}" stroke="{c["grass"]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>')
-            # plume: a drooping teardrop, sized with its clump (c6: sizes by distance, not one clip-art size)
-            k = math.sqrt(hgt / 110.0)
-            # c18: a slimmer plume hanging outward and down from the tip (the fat teardrops read as petals)
-            side = 1 if math.sin(a + 0.6) >= 0 else -1
-            s.p(smooth_path([(tx, ty), (tx + side * 6 * k, ty + 3 * k), (tx + side * 9 * k, ty + 17 * k),
-                             (tx + side * 2.5 * k, ty + 8 * k)]), c["plume"])
-    susuki(110, 1012, 10, 185, 1)     # nearest, at the frame's foot
-    susuki(330, 975, 6, 100, 2)
-    susuki(900, 958, 4, 58, 3)        # farther along the bank
-    susuki(1060, 952, 3, 40, 4)
-
-    # ---- eve c1 (culture at a glance): a vermilion five-storey pagoda among the trees of the left shore village,
-    # two wooden rowboats on Kawaguchiko, and a vermilion torii standing in the shallows (bigger than true)
-    verm = {"noon": "#c8402a", "night": "#3a2448", "dusk": "#b04a40"}[mode]
-    verm2 = {"noon": "#8e2a1e", "night": "#261838", "dusk": "#7a3036"}[mode]
-    dark = {"noon": "#3a3030", "night": "#0c0b24", "dusk": "#2a2236"}[mode]
-    px0, pyb = 268, 690
-    # eve c2 (known fault: pagoda and boats small at app size): pagoda 1.45x, rowboats 1.5x about their feet
-    s.add(f'<g transform="translate({px0},{pyb}) scale(1.45) translate({-px0},{-pyb})">')
-    for i in range(5):
-        w_ = 15 - i * 1.8
-        yb = pyb - i * 9
-        s.rect(px0 - w_ * 0.42, yb - 6, w_ * 0.84, 6, verm)
-        s.p(path([(px0 - w_ - 3, yb - 5), (px0 + w_ + 3, yb - 5), (px0 + w_ * 0.7, yb - 9), (px0 - w_ * 0.7, yb - 9)]), dark)
-    s.rect(px0 - 0.8, pyb - 58, 1.6, 14, dark)
-    s.add("</g>")
-    # eve c2: seat the pagoda in its temple grove: a few crowns and two temple roofs around its foot
-    for (dx, dy, r_, col) in [(-30, 2, 11, "shore"), (28, 3, 12, "shore"), (-14, 4, 8, "shore2"), (44, 4, 8, "shore2")]:
-        s.circle(px0 + dx, pyb + dy - r_ * 0.6, r_, c[col])
-    for (dx, w_) in [(-50, 22), (58, 18)]:
-        hx_, hy_ = px0 + dx, pyb + 4
-        s.rect(hx_ - w_ / 2, hy_ - 8, w_, 8, c["wall"])
-        s.p(path([(hx_ - w_ / 2 - 3, hy_ - 7), (hx_ + w_ / 2 + 3, hy_ - 7), (hx_ + w_ / 2 - 2, hy_ - 13), (hx_ - w_ / 2 + 2, hy_ - 13)]), c["roof"])
-    # rowboats (hull, a thwart line, an oarsman), each with a short dim reflection
-    for (bx_, by_, bw, flip) in [(905, 800, 44, 1), (1040, 772, 30, -1)]:
-        mopen(s, f"rowboat-{bx_}", "boats")
-        s.add(f'<g transform="translate({bx_},{by_}) scale(1.5) translate({-bx_},{-by_})">')
-        s.p(path([(bx_ - bw / 2, by_ - 5), (bx_ + bw / 2, by_ - 6), (bx_ + bw * 0.4, by_), (bx_ - bw * 0.42, by_)]), dark)
-        s.p(path([(bx_ - bw / 2, by_ + 1), (bx_ + bw * 0.4, by_ + 1), (bx_ + bw * 0.45, by_ + 4), (bx_ - bw * 0.45, by_ + 4)]),
-            dark, 'fill-opacity="0.25"')
-        s.rect(bx_ - 2.5, by_ - 5 - bw * 0.28, 5, bw * 0.28, dark)
-        s.circle(bx_, by_ - 7 - bw * 0.3, bw * 0.07, dark)
-        s.add(f'<path d="M{bx_},{by_ - 5 - bw * 0.18} L{bx_ + flip * bw * 0.55},{by_ + 2}" stroke="{dark}" stroke-width="1.6"/>')
-        s.add("</g>")
-        mclose(s)
-    # torii in the shallows: two pillars, the tie beam, and the curved kasagi lintel, with a broken reflection
-    tx0, tyb, th = 730, 902, 88
-    for sgn in (-1, 1):
-        s.rect(tx0 + sgn * 30 - 3.5, tyb - th, 7, th, verm)
-        s.rect(tx0 + sgn * 30 - 3.5, tyb + 3, 7, th * 0.35, verm, 'fill-opacity="0.35"')
-        s.rect(tx0 + sgn * 30 - 3.5, tyb - 8, 7, 8, dark)
-    s.rect(tx0 - 38, tyb - th + 16, 76, 6, verm)
-    s.p(f"M{tx0 - 50},{tyb - th - 4} Q{tx0},{tyb - th + 3} {tx0 + 50},{tyb - th - 4} L{tx0 + 46},{tyb - th + 4} "
-        f"Q{tx0},{tyb - th + 10} {tx0 - 46},{tyb - th + 4} Z", dark)
-    s.p(f"M{tx0 - 46},{tyb - th + 4} Q{tx0},{tyb - th + 10} {tx0 + 46},{tyb - th + 4} L{tx0 + 42},{tyb - th + 9} "
-        f"Q{tx0},{tyb - th + 15} {tx0 - 42},{tyb - th + 9} Z", verm)
-    s.rect(tx0 - 3, tyb - th + 9, 6, 8, verm2)
-
-    # ---- stone lantern (night: lit) on the bank
-    lx, ly = 470, 975
-    stone = "#2a2850" if mode == "night" else ("#6e5a52" if mode == "dusk" else "#8f8a7a")
-    stone2 = "#1c1a3c" if mode == "night" else ("#4f3f40" if mode == "dusk" else "#6c6758")
-    if mode == "night":
-        # c18: a soft falloff (three stops, smaller) so the glow is light, not a translucent disc with an edge
-        with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
-            galib.glow(s, lx, ly - 76, 58, "#ffc56a", 0.34, steps=3)
-        # a warm pool of light on the bank under the lantern (flattened radial falloff, no edge)
-        s.add(f'<g transform="translate({lx},{ly + 2}) scale(1,0.16) translate({-lx},{-(ly + 2)})">')
-        galib.glow(s, lx, ly + 2, 84, "#ffc56a", 0.27, steps=3)
-        s.add("</g>")
-    s.rect(lx - 26, ly - 6, 52, 10, stone2)
-    s.rect(lx - 7, ly - 52, 14, 48, stone)
-    s.rect(lx - 22, ly - 60, 44, 9, stone2)
-    s.rect(lx - 17, ly - 92, 34, 32, stone)
-    s.rect(lx - 9, ly - 85, 18, 18, "#ffcf6a" if mode == "night" else ("#ffcf8a" if mode == "dusk" else stone2))
-    s.p(path([(lx - 34, ly - 92), (lx, ly - 116), (lx + 34, ly - 92), (lx + 26, ly - 98), (lx - 26, ly - 98)]), stone2)
-    s.circle(lx, ly - 119, 5, stone2)
-
-    # ---- Japanese maple framing the right edge (deciduous, never evergreen here). c4: scaled to 0.46 about a
-    # point past the bottom-right corner so it is cut by the frame edge and stays a low corner accent (lead review
-    # c3: at 0.62 it still competed with the cone on the wallpaper).
-    # c6 (reviewers: frame edges cut trees): the whole small maple (0.36) now stands inside the frame at the bottom
-    # right, its crown low over the bank so it never competes with the cone
-    s.add(f'<g transform="translate(1330,{H + 10}) scale(0.36) translate(-1640,{-(H + 10)})">')
-    L = c["leaf"]
-    tr = [(1395, H + 10), (1405, 880), (1385, 700), (1335, 520), (1300, 390)]
-    s.p(smooth_path(tr, close=False) + " L1340,385 L1370,520 L1425,700 L1440,880 L1450,{0} Z".format(H + 10), c["trunk"])
-    for (x0, y0, x1, y1, w) in [(1320, 440, 1190, 300, 7), (1330, 470, 1480, 300, 8)]:
-        s.add(f'<path d="M{x0},{y0} Q{(x0 + x1) / 2},{y1 + 20} {x1},{y1}" stroke="{c["trunk"]}" stroke-width="{w}" fill="none" stroke-linecap="round"/>')
-    br = random.Random(21)
-
-    def lobed(cx, cy, rx, ry, lobes, amp, phase):
-        pts = []
-        n = lobes * 4
-        for k in range(n):
-            a = 2 * math.pi * k / n + phase
-            r = 1 + amp * (0.5 + 0.5 * math.cos(lobes * (a - phase))) - amp * 0.5
-            pts.append((cx + rx * r * math.cos(a), cy + ry * r * math.sin(a)))
-        return smooth_path(pts)
-    masses = [(1440, 150, 230, 125, 7), (1230, 270, 150, 80, 6), (1520, 360, 150, 85, 6), (1560, 20, 170, 110, 6),
-              (1350, 395, 120, 62, 5)]
-    lxs = -1 if c["light"] == "left" else 1
-    for (cx, cy, rx, ry, lb) in masses:
-        s.p(lobed(cx, cy + 12, rx, ry, lb, 0.16, 0.3), L[3])
-    for (cx, cy, rx, ry, lb) in masses:
-        d = lobed(cx, cy, rx * 0.97, ry * 0.92, lb, 0.16, 0.3)
-        s.p(d, L[1])
-        cc = s.clip(d)
-        s.add(f'<g clip-path="url(#{cc})"><path d="{lobed(cx + lxs * rx * 0.28, cy - ry * 0.32, rx * 0.85, ry * 0.7, lb, 0.18, 0.9)}" fill="{L[0]}"/>'
-              f'<path d="{lobed(cx + lxs * rx * 0.5, cy - ry * 0.55, rx * 0.45, ry * 0.4, lb - 2, 0.2, 1.4)}" fill="{L[2]}"/></g>')
-        if mode == "night":
-            # moonlit rim on the mass's upper-left edge. c18: the old pink ovals read as blotches; now a thin
-            # crescent (the mass minus a copy shifted away from the moon), cool muted violet, drawn per mass so a
-            # nearer mass covers the rim of the one behind it
-            d2 = lobed(cx + rx * 0.07, cy + ry * 0.13, rx * 0.97, ry * 0.92, lb, 0.16, 0.3)
-            s.add(f'<g clip-path="url(#{cc})"><path d="{d} {d2}" fill-rule="evenodd" fill="#54457e" fill-opacity="0.9"/></g>')
-    # a few falling leaves (small flat diamonds) over the water
-    for i in range(0):
-        fx, fy = br.uniform(1050, 1560), br.uniform(450, 820)
-        s.p(path([(fx, fy - 5), (fx + 5, fy), (fx, fy + 5), (fx - 5, fy)]), L[0] if mode != "night" else L[2])
-    if mode == "night":
-        pass  # c18: the moonlit rim is drawn per mass above
-    s.add("</g>")
+    # ---- the frame: a Yoshino cherry in the left corner (Yoshida's curtains of blossom over dark branches) and a
+    # Japanese maple in the right corner (umbrella tiers of red leaf patches); silver grass at their feet
+    kj.cherry(s, 52, 1000, 300, J["cherry"], J["ctrunk"], 71, Lj, spread=1.5, n_limbs=7, droop=0.3)
+    kj.momiji(s, 1335, 1000, 260, J["maple"], J["trunk"], 72, Lj, tiers=5, spread=1.6)
+    kj.susuki(s, 120, 1010, 150, J["grass"], J["plume"], J["reed"], 1, n=11)
+    kj.susuki(s, 1170, 996, 110, J["grass"], J["plume"], J["reed"], 4, n=9)
+    kj.susuki(s, 900, 960, 50, J["grass"], J["plume"], J["reed"], 3, n=5)
     return s.text()
 
 
