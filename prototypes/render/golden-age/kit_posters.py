@@ -667,7 +667,7 @@ def near_meadow(s, x0, x1, top_fn, y_bot, K, seed, L=-1, night=False):
             k = 0.5 + 1.1 * t
             hummock(s, x, y, g.uniform(34, 60) * k, g.uniform(6, 10) * k, Tf, sh, g.randint(0, 99999), L)
     if not night:   # flower drifts: yellow geum, white, blue gentian, pink campion
-        for q in range(int(span / 45) + 2):
+        for q in range(int(span / 30) + 2):
             x = x0 + g.uniform(0.05, 0.95) * span
             yt = top_fn(x)
             t = g.uniform(0.15, 0.9)

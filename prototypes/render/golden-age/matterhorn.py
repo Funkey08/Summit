@@ -470,7 +470,7 @@ def build(mode, W, H):
     # g-details-a c2: the near corners as finely drawn as the village (outside the calm bottom-centre strip):
     # graded hummocks, flower drifts, stones and dash tufts growing toward the viewer; the path gets edges
     _bot = 962
-    kp.near_meadow(s, -10, 260, lambda x: lshore(x) + 8, _bot, K, 9101, L, night)
+    kp.near_meadow(s, -10, 205, lambda x: lshore(x) + 8, _bot, K, 9101, L, night)
     kp.near_meadow(s, 1090, 1300, lambda x: rshore(x) + 6, _bot, K, 9102, L, night)
     cotton(70, 990, 4, 84, 5, 1.15)
     cotton(1150, 985, 3, 76, 7, 1.1)
