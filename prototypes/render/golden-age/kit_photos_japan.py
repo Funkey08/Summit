@@ -90,13 +90,13 @@ def kochia(svg, x, y, r, I, seed, light=-1):
         t = k / 12
         a = math.pi * (1 - t)
         rr = r * (1 + 0.08 * math.sin(k * 2.3 + seed))
-        body.append((x + math.cos(a) * rr, y - math.sin(a) ** 0.85 * rr * 1.25))
+        body.append((x + math.cos(a) * rr * (0.85 + 0.15 * math.sin(a)), y - math.sin(a) ** 0.7 * rr * 1.55))
     svg.p(smooth_path(body + [(x + r, y), (x - r, y)]), I["shade"])
     # tufts: small upright flames, lit on the sun side
     for j in range(9):
         u = g.uniform(-0.75, 0.75)
         tx = x + u * r
-        ty = y - (1 - u * u) ** 0.6 * r * 1.1 + g.uniform(0, r * 0.35)
+        ty = y - (1 - u * u) ** 0.5 * r * 1.4 + g.uniform(0, r * 0.45)
         s_ = r * g.uniform(0.28, 0.4)
         col = I["lit"] if u * light > -0.1 else I["mid"]
         svg.p(smooth_path([(tx - s_ * 0.6, ty + s_ * 0.5), (tx - s_ * 0.2, ty - s_ * 0.5), (tx + s_ * 0.05, ty - s_ * 0.9),
@@ -155,13 +155,13 @@ def susuki(svg, x, y, h, I, seed, light=-1, n=9):
     into 3-4 drooping fingers. I: blade, blade2, stem, plume, plume2, ground_sh."""
     g = _rng(seed)
     svg.p(smooth_path([(x - h * 0.22, y + 1), (x, y - h * 0.03), (x + h * 0.22, y + 1), (x, y + h * 0.04)]), I["ground_sh"])
-    for i in range(n + 3):        # blades: crescents arching out both ways
+    for i in range(2 * n + 4):    # blades: long thin ribbons arching out both ways and bending down at the tips
         d = -1 if i % 2 else 1
-        bl = h * g.uniform(0.35, 0.6)
-        bx = x + g.uniform(-h * 0.06, h * 0.06)
-        wd = max(1.4, h * 0.022)
-        svg.p(f"M{bx - wd:.1f},{y:.1f} Q{bx + d * bl * 0.25:.1f},{y - bl * 1.0:.1f} {bx + d * bl * 0.75:.1f},{y - bl * 0.55:.1f} "
-              f"Q{bx + d * bl * 0.3:.1f},{y - bl * 0.8:.1f} {bx + wd:.1f},{y:.1f} Z", I["blade"] if d * light > 0 else I["blade2"])
+        bl = h * g.uniform(0.35, 0.62)
+        bx = x + g.uniform(-h * 0.05, h * 0.05)
+        wd = max(1.1, h * 0.011)
+        svg.p(f"M{bx - wd:.1f},{y:.1f} Q{bx + d * bl * 0.2:.1f},{y - bl * 1.05:.1f} {bx + d * bl * 0.62:.1f},{y - bl * 0.62:.1f} "
+              f"Q{bx + d * bl * 0.22 + d * wd:.1f},{y - bl * 0.9:.1f} {bx + wd:.1f},{y:.1f} Z", I["blade"] if (d * light > 0) == (i % 3 != 0) else I["blade2"])
     for i in range(n):
         a = g.uniform(-0.35, 0.45)
         hh = h * g.uniform(0.7, 1.05)
@@ -171,13 +171,35 @@ def susuki(svg, x, y, h, I, seed, light=-1, n=9):
               f"Q{x + math.sin(a) * hh * 0.3 + sw * 2:.1f},{y - hh * 0.6:.1f} {x + sw:.1f},{y:.1f} Z", I["stem"])
         side = 1 if a >= 0 else -1
         k = h / 100.0
-        for f in range(3):
-            fa = (f - 1) * 0.35
-            fl = (14 + 4 * g.random()) * k
-            ex, ey = tx + side * fl * (0.45 + fa), ty + fl * (0.7 - abs(fa) * 0.3)
-            svg.p(smooth_path([(tx, ty), (tx + side * fl * 0.3 + fa * fl * 0.3, ty + fl * 0.1 - 2 * k),
-                               (ex + side * 2.2 * k, ey), (ex - side * 1.2 * k, ey + 1.5 * k),
-                               (tx + side * fl * 0.15, ty + fl * 0.35)]), I["plume2"] if f == 2 else I["plume"])
+        # the plume (ref-4): a slender buff tuft drooping off the tip, a silver highlight down its sun side, and
+        # fine barbs combed out along both edges (feathery, never a smooth pill)
+        pl = (22 + 6 * g.random()) * k
+        pw = 1.5 * k
+        ex, ey = tx + side * pl * 0.42, ty + pl * 0.85
+        cx_, cy_ = tx + side * pl * 0.5, ty - pl * 0.02
+        ctr, nrm = [], []
+        for j in range(8):
+            t = j / 7
+            px = (1 - t) ** 2 * tx + 2 * t * (1 - t) * cx_ + t * t * ex
+            py = (1 - t) ** 2 * ty + 2 * t * (1 - t) * cy_ + t * t * ey
+            dx = 2 * (1 - t) * (cx_ - tx) + 2 * t * (ex - cx_)
+            dy = 2 * (1 - t) * (cy_ - ty) + 2 * t * (ey - cy_)
+            ln = math.hypot(dx, dy) or 1
+            ctr.append((px, py, pw * (0.5 + 1.3 * math.sin(math.pi * min(1, t ** 0.8)) + 0.3 * t)))
+            nrm.append((-dy / ln, dx / ln))
+        left = [(px + nx * w_, py + ny * w_) for (px, py, w_), (nx, ny) in zip(ctr, nrm)]
+        right = [(px - nx * w_, py - ny * w_) for (px, py, w_), (nx, ny) in zip(ctr, nrm)]
+        svg.p(smooth_path(left + right[::-1]), I["plume2"])
+        hl = [(px + nx * w_ * 0.6, py + ny * w_ * 0.6) for (px, py, w_), (nx, ny) in zip(ctr[1:-1], nrm[1:-1])]
+        hr = [(px - nx * w_ * 0.1, py - ny * w_ * 0.1) for (px, py, w_), (nx, ny) in zip(ctr[1:-1], nrm[1:-1])]
+        svg.p(smooth_path(hl + hr[::-1]), I["plume"])
+        for j in range(2, 8):     # barbs combed out along both edges
+            (px, py, w_), (nx, ny) = ctr[j], nrm[j]
+            sg = 1 if j % 2 else -1
+            bx_, by_ = px + sg * nx * w_, py + sg * ny * w_
+            svg.p(path([(bx_ - nx * 0.3, by_ - ny * 0.3), (bx_ + sg * nx * pw * 1.6 + (ex - tx) / pl * pw * 1.5,
+                                                         by_ + sg * ny * pw * 1.6 + pw * 1.4), (bx_ + (ex - tx) / pl * pw * 2, by_ + pw * 1.2)]),
+                  I["plume2"])
 
 
 # ------------------------------------------------------------------ stone, shrine, boats, houses
