@@ -411,8 +411,8 @@ class Scene:
                 fg[y, x] = c
         # flower drifts: 2x2 heads clustered in a few broad patches, density fading at patch edges
         rf = rng(73)
-        for (px, py, rx_, ry_, col, n) in ((30, 177, 18, 4, 0, 80), (122, 181, 14, 3, 1, 60),
-                                           (214, 181, 18, 3, 0, 70), (82, 174, 10, 3, 1, 34), (156, 178, 9, 2, 0, 26)):
+        for (px, py, rx_, ry_, col, n) in ((30, 177, 18, 4, 0, 80), (176, 177, 9, 2, 1, 50),
+                                           (214, 181, 18, 3, 0, 70), (82, 174, 10, 3, 1, 34)):
             for _ in range(n):
                 a, b = rf.random() * 2 - 1, rf.random() * 2 - 1
                 if a * a + b * b > 1:
