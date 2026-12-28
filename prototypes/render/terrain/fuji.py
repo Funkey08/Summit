@@ -1,280 +1,322 @@
-"""Mt. Fuji from Lake Kawaguchi (north shore) as a screen-printed park poster.
+"""Mt. Fuji from Lake Kawaguchi (Oishi Park, north shore): the terrain FLAGSHIP, rebuilt on tlib to STYLE.md (c3).
 
-Run: nice uv run --with numpy --with pillow --with tifffile --with imagecodecs --with pyproj python fuji.py [app] [wall]
+Land and viewpoint from last evening's fuji.py (now fuji_eve.py: DEM cast, late-spring snow, squeezed foothills,
+fitted lake mirror). New on the library (STYLE.md sec. 12 order):
+- framing unchanged (summit at ~0.60 of the width from the app route: the trail json stays valid);
+- one smooth sky gradient, the lake's ripple strokes off (they read as a ladder), tlib waterline + glints;
+- a cloud belt lying on the lower flank (under the 5th station), drifting (STYLE 11 scalloped lobes);
+- the flat green skirt broken into broadleaf stands with gullies and clearings (no evergreens by the lake);
+- the far shore (Kodachi / Funatsu): rice/tea patchwork, the onsen town as ONE calm band of joined facades
+  (kit.town_band, east = left) and a village of Japanese irimoya houses grown on tiers among maples (settle.grow);
+- near left headland: Chureito-style five-storey pagoda (kit.pagoda, the one landmark) and a torii among cherry;
+- near right: a lakeside row of Japanese houses grown on the bank with maple + cherry behind, walkers on the
+  promenade; rowing boats and a white swan pedal boat on the lake; black kites over the lake;
+- designed night (house indigo moonlit, place tint from palettes.night_look, moon right of the cone, 70 % lit
+  windows + glows + streaks, a file of headlamps on the Yoshida trail: the summit push starts at night);
+- dawn h06.00 (the summit push ends at sunrise): alpenglow cone, valley in the earth's shadow.
+Motion marked with tlib.motion (cloud belt drift, kites cross, boats bob, walkers cross, water shimmer, smoke,
+headlamps blink, windows twinkle, stars twinkle).
+
+Run: cd prototypes/render/terrain && TERRAIN_OUT=$NIGHT/renders/terrain nice uv run --with numpy --with pillow \
+     --with scipy --with tifffile --with imagecodecs --with pyproj python fuji.py [app] [wall] [dawn]
 """
+import json
 import os
 import sys
 import time
 
+import numpy as np
+from PIL import ImageDraw
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fuji_eve as FE  # noqa: E402  (land rules and last evening's styles; module code only defines styles)
 import terrain as T  # noqa: E402
+from tlib import forests, grain, kit, life, motion, night, palettes as P, settle, sky, water  # noqa: E402
 
-LAND = dict(
-    treeline=2450, forest_slope=42, grass_slope=0.6, grass_below=1000,
-    # late-spring snow (May, ref-2): cap above ~3000 m, fingers down the gullies
-    snow=dict(line=3150, amp=60, wavelength_m=700, slope_lo=34, slope_max=48, slope_m_per_deg=30,
-              sun_az=180, aspect_m=120, seed=5,
-              # cycle 14: radial gully stripes instead of round noise blobs (ref photos: long fall-line fingers)
-              radial=dict(n=46, amp=430, sharp=5.0, twist=2.0, seed=3)),
-    haze_km=[2.5, 9.0, 14.0], lake_tol=2.0, lake_max_m=6000, mode=9, min_area=900,
-    # the forest skirt is one calm ink per haze step (no shadow mottling): T.FOREST, T.GRASS -> mid tone
-    # poster licence: a squeezed mirror fitted so the lake always shows the whole cone (refl_fit = bank top)
-    flat_tone={2: 1, 3: 1}, refl_fit=0.975,
-    # poster licence: the foothill bands between the cone foot and the far shore squeezed to half, the
-    # freed rows given to the lake (photos from the north shore show a wide lake under a dominant cone)
-    squash=(0.45, 0.5, True),
-)
+PEAK = "fuji"
+CULTURE = "japanese"
+SUN = "left"                     # noon sun az 120 (ESE) with the view looking 186 (S): light from the frame's left
+FRAME = dict(fov=28.0, exag=1.3, summit_x=0.62, summit_y=0.20)
+LAND = dict(FE.LAND)
 
-SKY_EDGES = [1.2, 3.5, 6.5, 9.5, 12.5, 15.5, 18.5]
-
-DAY = dict(
-    sun_az=120, sun_alt=40, tone_edges=[0.6, 0.86],
-    sky_edges=SKY_EDGES,
-    # cycle 13: the sky deepens faster behind the cap (was 184/158/132/110/92 blue steps) and the snow carries
-    # less haze, so the cap reads clearly lighter than the sky at thumbnail size (ref-2: white snow, deep blue sky)
-    sky=[(244, 232, 206), (226, 228, 214), (196, 218, 224), (156, 196, 222), (124, 174, 214),
-         (100, 154, 204), (82, 136, 194), (68, 120, 184)],
-    haze=(150, 172, 204), haze_amt=[0.0, 0.22, 0.42, 0.52], snow_haze=0.1,
-    pal=dict(snow=[(186, 200, 230), (228, 236, 246), (252, 250, 242)],
-             rock=[(70, 62, 104), (104, 82, 112), (146, 108, 120)],
-             forest=[(30, 62, 70), (44, 82, 78), (70, 108, 84)],
-             grass=[(74, 104, 80), (104, 130, 88), (140, 156, 100)]),
-    water=(70, 128, 166), water_mix=0.36, water_dark=0.95, ripple=(240, 240, 228),
-    bank=(30, 52, 50), tuft=(44, 70, 58),
-)
-
-NIGHT = dict(
-    # designed night: the moon (upper right) lights the cone's right face; left face in moon-shadow
-    sun_az=120, sun_alt=25, tone_edges=[0.55, 0.85], moon_light=True,
-    sky_edges=SKY_EDGES,
-    sky=[(92, 86, 140), (78, 74, 130), (64, 62, 118), (52, 50, 104), (42, 42, 90), (34, 34, 78),
-         (26, 28, 66), (20, 22, 56)],
-    haze=(80, 78, 132), haze_amt=[0.0, 0.18, 0.36, 0.46], snow_haze=0.3,
-    pal=dict(snow=[(110, 116, 172), (172, 178, 220), (234, 236, 250)],
-             rock=[(34, 30, 64), (52, 46, 88), (84, 76, 128)],
-             forest=[(18, 24, 48), (24, 32, 58), (32, 42, 70)],
-             grass=[(26, 32, 56), (34, 42, 68), (44, 52, 80)]),
-    water=(44, 50, 104), water_mix=0.4, water_dark=1.0, ripple=(176, 180, 226),
-    stars=True, star=(250, 246, 226),
-    moon=(110.0, 11.6, 11.0), moon_xy=(0.86, 0.14), moon_col=(248, 242, 216), moon_halo=(60, 58, 112),
-    bank=(14, 16, 36), tuft=(22, 24, 48),
-    # Fujikawaguchiko's lake-shore houses: a few warm windows in irregular clusters on the far shore
-    lights=dict(n=46, clusters=6, dmin=900, dmax=7000, hmax=1050, slope_max=9, radius=34, seed=4,
-                colour=(255, 212, 140), glow=(70, 64, 92)),
-)
-
-NIGHT = T.moonlit(NIGHT)                  # cycle 4: the house moonlit palette (blue-teal, warm windows)
-NIGHT = dict(NIGHT, moon_path_style="shimmer")   # c17: the glitter column read as a white conifer in the lake
-
-DAWN = dict(
-    sun_az=78, sun_alt=8, tone_edges=[0.3, 0.6],
-    sky_edges=SKY_EDGES,
-    sky=[(252, 216, 168), (248, 200, 162), (238, 186, 164), (218, 172, 172), (188, 160, 180),
-         (154, 146, 182), (122, 128, 176), (96, 110, 164)],
-    haze=(206, 170, 182), haze_amt=[0.0, 0.22, 0.42, 0.5], snow_haze=0.3,
-    pal=dict(snow=[(162, 150, 198), (238, 196, 198), (255, 232, 214)],
-             rock=[(70, 54, 96), (116, 70, 102), (176, 100, 108)],
-             forest=[(32, 40, 70), (46, 54, 78), (70, 72, 88)],
-             grass=[(64, 64, 86), (92, 86, 96), (130, 110, 108)]),
-    water=(96, 98, 156), water_mix=0.42, water_dark=0.95, ripple=(252, 222, 196),
-    bank=(36, 30, 56), tuft=(52, 42, 70),
-)
+SKY_DAY = [(250, 238, 212), (190, 220, 236), (110, 166, 222), (62, 118, 196)]
+DAY = dict(FE.DAY, sky_grad=SKY_DAY, sky_stops=[0, 0.10, 0.42, 1], ripple_every=10 ** 7, tod="noon")
+LOOK = P.night_look(PEAK, tint="teal")
+NIGHT = dict(P.tint_style(FE.NIGHT, LOOK), moon_xy=(0.86, 0.13), ripple_every=10 ** 7, tod="night")
+DAWN = dict(FE.DAWN, sky_grad=[(255, 214, 160), (244, 184, 164), (176, 150, 188), (96, 108, 166)],
+            sky_stops=[0, 0.12, 0.45, 1], ripple_every=10 ** 7, tod="dawn")
+SHADE_DAWN = (74, 66, 112)
 
 
-CLUMPS = True    # cycle 13: shore grass in uneven clumps (terrain.clumped_tufts) instead of an even row of tufts
+def _ramps(tod):
+    R = dict(P.RAMPS["noon" if tod == "noon" else tod])
+    if tod == "dawn":                                  # valley still in the earth's shadow at sunrise
+        R = {k: [P.mix(c, SHADE_DAWN, 0.38) for c in v] for k, v in R.items()}
+    return R
 
 
-def extras(style):
-    def f(img, sc, lab, ss):
-        if CLUMPS:
-            img = T.shore_bank(img, style["bank"], 0.968, seed=3, tufts=False)
-            return T.clumped_tufts(img, style["tuft"], 0.968, seed=3)
-        return T.shore_bank(img, style["bank"], 0.968, seed=3, tuft_color=style["tuft"])
-    return f
+def _inks(culture, tod):
+    ink = P.culture_inks(culture, tod)
+    if tod == "dawn":
+        ink = {k: ([P.mix(c, SHADE_DAWN, 0.28) for c in v] if isinstance(v, list) else P.mix(v, SHADE_DAWN, 0.28))
+               for k, v in ink.items()}
+    return ink
 
 
-# ---- evening cycle 1: the colours of the place + motifs (user: "terrain posters in more colour ... tell at a
-# glance what country it is"). Late-spring Kawaguchiko: red-brown volcanic scoria on the cone, fresh greens on
-# the Aokigahara/Kawaguchi slopes, a jade lake, warm sky foot; a Chureito-style vermilion pagoda among cherry
-# blossom on a headland, low tiled roofs on the shore (no evergreens on the lake shore).
-import motifs as M  # noqa: E402
-
-DAY = dict(DAY,
-           sky=[(252, 236, 204), (240, 236, 214), (206, 226, 228), (160, 204, 230), (124, 180, 224),
-                (98, 158, 214), (78, 138, 204), (62, 120, 194)],
-           haze=(170, 196, 206), haze_amt=[0.0, 0.18, 0.36, 0.46],
-           pal=dict(snow=[(176, 196, 232), (230, 238, 248), (254, 252, 244)],
-                    rock=[(108, 60, 62), (156, 88, 70), (198, 128, 90)],
-                    forest=[(30, 78, 56), (48, 108, 62), (86, 146, 72)],
-                    grass=[(78, 128, 62), (118, 166, 74), (168, 196, 98)]),
-           water=(48, 140, 158), water_mix=0.4, bank=(34, 66, 40), tuft=(70, 116, 52),
-           cult=dict(knoll=(52, 96, 48), body=(214, 64, 42), roof=(52, 44, 52), trim=(150, 40, 34),
-                     wall=(244, 236, 216), house_roof=(70, 72, 88), dark=(90, 60, 48),
-                     trunk=(74, 48, 48), lit=(252, 204, 214), shade=(232, 150, 172)))
-NIGHT = dict(NIGHT,
-             pal=dict(NIGHT["pal"], rock=[(52, 30, 70), (78, 46, 96), (112, 70, 126)],
-                      forest=[(12, 30, 44), (18, 42, 56), (26, 56, 66)],
-                      grass=[(20, 40, 52), (28, 52, 64), (40, 66, 76)]),
-             water=(26, 40, 92), bank=(10, 20, 30), tuft=(20, 36, 48),
-             cult=dict(knoll=(14, 26, 38), body=(120, 44, 64), roof=(16, 14, 34), trim=(86, 30, 54),
-                       wall=(255, 206, 132), house_roof=(22, 20, 44), dark=(40, 30, 50),
-                       trunk=(26, 20, 40), lit=(178, 150, 204), shade=(118, 96, 160)))
-DAWN = dict(DAWN,
-            pal=dict(DAWN["pal"], rock=[(84, 50, 88), (138, 76, 96), (196, 112, 104)],
-                     forest=[(36, 64, 60), (54, 88, 68), (92, 116, 80)],
-                     grass=[(66, 94, 70), (100, 120, 80), (150, 142, 100)]),
-            water=(74, 110, 160), bank=(32, 40, 46),
-            cult=dict(knoll=(46, 66, 56), body=(206, 70, 60), roof=(48, 38, 60), trim=(150, 48, 52),
-                      wall=(240, 214, 200), house_roof=(70, 60, 88), dark=(92, 62, 70),
-                      trunk=(70, 46, 60), lit=(255, 214, 220), shade=(222, 150, 176)))
-
-_base_extras = extras
-
-
-def extras(style):
-    base = _base_extras(style)
-
-    def f(img, sc, lab, ss):
-        img = base(img, sc, lab, ss)
-        c = style["cult"]
-        W, H = img.size
-        r = H / W / (820 / 1280)            # wallpaper (16:10) vs app crop: keep motifs the same share of H
-        top = M.knoll(img, -0.04, 0.36, 0.885, 0.975, c["knoll"], seed=2)
-        for i, (x, h) in enumerate([(0.02, 0.10), (0.21, 0.085), (0.27, 0.06), (0.10, 0.075)]):
-            if i == 3:
-                continue
-            M.blossom_tree(img, x, top(x) + 0.01, h, c["trunk"], c["lit"], c["shade"], seed=10 + i)
-        M.pagoda(img, 0.12, top(0.12) + 0.004, 0.19, c["body"], c["roof"], c["trim"])
-        M.blossom_tree(img, 0.165, top(0.165) + 0.012, 0.07, c["trunk"], c["lit"], c["shade"], seed=21)
-        M.blossom_tree(img, 0.065, top(0.065) + 0.012, 0.065, c["trunk"], c["lit"], c["shade"], seed=22)
-        # low tiled roofs along the right shore, among blossom, on the bank
-        for x, w in [(0.80, 0.07), (0.865, 0.055), (0.925, 0.075)]:
-            M.jp_house(img, x, 0.972, w, c["wall"], c["house_roof"], c["dark"])
-        for x, h, s in [(0.775, 0.06, 31), (0.88, 0.05, 32), (0.95, 0.07, 33)]:
-            M.blossom_tree(img, x, 0.978, h, c["trunk"], c["lit"], c["shade"], seed=s)
-        img = T.shore_bank(img, style["bank"], 0.985, seed=7, tufts=False)
-        return img
-    return f
-
-
-# ---- evening cycle 2 (lead fault: "the lowlands are a flat green haze band"): the far shore between the lake and
-# the forest skirt becomes Fujiyoshida/Kawaguchi country: a patchwork of rice and tea fields, wooded knolls in a
-# darker value step, and clusters of low houses with grey-blue tiled roofs grown among them (no rows). Drawn only
-# on the shore band's own forest/grass pixels, before the motifs, so the knoll, pagoda and bank stay in front.
-LOW = dict(
-    DAY=dict(fields=[(122, 164, 86), (106, 152, 80), (140, 174, 94), (94, 140, 76)], wood=(44, 98, 60),
-             wall=(236, 230, 212), roof=(84, 92, 112), roof2=(150, 86, 64), window=None),
-    NIGHT=dict(fields=[(26, 50, 62), (32, 58, 70), (22, 44, 56), (36, 62, 74)], wood=(10, 26, 38),
-               wall=(44, 52, 76), roof=(16, 18, 38), roof2=(30, 24, 44), window=(255, 206, 132)),
-    DAWN=dict(fields=[(110, 118, 84), (92, 108, 78), (138, 128, 96), (78, 96, 72)], wood=(40, 60, 58),
-              wall=(232, 206, 196), roof=(72, 64, 92), roof2=(150, 84, 82), window=None),
-)
-_eve1_extras = extras
-# evening cycle 3 (c21): the night's automatic window specks (drawn before the fields) were half covered by the new
-# far-shore patchwork, so they read as stray dots in the fields; now only the new house clusters are lit (most
-# houses one warm window with a small warm step on the wall), and the automatic specks are off.
-LOW["NIGHT"] = dict(LOW["NIGHT"], win_p=0.85, glow=(122, 96, 92))
-NIGHT = dict(NIGHT, lights=None)
-
-
-def lowlands(img, lab, pal, seed=5):
-    import numpy as np
-    from PIL import ImageDraw
+def far_shore(img, lab, R, tod, s, seed=5):
+    """Kodachi / Funatsu shore band (between the lake and the forest skirt): field patchwork in perspective rows,
+    calm and one value step off the band's green; returns the shore line (canvas y per x)."""
     W, H = img.size
-    lab = lab.astype(np.int32)
     wat = lab == T.WATER_L
-    rows = np.nonzero(wat.mean(axis=1) > 0.5)[0]
-    if not len(rows):
-        return img
-    yw = int(rows.min())
-    mat = np.where((lab >= 1) & (lab < T.SKY0) & ~wat, (lab - 1) // (3 * T.NH), -1)
+    shore = water.shore_rows(wat).astype(float)
+    ok = shore > 0
+    xs = np.arange(W)
+    if ok.sum() < 10:
+        return None
+    from scipy.ndimage import uniform_filter1d
+    line = uniform_filter1d(np.interp(xs, xs[ok], shore[ok]), int(40 * s))
+    labi = lab.astype(np.int32)
+    mat = np.where((labi >= 1) & (labi < T.SKY0) & ~wat, (labi - 1) // (3 * T.NH), -1)
     land = (mat == T.FOREST) | (mat == T.GRASS)
-    y0, y1 = int(yw - 0.085 * H), int(yw - 0.006 * H)
     rng = np.random.default_rng(seed)
     dr = ImageDraw.Draw(img)
-
-    def ok(xa, ya, xb, yb):
-        xa, xb = max(0, int(xa)), min(W - 1, int(xb))
-        ya, yb = max(0, int(ya)), min(H - 1, int(yb))
-        return xb > xa and yb >= ya and land[ya:yb + 1, xa:xb + 1].all()
-    # field patchwork: wide, short parcels in loose rows (perspective), colours one small step off the band's green
-    fh = H * 0.006
-    y = y0 + 0.45 * (y1 - y0)
-    while y < y1 - fh:
-        x = rng.uniform(0, W * 0.03)
-        hrow = fh * (0.8 + 0.6 * (y - y0) / max(1, y1 - y0))
+    g = R["paddy"]
+    fields = [g[1], g[2], P.mix(g[1], R["field_gold"][1], 0.35), P.mix(g[0], g[1], 0.5)]
+    y = float(np.median(line)) - 26 * s
+    while y < np.median(line) - 4 * s:
+        hrow = (3 + 3 * (y - (np.median(line) - 26 * s)) / (22 * s)) * s
+        x = rng.uniform(0, 30 * s)
         while x < W:
-            w = W * rng.uniform(0.025, 0.06)
-            if rng.random() < 0.4 and ok(x, y, x + w, y + hrow):
-                dr.rectangle([x, y, x + w - max(1, W * 0.0015), y + hrow - max(1, H * 0.0009)],
-                             fill=pal["fields"][int(rng.integers(len(pal["fields"])))])
+            w = rng.uniform(30, 80) * s
+            xa, xb = int(x), int(min(W - 1, x + w))
+            ya, yb = int(y), int(min(H - 1, y + hrow))
+            if rng.random() < 0.55 and yb < line[xa] - 2 * s and land[ya:yb + 1, xa:xb + 1].all():
+                dr.rectangle([x, y, x + w - 2 * s, y + hrow - 1 * s], fill=fields[int(rng.integers(len(fields)))])
             x += w
         y += hrow
-    # wooded knolls: domes in a darker value step rising out of the band (base on the band, so grounded)
-    knolls = []
-    for _ in range(14):
-        cx, w = rng.uniform(0, W), W * rng.uniform(0.06, 0.13)
-        yb = rng.uniform(y0 + 0.55 * (y1 - y0), y1)
-        hh = H * rng.uniform(0.018, 0.032)
-        if ok(cx - w / 2, yb - 2, cx + w / 2, yb):
-            xs = np.linspace(cx - w / 2, cx + w / 2, 32)
-            top = yb - hh * np.sin(np.linspace(0, np.pi, 32)) ** 0.6
-            dr.polygon(list(zip(xs, top)) + [(cx + w / 2, yb), (cx - w / 2, yb)], fill=pal["wood"])
-            knolls.append((cx, yb, w))
-            if len(knolls) >= 5:
-                break
-    land = land.copy()
-    # house clusters grown at the knolls' feet and among the fields (tight groups, varied widths, tiled roofs);
-    # drawn nearest-last so lower (nearer) houses overlap the ones behind
-    centres = [(cx + rng.choice([-0.4, 0.4]) * w, yb) for cx, yb, w in knolls]
-    centres += [(rng.uniform(0.35, 0.95) * W, rng.uniform(y0 + 0.6 * (y1 - y0), y1 - 0.008 * H)) for _ in range(2)]
-    houses = []
-    for cx, cy in centres:
-        for _ in range(int(rng.integers(4, 9))):
-            hw = W * rng.uniform(0.007, 0.012)
-            houses.append((cy + rng.normal(0, H * 0.004), cx + rng.normal(0, W * 0.012), hw))
-    for yb, x, hw in sorted(houses):
-        if True:
-            yb = min(yb, y1)
-            wh, rh = hw * 0.5, hw * 0.42
-            if not ok(x - hw / 2, yb - 1, x + hw / 2, yb):
-                continue
-            dr.rectangle([x - hw / 2, yb - wh, x + hw / 2, yb], fill=pal["wall"])
-            roof = pal["roof2"] if rng.random() < 0.15 else pal["roof"]
-            dr.polygon([(x - hw * 0.62, yb - wh), (x + hw * 0.62, yb - wh), (x + hw * 0.4, yb - wh - rh),
-                        (x - hw * 0.4, yb - wh - rh)], fill=roof)
-            if pal["window"] and rng.random() < pal.get("win_p", 0.6):
-                s = max(1.0, hw * 0.14)
-                if pal.get("glow"):                        # a soft step of warm light on the wall around it
-                    g = s * 2.2
-                    dr.rectangle([x - g, yb - wh * 0.7 - s * 0.6, x + g, yb - wh * 0.7 + s * 2.0], fill=pal["glow"])
-                dr.rectangle([x - s, yb - wh * 0.7, x + s, yb - wh * 0.7 + s * 1.4], fill=pal["window"])
-    return img
+    return line
 
 
-def extras(style):
-    base = _eve1_extras(style)
-    key = "NIGHT" if style.get("stars") else ("DAWN" if style.get("sun_alt", 40) < 15 else "DAY")
+def skirt_stands(img, lab, R, tod, s, line):
+    """The flat forest skirt band (last evening's 'flat green slab'): broadleaf stands with lit tops and gullies
+    along the lower skirt, clamped to the band above the fields (middle band: stands only)."""
+    W, H = img.size
+    if line is None:
+        return
+    base = lambda x: float(line[int(np.clip(x, 0, W - 1))]) - 26 * s          # noqa: E731
+    # tongues of forest reaching up the skirt (spurs) with bays between, never a level hedge
+    top = lambda x: base(x) - (34 + 22 * np.sin(x / W * 7.0 + 0.6) + 12 * np.sin(x / W * 19.0 + 2.0)  # noqa: E731
+                               + 6 * np.sin(x / W * 41.0)) * s
+    haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
+    ramp = [P.mix(c, haze, 0.30) for c in R["forest_broadleaf"]]
+    forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=11, seed=17,
+                  clearings=0.25, gullies=5)
+
+
+def headland(W, H):
+    """Near-left headland (Arakurayama licence): crest canvas y per canvas x."""
+    xs = np.linspace(-0.02, 0.40, 48)
+    t = (xs + 0.02) / 0.42
+    y = 0.985 - 0.115 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) ** 0.6 + 0.006 * np.sin(t * 11)
+    return lambda x: float(np.interp(x / W, xs, y)) * H, xs, y
+
+
+def bank_right(W, H):
+    xs = np.linspace(0.62, 1.04, 40)
+    t = (xs - 0.62) / 0.42
+    y = 0.975 - 0.05 * np.sin(np.pi * np.clip(t * 0.9 + 0.05, 0, 1)) ** 0.5 + 0.004 * np.sin(t * 13)
+    return lambda x: float(np.interp(x / W, xs, y)) * H, xs, y
+
+
+def route_pts(W, H, t0=0.45, t1=0.98, n=9):
+    """Points of the app route (fuji-trail.json, app 1280x820) in canvas px, t0..t1, for headlamps."""
+    p = os.path.join(T.OUT, f"{PEAK}-trail.json")
+    if not os.path.exists(p):
+        return []
+    pts = np.array(json.load(open(p))["points"], float)
+    sel = pts[(pts[:, 2] >= t0) & (pts[:, 2] <= t1)]
+    if not len(sel):
+        return []
+    idx = np.linspace(0, len(sel) - 1, n).astype(int)
+    return [(sel[i, 0] / 1280 * W, sel[i, 1] / 820 * H) for i in idx]
+
+
+def extras(style, mo):
+    tod = style.get("tod", "noon")
+    nt = tod == "night"
+    R = _ramps(tod)
+    inks = _inks(CULTURE, tod)
+    if tod == "noon":
+        cherry = [(196, 110, 140), (240, 170, 190), (254, 214, 224)]
+        maple = R["forest_maple"]
+    elif tod == "dawn":
+        cherry = [P.mix(c, SHADE_DAWN, 0.3) for c in [(196, 110, 140), (240, 170, 190), (254, 214, 224)]]
+        maple = R["forest_maple"]
+    else:
+        cherry = [(58, 50, 96), (92, 84, 142), (132, 124, 184)]
+        maple = [(40, 30, 66), (62, 42, 86), (86, 60, 110)]
 
     def f(img, sc, lab, ss):
-        return base(lowlands(img, lab, LOW[key]), sc, lab, ss)
+        W, H = img.size
+        s = grain.scale_of(img)
+        wat = lab == T.WATER_L
+        line = far_shore(img, lab, R, tod, s)
+        skirt_stands(img, lab, R, tod, s, line)
+        # --- cloud belt on the lower flank, under the 5th station (drift)
+        sy_ = sc.hy - sc.summit_ang * sc.ppy
+        if line is not None:
+            yb = sy_ + (np.median(line) - sy_) * 0.60
+            lay = mo.layer(img)
+            ci = R["cloud"] if not nt else [(70, 74, 128), (98, 102, 156), (134, 138, 190)]
+            near = np.zeros((H, W), bool)
+            near[int(np.median(line) - 30 * s):] = True
+            sky.cloud_belt(lay, 0.46 * W, 1.10 * W, yb, 30, ci, sun=SUN, seed=6, lobe=24, near=near)
+            img = mo.mark("cloud-belt", lay, img, dict(kind="drift", period_s=150, path=dict(dx=0.04)), depth="hero")
+        lit = []
+        dr = ImageDraw.Draw(img)
+        if line is not None:
+            ground = lambda x: float(line[int(np.clip(x, 0, W - 1))]) - 3 * s    # noqa: E731
+            haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
+            far_inks = {k: ([P.mix(c, haze, 0.35) for c in v] if isinstance(v, list) else v)
+                        for k, v in _inks("japanese", tod).items()}
+            if not nt:
+                far_inks["wall"] = [P.mix(c, haze, 0.45) for c in P.ramp("#c8bca8", 3, 0.10, 0.06)]
+            # onsen town (east = left): one calm band of joined facades, hotels 4-8 storeys
+            lit += kit.town_band(img, 0.04 * W, 0.20 * W, ground, 12 * s, far_inks, sun=SUN, night=nt,
+                                 lit=0.7, seed=8, blocks=(10, 24))
+            # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
+            green = [P.mix(c, haze, 0.3) for c in R["forest_broadleaf"]]
+            lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
+                               clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
+            lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=9, sun=SUN, seed=10, tiers=2,
+                               clusters=1, tree=("cherry", cherry), night=nt, lit=0.7)
+        # --- kites over the lake (cross)
+        if not nt:
+            lay = mo.layer(img)
+            for (bx, by, sp) in [(0.20, 0.40, 15), (0.245, 0.37, 12)]:
+                life.bird(lay, bx * W, by * H, sp * s, (52, 44, 50, 255))
+            img = mo.mark("kites", lay, img, dict(kind="cross", period_s=30, path=[[0.10, 0.42], [0.42, 0.34]]),
+                          depth="sky")
+        # --- water: broken waterline, glints by day / streaks by night (shimmer)
+        lay = mo.layer(img)
+        wl = R["water_lake"]
+        water.waterline(lay, wat, wl[2], wl[0], seed=3, calm=0.5)
+        if not nt:
+            water.glints(lay, wat, 0.40 * W, (252, 252, 240), n=16, spread=0.06, seed=5, depth=(0.35, 1.0))
+        img = mo.mark("water-shimmer", lay, img, dict(kind="shimmer", period_s=5), depth="water")
+        # --- boats on the lake: two rowing boats, one white swan pedal boat (bob)
+        rows = np.nonzero(wat.mean(axis=1) > 0.6)[0]
+        if len(rows):
+            y0w, y1w = rows.min(), rows.max()
+            lay = mo.layer(img)
+            hull = (120, 70, 54, 255) if not nt else (34, 30, 60, 255)
+            ins = (196, 150, 100, 255) if not nt else (60, 52, 86, 255)
+            for (bx, t, w) in [(0.47, 0.30, 26), (0.53, 0.42, 20)]:
+                life.rowboat(lay, bx * W, y0w + (y1w - y0w) * t, w * s, hull, ins)
+                if not nt:
+                    life.person(lay, bx * W, y0w + (y1w - y0w) * t - w * s * 0.2, 9 * s, (40, 80, 150, 255),
+                                skin=(214, 170, 140, 255), legs=(50, 46, 60, 255))
+            # swan pedal boat: white body, curved neck, orange beak
+            sx, syw = 0.28 * W, y0w + (y1w - y0w) * 0.55
+            ld = ImageDraw.Draw(lay)
+            wb = (246, 244, 238, 255) if not nt else (110, 112, 160, 255)
+            ws = (200, 204, 214, 255) if not nt else (74, 76, 120, 255)
+            ld.polygon([(sx - 14 * s, syw), (sx + 12 * s, syw), (sx + 16 * s, syw - 7 * s), (sx - 10 * s, syw - 9 * s)], fill=wb)
+            ld.rectangle([sx - 6 * s, syw - 13 * s, sx + 6 * s, syw - 8 * s], fill=ws)
+            ld.rectangle([sx + 11 * s, syw - 20 * s, sx + 14 * s, syw - 6 * s], fill=wb)
+            ld.rectangle([sx + 12 * s, syw - 22 * s, sx + 18 * s, syw - 18 * s], fill=wb)
+            ld.rectangle([sx + 18 * s, syw - 21 * s, sx + 21 * s, syw - 19 * s],
+                         fill=(236, 132, 40, 255) if not nt else (120, 80, 70, 255))
+            ld.rectangle([sx - 13 * s, syw, sx + 13 * s, syw + 2 * s], fill=tuple(int(c * 0.6) for c in wl[0]) + (255,))
+            img = mo.mark("boats", lay, img, dict(kind="bob", period_s=4, amp_px=1), depth="water")
+        # --- near left headland: cherry, the pagoda (landmark), a torii
+        top, kx, ky = headland(W, H)
+        dr = ImageDraw.Draw(img)
+        body = R["forest_broadleaf"][0] if tod != "noon" else P.mix(R["meadow_alpine"][0], R["forest_broadleaf"][0], 0.5)
+        dr.polygon([(-0.02 * W, H + 4)] + [(a * W, b * H) for a, b in zip(kx, ky)] + [(0.40 * W, H + 4)], fill=body)
+        lb = [(a * W, b * H) for a, b in zip(kx, ky) if a < 0.17]
+        if len(lb) > 2 and tod == "noon":
+            dr.polygon(lb + [(p[0], p[1] + 18 * s) for p in lb[::-1]], fill=R["meadow_alpine"][0])
+        rng = np.random.default_rng(3)
+        for x, h in [(0.035, 70), (0.075, 58), (0.215, 64), (0.255, 50), (0.30, 44)]:
+            forests.tree(dr, x * W, top(x * W) + 10 * s, h * s, "cherry", cherry, sun=SUN, rng=rng, s=s)
+        pag_inks = dict(_inks("japanese", tod), roof=[(46, 42, 52), (70, 66, 80), (104, 100, 112)] if not nt
+                        else [(16, 14, 34), (28, 26, 50), (44, 42, 72)],
+                        accent=(206, 62, 40) if tod == "noon" else ((184, 70, 66) if tod == "dawn" else (104, 44, 70)))
+        px_ = 0.14 * W
+        lit += kit.pagoda(img, px_, top(px_) + 4 * s, 58 * s, 5, pag_inks, sun=SUN, night=nt)
+        kit.torii(img, 0.255 * W, top(0.255 * W) + 6 * s, 30 * s, pag_inks, sun=SUN)
+        for x, h in [(0.105, 40), (0.18, 46)]:
+            forests.tree(dr, x * W, top(x * W) + 14 * s, h * s, "cherry", cherry, sun=SUN, rng=rng, s=s)
+        # --- near right bank: lakeside houses grown on the bank, maples + cherry behind, walkers
+        rt, rx, ry = bank_right(W, H)
+        dr = ImageDraw.Draw(img)
+        dr.polygon([(0.62 * W, H + 4)] + [(a * W, b * H) for a, b in zip(rx, ry)] + [(1.04 * W, H + 4)], fill=body)
+        houses = []
+        near_inks = dict(inks)
+        if not nt:                                     # lakeside ryokan: weathered cedar-board walls, not white boxes
+            near_inks["wall"] = P.ramp("#a88a68", 3, 0.12, 0.08) if tod == "noon" else \
+                [P.mix(c, SHADE_DAWN, 0.28) for c in P.ramp("#a88a68", 3, 0.12, 0.08)]
+        lit += settle.grow(img, rt, 0.74, 0.99, CULTURE, near_inks, house_w=50, sun=SUN, seed=12, tiers=2, clusters=1,
+                           tree=("maple", maple), night=nt, lit=0.72, inset=12, tier_rise=12, houses_out=houses,
+                           density=0.7)
+        for x, h in [(0.665, 52), (0.70, 40)]:
+            forests.tree(dr, x * W, rt(x * W) + 8 * s, h * s, "cherry", cherry, sun=SUN, rng=rng, s=s)
+        lay = mo.layer(img)
+        if not nt:
+            for (x, coat, f_) in [(0.635, (200, 60, 40, 255), 1), (0.65, (240, 200, 60, 255), -1)]:
+                life.person(lay, x * W, rt(x * W) + 6 * s, 13 * s, coat, skin=(214, 170, 140, 255),
+                            legs=(50, 46, 60, 255), face=f_)
+            img = mo.mark("walkers", lay, img, dict(kind="cross", period_s=60, path=[[0.63, 0.95], [0.70, 0.94]]),
+                          depth="foreground")
+        else:
+            for (hx, hb, hw) in houses[::3]:
+                night.lamp(img, hx - hw * 0.8, hb + 2 * s, 18 * s)
+        # chimney / bath-house smoke from two houses (smoke)
+        lay = mo.layer(img)
+        for (hx, hb, hw) in houses[:4:2]:
+            life.smoke(lay, hx + hw * 0.2, hb - hw * 0.9, 30 * s, (236, 236, 236) if not nt else (90, 92, 140), seed=int(hx))
+        img = mo.mark("smoke", lay, img, dict(kind="smoke", period_s=8), depth="foreground")
+        if nt:
+            lay = mo.layer(img)
+            water.streaks(lay, wat, [((a + c) / 2, d) for a, b, c, d in lit], night.WINDOW, length=0.45)
+            img = mo.mark("window-streaks", lay, img, dict(kind="shimmer", period_s=4), depth="water")
+            lay = mo.layer(img)
+            night.glows(lay, lit, glow=(72, 62, 96, 170))
+            img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=7, rate=0.05), depth="foreground")
+            lay = mo.layer(img)
+            night.headlamps(lay, route_pts(W, H))
+            img = mo.mark("headlamps", lay, img, dict(kind="blink", period_s=3), depth="hero")
+            lay = mo.layer(img)
+            img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=6, rate=0.15), depth="sky")
+        # --- calm foot: the near bank strip
+        img = T.shore_bank(img, style["bank"], 0.988, seed=7, tufts=False)
+        return img
     return f
+
+
+def scene():
+    return T.Scene(PEAK, **FRAME)
 
 
 def main():
     t0 = time.time()
-    pass
-    sc = T.Scene("fuji", fov=28.0, exag=1.3, summit_x=0.62, summit_y=0.20)
-    which = sys.argv[1:] or ["app", "wall"]
+    sc = scene()
+    which = sys.argv[1:] or ["app", "wall", "dawn"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/fuji-h21.00-app.png", extras(NIGHT))
-        print(f"app done {time.time() - t0:.0f}s")
+        shots = [("h12.00", DAY), ("h21.00", NIGHT)] + ([("h06.00", DAWN)] if "dawn" in which else [])
+        if os.environ.get("FUJI_SHOTS"):               # iteration aid: FUJI_SHOTS=h12.00
+            shots = [sh for sh in shots if sh[0] in os.environ["FUJI_SHOTS"].split(",")]
+        for hour, st in shots:
+            mo = motion.Motion(PEAK, hour)
+            T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
+            print(f"{hour} {time.time() - t0:.0f}s", flush=True)
     if "wall" in which:
         sc.summit_y = 0.21
         sc.cast(3840, 2400)
-        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/fuji.png", extras(DAWN))
+        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PEAK}.png", extras(DAWN, motion.Motion(PEAK, "wall")))
     print(f"total {time.time() - t0:.0f}s")
 
 
