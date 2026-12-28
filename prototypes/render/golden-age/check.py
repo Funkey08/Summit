@@ -1,6 +1,7 @@
 """Golden-age image checker (STYLE.md section 13): grain, inks, specks, hairlines, title/foot calm.
 
-    nice uv run --with numpy --with pillow --with scipy python check.py <png...> [--json out.json] [--quiet]
+    nice uv run --with numpy --with pillow --with scipy python check.py <png...> [scene.py ...] [--json out.json] [--quiet]
+    (a .py argument is linted for soft radial glows: `.rgrad(` outside sky/water, STYLE.md 3)
 
 Every number is measured on the 1280x820 frame; an @2x image (2560 wide) is measured after a Lanczos halving so
 both sizes give comparable numbers (STYLE.md sets the @2x grain as twice the 1280 grain).
@@ -218,6 +219,17 @@ def flags(r, night, big=False):
     return out
 
 
+def lint_source(py):
+    """Source lint (STYLE.md 2/3): radial-gradient glows (`.rgrad(`) are soft glows, banned in scenery; use
+    `galib.glow` (stepped crisp rings). Returns [(line number, text)]."""
+    out = []
+    with open(py) as f:
+        for i, line in enumerate(f, 1):
+            if ".rgrad(" in line and "def rgrad" not in line and not line.lstrip().startswith("#"):
+                out.append((i, line.strip()[:110]))
+    return out
+
+
 def main(argv):
     out, quiet, files = None, False, []
     it = iter(argv)
@@ -226,6 +238,11 @@ def main(argv):
             out = next(it)
         elif x == "--quiet":
             quiet = True
+        elif x.endswith(".py"):
+            hits = lint_source(x)
+            print(f"{x}: {len(hits)} soft radial glow(s) (STYLE.md 3: use galib.glow)")
+            for i, t in hits:
+                print(f"  {i}: {t}")
         else:
             files.append(x)
     res = []

@@ -264,7 +264,7 @@ def sun_disc(svg, P, x, y, r=34):
 def glow(svg, x, y, R, colour, a0=0.3, steps=3):
     """A light's glow as STEPPED crisp rings (STYLE.md 3: no blur, no soft radial glows in scenery): `steps`
     concentric flat discs out to radius R, each adding a little alpha, so the light falls off in hard-edged steps
-    like a printed halo. Replaces `svg.circle(x, y, R, svg.rgrad([(0, c, a0), (1, c, 0)], ...))`."""
+    like a printed halo. Replaces a radial-gradient circle glow (svg.rgrad stops a0 -> 0)."""
     per = a0 / steps
     for i in range(steps):
         rr = R * (1 - i / steps) * (0.92 if i == 0 else 1.0)
