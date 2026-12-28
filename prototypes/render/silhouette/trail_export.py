@@ -45,6 +45,8 @@ MASK_HIDE = {
     # Paradise and the Skyline Trail lie on the pressed-down lower slope that reads as hazy foothills (and the
     # squash bends that stretch into a vertical jump): show the route from the snow line up
     "rainier": [[(600, 560), (600, 405), (980, 405), (1000, 393), (1180, 393), (1180, 560)]],
+    # c22: Reflection Pond mirrors the key colour; the water is never the peak's own face
+    "denali": [[(0, 676), (1280, 676), (1280, 820), (0, 820)]],
 }
 MIN_RUN = 60.0   # px: a shown stretch shorter than this, apart from the summit run, reads as a stray stroke
 

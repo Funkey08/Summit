@@ -252,6 +252,20 @@ def draw(cv, p, tod, spec):
             cv.fill(cv.mask(geo[0]) * cv.mask(geo[1]), col)
         elif kind == "ell" and len(geo):
             cv.fill(cv.ellipses(geo), col)
+        elif kind == "mirror":
+            # c22 (Denali pond): squeezed mirror of what is already drawn above a shore row:
+            # src = shore - (y - shore) / K, so a far summit's reflection fits a shallow pond
+            polys, shore_y, K, kt = geo
+            m = cv.mask(polys)
+            rs = (shore_y - cv.y0) * cv.s
+            rows = np.arange(cv.h, dtype=np.float32) + 0.5
+            src = np.clip(rs - (rows - rs) / K, 0, cv.h - 1).astype(np.int32)
+            refl = cv.img[src]
+            t = np.clip((rows - rs) / max(1.0, cv.h - rs), 0, 1)[:, None, None]
+            tint = col[0][None, None, :] * (1 - t) + col[1][None, None, :] * t
+            refl = refl * (1 - kt) + tint * kt
+            mm = m[:, :, None]
+            cv.img = cv.img * (1 - mm) + refl * mm
 
 
 def tones(p, tod):

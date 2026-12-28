@@ -561,6 +561,29 @@ def denali(V, p, tod):
         cy = V.cv.y0 + (vc + 0.002 * np.sin(cu * 31.0)) * V.vh
         chan.append(np.concatenate([np.stack([cx, cy - w * V.vh], 1), np.stack([cx[::-1], cy[::-1] + w[::-1] * V.vh], 1)]))
     out.append(("poly", chan, T(tod, "#7f98a8", "#3a4a8a", "#9a7a96")))
+    # c22: Reflection Pond between the knolls: a squeezed mirror (K 0.3) so the snow wall, not the tundra,
+    # fills the water; a dark-ish shore lip, two calm wind lanes
+    sv = 0.829
+    pu = np.linspace(0.14, 0.86, 70)
+    pr_ = np.random.default_rng(58)
+    ptop = sv + 0.0025 * np.sin(pu * 41.0) + pr_.uniform(-0.0008, 0.0008, len(pu))
+    ptop = ptop + 0.06 * np.clip((0.26 - pu) / 0.12, 0, 1) ** 1.5 + 0.06 * np.clip((pu - 0.74) / 0.12, 0, 1) ** 1.5
+    PX = V.cv.x0 + pu * V.vw
+    pond = np.concatenate([np.stack([PX, V.cv.y0 + ptop * V.vh], 1),
+                           [[V.cv.x0 + 0.7 * V.vw, V.cv.y0 + 1.05 * V.vh], [V.cv.x0 + 0.3 * V.vw, V.cv.y0 + 1.05 * V.vh]]])
+    wat = p["water"]
+    out.append(("mirror", ([pond], V.cv.y0 + sv * V.vh, 0.3, 0.3), wat))
+    lip = np.concatenate([np.stack([PX, V.cv.y0 + ptop * V.vh - 0.8], 1),
+                          np.stack([PX[::-1], V.cv.y0 + ptop[::-1] * V.vh + 1.3], 1)])
+    out.append(("poly", [lip], T(tod, "#5a3a26", "#141a40", "#3e2a3a")))
+    lanes = []
+    for lv, l0, l1 in ((0.875, 0.33, 0.6), (0.915, 0.4, 0.69)):
+        lu = np.linspace(l0, l1, 30)
+        lw = 0.0016 * np.sin(np.pi * (lu - l0) / (l1 - l0)) ** 0.7
+        lx_ = V.cv.x0 + lu * V.vw
+        ly_ = V.cv.y0 + (lv + 0.002 * np.sin(lu * 19.0)) * V.vh
+        lanes.append(np.concatenate([np.stack([lx_, ly_ - lw * V.vh], 1), np.stack([lx_[::-1], ly_[::-1] + lw[::-1] * V.vh], 1)]))
+    out.append(("poly", lanes, T(tod, "#c4d4dc", "#5a66a8", "#c8a8b8")))
     left, pl = V.mound([(-0.03, 0.86), (0.08, 0.845), (0.2, 0.86), (0.3, 0.9), (0.38, 0.96), (0.44, 1.03)])
     right, pr = V.mound([(0.58, 1.03), (0.66, 0.93), (0.78, 0.885), (0.9, 0.875), (1.03, 0.87)])
     sp = []
