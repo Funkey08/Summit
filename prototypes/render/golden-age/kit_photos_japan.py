@@ -66,11 +66,16 @@ def maple(svg, x, y, h, I, seed, light=-1):
         cy = y - h * (0.5 + 0.42 * (1 - u * u) ** 0.7) + g.uniform(-0.04, 0.06) * h
         r = h * g.uniform(0.15, 0.2) * (1.15 - 0.3 * abs(u))
         clouds.append((cx, cy, r))
+    brg = random.Random(seed * 31 + 5)
     for cx, cy, r in clouds:
         bw = max(1.2, tk * 0.45)
-        mx, my = (x + cx) / 2, min(y - h * 0.42, cy + r * 0.6)
-        svg.p(f"M{x - bw:.1f},{y - h * 0.4:.1f} Q{mx:.1f},{my:.1f} {cx:.1f},{cy + r * 0.3:.1f} "
-              f"L{cx + bw * 0.6:.1f},{cy + r * 0.3:.1f} Q{mx + bw:.1f},{my + bw:.1f} {x + bw:.1f},{y - h * 0.4:.1f} Z", I["trunk"])
+        # branches leave the trunk at different heights and rise before they spread (elbowed, tapering), so the
+        # crown's skeleton reads as a maple's, not as umbrella ribs
+        ys_ = y - h * brg.uniform(0.3, 0.45)
+        ex_, ey_ = cx, cy + r * 0.3
+        kx, ky = x + (ex_ - x) * 0.25, ys_ - (ys_ - ey_) * 0.75
+        svg.p(f"M{x - bw:.1f},{ys_:.1f} Q{kx - bw:.1f},{ky:.1f} {ex_:.1f},{ey_:.1f} "
+              f"L{ex_ + bw * 0.5:.1f},{ey_ + bw * 0.3:.1f} Q{kx + bw:.1f},{ky + bw:.1f} {x + bw:.1f},{ys_ + bw:.1f} Z", I["trunk"])
     clouds.sort(key=lambda t: t[1])
     for cx, cy, r in clouds:
         # each cloud: a drooping shade mass, a mid body made of 4-6 sprays, lit sprays on the sun side/top
@@ -96,7 +101,8 @@ def maple(svg, x, y, h, I, seed, light=-1):
                 pts.append((lx + math.cos(aa) * rad, ly + math.sin(aa) * rad * 0.9 + ls * 0.3))
             svg.p(path(pts), I["mid"] if ly > cy + r * 0.2 else I["lit"])
         if cy < y - h * 0.8:
-            svg.p(_lobe(cx + light * r * 0.35, cy - r * 0.35, r * 0.3, r * 0.18, g, n=6), I["hi"])
+            tsx, tsy, trr = min(sp, key=lambda t: t[1])   # on the top spray, so it never floats off the cloud
+            svg.p(_lobe(tsx + light * trr * 0.2, tsy - trr * 0.2, trr * 0.45, trr * 0.26, g, n=6), I["hi"])
     sprays = []
 
 
