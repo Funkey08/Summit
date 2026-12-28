@@ -321,7 +321,7 @@ def build(mode, W, H):
             tx, ty = x0 + math.sin(a) * h, y0 - h
             sw = 1.7 * scale
             s.p(path([(x0 - sw, y0), (tx - sw * 0.6, ty), (tx + sw * 0.6, ty), (x0 + sw, y0)]), c["stem"])
-            r = 9.5 * scale * g.uniform(0.85, 1.15)
+            r = 6.2 * scale * g.uniform(0.85, 1.15)  # G-s1 c4: smaller heads (balance-c3: oversized pom-poms)
             hx_, hy_ = tx + r * 0.3 * (1 if a > 0 else -1), ty + r * 0.6
             s.circle(hx_, hy_, r, c["tuft"])
             s.circle(hx_ + r * 0.3 * (1 if a > 0 else -1), hy_ + r * 0.65, r * 0.7, c["tuft"])
