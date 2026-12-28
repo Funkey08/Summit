@@ -111,8 +111,9 @@ struct PosterView: View {
             .padding(pad)
             closeMark
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
-                .padding(.top, 10)
-                .padding(.trailing, 10)
+                // The close mark keeps the content's own padding from the paper's corner.
+                .padding(.top, pad)
+                .padding(.trailing, pad)
                 .opacity(g)
         }
         .accessibilityElement(children: .contain)
@@ -181,7 +182,8 @@ struct PosterView: View {
                         }
                         minuteChoices
                     }
-                    .environment(\.panelFocusPreview, model.snapshotPosterFocus)
+                    // The focus snapshot shows ONE focused control (Begin): the circled length keeps
+                    // its plain ink ring, as on the plan sheet, so selection never reads as focus.
                 }
                 FormRow(label: "Set off", compact: compact) {
                     // The six words stay whole; the rings' air narrows before anything is cut.
@@ -190,6 +192,8 @@ struct PosterView: View {
                         setOffChoices(m, spacing: 2)
                         setOffChoices(m, spacing: 0)
                     }
+                    // At least 12 pt of air between the last ring ("Night") and the rule's right end.
+                    .padding(.trailing, 12)
                 }
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
@@ -250,6 +254,8 @@ struct PosterView: View {
                 .keyboardShortcut(.defaultAction)
                 .help("Begin the climb (Return)")
                 .accessibilityLabel("Begin the climb of \(m.name)")
+                // Room for the focus keyline: it ends on the rules' right end, not past the column.
+                .padding(.trailing, 5)
             }
         }
     }
@@ -291,8 +297,11 @@ struct PosterView: View {
 
     /// The minimum window's readout: the same four numbers on one ruled line, labels inline.
     private func compactReadout(_ f: PeakFacts) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            ForEach([("Summit", f.summit), ("Climb", f.gain), ("Set off", f.setOff), ("Top", f.top)], id: \.0) { c in
+        // Equal gaps between the four pairs (equal-width cells left uneven gaps: 26, 27, 44 px).
+        let cells = [("Summit", f.summit), ("Climb", f.gain), ("Set off", f.setOff), ("Top", f.topMarked)]
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { i, c in
+                if i > 0 { Spacer(minLength: 10) }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(c.0).formLabel()
                     Text(c.1)
@@ -301,7 +310,7 @@ struct PosterView: View {
                         .foregroundStyle(PlanForm.ink)
                         .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize()
             }
         }
         .accessibilityElement(children: .combine)
@@ -314,7 +323,8 @@ struct PosterView: View {
             readoutCell("Summit", f.summit)
             readoutCell("Climb", f.gain)
             readoutCell("Set off", f.setOff)
-            readoutCell("Top", f.top)
+            // "+1" when the climb tops out after midnight, as on the plan sheet.
+            readoutCell("Top", f.topMarked)
         }
         .accessibilityElement(children: .combine)
     }
