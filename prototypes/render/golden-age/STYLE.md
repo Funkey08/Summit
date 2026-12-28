@@ -182,7 +182,8 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   strict hairlines, title/foot edge density, night land values (`steps` >= 3, `black_share` <= 0.5) and an
   `ink_list` (mean colour, px, centre) to find minor inks to merge. Flags print at the end of each line.
   Limits: day inks 15-26, night 6-16; small shapes <= 125; specks <= 800; hairlines <= 3; title <= 0.010 day /
-  0.015 night; foot <= 0.06. @2x images are measured after halving (same limits).
+  0.015 night; foot <= 0.06. @2x and wallpaper images are measured after halving; their small-shape and speck
+  limits are x1.15 (halving residue).
 - `python balance.py [renders dir]` (~1-5 min): every finished mountain vs the set median (+-35 %) on edge density
   per band, small shapes per band, inks and a motif proxy; writes `$NIGHT/tracks/G/balance-auto.json` and the
   contact sheets `$NIGHT/media/golden-age-sheet-noon.png` / `-night.png`. First run (03:45, 27 mountains): noon

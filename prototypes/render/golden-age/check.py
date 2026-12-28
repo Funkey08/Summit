@@ -165,6 +165,7 @@ def check(path):
     a = load(path)
     H, W = a.shape[:2]
     night = "-h21" in path or "-h00" in path or "-h03" in path
+    big = Image.open(path).width > 1280   # @2x/wallpaper: measured halved; limits x1.15 for halving residue
     e = edges(a)
     lab, inks, _ = ink_map(a)
     small, specks = shapes(lab)
@@ -177,7 +178,7 @@ def check(path):
          "edge_by_band": bands, "ink_list": ink_list(a, lab)}
     if night:
         r["night_values"] = night_values(a)
-    r["flags"] = flags(r, night)
+    r["flags"] = flags(r, night, big)
     return r
 
 
@@ -186,8 +187,11 @@ LIMITS = {"day": {"inks": (15, 26), "small_shapes": 125, "specks": 800, "title_e
           "night": {"inks": (6, 16), "small_shapes": 125, "specks": 800, "title_edge": 0.015, "foot_edge": 0.06}}
 
 
-def flags(r, night):
-    L = LIMITS["night" if night else "day"]
+def flags(r, night, big=False):
+    L = dict(LIMITS["night" if night else "day"])
+    if big:
+        L["small_shapes"] = int(L["small_shapes"] * 1.15)
+        L["specks"] = int(L["specks"] * 1.15)
     out = []
     if not L["inks"][0] <= r["inks"] <= L["inks"][1]:
         out.append(f"inks {r['inks']} outside {L['inks']}")

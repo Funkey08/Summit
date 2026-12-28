@@ -1106,6 +1106,71 @@ def headlamps(svg, P, pts, name="headlamps"):
             svg.circle(x, y, 2.2, P["lamp"])
 
 
+def far_town(svg, P, x0, x1, y, h, seed, ramp="wall", roofk="roof", name=None):
+    """A far town as ONE roof-cluster mass (far band: silhouettes only, STYLE.md 6): a lit/shade wall strip with
+    a ragged roofline of gables and a few taller blocks, no windows by day; at night a scatter of warm dots
+    (60-80 % lit). Returns lit points for streaks."""
+    g = random.Random(seed)
+    lt = _side(P)
+    pts = [(x0, y)]
+    x = x0
+    while x < x1:
+        w = g.uniform(1.6, 3.2) * GRAIN_D
+        hh = h * g.uniform(0.6, 1.0) * (1.6 if g.random() < 0.12 else 1.0)
+        pts += [(x, y - hh * 0.7), (x + w / 2, y - hh), (x + w, y - hh * 0.7)]
+        x += w * g.uniform(0.8, 1.1)
+    pts += [(x1, y)]
+    svg.p(path(pts), P.ink(ramp, 1))
+    # the roof planes on the sun side as one ragged lit band along the top
+    roof = [(px, py + (h * 0.18 if k % 3 != 2 else 0)) for k, (px, py) in enumerate(pts[1:-1])]
+    svg.p(path(pts[1:-1] + roof[::-1]), P.ink(roofk, 0 if lt < 0 else 1))
+    lights = []
+    if P.night:
+        with mark(svg, name or f"town-lights-{seed}", "lights"):
+            for _ in range(int((x1 - x0) / (GRAIN_D * 1.4))):
+                if g.random() < WINDOW_LIT_SHARE:
+                    lx, ly = g.uniform(x0 + 4, x1 - 4), y - g.uniform(0.15, 0.55) * h
+                    svg.rect(lx, ly, ACCENT_D, ACCENT_D, P["win"])
+                    lights.append((lx, ly))
+    return lights
+
+
+def sea(svg, P, y0, H=None, seed=1, whitecaps=14, name="sea"):
+    """An open, windy bay (no mirror): value bands from a dark horizon to a lighter shore as a smooth gradient,
+    whitecaps as short lens dashes (marked: they roll), a foam line of shapes at the shore is the scene's own."""
+    H = H or svg.h
+    svg.rect(-10, y0, svg.w + 20, H - y0 + 10, svg.vgrad([(0, P.ink("water", 2)), (1, P.ink("water", 0))], y0, H))
+    g = random.Random(seed)
+    with mark(svg, name + "-caps", "water"):
+        for _ in range(whitecaps):
+            t = g.random() ** 0.8
+            y = y0 + 6 + (H - y0 - 12) * t
+            ln = (6 + 26 * t) * g.uniform(0.6, 1.3)
+            x = g.uniform(0, svg.w)
+            th = 1.4 + 2.2 * t
+            svg.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} "
+                  f"Q{x:.1f},{y + th * 0.4:.1f} {x - ln / 2:.1f},{y:.1f} Z", P.ink("cloud", 0))
+
+
+def cable_car(svg, P, a, b, cabins=(0.35,), sag=0.06, cabin=10, body=None, name="cable-car"):
+    """A cable car or rack/funicular line: one cable (>= 2 px) between two stations you draw, cabins hanging from it
+    (marked: they move). Night: lit cabin windows."""
+    (x0, y0), (x1, y1) = a, b
+    L = math.hypot(x1 - x0, y1 - y0)
+    mxp, myp = (x0 + x1) / 2, (y0 + y1) / 2 + sag * L
+    svg.add(f'<path d="M{x0:.1f},{y0:.1f} Q{mxp:.1f},{myp:.1f} {x1:.1f},{y1:.1f}" stroke="{P.deep("rock")}" '
+            f'stroke-width="{max(2.0, ACCENT_D):.1f}" fill="none"/>')
+    body = body or "#d22a2a"
+    with mark(svg, name, "trains"):
+        for t in cabins:
+            x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * mxp + t * t * x1
+            y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * myp + t * t * y1
+            svg.rect(x - 1, y, 2.4, cabin * 0.5, P.deep("rock"))
+            svg.rect(x - cabin * 0.6, y + cabin * 0.5, cabin * 1.2, cabin, body if not P.night else mix(body, "#1a1e52", 0.6))
+            svg.rect(x - cabin * 0.45, y + cabin * 0.65, cabin * 0.9, cabin * 0.35,
+                     P["win"] if P.night else mix(body, "#ffffff", 0.65))
+
+
 # ======================================================================== render
 def render_set(build, peak, hours=("noon", "night"), wall_mode=None, frame=None, out=None, layers=False,
                scratch="/Users/fmava/.hermes/cache/scratch/G-svg"):
