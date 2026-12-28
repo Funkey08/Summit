@@ -156,7 +156,7 @@ def build(mode, W, H):
                 crest = galib.mix(lit_col, mt["lit2"], rr_.uniform(0.3, 0.6))
                 flank = galib.mix(lit_col, far_col, rr_.uniform(0.4, 0.7))
             else:
-                crest = galib.mix(far_col, lit_col, rr_.uniform(0.14, 0.28))
+                crest = galib.mix(far_col, lit_col, rr_.uniform(0.14, 0.28) * (0.5 if c is PAL["night"] else 1.0))   # c3: calmer under the moon
                 flank = galib.mix(far_col, mt["deep"], rr_.uniform(0.3, 0.6))
             cs_, ls_, fs_ = [], [], []
             ph = rr_.uniform(0, 6)
