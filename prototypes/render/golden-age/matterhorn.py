@@ -12,6 +12,7 @@ import galib  # noqa: E402  (c2: motion marks + stepped halos)
 from s3marks import mopen, mclose  # noqa: E402
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars, render_all, cumulus, moon_path, blob)
 import kit_photos as kp  # noqa: E402  (g-details-b: details redrawn from photographs)
+import kit_photos_alps as ka  # noqa: E402  (g-details-b c3: new alpine kit functions)
 from matterhorn_kit_inks import KIT  # noqa: E402
 
 PEAK = load_peak("matterhorn")
@@ -416,7 +417,8 @@ def build(mode, W, H):
         if kind == "larch":
             kp.larch(s, tx_, ty_ + 4, h_, KI["larch"], sd, light=LT)
         else:
-            kp.stone_pine(s, tx_, ty_ + 4, h_, KI["pine"], sd, light=LT)
+            # g-details-b c3 (review: lollipop cypresses of stacked ovals): spruce/arolla as drooping tiers + spire
+            ka.spruce(s, tx_, ty_ + 4, h_ * 1.1, KI["pine"], sd, light=LT)
     lights = []
     kp.chalet(s, 186, shore_y - 22, 32, HI, 11, light=LT, night=night, lights=lights)
     kp.stadel(s, 258, shore_y - 34, 20, HI, 12, light=LT)
