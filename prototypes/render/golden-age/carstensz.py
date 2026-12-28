@@ -66,7 +66,7 @@ CREST = [(330, 470), (400, 420), (452, 380), (498, 350), (530, 318), (556, 326),
          (1510, 244), (1560, 240), (1610, 262)]
 FOOT = 560
 # the title box (upper-left 40 % x 35 % = x < 640, y < 359) stays sky: the crest's east end is lowered there
-CREST = [(x, y if x >= 700 else min(FOOT - 40, y + (700 - x) * 1.1)) for (x, y) in CREST]
+CREST = [(x, y if x >= 700 else min(FOOT - 40, y + (700 - x) * 1.1 + (10 if i % 2 else -6))) for i, (x, y) in enumerate(CREST)]  # keep teeth on the lowered east end
 
 
 def mo(s, name, group):
