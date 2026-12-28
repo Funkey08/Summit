@@ -59,7 +59,7 @@ OVER = {
                  water=["#7cb4cc", "#3e86aa", "#245f86", "#163e60"],
                  sand=["#6a6470", "#4c4854", "#34303c"],
                  meadow=["#9cbc5c", "#7aa04c", "#5a8040", "#406236"]),
-    "night": dict(light="right", sand=["#2c2c54", "#222248", "#1a1a3c"]),
+    "night": dict(light="right", sand=["#24244a", "#1c1c40", "#161634"], water=["#5262a8", "#45549a", "#3a4a8e", "#2a387a"]),
     "dawn": dict(sand=["#6a5a6a", "#4e4258", "#383046"]),
 }
 # dawn: the land keeps its own hues pushed toward the rose light (one value step apart from the purple sky)
@@ -282,7 +282,7 @@ def build(mode, W, H):
     s.p(g.path([(hx - 6, hy - hh), (hx + hw + 6, hy - hh), (hx + hw - 14, hy - hh - 16), (hx + 14, hy - hh - 16)]), P.ink("slate", 2))
     for r_ in range(2):
         for k in range(7):
-            wx = hx + 14 + k * 26
+            wx = hx + 14 + (0, 24, 56, 80, 112, 140, 170)[k]   # bays of unequal width (no barcode)
             wy = hy - hh + 10 + r_ * 18
             if night and rg.random() < 0.7:
                 s.rect(wx, wy, 8, 8, P["win"])
@@ -292,19 +292,19 @@ def build(mode, W, H):
     # (c4 polish: single coigüe crowns on the shore read as bitten lollipops; the canopy band carries the coigüe)
 
     # ---- the bay: mirror of the cone and sky, a broken waterline, glints by day
-    g.lake(s, P, SHORE + 4, H=NEAR + 20, mirror_from=mk, tint_alpha=0.62 if not night else 0.5)
+    g.lake(s, P, SHORE + 4, H=NEAR + 20, mirror_from=mk, tint_alpha=0.62 if not night else 0.78)
     g.waterline(s, P, SHORE + 5, seed=4, ink=P.ink("conifer", 3))
     if not night:
         g.glints(s, P, 1100, SHORE + 30, NEAR - 20, 140, 420, seed=5, name="lake-glints", n=22)
     else:
-        g.streaks(s, P, [(x, y, 0.6) for (x, y) in lights], SHORE + 6, H=NEAR - 6, name="window-streaks")
+        g.streaks(s, P, [(x, y, 0.6) for (x, y) in lights[::2]], SHORE + 6, H=NEAR - 6, name="window-streaks")
         g.moon_glitter(s, P, moon_xy[0], SHORE + 10, NEAR - 20, seed=7, n=12, spread=50)
 
     # ---- the pier with its floating dock (left), moored boats (marked: they bob)
     wood, wood_sh = P.ink("wood", 1), P.ink("wood", 3)
     s.rect(120, 840, 520, 12, wood)
     s.rect(120, 852, 520, 5, wood_sh)
-    for px in range(140, 640, 60):
+    for px in (140, 196, 262, 310, 384, 436, 512, 590):   # irregular posts (no barcode)
         s.rect(px, 852, 6, 30, wood_sh)
     s.rect(600, 804, 230, 10, wood)                   # the floating dock running out across the bay
     s.rect(600, 814, 230, 4, wood_sh)
