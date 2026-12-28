@@ -329,7 +329,7 @@ def main():
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
             # snap off-ink AA slivers (spires, aspens, fireweed) below the face to neighbouring inks
             from arthurs_seat import settle_aa, _inks_of
-            settle_aa(f"{T.OUT}/{PEAK}-{hour}-app.png", y0=0.15, share=0.0004 if hour == "h21.00" else 0.0015,
+            settle_aa(f"{T.OUT}/{PEAK}-{hour}-app.png", y0=0.45, share=0.0004 if hour == "h21.00" else 0.0015,
                       extra=_inks_of(inks("night" if hour == "h21.00" else "noon")) +
                       [(214, 170, 140), (50, 46, 60), (60, 110, 170), (214, 80, 52), (230, 190, 60), (70, 60, 50),
                        (50, 52, 84), tuple(night.WINDOW[:3]), (60, 56, 62), (40, 36, 40), (50, 40, 34)])
