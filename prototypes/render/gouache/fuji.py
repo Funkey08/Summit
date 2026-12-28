@@ -162,8 +162,9 @@ def render(mode, out, OW, OH):
             return out
 
         # simpler explicit bands, with rounded stepped tongues (gouache value steps)
-        for y0, c, amp, ph, tg in [(sy + 175, P['m_mid'], 5, 0.4, [(-260, 16, 20), (-170, 22, 14), (-60, 18, 16), (70, 24, 14), (190, 18, 18), (300, 14, 22)]),
-                                   (sy + 120, P['m_hi'], 4, 1.3, [(-215, 18, 16), (-130, 26, 12), (-40, 20, 14), (40, 30, 12), (120, 22, 14), (230, 16, 18)])]:
+        # (cycle 5: the separate upper lavender band peeked under the cap as a thin stripe; the cap now sits
+        # straight on the upper flank tone, one broad value step above the lower slopes)
+        for y0, c, amp, ph, tg in [(sy + 175, P['m_mid'], 5, 0.4, [(-260, 16, 20), (-170, 22, 14), (-60, 18, 16), (70, 24, 14), (190, 18, 18), (300, 14, 22)])]:
             bp = []
             for x in range(-20, 1340, 6):
                 y = y0 + amp * math.sin(x / 55 + ph) + 0.00012 * (x - sx) ** 2
