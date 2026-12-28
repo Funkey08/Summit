@@ -645,3 +645,74 @@ def sedge_row(s, x0, x1, y_fn, R, seed, L=-1, step=(10, 18), h=(7, 12)):
     while x < x1:
         tuft(s, x, y_fn(x) + 1, g.uniform(*h), R, g.randint(0, 99999), L)
         x += g.uniform(*step) * (2.2 if g.random() < 0.25 else 1.0)
+
+
+def near_meadow(s, x0, x1, top_fn, y_bot, K, seed, L=-1, night=False):
+    """g-details-a c2: an articulated near meadow patch (Broders src-8 contour turf + Cardinaux ex-2 dash tufts):
+    turf hummocks with lit tops and cool shadow crescents, dash tufts and flower drifts, stones graded by nearness
+    (bigger and more faceted toward the frame bottom). Mark size grows with t = (y - top) / (y_bot - top).
+    top_fn(x) = the patch's upper ground line; everything is seated on or below it."""
+    g = random.Random(seed)
+    Tf = K["turf"]
+    sh = Tf[3]   # (a blue-grey crescent on the lit near turf read as puddles/holes)
+    fl = K["flowers"]
+    span = x1 - x0
+    rows = 5
+    for r in range(rows):   # hummock rows, each nearer and bigger (jittered, never a ruled row; none on the top
+        t = 0.3 + 0.7 * (r + 0.5) / rows   # line, where their shadow crescents read as shelves)
+        for q in range(int(2 + span / 70)):
+            x = x0 + g.uniform(0, span)
+            yt = top_fn(x)
+            y = yt + (y_bot - yt) * (t + g.uniform(-0.08, 0.08))
+            k = 0.5 + 1.1 * t
+            hummock(s, x, y, g.uniform(34, 60) * k, g.uniform(6, 10) * k, Tf, sh, g.randint(0, 99999), L)
+    if not night:   # flower drifts: yellow geum, white, blue gentian, pink campion
+        for q in range(int(span / 45) + 2):
+            x = x0 + g.uniform(0.05, 0.95) * span
+            yt = top_fn(x)
+            t = g.uniform(0.15, 0.9)
+            y = yt + (y_bot - yt) * t
+            cols = [fl[1], fl[0]] if g.random() < 0.5 else ([fl[3], fl[2]] if g.random() < 0.5 else [fl[2], fl[1]])
+            flowers(s, x, y, 22 + 30 * t, 5 + 6 * t, cols, g.randint(0, 99999), n=3 + int(4 * t),
+                    r=(1.3 + 0.5 * t, 1.8 + 0.7 * t))
+    for q in range(int(span / 60) + 2):   # stones graded by nearness: pebbles up the slope, seated blocks low
+        x = x0 + g.uniform(0.05, 0.95) * span
+        yt = top_fn(x)
+        t = g.uniform(0.1, 1.0) ** 0.8
+        y = yt + (y_bot - yt) * t
+        w = 8 + 34 * t ** 1.4
+        rock(s, x, y, w, w * g.uniform(0.42, 0.6), K, g.randint(0, 99999), L, tufts=t > 0.35,
+             cracks=1 if w > 18 else 0)
+    for q in range(int(span / 9)):   # dash tufts last (over the stones' feet), denser and larger toward the viewer
+        x = x0 + g.uniform(0, span)
+        yt = top_fn(x)
+        t = g.random() ** 0.7
+        y = yt + 2 + (y_bot - yt) * t
+        tuft(s, x, y, 6 + 14 * t, Tf, g.randint(0, 99999), L)
+
+
+def snow_ledge(s, x, y, w, tilt, t, snow, step, lip, seed):
+    """g-details-a c2: one snow ledge seated on its rock step (Yoshida ex-5 / Cardinaux src-7): a dark undercut step
+    deeper at the windward end and overshooting the snow a little, a lit lip along the step's top, and a snow
+    cushion with a lumpy top and tapering ends. Every ledge has its own outline (no stamped lens)."""
+    g = random.Random(seed)
+    n = g.randint(7, 10)
+    top, bot = [], []
+    for i in range(n + 1):
+        u = i / n
+        px = x + w * u
+        base = y + w * u * tilt
+        # blunt windward (left) end, thinning lee end; angular top (crayon-cut, not a smooth lens)
+        thick = t * g.uniform(0.72, 1.12) * (1.0 - 0.7 * u ** 1.4) if i < n else 0.6
+        top.append((px, base - thick))
+        bot.append((px, base))
+    # the rock step under the snow: a dark riser 2-3x the snow's thickness with a jagged foot, overshooting both ends
+    st = [(x - 3, y + 0.5)] + bot[1:-1] + [(x + w + 4, y + w * tilt)]
+    sd = []
+    for px, py in st[::-1]:
+        u = (px - x) / w
+        sd.append((px + g.uniform(-2, 2), py + max(2.0, t * g.uniform(1.4, 2.4) * (1.1 - 0.6 * u))))
+    s.p(path(st + sd), step)
+    s.p(path([(x - 3, y + 0.5)] + [(px, py + 0.3) for px, py in bot[1:]] + [(px, py + 1.8) for px, py in bot[:0:-1]] +
+             [(x - 2, y + 2.2)]), lip)
+    s.p(smooth_path(top + bot[::-1]), snow)

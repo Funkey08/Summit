@@ -139,23 +139,24 @@ def build(mode, W, H):
     import kit_posters as _kp
     _kp.crayon(s, east, (0, sy + 40, sx + 340, sy + 480), c["east_dark"], 701, step=14, ln=(22, 44), wd=3.2,
                slope=-0.17, density=0.22)
-    y = sy + 78
-    while y < sy + 380:
-        x = sx - 330 + rng.uniform(0, 60)
-        while x < sx + 300:
-            w = rng.uniform(40, 110)
-            t = rng.uniform(4, 8)
-            tilt = rng.uniform(-0.24, -0.1)
-            if rng.random() < 0.55:
-                # g-details-a: each snow ledge sits on its rock step: a dark underside strip under the snow
-                # (the bare slashes read as pasted white stickers)
-                _bt = sy + 330 + (sy + 262 - (sy + 330)) * (x - 300) / max(1.0, (sx + 160) - 300)
-                s.p(path([(x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t), (x, y + t * 0.5),
-                          (x + 1.5, y + t * 0.5 + 3.4), (x + w * 0.5, y + w * 0.5 * tilt + t + 3.8), (x + w - 2, y + w * tilt + t * 0.3 + 2.4)]),
-                    c["block"] if y > _bt - 4 else c["east_dark"])
-                s.p(path([(x, y + t * 0.5), (x + w * 0.3, y + w * 0.3 * tilt), (x + w, y + w * tilt + t * 0.3), (x + w * 0.5, y + w * 0.5 * tilt + t)]), c["east_snow"])
-            x += w + rng.uniform(30, 70)
-        y += rng.uniform(28, 44)
+    # g-details-a c2: fewer, varied snow ledges, each seated on its rock step (the 30-odd identical lens slashes read
+    # as pasted stickers): 9 ledges on a jittered grid, width 36-150, thickness 4-11, tilt following the strata
+    def _mix(a, b, t):
+        a, b = a.lstrip("#"), b.lstrip("#")
+        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
+    lg = random.Random(731)
+    lip = _mix(c["east"], c["east_snow"], 0.35)
+    for k, (fx, fy) in enumerate([(0.52, 0.17), (0.30, 0.30), (0.68, 0.36), (0.18, 0.50), (0.50, 0.55),
+                                  (0.80, 0.60), (0.33, 0.73), (0.62, 0.80), (0.12, 0.86)]):
+        d = 60 + fy * 320                       # depth below the summit
+        xl, xr = sx - d * 0.82, sx + d * 0.42   # the lit face's span at that depth
+        x = xl + (xr - xl) * (fx + lg.uniform(-0.06, 0.06))
+        y = sy + d + lg.uniform(-8, 8)
+        w = lg.uniform(30, 60) + 70 * lg.random() ** 2 * (0.4 + fy)
+        _bt = sy + 330 + (sy + 262 - (sy + 330)) * (x - 300) / max(1.0, (sx + 160) - 300)
+        step = c["block"] if y > _bt - 4 else c["east_dark"]
+        _kp.snow_ledge(s, x, y, w, lg.uniform(-0.22, -0.08), lg.uniform(4, 5.5) + 3 * fy, c["east_snow"], c["block"], lip,
+                       7310 + k)
     pass  # (no long gully wedge: it read as a sliver)
     s.add("</g>")
     nc = s.clip(north)
@@ -294,6 +295,19 @@ def build(mode, W, H):
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     if not night:   # sparse sun glints on the open water (marked; longer near, shorter far)
         galib.glints(s, {"glint": "#e6f0f4"}, 1170, WATER + 30, WATER + 130, 80, 200, 77, name="lake-glints", n=16)
+    # g-details-a c2: wind lanes on the near water (Broders' Thonon water: a few irregular lighter patches, src-9):
+    # broken tapered dashes, longer and wider toward the viewer, low contrast; never a full-width ruled stripe
+    rl = random.Random(4417)
+    ri = "#3e6380" if not night else "#222a5e"
+    for (lx0, lx1, ly) in [(330, 760, 826), (560, 1060, 842), (210, 620, 856), (760, 1180, 862)]:
+        x = lx0 + rl.uniform(0, 30)
+        while x < lx1:
+            t_ = (ly - 820) / 50.0
+            ln_ = rl.uniform(18, 46) * (0.8 + 0.8 * t_)
+            th = 1.6 + 1.6 * t_
+            yy = ly + rl.uniform(-2.5, 2.5) + 6 * math.sin(x / 140.0)
+            s.p(path([(x, yy), (x + ln_ * 0.3, yy - th * 0.6), (x + ln_, yy), (x + ln_ * 0.55, yy + th * 0.5)]), ri)
+            x += ln_ + rl.uniform(8, 40) * (2.5 if rl.random() < 0.2 else 1.0)
     stands_hill()
 
     # ---- the village shelf on the left shore, drawn after the mirror (its mirrored lens read as a flat green band);
@@ -359,6 +373,19 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 912), (400, 942), (900, 975), (1610, 1000)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[2])
     s.p(smooth_path([(-10, 960), (500, 990), (1610, 1015)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[3])
     s.p(smooth_path([(-10, 866), (220, 884), (520, 906), (520, 911), (220, 891), (-10, 874)]), Tf[0] if not night else K["alp"][2])
+    # g-details-a c2: a turf knoll rising into the right corner and a raised left corner (room for near detail
+    # outside the calm foot; the masters' framing ground runs off two corners, ex-1 / src-8)
+    rk = [(1010, 1000), (1075, 950), (1140, 908), (1210, 878), (1280, 856), (1360, 845), (1610, 840)]
+    rshore = lambda x: interp(rk, x)
+    s.p(smooth_path(rk, close=False) + f" L1610,{H + 10} L1010,{H + 10} Z", Tf[1])
+    s.p(smooth_path([(1060, 1000), (1180, 930), (1300, 895), (1610, 880)], close=False) + f" L1610,{H + 10} L1060,{H + 10} Z", Tf[2])
+    s.p(smooth_path([(1075, 949), (1140, 907), (1210, 877), (1280, 855), (1360, 844), (1360, 850), (1280, 861), (1210, 883),
+                     (1140, 913), (1077, 954)]), Tf[0] if not night else K["alp"][2])
+    lk = [(-10, 838), (50, 844), (110, 858), (170, 876), (230, 892), (300, 905)]
+    lshore = lambda x: interp(lk, x) if x < 300 else interp(shore, x)
+    s.p(smooth_path(lk, close=False) + f" L300,{H + 10} L-10,{H + 10} Z", Tf[1])
+    s.p(smooth_path([(-10, 838), (50, 844), (110, 858), (170, 876), (170, 881), (110, 863), (50, 849), (-10, 844)]),
+        Tf[0] if not night else K["alp"][2])
     # rolling turf: hummocks with lit caps and cool shadow crescents (Broders), denser toward the near-left corner
     _sh = "#3e4452" if not night else "#0c0e26"
     for k, (hx_, hy_, hw_, hh_) in enumerate([(30, 905, 60, 10), (120, 930, 70, 11), (250, 950, 64, 9), (60, 958, 80, 12),
@@ -367,7 +394,7 @@ def build(mode, W, H):
     kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0], 851, step=12, ln=(16, 30), slope=0.07,
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
     # the shore path along the bank, two walkers on it (poster scale, bigger than true)
-    kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 3, K["earth"][2] if not night else Tf[2])  # tapers out instead of a blunt end
+    kp.path_ribbon(s, [(-10, 884), (160, 894), (330, 904), (470, 913), (600, 922)], 10, 3, K["earth"][2] if not night else Tf[2], edge=K["earth"][3] if not night else Tf[3])  # tapers out instead of a blunt end
     with galib.mark(s, "shore-walkers", "people"):
         if night:
             kp.hiker(s, 420, 911, 34, "#4a4c80", "#30325e", "#14142e", "#8a86b0", 41, facing=1, L=L, pack="#262850", hat="#262850")
@@ -422,6 +449,13 @@ def build(mode, W, H):
             s.circle(tx - L * r * 0.55, ty + r * 0.9, r * 0.55, K["mason"][2] if not night else K["mason"][1])
     cotton(330, 916, 5, 70, 1, 1.0)
     cotton(1240, 925, 4, 60, 3, 0.9)
+    # g-details-a c2: the near corners as finely drawn as the village (outside the calm bottom-centre strip):
+    # graded hummocks, flower drifts, stones and dash tufts growing toward the viewer; the path gets edges
+    _bot = 962
+    kp.near_meadow(s, -10, 260, lambda x: lshore(x) + 8, _bot, K, 9101, L, night)
+    kp.near_meadow(s, 1090, 1300, lambda x: rshore(x) + 6, _bot, K, 9102, L, night)
+    cotton(70, 990, 4, 84, 5, 1.15)
+    cotton(1150, 985, 3, 76, 7, 1.1)
     return s.text()
 
 
