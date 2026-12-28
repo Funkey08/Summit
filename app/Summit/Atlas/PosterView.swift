@@ -33,12 +33,15 @@ struct PosterView: View {
         return (CGRect(x: lead, y: size.height - bottom - h, width: width, height: h), art, compact)
     }
 
+    /// How far the panel has opened (0...1): the `shown` animation, or a snapshot frame of it.
+    private var g: Double { model.snapshotPosterGrow ?? (shown ? 1 : 0) }
+
     var body: some View {
         GeometryReader { geo in
             let l = Self.layout(in: geo.size)
             ZStack(alignment: .topLeading) {
                 // The map above stays readable under a light ink veil; a click there closes.
-                Palette.ink.opacity(shown ? 0.24 : 0)
+                Palette.ink.opacity(0.24 * g)
                     .contentShape(Rectangle())
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
@@ -46,6 +49,9 @@ struct PosterView: View {
                     panel(m, l)
                         .frame(width: l.panel.width, height: l.panel.height)
                         .offset(x: l.panel.minX, y: l.panel.minY)
+                    if let t = model.snapshotPosterGrow {
+                        growFrame(m, l, size: geo.size, t: t)
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -55,6 +61,22 @@ struct PosterView: View {
         }
     }
 
+    /// Snapshot only (motion GIF frames): the art drawn at the frame the matched transition passes
+    /// through at `t`, from the route panel's card (its fixed layout: 236x176, 14 pt in from the
+    /// 682 pt panel's leading edge, 24 pt off the window's trailing and bottom edges) to the panel.
+    private func growFrame(_ m: Mountain, _ l: (panel: CGRect, art: CGSize, compact: Bool), size: CGSize, t: Double) -> some View {
+        let card = CGRect(x: size.width - 24 - 682 + 14, y: size.height - 24 - 14 - 176, width: 236, height: 176)
+        let end = CGRect(x: l.panel.minX + 16, y: l.panel.minY + 16, width: l.art.width, height: l.art.height)
+        let k = CGFloat(t)
+        let r = CGRect(x: card.minX + (end.minX - card.minX) * k, y: card.minY + (end.minY - card.minY) * k,
+                       width: card.width + (end.width - card.width) * k, height: card.height + (end.height - card.height) * k)
+        let radius = 10 + (3 - 10) * k
+        return ScaledScene(renderSize: l.art, scene: SceneHost(mountain: m, progress: 0, look: model.look))
+            .frame(width: r.width, height: r.height)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .offset(x: r.minX, y: r.minY)
+    }
+
     // MARK: Panel
 
     private func panel(_ m: Mountain, _ l: (panel: CGRect, art: CGSize, compact: Bool)) -> some View {
@@ -62,24 +84,25 @@ struct PosterView: View {
         return ZStack(alignment: .topLeading) {
             // The paper: flat, crisp edge, a print shadow offset down-right (no blur).
             FormPaper()
-                .opacity(shown ? 1 : 0)
+                .opacity(g)
             HStack(alignment: .top, spacing: l.compact ? 24 : 28) {
                 ScaledScene(renderSize: l.art, scene: SceneHost(mountain: m, progress: 0, look: model.look))
                     .frame(width: l.art.width, height: l.art.height)
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                     .posterMatch(m.id, in: reduceMotion ? nil : posterNS)
+                    .opacity(model.snapshotPosterGrow == nil ? 1 : 0)
                     .accessibilityLabel("Poster of \(m.name)")
                 form(m, compact: l.compact)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .opacity(shown ? 1 : 0)
-                    .offset(x: shown || reduceMotion ? 0 : -10)
+                    .opacity(g)
+                    .offset(x: reduceMotion ? 0 : -10 * (1 - g))
             }
             .padding(pad)
             closeMark
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
                 .padding(.top, 10)
                 .padding(.trailing, 10)
-                .opacity(shown ? 1 : 0)
+                .opacity(g)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(m.name), climb settings")

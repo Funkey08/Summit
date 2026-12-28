@@ -473,6 +473,8 @@ final class AppModel {
     @ObservationIgnored var snapshotTicketOpen = false
     /// Snapshot hook: the Atlas route panel's scene card drawn hovered (lifted, tab inked).
     @ObservationIgnored var snapshotAtlasCardHover = false
+    /// Snapshot only (motion GIF frames): the Atlas poster panel drawn this far open (0...1).
+    @ObservationIgnored var snapshotPosterGrow: Double?
 
     /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
     func overwriteForSnapshot(_ edit: (inout StoredState) -> Void) {

@@ -270,6 +270,19 @@ enum SnapshotRunner {
             frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
             shots = frames
         }
+        // SUMMIT_SNAPSHOT_GROWGIF=1: only the Atlas card growing into the poster panel, as motion frames.
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_GROWGIF"] != nil {
+            var frames: [(String, (AppModel) -> Void)] = []
+            frames.append(("grow-00", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil) }))
+            for i in 1...10 {
+                let q = 1 - pow(1 - Double(i) / 10, 3)
+                frames.append((String(format: "grow-%02d", i), { m in
+                    m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil)
+                    m.snapshotPosterGrow = q; m.poster = "fuji"
+                }))
+            }
+            shots = frames
+        }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)
             shots = shots.filter { s in only.contains { s.0.hasPrefix($0) } }
