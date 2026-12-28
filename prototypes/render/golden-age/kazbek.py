@@ -199,14 +199,16 @@ def build(mode, W, H):
     s.p(smooth_path(road + [(1620, 900), (1450, 910), (1200, 930), (900, 954), (620, 970), (300, 982), (-10, 996)]),
         P.ink("earth", 1))
     # haystacks (conical, after the August mowing) with a lit side
-    if not night:  # c3 polish: July hay-meadow flowers in a few drifts (yellow Inula, violet scabious), below the road
+    if not night:  # c5: mown hay windrows of varied length along the meadow slope (audit-c4: circle sausages)
         fl = random.Random(77)
         for k in range(6):
             fx_ = fl.uniform(80, 1400)
             fy_ = 936 - 0.045 * fx_ + fl.uniform(-10, 0)
-            col = P.ink("thatch", 0) if False else P.ink("thatch", 1)  # c3: an existing ink (ink budget <= 26)
-            for q in range(fl.randint(4, 6)):
-                s.circle(fx_ + q * 9 - 20, fy_ + (q % 2) * 4, 7.2, col)
+            L = fl.uniform(50, 120)
+            sl = -0.045
+            s.p(g.path([(fx_ - L / 2, fy_ - sl * L / 2 + 3), (fx_ - L * 0.3, fy_ - sl * L * 0.3 - 3.5),
+                        (fx_ + L * 0.35, fy_ + sl * L * 0.35 - 4), (fx_ + L / 2, fy_ + sl * L / 2 + 2),
+                        (fx_, fy_ + 4)]), P.ink("thatch", 1))
     for k, (hx, hy, hh) in enumerate([(150, 930, 64), (250, 926, 50), (1460, 884, 56)]):
         v = g.vary(k + 30)
         hh *= v["k"]
