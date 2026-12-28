@@ -254,10 +254,12 @@ def build(mode, W, H):
     Kh = dict(K, rock=[H_[0], H_[2], H_[3], "#262e20" if not night else "#0c0e26"], lichen=[H_[0], H_[1]])
     kp.rock(s, 96, htop(96) + 150, 46, 18, Kh, 901, L, tufts=False, cracks=2, shadow=False)
     # forest stands of spruce and larch in bands along the hill, gullies left open
-    kp.stand(s, 0, 300, lambda x: htop(x) + 70 + 0.05 * x, (16, 26), K["spruce"], K["trunk"], 811, L, gaps=[(110, 140), (220, 236)])
-    kp.stand(s, 230, 560, lambda x: htop(x) + 46, (13, 22), K["spruce"], K["trunk"], 812, L, gaps=[(330, 352), (450, 470)])
-    kp.stand(s, 20, 210, lambda x: htop(x) + 150, (18, 28), K["larch"], K["trunk"], 813, L, gaps=[(90, 112)])
-    kp.stand(s, 520, 700, lambda x: min(htop(x) + 30, WATER - 6), (14, 20), K["larch"], K["trunk"], 814, L, gaps=[(600, 618)], density=0.8)
+    # (forest stands are drawn after the mirror: their mirrored chevrons read as rows of V marks on the water)
+    stands_hill = lambda: (
+        kp.stand(s, 0, 300, lambda x: htop(x) + 70 + 0.05 * x, (16, 26), K["spruce"], K["trunk"], 811, L, gaps=[(110, 140), (220, 236)]),
+        kp.stand(s, 230, 560, lambda x: htop(x) + 46, (13, 22), K["spruce"], K["trunk"], 812, L, gaps=[(330, 352), (450, 470)]),
+        kp.stand(s, 20, 210, lambda x: htop(x) + 150, (18, 28), K["larch"], K["trunk"], 813, L, gaps=[(90, 112)]),
+        kp.stand(s, 520, 700, lambda x: min(htop(x) + 30, WATER - 6), (14, 20), K["larch"], K["trunk"], 814, L, gaps=[(600, 618)], density=0.8))
 
     slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
     sd = path(slope)
@@ -292,6 +294,7 @@ def build(mode, W, H):
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
     if not night:   # sparse sun glints on the open water (marked; longer near, shorter far)
         galib.glints(s, {"glint": "#e6f0f4"}, 1170, WATER + 30, WATER + 130, 80, 200, 77, name="lake-glints", n=16)
+    stands_hill()
 
     # ---- the village shelf on the left shore, drawn after the mirror (its mirrored lens read as a flat green band);
     # a short dark ragged reflection of its bank seats it on the water
