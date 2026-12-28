@@ -437,11 +437,11 @@ class Scene:
         for (y, xa, xb) in ((cb - 6, 108, 116), (cb - 7, 109, 115), (cb - 8, 110, 114)):   # sharp transept gable
             for x in range(xa, xb):
                 put(land, x, y, c0 if x < xb - 2 else c1)
-        for y in range(cb - 14, cb - 8):                      # the slender drum
+        for y in range(cb - 12, cb - 8):                      # the slender drum
             for x in range(110, 114):
                 put(land, x, y, c0 if x < 112 else c1)
-        for (y, xa, xb) in ((cb - 15, 109, 115), (cb - 16, 110, 114), (cb - 17, 110, 114), (cb - 18, 111, 113),
-                            (cb - 19, 111, 113)):
+        for (y, xa, xb) in ((cb - 13, 109, 115), (cb - 14, 110, 114), (cb - 15, 110, 114), (cb - 16, 111, 113),
+                            (cb - 17, 111, 113)):
             for x in range(xa, xb):                           # the pointed conical roof
                 put(land, x, y, c1)
         for y in range(cb - 7, cb):                           # the bell tower, separate, to the left
