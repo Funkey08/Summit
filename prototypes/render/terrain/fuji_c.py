@@ -429,10 +429,10 @@ def near_bank(img, sc, ytop, inks, night, style):
     for _ in range(60):
         x = r4.uniform(0.03, 0.97) * W
         y0 = float(ytop[int(x)]) + 16
-        if y0 > 0.9 * H:
+        if y0 > 0.91 * H:
             continue
-        y = r4.uniform(y0, 0.905 * H)
-        s = float(np.clip(0.15 * pm(y), 12, 64))
+        y = r4.uniform(y0, 0.915 * H)
+        s = float(np.clip(0.24 * pm(y), 18, 80))
         for j in range(int(r4.integers(3, 7))):
             yy = y + r4.normal(0, s * 0.12)
             rows.append((yy, "tuft", x + r4.normal(0, s * 0.55), yy, s * r4.uniform(0.75, 1.25)))
