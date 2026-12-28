@@ -279,6 +279,13 @@ def build(mode, W, H):
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    # c3 calm (balance: foot edge 0.135 vs 0.06): the near water fades the mirrored facets out toward the shore
+    # (a smooth water gradient, allowed), so the foot is calm water + turf, not a second faceted mountain
+    gid = s.uid("lg")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 40}" x2="0" '
+                  f'y2="{WATER + 200}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.72"/></linearGradient>')
+    s.rect(0, WATER + 40, W, H - WATER, f"url(#{gid})")
     # (c7: the random pale ripple bars were dropped: reviewers read them as stray white lines on the water)
     if mode == "night":
         # c10: one continuous broken moon path (the separate bars read as a ladder)
@@ -296,30 +303,29 @@ def build(mode, W, H):
         s.p(path([(bx + bw * 0.05, by - bh), (bx + bw * 0.42, by - bh * 0.6), (bx + bw / 2, by + 3), (bx + bw * 0.1, by + 3)]), c["boulder2"])
 
     def cotton(bx, by, n, hgt, seed, scale=1.0):
+        # c3 calm (balance: busiest of the set, foot edge 0.135): one sedge tussock mound per clump and a few
+        # big cotton heads on stems of at least 3 units, not dozens of hairline stems, blades and small balls.
         g = random.Random(seed)
+        night = mode == "night"
+        for k in range(3):
+            galib.tussock(s, bx + (k - 1) * 38 * scale + g.uniform(-10, 10), by + g.uniform(2, 9), hgt * 0.55 * scale,
+                          c["turf2"], c["stem"] if night else c["turf3"], seed * 10 + k, culture="alpine")
         for _ in range(n):
-            x0 = bx + g.uniform(-60, 60) * scale
-            y0 = by + g.uniform(-6, 8)
-            a = g.uniform(-0.25, 0.3)
-            h = hgt * g.uniform(0.6, 1.0) * scale
+            x0 = bx + g.uniform(-48, 48) * scale
+            y0 = by + g.uniform(-2, 6)
+            a = g.uniform(-0.22, 0.26)
+            h = hgt * g.uniform(0.5, 0.82) * scale
             tx, ty = x0 + math.sin(a) * h, y0 - h
-            s.add(f'<path d="M{x0:.1f},{y0:.1f} Q{x0 + math.sin(a) * h * 0.2:.1f},{y0 - h * 0.6:.1f} {tx:.1f},{ty:.1f}" stroke="{c["stem"]}" stroke-width="{1.5 * scale:.2f}" fill="none"/>')
-            r = 7.5 * scale * g.uniform(0.8, 1.15)
-            # drooping fluffy head: a ball hanging just off the stem tip, with a small lower lobe
-            hx_, hy_ = tx + r * 0.35 * (1 if a > 0 else -1), ty + r * 0.75
+            sw = 1.7 * scale
+            s.p(path([(x0 - sw, y0), (tx - sw * 0.6, ty), (tx + sw * 0.6, ty), (x0 + sw, y0)]), c["stem"])
+            r = 9.5 * scale * g.uniform(0.85, 1.15)
+            hx_, hy_ = tx + r * 0.3 * (1 if a > 0 else -1), ty + r * 0.6
             s.circle(hx_, hy_, r, c["tuft"])
-            s.circle(hx_ + r * 0.25 * (1 if a > 0 else -1), hy_ + r * 0.7, r * 0.62, c["tuft"])
-        # sedge blades round the clump
-        for _ in range(n * 2):
-            x0 = bx + g.uniform(-70, 70) * scale
-            y0 = by + g.uniform(-4, 10)
-            a = g.uniform(-0.6, 0.6)
-            h = hgt * g.uniform(0.25, 0.55) * scale
-            s.add(f'<path d="M{x0 - 2:.1f},{y0:.1f} Q{x0 + math.sin(a) * h * 0.4:.1f},{y0 - h * 0.7:.1f} {x0 + math.sin(a) * h:.1f},{y0 - h:.1f} Q{x0 + math.sin(a) * h * 0.4 + 2:.1f},{y0 - h * 0.6:.1f} {x0 + 2:.1f},{y0:.1f} Z" fill="{c["turf3"] if mode != "night" else c["stem"]}"/>')
-    cotton(380, 935, 22, 95, 1, 1.15)
-    cotton(760, 965, 16, 80, 2, 1.0)
-    cotton(1450, 1000, 18, 90, 3, 1.25)
-    cotton(80, 905, 10, 70, 4, 0.95)
+            s.circle(hx_ + r * 0.3 * (1 if a > 0 else -1), hy_ + r * 0.65, r * 0.7, c["tuft"])
+    cotton(380, 935, 8, 95, 1, 1.15)
+    cotton(760, 965, 5, 80, 2, 1.0)
+    cotton(1450, 1000, 7, 90, 3, 1.25)
+    cotton(80, 905, 4, 70, 4, 0.95)
     return s.text()
 
 

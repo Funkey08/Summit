@@ -180,14 +180,15 @@ def build(mode, W, H):
     rs = random.Random(9)
     # (c7 draft: pale scree triangles and thin rust ledges read as pasted cones and stray dashes; dropped)
     # junipers and holm oaks: dark olive dots spread thinly over both slopes, each standing on the ground
-    for _ in range(70):
+    # (c3 calm: balance +0.61, small shapes 253; 70 dots -> 26 slightly larger ones, the set's grain)
+    for _ in range(26):
         jx = rs.uniform(0, 1600)
         top = side_at(jx)
         if 560 < jx < 1000:
             continue
         jy = rs.uniform(top + 25, 760)
         d = 0.55 + 0.45 * (jy - 400) / 360.0
-        rr = rs.uniform(3.2, 5.5) * d
+        rr = rs.uniform(4.2, 6.5) * d
         s.p(f"M{jx - rr * 1.6:.1f},{jy + 1:.1f} L{jx + rr * 1.6:.1f},{jy + 1:.1f} L{jx + rr:.1f},{jy + 2.4:.1f} "
             f"L{jx - rr:.1f},{jy + 2.4:.1f} Z", c["slope3"], 'fill-opacity="0.7"')
         s.p(smooth_path([(jx - rr, jy), (jx - rr * 0.9, jy - rr * 1.2), (jx, jy - rr * 2.1), (jx + rr * 0.9, jy - rr * 1.3),
@@ -197,13 +198,13 @@ def build(mode, W, H):
     # ---- Aroumd: pink-brown flat-roofed houses tiered up the spur on the right (true scale: 6-12 px at 1.8 km,
     # drawn ~2x as a poster cluster)
     ra = random.Random(17)
-    for row in range(5):
-        yb = 640 - row * 13
-        x0 = 1020 + row * 18
+    for row in range(4):   # c3 calm: 4 rows of fewer, larger houses (was 5 rows of 13-24 unit boxes)
+        yb = 640 - row * 16
+        x0 = 1020 + row * 22
         x = x0 + ra.uniform(0, 10)
-        while x < x0 + 230 - row * 30:
-            w = ra.uniform(13, 24)
-            h = ra.uniform(10, 16)
+        while x < x0 + 230 - row * 34:
+            w = ra.uniform(22, 36)
+            h = ra.uniform(14, 21)
             col = c["house"] if ra.random() < 0.6 else c["house2"]
             s.rect(x, yb - h, w, h + 6, col)
             s.rect(x, yb - h, w * 0.28, h + 6, c["house_sh"])
@@ -215,7 +216,8 @@ def build(mode, W, H):
     for k, (y0, col) in enumerate([(700, "terr"), (735, "terr2"), (770, "terr"), (808, "terr2"), (846, "terr")]):
         pts_ = [(-20, y0 + 6)] + [(x, y0 + 8 * math.sin(x / 210.0 + k) - (x / 1600.0) * 10) for x in range(0, 1621, 60)]
         s.p(smooth_path(pts_, close=False) + f" L1620,{H + 10} L-20,{H + 10} Z", c[col])
-        s.p(smooth_path(pts_, close=False) + " " + " ".join(f"L{x},{y + 3}" for x, y in reversed(pts_)) + " Z", c["wall"])
+        # c3: walls 6 units (5 app px, the set's grain), not 3: thin walls broke into rows of tiny shapes
+        s.p(smooth_path(pts_, close=False) + " " + " ".join(f"L{x},{y + 6}" for x, y in reversed(pts_)) + " Z", c["wall"])
     # winter barley: two green strips lying on terrace treads (most fields are brown stubble in December)
     for (bx, by, bw) in [(120, 722, 160), (1250, 714, 200)]:
         s.p(path([(bx, by), (bx + bw, by - 3), (bx + bw - 6, by + 9), (bx + 4, by + 11)]), c["barley"])
@@ -229,10 +231,10 @@ def build(mode, W, H):
         + " Z", c["water"])
     s.p(path([(560, 934), (700, 940), (860, 928), (980, 921), (990, 926), (870, 936), (700, 949), (560, 941)]), c["water"])
     rb = random.Random(31)
-    for _ in range(56):  # boulders thinning toward the far bank, larger nearer the viewer
+    for _ in range(22):  # boulders thinning toward the far bank, larger nearer the viewer (c3 calm: 56 -> 22)
         bx = rb.uniform(-10, 1610)
         by = 905 + (H - 905) * math.sqrt(rb.random())
-        sz = 2.5 + (by - 870) / 22.0 * rb.choice([0.5, 0.8, 1.0, 1.5])
+        sz = 1.35 * (2.5 + (by - 870) / 22.0 * rb.choice([0.5, 0.8, 1.0, 1.5]))
         s.p(smooth_path([(bx - sz * 1.3, by), (bx - sz, by - sz * 0.8), (bx + sz * 0.3, by - sz), (bx + sz * 1.3, by - sz * 0.4),
                          (bx + sz * 1.2, by)]), c["stone"])
         s.p(path([(bx - sz * 1.3, by), (bx + sz * 1.2, by), (bx + sz * 1.2, by + sz * 0.3), (bx - sz, by + sz * 0.35)]),
@@ -244,17 +246,17 @@ def build(mode, W, H):
     s.rect(kx - 30, ky - 26, 60, 28, c["kasbah"])
     s.rect(kx - 30, ky - 26, 16, 28, c["kasbah_sh"])
     s.rect(kx + 10, ky - 42, 16, 18, c["kasbah"])
-    for k in range(6):
-        s.rect(kx - 29 + k * 10, ky - 30, 5, 4, c["kasbah"])
-    for k in range(4):
-        s.rect(kx + 10 + k * 4.5, ky - 45, 2.5, 3.5, c["kasbah"])
+    for k in range(4):     # c3 calm: 4 merlons 8 wide (was 6 of 5) and 2 on the tower (was 4 of 2.5)
+        s.rect(kx - 29 + k * 16, ky - 31, 8, 5, c["kasbah"])
+    for k in range(2):
+        s.rect(kx + 10 + k * 10, ky - 46, 6, 4.5, c["kasbah"])
     for (wx, wy) in [(kx - 5, ky - 18), (kx + 6, ky - 18), (kx + 16, ky - 35), (kx - 5, ky - 8), (kx + 18, ky - 10)]:
         s.rect(wx, wy, 3, 3.5, c["win"])
 
     # ---- bare poplars (Lombardy columns of grey twigs) along the ditches and bare walnut domes, grounded in the
     # terraces; sizes step up with nearness
     rp = random.Random(41)
-    for (x0, x1, yb, n, hh) in [(90, 430, 726, 7, 70), (700, 980, 728, 6, 64), (1180, 1540, 764, 7, 96),
+    for (x0, x1, yb, n, hh) in [(90, 430, 726, 5, 70), (700, 980, 728, 4, 64), (1180, 1540, 764, 5, 96),
                                 (60, 330, 880, 4, 150), (1300, 1520, 884, 3, 160)]:
         xs = sorted(rp.uniform(x0, x1) for _ in range(n))
         for x in xs:
