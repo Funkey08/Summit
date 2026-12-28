@@ -107,7 +107,7 @@ def far_shore(img, lab, R, tod, s, seed=5):
             w = rng.uniform(30, 80) * s
             xa, xb = int(x), int(min(W - 1, x + w))
             ya, yb = int(y), int(min(H - 1, y + hrow))
-            if rng.random() < 0.45 and yb < line[xa] - 2 * s and land[ya:yb + 1, xa:xb + 1].all():
+            if rng.random() < 0.35 and yb < line[xa] - 2 * s and land[ya:yb + 1, xa:xb + 1].all():
                 # a plot with slanted (perspective) ends and a notched top edge, never a box (notes 4.8)
                 k1, k2 = rng.uniform(-0.4, 0.4) * hrow, rng.uniform(-0.4, 0.4) * hrow
                 pts = [(x + k1, y + hrow - s), (x + k1 * 0.3 + 1 * s, y)]
@@ -153,7 +153,7 @@ def shore_lane(img, line, R, tod, s, cherry, seed=21):
         cw = rng.uniform(15, 19) * s
         yb = float(np.interp(x, xs, yl))
         if rng.random() < 0.6:
-            if rng.random() < 0.55:
+            if rng.random() < 0.55 or True:          # blossom only: the far leaf domes left slivers (specks)
                 D.blossom_tree(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=6)
             else:
                 D.leaf_tree(dr, x, yb, cw, green, sun=SUN, rng=rng, s=s, trunk=green[0])
