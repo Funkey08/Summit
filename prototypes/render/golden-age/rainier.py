@@ -161,6 +161,15 @@ def build(mode, W, H):
         gap = r2.uniform(100, 290)
         fx = x - gap * r2.uniform(0.42, 0.58)
         floor = 508.0  # the forest wall's tops
+        # c4 polish: the snow edge between a head and the next tongue was a level ruled run (read as a flat-topped
+        # box); it now falls toward the tongue in a low step (own rng, so the cleaver layout is unchanged)
+        _rj = random.Random(int(x * 7) + 3)
+        _xa = x - 50 * ws
+        _xb = fx + 100
+        if _xa - _xb > 30:
+            _u = _rj.uniform(0.3, 0.6)
+            edge.append((_xa - (_xa - _xb) * _u, line - _rj.uniform(-6, 12)))
+            edge.append((_xa - (_xa - _xb) * min(0.95, _u + 0.15), line + _rj.uniform(4, 12)))
         if r2.random() < 0.85 or abs(fx - sx) < 380:
             fw = r2.uniform(26, 96) * max(0.6, 1 - abs(fx - sx) / 1400)   # c4: tongues of very different widths
             depth = max(30.0, (floor - line) * r2.uniform(0.55, 1.05))
@@ -189,9 +198,14 @@ def build(mode, W, H):
             c["rock_lit"])
     # g-details-a-rainier: the cleavers' own grain (Krollmann src-27 rock as fall-line crayon ribs): rock ribs in the
     # dark ink following the fall line away from the summit, then ledge steps across them (lit lip over a shade step)
+    # c4 polish (reviewers: the same comma stroke everywhere reads as a stamp): the strokes gather in gully patches
+    # of uneven length and leave bare rock between (a 2-D clumping field), instead of an even sprinkle
+    def _clump(x, y):
+        v = math.sin(x / 41.0 + y / 29.0) * math.sin(x / 17.0 - y / 53.0) + 0.35 * math.sin(x / 9.0 + y / 13.0)
+        return max(0.0, min(1.0, (v + 0.1) * 1.6))
     for side, x0_, x1_, slope_ in ((-1, -40, sx, -1.9), (1, sx, 1640, 1.9)):
-        kp.crayon(s, dd, (x0_, sy + 60, x1_, 560), c["rock2"], 71 + side, step=13, ln=(16, 34), wd=3.2,
-                  slope=slope_, density=0.55)
+        kp.crayon(s, dd, (x0_, sy + 60, x1_, 560), c["rock2"], 71 + side, step=11, ln=(8, 46), wd=3.0,
+                  slope=slope_, density=0.85, fade=_clump)
     # (c3: ledge steps across the cleavers read as pasted shelves at app size; the fall-line ribs carry the grain)
     s.p(snow, c["snow"])
     sc = s.clip(snow)
