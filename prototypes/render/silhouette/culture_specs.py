@@ -536,7 +536,23 @@ def denali(V, p, tod):
     tundra = T(tod, "#9a4f2c", "#1a2150", "#5a3448")
     tundra2 = T(tod, "#b8743a", "#20285a", "#704058")
     spruce = T(tod, "#26362c", "#10163c", "#221c34")
-    # left: a tundra knoll with black spruce and caribou
+    # the braided McKinley River bar seen edge-on: one long pale gravel band with silty channels (behind the knolls)
+    uu = np.linspace(-0.03, 1.03, 90)
+    rr = np.random.default_rng(57)
+    top = 0.80 + 0.004 * np.sin(uu * 23.0) + rr.uniform(-0.0015, 0.0015, len(uu))
+    bot = 0.818 + 0.003 * np.sin(uu * 17.0 + 1.0)
+    X = V.cv.x0 + uu * V.vw
+    out.append(("poly", [np.concatenate([np.stack([X, V.cv.y0 + top * V.vh], 1),
+                                         np.stack([X[::-1], V.cv.y0 + bot[::-1] * V.vh], 1)])],
+                T(tod, "#b9b09a", "#2c3468", "#8a6a7a")))
+    chan = []
+    for c0, c1, vc in ((0.05, 0.42, 0.806), (0.3, 0.78, 0.811), (0.62, 1.03, 0.807)):
+        cu = np.linspace(c0, c1, 30)
+        w = 0.0022 * np.sin(np.pi * (cu - c0) / (c1 - c0)) + 0.0004
+        cx = V.cv.x0 + cu * V.vw
+        cy = V.cv.y0 + (vc + 0.002 * np.sin(cu * 31.0)) * V.vh
+        chan.append(np.concatenate([np.stack([cx, cy - w * V.vh], 1), np.stack([cx[::-1], cy[::-1] + w[::-1] * V.vh], 1)]))
+    out.append(("poly", chan, T(tod, "#7f98a8", "#3a4a8a", "#9a7a96")))
     left, pl = V.mound([(-0.03, 0.86), (0.08, 0.845), (0.2, 0.86), (0.3, 0.9), (0.38, 0.96), (0.44, 1.03)])
     right, pr = V.mound([(0.58, 1.03), (0.66, 0.93), (0.78, 0.885), (0.9, 0.875), (1.03, 0.87)])
     sp = []
