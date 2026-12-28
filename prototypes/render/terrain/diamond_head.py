@@ -345,21 +345,23 @@ def beach_people(img, st, k, ysand):
     dr = ImageDraw.Draw(img)
     rng = np.random.default_rng(5)
     # umbrellas and people on the sand (1.7 m at ~40 m -> ~28 px)
-    for xf, col in [(0.29, st["umbrella"][0]), (0.47, st["umbrella"][1]), (0.66, st["umbrella"][2])]:
+    for xf, col in ([] if st.get("night") else [(0.29, st["umbrella"][0]), (0.47, st["umbrella"][1]), (0.66, st["umbrella"][2])]):
         x = xf * W
         y = ysand + rng.uniform(30, 60) * k
         dr.line([(x, y), (x, y - 40 * k)], fill=st["mast"], width=max(1, int(1.5 * k)))
         dr.chord([x - 26 * k, y - 54 * k, x + 26 * k, y - 26 * k], 180, 360, fill=col)
     sw = st["swim"]
     # beach towels with sunbathers lying on them (flat, low: they break the row of standing figures)
-    for xf, dy, ci in [(0.36, 44, 1), (0.69, 40, 3), (0.8, 52, 0)]:
+    for xf, dy, ci in ([] if st.get("night") else [(0.36, 44, 1), (0.69, 40, 3), (0.8, 52, 0)]):
         x, y = xf * W, ysand + dy * k
         dr.rectangle([x - 20 * k, y - 5 * k, x + 20 * k, y], fill=sw[ci])
         dr.rectangle([x - 15 * k, y - 8 * k, x + 10 * k, y - 4 * k], fill=st["skin"])
         dr.ellipse([x + 9 * k, y - 10 * k, x + 16 * k, y - 3 * k], fill=st["skin"])
     # standing / walking people at different depths (nearer = lower and bigger), some in pairs
-    for i, (xf, dy) in enumerate([(0.24, 18), (0.265, 20), (0.42, 12), (0.52, 30), (0.585, 54), (0.745, 16),
-                                  (0.46, 4)]):
+    people = [(0.24, 18), (0.265, 20), (0.42, 12), (0.52, 30), (0.585, 54), (0.745, 16), (0.46, 4)]
+    if st.get("night"):                            # an evening stroll: a couple and one walker
+        people = [people[0], people[1], people[4]]
+    for i, (xf, dy) in enumerate(people):
         x = xf * W
         y = ysand + dy * k
         s = 0.8 + (y - ysand) / (60 * k)
