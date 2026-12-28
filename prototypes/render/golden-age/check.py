@@ -136,19 +136,28 @@ def hairlines(lab):
     return {"v": runs(v, 0, 6), "h": runs(h, 1, 12)}
 
 
-def stripes(a, win=(160, 320), lag=(10, 90)):
+def stripes(a, win=(160, 320), lag=(10, 90), shears=(0.0,)):
     """c3: repeated parallel strips (organ pipes, combed walls, palisade crags, radial stripes). In each land window
     (rows 22-92 %) the per-column count of vertical-edge pixels is autocorrelated; a comb of near-equal parallel
     strips gives a strong peak at its period AND at twice it. score = min(ac[L], ac[2L]) at the best L (0 = none,
-    ~1 = ruled comb). Returns {'score', 'period', 'where': [x, y, w, h]} for the worst window."""
+    ~1 = ruled comb). Returns {"score", "period", "where": [x, y, w, h], "lean"} for the worst window. `shears`
+    (px per row) also scans leaning strips; tried with +-0.3/0.6 on the set: it lifted every scene ~0.05-0.1
+    (more false flags) and still missed Damavand's few wide radial ribs, so the default stays vertical."""
     H, W = a.shape[:2]
     ev = np.zeros(a.shape[:2], bool)
     ev[:, :-1] = np.abs(a[:, 1:] - a[:, :-1]).max(2) > EDGE_T
-    best = (0.0, 0, [0, 0, 0, 0])
+    best = (0.0, 0, [0, 0, 0, 0], 0.0)
     wh, ww = win
+    yy = np.arange(wh)[:, None]
+    xx = np.arange(ww)[None, :]
     for y0 in range(int(H * 0.22), int(H * 0.92) - wh + 1, wh // 2):
         for x0 in range(0, W - ww + 1, ww // 2):
-            p = ev[y0:y0 + wh, x0:x0 + ww].sum(0).astype(float)
+          ew = ev[y0:y0 + wh, x0:x0 + ww]
+          for k in shears:
+            # profile along lines leaning k px per row (k = 0: vertical; else diagonal/radial ribs)
+            idx = (xx + k * (yy - wh / 2)).astype(int)
+            ok = (idx >= 0) & (idx < ww)
+            p = (np.take_along_axis(ew, np.clip(idx, 0, ww - 1), 1) & ok).sum(0).astype(float)
             if p.sum() < ww * 2:          # too few edges to be a comb
                 continue
             p = p - np.convolve(p, np.ones(61) / 61, mode="same")   # high-pass: broad slopes are not strips
@@ -164,8 +173,8 @@ def stripes(a, win=(160, 320), lag=(10, 90)):
                     continue
                 s = min(ac[L], ac[2 * L])
                 if s > best[0]:
-                    best = (s, L, [x0, y0, ww, wh])
-    return {"score": round(float(best[0]), 3), "period": best[1], "where": best[2]}
+                    best = (s, L, [x0, y0, ww, wh], k)
+    return {"score": round(float(best[0]), 3), "period": best[1], "where": best[2], "lean": best[3]}
 
 
 def repeats(lab, a=None, amin=40, amax=4000):
