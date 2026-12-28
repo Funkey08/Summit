@@ -475,6 +475,9 @@ final class AppModel {
     @ObservationIgnored var snapshotCardHover = false
     /// Snapshot only (motion GIF frames): the Atlas climb sheet drawn this far up (0...1).
     @ObservationIgnored var snapshotSheetRise: Double?
+    /// How far the Atlas climb sheet has replaced the Atlas's own panel, scale, names and top bar
+    /// (0 closed, 1 open; the snapshot motion frames follow the sheet's rise).
+    var atlasSheetStepOut: Double { poster == nil ? 0 : (snapshotSheetRise ?? 1) }
 
     /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
     func overwriteForSnapshot(_ edit: (inout StoredState) -> Void) {

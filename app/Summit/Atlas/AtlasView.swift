@@ -40,7 +40,7 @@ struct AtlasView: View {
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
                         // Under the climb sheet the names would be cut at its edges: they step out.
-                        .opacity(model.poster == nil ? 1 : 0)
+                        .opacity(1 - model.atlasSheetStepOut)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .coordinateSpace(.named(Self.space))
@@ -76,7 +76,7 @@ struct AtlasView: View {
             .padding(.top, 8)
             // While the climb sheet is open it replaces the time scale and the route panel (one Begin,
             // nothing cut at the sheet's edges); the map stays behind the dimmed scrim.
-            .opacity(model.poster == nil ? 1 : 0)
+            .opacity(1 - model.atlasSheetStepOut)
             .accessibilityHidden(model.poster != nil)
         }
         .background(Palette.sand)
