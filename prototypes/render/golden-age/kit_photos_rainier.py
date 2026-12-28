@@ -543,7 +543,7 @@ def crevasse_field(svg, cx, cy, w, h, ink, seed, rows=4, bow=0.12, lean=0.0, thi
                 L = end - xx
             if L > 10:
                 th = g.uniform(*thick) * (0.7 + 0.4 * t)
-                b = bow * 0.3 * L * g.uniform(0.5, 1.2)
+                b = bow * 0.15 * L * g.uniform(0.5, 1.2)
                 y0_ = yy + g.uniform(-4, 4)
                 tl = g.uniform(-0.06, 0.06) * L
                 svg.p(f"M{xx:.1f},{y0_:.1f} Q{xx + L / 2:.1f},{y0_ + b * 2:.1f} {xx + L:.1f},{y0_ + tl:.1f} "
