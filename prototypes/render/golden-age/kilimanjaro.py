@@ -391,6 +391,7 @@ def build(mode, W, H):
         KA.shade_tree(s, x, y + r * 1.15, r * 2.7, KI_["tree"], int(x * 7 + y * 3), light=fsun)
 
     # (centre x, ground y, houses, trees); far clusters small and tight, nearer ones larger and looser
+    town_lights = []
     clusters = [(1450, 750, 4, 4), (330, 754, 6, 5), (860, 766, 5, 4), (590, 802, 4, 3), (1060, 786, 3, 3)]
     for (cx, cy, nh, nt) in sorted(clusters, key=lambda q: q[1]):
         k = (cy - 730) * 0.07             # px per metre at this depth
@@ -414,8 +415,13 @@ def build(mode, W, H):
                 if hr.random() < 0.45:
                     hi.update(KI_["house_red"])
                 KA.chagga_house(s, x, y, w * 1.05, hi, int(x * 13 + y), light=fsun, night=(c["win"] is not None),
-                                lights=[] if c["win"] else None, side=1 if x < 800 else -1)
+                                lights=town_lights if c["win"] else None, side=1 if x < 800 else -1)
                 hr.random()
+    if town_lights and mode == "night":
+        # g-details-b c3: each lit town window gets a small stepped halo beside its house (STYLE: lights by lit houses)
+        with galib.mark(s, "town-lights", "lights"):
+            for (lx, ly, lw) in town_lights:
+                galib.glow(s, lx, ly, max(5.0, lw * 2.0), "#ffb85a", 0.22, steps=2)
     # a few lone shade trees between the clusters, sized for their depth
     for (x, y) in [(120, 758), (1250, 760), (1560, 770)]:
         k = (y - 730) * 0.07
