@@ -39,15 +39,37 @@ def _E(d, x0, y0, x1, y1, c):
 
 
 def g_house_jp(d, x, y, s, st, rng):
-    w = s * 1.3
+    # c5: varied houses (width, wall height, roof pitch and colour, gable or hipped, some with an upper storey), so a
+    # town never reads as one icon repeated in rows
+    s = s * rng.uniform(0.82, 1.15)
+    w = s * rng.uniform(1.05, 1.75)
+    wh = s * rng.uniform(0.48, 0.7)
+    rh = s * rng.uniform(0.3, 0.52)
     wall = st["g_wall"]
-    _R(d, x - w / 2, y - s * 0.6, x + w / 2, y, wall)
-    roof = st["g_roof_jp"][rng.integers(len(st["g_roof_jp"]))]
-    _P(d, [(x - w / 2 - s * 0.15, y - s * 0.55), (x - w / 2 + s * 0.2, y - s), (x + w / 2 - s * 0.2, y - s),
-           (x + w / 2 + s * 0.15, y - s * 0.55)], roof)
+    if rng.random() < 0.3:                           # some timber/plaster walls one tone darker
+        wall = tuple(int(v * 0.86) for v in wall)
+    roofs = st["g_roof_jp"]
+    roof = roofs[rng.integers(len(roofs))]
+    _R(d, x - w / 2, y - wh, x + w / 2, y, wall)
+    ov = s * 0.15
+    top = y - wh - rh
+    if rng.random() < 0.45:                          # hipped roof (short ridge)
+        _P(d, [(x - w / 2 - ov, y - wh + s * 0.05), (x - w * 0.18, top), (x + w * 0.18, top),
+               (x + w / 2 + ov, y - wh + s * 0.05)], roof)
+    else:                                            # gable seen from the eaves side (long ridge)
+        _P(d, [(x - w / 2 - ov, y - wh + s * 0.05), (x - w / 2 + rh * 0.55, top), (x + w / 2 - rh * 0.55, top),
+               (x + w / 2 + ov, y - wh + s * 0.05)], roof)
+    if w > s * 1.4 and rng.random() < 0.5:           # an upper storey on the wider houses
+        uw = w * 0.5
+        ux = x + rng.uniform(-0.15, 0.15) * w
+        _R(d, ux - uw / 2, top - s * 0.32, ux + uw / 2, top + s * 0.05, wall)
+        _P(d, [(ux - uw / 2 - ov * 0.8, top - s * 0.27), (ux - uw * 0.15, top - s * 0.32 - rh * 0.8),
+               (ux + uw * 0.15, top - s * 0.32 - rh * 0.8), (ux + uw / 2 + ov * 0.8, top - s * 0.27)], roof)
     win = st["g_window"]
-    _R(d, x - w * 0.25, y - s * 0.42, x - w * 0.08, y - s * 0.18, win)
-    _R(d, x + w * 0.08, y - s * 0.42, x + w * 0.25, y - s * 0.18, win)
+    nwin = 1 if w < s * 1.3 else 2
+    for i in range(nwin):
+        cx = x + (0 if nwin == 1 else (-0.22 if i == 0 else 0.22)) * w
+        _R(d, cx - w * 0.08, y - wh * 0.7, cx + w * 0.08, y - wh * 0.32, win)
 
 
 def g_torii(d, x, y, s, st, rng):

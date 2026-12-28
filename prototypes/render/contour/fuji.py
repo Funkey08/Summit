@@ -55,6 +55,11 @@ DAWN = dict(DAY, sun_az=80, sun_alt=10, shade=(110, 90, 150), light=(255, 214, 1
 _CAP = dict(h=3060, edge=60, dmin=0.5, amt=0.93, mode="sines",
             waves=[(0.137, 0.10, 170), (0.083, 0.31, 110), (0.051, 0.57, 60)])
 DAY["snowcap"] = dict(_CAP, col=(248, 249, 252))
+DAY["mirror_k"] = NIGHT["mirror_k"] = DAWN["mirror_k"] = "fit"     # c5: the cone's own mirror, not a squeezed band
+DAY["mirror_amt"] = DAWN["mirror_amt"] = 0.8
+NIGHT["mirror_amt"] = 0.65
+DAY["g_roof_jp"] = [(186, 56, 44), (156, 52, 48), (70, 96, 120), (88, 92, 104), (120, 70, 56), (60, 76, 100)]
+NIGHT["g_roof_jp"] = [(110, 44, 50), (90, 46, 60), (44, 58, 88), (52, 54, 72), (70, 48, 56)]
 DAY["ridge_hmin"] = NIGHT["ridge_hmin"] = DAWN["ridge_hmin"] = 1000.0
 NIGHT["snowcap"] = dict(_CAP, col=(190, 200, 236), amt=0.85)
 DAWN["snowcap"] = dict(_CAP, col=(255, 238, 236))
@@ -68,8 +73,14 @@ def glyphs():
     rng = np.random.default_rng(21)
     for cx, cy, n in [(0.10, 0.85, 7), (0.40, 0.84, 8), (0.705, 0.853, 7), (0.56, 0.805, 5), (0.25, 0.80, 4)]:
         items = []
+        # c5: houses strung along one or two lanes per cluster (a lane rises gently away from the shore), uneven gaps
+        lean = rng.uniform(-0.12, 0.12)
+        xk = cx - 0.06
         for k in range(n):
-            items.append(("house_jp", cx + rng.uniform(-0.055, 0.055), cy + rng.uniform(-0.016, 0.016)))
+            xk += rng.uniform(0.011, 0.024)
+            lane2 = (k % 3 == 2)
+            fy = cy + lean * (xk - cx) + (-0.013 if lane2 else 0.004) + rng.uniform(-0.004, 0.004)
+            items.append(("house_jp", xk, fy))
         for k in range(n // 2 + 1):
             items.append((["tree", "maple", "tree"][k % 3], cx + rng.uniform(-0.07, 0.07), cy + rng.uniform(-0.014, 0.016)))
         items.sort(key=lambda t: t[2])
@@ -100,9 +111,17 @@ def bank(img, sc, st, ss, terr, wat):
         first = np.where(wat.any(0), wat.argmax(0), H)
         shore = int(np.median(first[first < H]))
         ys = np.arange(H)
-        src = np.clip(shore - (ys - shore) / st.get("mirror_k", 0.1), 0, H - 1).astype(int)
+        k = st.get("mirror_k", 0.1)
+        if k == "fit":                                # c5: fit the whole cone's mirror into the visible water
+            k = max(0.12, (H * 0.95 - shore) / max(1.0, shore - sc.summit_y * H))
+        src = np.clip(shore - (ys - shore) / k, 0, H - 1).astype(int)
         m = a[src]                                    # row-wise mirror, same columns
-        t = st.get("mirror_amt", 0.4) * np.clip(1.0 - (ys - shore) / (0.2 * H), 0.5, 1.0)
+        # c5: only the land mirrors (the sky's mirror stays plain water), so the cone reads as an upside-down shape
+        land = terr[src]
+        m = np.where(land[..., None], m, a)
+        # broken by a few calm wind lanes (rows where the mirror fades to plain water), so it reads as water
+        lane = 0.5 + 0.5 * np.cos(2 * np.pi * np.sqrt(np.maximum(ys - shore, 0) / (0.012 * H)))
+        t = st.get("mirror_amt", 0.4) * np.clip(1.0 - (ys - shore) / (0.2 * H), 0.5, 1.0) * (0.55 + 0.45 * lane)
         out = a.copy()
         w3 = wat & (ys[:, None] >= shore)
         tt = np.broadcast_to(t[:, None], wat.shape)[w3][:, None]
@@ -118,7 +137,7 @@ def bank(img, sc, st, ss, terr, wat):
                 w = rng.uniform(2, 7) * ss * (0.5 + (y - rows[0]) / max(1, rows[-1] - rows[0]))
                 x0 = mx + rng.normal(0, 16 * ss)
                 d.rectangle([x0 - w / 2, y, x0 + w / 2, y + ss * 0.5], fill=st.get("moon_path", (200, 196, 180)))
-    y0 = int(H * 0.965)
+    y0 = int(H * 0.975)
     c = (58, 96, 74) if st is not NIGHT else (16, 26, 40)
     pts = [(0, H)] + [(x, y0 + 4 * ss * math.sin(x / (90.0 * ss))) for x in range(0, W + 8, 8)] + [(W, H)]
     d.polygon(pts, fill=c)
