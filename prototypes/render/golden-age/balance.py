@@ -43,7 +43,7 @@ def motifs(lab):
 def measure(path):
     r = check.check(path)
     a = check.load(path)
-    lab, _, _ = check.ink_map(a)
+    lab, _, _ = check.ink_map(a, 32 if r["tod"] == "night" else 16)   # same bins as check.py
     m = {"edge": r["edge"], "inks": r["inks"], "small": r["small_shapes"], "motifs": motifs(lab),
          "title_edge": r["title_edge"], "foot_edge": r["foot_edge"], "specks": r["specks"], "check_flags": r["flags"]}
     for k, v in r["edge_by_band"].items():
