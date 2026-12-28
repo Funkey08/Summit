@@ -162,6 +162,11 @@ def build(p, night):
     jx0, jx1 = 470.0, 760.0
     sc.add([(jx0, 716), (jx1, 708), (jx1, 714), (jx0, 724)], p["boards"], sh=2.5)
     sc.add([rect(x, 712 - (x - jx0) * 0.028, x + 4, 736) for x in np.linspace(jx0 + 10, jx1 - 10, 7)], p["boards2"], sh=1.5)
+    # lantern post at the jetty's end (lit at night)
+    sc.add(rect(jx1 - 8, 668, jx1 - 5, 712), p["boards2"], sh=1.5)
+    sc.add(rect(jx1 - 12, 660, jx1 - 1, 671), p["lamp"] if night else p["boards"], sh=1.2)
+    if night:
+        sc.add([[(jx1 - 14, 724), (jx1 + 1, 724), (jx1 - 3, 760), (jx1 - 10, 760)]], p["lamp"], alpha=90)
     for x, col, k in ((600, "jacket", 1.8), (626, "jacket2", 1.6), (700, "jacket", 1.4)):
         y = 718 - (x - jx0) * 0.028
         person(sc, x, y, k, p, col)
