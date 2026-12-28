@@ -66,7 +66,7 @@ def tower(s, x, w, top_, base, ramp, rng, night, sidew=0.3, lit_share=0.7, wins=
             xx = x + 3
             while xx < x + fw - 5:
                 ln = rng.uniform(14, 28)
-                if rng.random() < lit_share:
+                if rng.random() < lit_share * (0.45 if night == "dusk" else 1.0):
                     s.rect(xx, y, min(ln, x + fw - 3 - xx), 3.2, "#ffcf6a")
                     if rng.random() < 0.05:
                         out.append((xx + ln / 2, y))
@@ -77,7 +77,8 @@ def tower(s, x, w, top_, base, ramp, rng, night, sidew=0.3, lit_share=0.7, wins=
 
 def build(mode, W, H):
     night = mode == "night"
-    P = g.palette(mode, water=WATER[mode])
+    wn = True if night else ("dusk" if mode == "dusk" else False)  # tower windows lit at night (and half at dusk)
+    P = g.palette(mode, water=WATER[mode], **({"light": "left"} if mode == "dusk" else {}))  # dusk: the sun sets west, on the left
     s = g.Svg(W, H)
     lt = -1 if P["light"] == "left" else 1
     rng = random.Random(7)
@@ -144,10 +145,10 @@ def build(mode, W, H):
     rows = [(-10, 62, 690), (52, 40, 646), (100, 70, 704), (176, 44, 628), (232, 58, 670), (300, 36, 706), (336, 40, 644),
             (500, 54, 632), (560, 36, 694), (600, 52, 660)]
     for (tx, tw, tt) in rows:
-        lights += tower(s, tx, tw, tt, 860, gl, rng, night)
+        lights += tower(s, tx, tw, tt, 860, gl, rng, wn)
     # the Bank of China: an angular prism (front cut by one diagonal facet), two white masts
     bx, bw, bt = 380, 66, 548
-    tower(s, bx, bw, bt + 40, 860, gl, rng, night, wins=True)
+    tower(s, bx, bw, bt + 40, 860, gl, rng, wn, wins=True)
     s.p(g.path([(bx, bt + 40), (bx + bw * 0.7, bt), (bx + bw * 0.7, bt + 40)]), gl[0] if not night else gl[1])
     s.p(g.path([(bx + bw * 0.7, bt), (bx + bw, bt + 50), (bx + bw * 0.7, bt + 50)]), gl[2])
     s.p(g.path([(bx + 4, bt + 100), (bx + bw * 0.7 - 2, bt + 52), (bx + bw * 0.7 - 2, bt + 60), (bx + 4, bt + 108)]),
@@ -156,9 +157,9 @@ def build(mode, W, H):
         s.rect(mxx, bt - 38, 4, 40, RES[mode][0] if not night else "#e8ecff")
     # Two IFC: the tallest, a tapering shaft in setbacks and a crown of fins (outside the title box)
     ix, iw, it = 660, 58, 500
-    tower(s, ix, iw, it + 70, 860, gl, rng, night, lit_share=0.8)
-    tower(s, ix + 6, iw - 12, it + 24, it + 72, gl, rng, night, wins=False)
-    tower(s, ix + 12, iw - 24, it, it + 26, gl, rng, night, wins=False)
+    tower(s, ix, iw, it + 70, 860, gl, rng, wn, lit_share=0.8)
+    tower(s, ix + 6, iw - 12, it + 24, it + 72, gl, rng, wn, wins=False)
+    tower(s, ix + 12, iw - 24, it, it + 26, gl, rng, wn, wins=False)
     for k in range(3):
         s.rect(ix + 14 + k * 9, it - 16 - (6 if k == 1 else 0), 5, 18 + (6 if k == 1 else 0), gl[0] if not night else "#e8ecff")
     if night:
@@ -170,7 +171,7 @@ def build(mode, W, H):
     rr = RES[mode]
     for (tx, tw, tt) in [(-10, 66, 742), (74, 52, 768), (140, 60, 730), (226, 48, 756), (300, 64, 738), (388, 52, 762),
                          (456, 58, 734)]:
-        lights += tower(s, tx, tw, tt, 1000, rr, rng, night, sidew=0.34)
+        lights += tower(s, tx, tw, tt, 1000, rr, rng, wn, sidew=0.34)
         s.rect(tx + 3, tt - 6, tw * 0.36, 6, rr[1])
 
     # ---- the Peak: dark subtropical forest, lit west flank, shaded face right of the summit fall line (stepped spur
@@ -194,7 +195,7 @@ def build(mode, W, H):
     for k, (vx, vw, vh) in enumerate([(1170, 56, 34), (1310, 48, 30), (1470, 62, 36)]):
         vy = top(vx) + 96 + 14 * math.sin((vx - 1040) / 120.0) - 2
         g.broadleaf(s, vx + vw * 0.8, vy, vh * 1.7, fo[0], fo[2], light=lt, seed=40 + k)
-        lights += tower(s, vx, vw, vy - vh, vy, RES[mode], rng, night, sidew=0.34, lit_share=0.75)
+        lights += tower(s, vx, vw, vy - vh, vy, RES[mode], rng, wn, sidew=0.34, lit_share=0.75)
         s.rect(vx - 3, vy - vh - 5, vw + 6, 5, RES[mode][1] if not night else RES[mode][2])  # flat roof slab, eaves
     s.add("</g>")
     # the masts on the summit (white, red tips; red aviation lights at night)
@@ -230,7 +231,7 @@ def build(mode, W, H):
     rr = RES[mode]
     for (tx, tw, tt, tb) in [(566, 40, 712, 960), (610, 46, 736, 980), (720, 40, 760, 990), (764, 46, 790, 1000),
                              (814, 40, 830, 1010)]:
-        lights += tower(s, tx, tw, tt, tb, rr, rng, night, sidew=0.34)
+        lights += tower(s, tx, tw, tt, tb, rr, rng, wn, sidew=0.34)
         s.rect(tx + 2, tt - 6, tw * 0.4, 6, rr[1])  # the lift house on the roof
     for k, (cx, cy, h_) in enumerate([(520, 930, 120), (690, 935, 104), (880, 940, 116), (360, 925, 110), (200, 930, 96)]):
         g.broadleaf(s, cx, cy, h_, fo[0] if not night else fo[1], fo[1] if not night else fo[2], light=lt, seed=60 + k)
@@ -277,4 +278,4 @@ def build(mode, W, H):
 if __name__ == "__main__":
     if not os.environ.get("GA_OUT"):
         sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
-    g.render_set(build, PEAK, hours=("noon", "night"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)
+    g.render_set(build, PEAK, hours=("noon", "night", "dusk"), wall_mode="noon", out=os.environ["GA_OUT"], layers=True)

@@ -182,6 +182,183 @@
     }
    ]
   },
+  "h18.00": {
+   "loop": 7.2,
+   "layers": [
+    {
+     "name": "back",
+     "file": "h18.00/back.jpg",
+     "x": 0,
+     "y": 0,
+     "w": 2560,
+     "h": 1640
+    }
+   ],
+   "sprites": [
+    {
+     "name": "cloud",
+     "z": "back",
+     "frames": [
+      "h18.00/cloud.png"
+     ],
+     "x": 1909.0,
+     "y": 122.0,
+     "w": 438,
+     "h": 134,
+     "motion": {
+      "type": "bob",
+      "ax": 26,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.295
+     }
+    },
+    {
+     "name": "star-ferry",
+     "z": "back",
+     "frames": [
+      "h18.00/star-ferry.png"
+     ],
+     "x": 211.0,
+     "y": 870.0,
+     "w": 704,
+     "h": 97,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 2,
+      "period": 3.6,
+      "phase": 0.343
+     }
+    },
+    {
+     "name": "junk",
+     "z": "back",
+     "frames": [
+      "h18.00/junk.png"
+     ],
+     "x": 433.0,
+     "y": 856.0,
+     "w": 104,
+     "h": 98,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 2,
+      "period": 3.6,
+      "phase": 0.28
+     }
+    },
+    {
+     "name": "sun-glints",
+     "z": "back",
+     "frames": [
+      "h18.00/sun-glints.png"
+     ],
+     "x": 597.0,
+     "y": 831.0,
+     "w": 112,
+     "h": 103,
+     "motion": {
+      "type": "twinkle",
+      "period": 2.4,
+      "min": 0.25,
+      "max": 1.0,
+      "cells": [
+       [
+        0,
+        0,
+        72,
+        28,
+        0.397
+       ],
+       [
+        72,
+        0,
+        40,
+        28,
+        0.085
+       ],
+       [
+        0,
+        28,
+        72,
+        28,
+        0.583
+       ],
+       [
+        72,
+        28,
+        40,
+        28,
+        0.133
+       ],
+       [
+        0,
+        84,
+        72,
+        19,
+        0.482
+       ]
+      ]
+     }
+    },
+    {
+     "name": "peak-tram",
+     "z": "back",
+     "frames": [
+      "h18.00/peak-tram.png"
+     ],
+     "x": 1068.0,
+     "y": 1032.0,
+     "w": 76,
+     "h": 64,
+     "motion": {
+      "type": "bob",
+      "ax": 22,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "visitors",
+     "z": "back",
+     "frames": [
+      "h18.00/visitors.png"
+     ],
+     "x": 1398.0,
+     "y": 1361.0,
+     "w": 548,
+     "h": 126,
+     "motion": {
+      "type": "bob",
+      "ax": 0,
+      "ay": 1.5,
+      "period": 1.8,
+      "phase": 0.163
+     }
+    },
+    {
+     "name": "birds",
+     "z": "back",
+     "frames": [
+      "h18.00/birds.png"
+     ],
+     "x": 1198.0,
+     "y": 498.0,
+     "w": 708,
+     "h": 177,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.884
+     }
+    }
+   ]
+  },
   "h21.00": {
    "loop": 7.2,
    "layers": [
