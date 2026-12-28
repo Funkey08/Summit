@@ -600,12 +600,12 @@ class Scene:
         despeckle(land, mask=gm & (land >= 0))
         # a Delica van climbing the jeep road to the church
         wa_ = P.ramp('wall')
-        for r, row in enumerate([".WWWWW.", "WWGGGGW", "WWWWWWL", "SDDSDDS"]):
+        for r, row in enumerate([".WWWWW.", "WWGGGGW", "WWGGGGW", "WWWWWWL", "SDDSDDS"]):
             for c, ch_ in enumerate(row):
                 col = dict(W=wa_[0], G=P('bark', 1), L=hy[0] if not night else P('win'),
                            D=P('bark', 1), S=wa_[1]).get(ch_)
                 if col is not None:
-                    put(land, 151 + c, 133 + r, col)
+                    put(land, 151 + c, 132 + r, col)
         for i, (sx, sy) in enumerate(self.hill_sheep):                  # a grazing flock, 4x2 fleeces
             f = -1 if i % 3 == 0 else 1
             for (dx, dy, cc) in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (0, 1, 1), (1, 1, 0), (2, 1, 0),
