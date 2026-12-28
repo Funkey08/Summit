@@ -1,0 +1,450 @@
+"""Mount Sinai (Jebel Musa, 2,285 m) from Jebel ed-Deir: the terrain set (STYLE.md), built on _template.py.
+
+From the hermitage slope of Jebel ed-Deir (1,932 m) looking SSW across the Wadi ed-Deir at the lumpy red-granite
+massif. No snow (March), no green except the monastery garden. Poster licence (references/mount-sinai/notes.md:
+the monastery lies 45 deg right of centre, at the frame edge, deep in the valley): Saint Catherine's is drawn at
+the lower right on the wadi floor, seen from above. Camel Path zigzags up the east (left) flank with stone tea
+huts; Steps of Repentance in the gully; Holy Trinity chapel + the small mosque on the summit knob. Night: the
+classic night ascent (headlamp string, crowd at the summit), the monastery lit; dawn h06.00: sunrise on the top.
+
+Run: TERRAIN_OUT=$NIGHT/renders/terrain nice uv run --with numpy --with pillow --with scipy --with tifffile \
+     --with imagecodecs --with pyproj python mount_sinai.py [app] [wall]
+"""
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+from tlib import forests, kit, life, motion, night, palettes as P, sky  # noqa: E402,F401
+
+PEAK = "mount-sinai"
+CULTURE = "middle_eastern"
+SUN = "left"
+
+FRAME = dict(fov=50.0, exag=1.15, summit_x=0.62, summit_y=0.30, dmax_km=45, d0=0.25)
+
+LAND = dict(
+    treeline=0, forest_slope=0, grass_slope=0.0, grass_below=0,
+    snow=dict(line=9000, amp=10, wavelength_m=500, slope_lo=30, slope_max=40, slope_m_per_deg=10,
+              sun_az=120, aspect_m=10, seed=3),
+    haze_km=[1.2, 3.2, 9.0], lake_tol=0.01, lake_max_m=1, mode=9, min_area=900,
+    tone_smooth=dict(k=0.035, mats=[T.ROCK]),
+    shade_clean=dict(area=0.004, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
+)
+
+# named scene ramps (STYLE.md sec. 2: start from a house ramp, hue-shift toward the photos)
+RAMPS = dict(
+    noon=dict(rock_sinai=P.ramp("#c08670", 3, 0.15, 0.12),       # salmon-pink granite, purple-brown shade
+              sand=P.ramp("#d8bf98", 3, 0.08, 0.06), dyke=P.hexrgb("#4a3a44"),
+              shrub=P.ramp("#8a9478", 3, 0.10, 0.06), cypress=P.RAMPS["noon"]["forest_cedar"]),
+    dawn=dict(rock_sinai=P.ramp("#c8664c", 3, 0.15, 0.12),       # first sun: deep orange-red
+              sand=P.ramp("#d89a80", 3, 0.08, 0.06), dyke=P.hexrgb("#4a2a40"),
+              shrub=P.ramp("#7a7468", 3, 0.10, 0.06), cypress=P.RAMPS["dawn"]["forest_cedar"]),
+    night=dict(rock_sinai=P.ramp("#3c3466", 3, 0.07, 0.04),
+               sand=P.ramp("#55507e", 3, 0.06, 0.04), dyke=P.hexrgb("#1a1838"),
+               shrub=P.ramp("#2a2c52", 3, 0.05, 0.04), cypress=P.RAMPS["night"]["forest_cedar"]),
+)
+
+
+def _pal(tod):
+    r = RAMPS[tod]["rock_sinai"]
+    return dict(snow=list(P.RAMPS[tod]["snow"]), rock=list(r), forest=list(P.RAMPS[tod]["forest_acacia"]),
+                grass=list(RAMPS[tod]["sand"]))
+
+
+DAY = dict(
+    sun_az=120, sun_alt=48, tone_edges=[0.50, 0.80],
+    sky=[(236, 226, 206)] * 8,
+    sky_grad=[(240, 228, 206), (196, 212, 226), (96, 150, 214), (44, 96, 182)], sky_stops=[0, 0.12, 0.45, 1],
+    haze=(214, 196, 200), haze_amt=[0.0, 0.18, 0.34, 0.52], snow_haze=0.2,
+    pal=_pal("noon"), water=(90, 120, 150), water_mix=0.4, water_dark=0.94, ripple=(240, 240, 230), tod="noon",
+)
+NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=110, moon=(100.0, 32.0, 10.0), moon_xy=(0.84, 0.14)),
+                  moon_light=False, tod="night")
+NIGHT["tod"] = "night"
+DAWN = dict(DAY, sun_az=95, sun_alt=4, tone_edges=[0.40, 0.70], tod="dawn",
+            sky_grad=[(252, 196, 150), (240, 166, 150), (150, 140, 190), (64, 74, 150)], sky_stops=[0, 0.12, 0.45, 1],
+            haze=(214, 160, 170), haze_amt=[0.0, 0.16, 0.30, 0.46], pal=_pal("dawn"))
+
+BLD = dict(  # building inks (granite walls, lead roof, orange tile, white tower), per time of day
+    noon=dict(wall=P.ramp("#b89a7c", 3, 0.10, 0.06), lead=P.ramp("#8a8c94", 3, 0.10, 0.04),
+              tile=P.ramp("#c0683c", 3, 0.10, 0.06), white=P.ramp("#ece6da", 3, 0.08, 0.04),
+              opening=P.hexrgb("#3a2a2a"), window=None),
+    dawn=dict(wall=P.ramp("#c8866c", 3, 0.10, 0.06), lead=P.ramp("#8a7a90", 3, 0.10, 0.04),
+              tile=P.ramp("#c85a3c", 3, 0.10, 0.06), white=P.ramp("#f2cfc0", 3, 0.08, 0.04),
+              opening=P.hexrgb("#3a2230"), window=(255, 210, 132)),
+    night=dict(wall=P.ramp("#5c5486", 3, 0.07, 0.04), lead=P.ramp("#3a3a66", 3, 0.06, 0.04),
+               tile=P.ramp("#5a3a5e", 3, 0.06, 0.04), white=P.ramp("#8c8cbc", 3, 0.07, 0.04),
+               opening=P.hexrgb("#16142e"), window=(255, 210, 132)),
+)
+LIFE = dict(
+    noon=dict(camel=P.ramp("#c09a6a", 3, 0.10, 0.06), robe=(238, 234, 226), keff=(200, 60, 56), rug=(196, 70, 40),
+              skin=(150, 104, 74), coat=[(220, 70, 50), (60, 110, 170), (236, 200, 60)], bird=(40, 36, 44),
+              path=P.hexrgb("#e4d2b2")),
+    dawn=dict(camel=P.ramp("#b8785a", 3, 0.10, 0.06), robe=(244, 214, 200), keff=(190, 60, 64), rug=(186, 60, 44),
+              skin=(150, 96, 74), coat=[(220, 70, 60), (70, 90, 160), (236, 190, 80)], bird=(50, 36, 54),
+              path=P.hexrgb("#e8b49a")),
+    night=dict(camel=P.ramp("#4a4270", 3, 0.06, 0.04), robe=(120, 120, 164), keff=(80, 50, 80), rug=(80, 46, 70),
+               skin=(70, 56, 80), coat=[(60, 50, 90)] * 3, bird=(20, 20, 40), path=P.hexrgb("#6a6894")),
+)
+
+
+class _D:  # ImageDraw that accepts numpy scalars (PIL on 3.14)
+    def __init__(self, img):
+        self.d = ImageDraw.Draw(img)
+
+    def __getattr__(self, k):
+        f = getattr(self.d, k)
+
+        def g(xy, *a, **kw):
+            xy = [(float(p[0]), float(p[1])) for p in xy] if isinstance(xy[0], (tuple, list)) else [float(v) for v in xy]
+            if "fill" in kw and kw["fill"] is not None:
+                kw["fill"] = tuple(int(v) for v in kw["fill"])
+            return f(xy, *a, **kw)
+        return g
+
+
+def skyline(lab):
+    """Per column the first land row (canvas px)."""
+    land = lab < T.SKY0
+    return np.where(land.any(0), np.argmax(land, 0), lab.shape[0]).astype(np.float32)
+
+
+# ---------------------------------------------------------------- the massif: dykes, gullies, path, landmarks
+def dykes(img, lab, ink, sx, sy, u):
+    """Black basalt dykes: a few long straight bands cutting the granite (2-3 app px), clipped to land."""
+    W, H = img.size
+    m = Image.new("L", img.size, 0)
+    d = ImageDraw.Draw(m)
+    for (x0, y0, x1, y1, w) in [(-0.16, 0.08, 0.06, 0.40, 3.0), (0.10, 0.06, 0.26, 0.36, 2.4),
+                                (-0.42, 0.20, -0.30, 0.42, 2.4), (0.22, 0.14, 0.34, 0.30, 2.0)]:
+        d.line([(sx + x0 * W, sy + y0 * H), (sx + x1 * W, sy + y1 * H)], fill=255, width=int(w * u))
+    mk = (np.asarray(m) > 0) & (lab < T.SKY0)
+    arr = np.asarray(img).copy()
+    arr[mk] = ink
+    return Image.fromarray(arr)
+
+
+def camel_path(sx, sy, W, H):
+    """The Camel Path: from the wadi at the lower left, zigzags up the east (left) flank to Elijah's Basin,
+    then the last 750 steps up the summit knob. Points in canvas px, bottom -> top."""
+    pts = [(0.30, 0.86), (0.36, 0.80), (0.31, 0.75), (0.38, 0.70), (0.33, 0.655), (0.41, 0.615), (0.37, 0.57),
+           (0.45, 0.535), (0.42, 0.50), (0.50, 0.47), (0.535, 0.43), (0.565, 0.385), (0.60, 0.345)]
+    out = []
+    for fx, fy in pts:
+        out.append((fx * W, fy * H))
+    out.append((sx - 0.006 * W, sy + 0.012 * H))
+    return out
+
+
+def draw_path(img, pts, ink, u):
+    d = _D(img)
+    for a, b in zip(pts[:-1], pts[1:]):
+        d.line([a, b], fill=ink, width=int(2.6 * u))
+    # Steps of Repentance: a broken dotted stair up the gully from the right (monastery side) to Elijah's Basin
+    x0, y0 = pts[9]
+    for k in range(14):
+        t = k / 13.0
+        x = x0 + 0.20 * img.size[0] * (1 - t) ** 1.2
+        y = y0 + 0.30 * img.size[1] * (1 - t)
+        d.rectangle([x - 1.6 * u, y - 1.2 * u, x + 1.6 * u, y + 1.2 * u], fill=ink)
+
+
+def tea_hut(img, x, base, w, B, night_, lit_out):
+    """Rough stone tea hut with a flat plank roof and a striped awning (the Camel Path's Bedouin cafés)."""
+    d = _D(img)
+    h = w * 0.55
+    d.rectangle([x - w / 2, base - h, x + w / 2, base], fill=B["wall"][2])
+    d.rectangle([x + w * 0.1, base - h, x + w / 2, base], fill=B["wall"][0])
+    d.rectangle([x - w * 0.6, base - h - w * 0.12, x + w * 0.6, base - h], fill=B["lead"][0])
+    d.rectangle([x - w * 0.25, base - h * 0.6, x - w * 0.05, base], fill=B["opening"] if not night_ else B["window"])
+    if night_:
+        lit_out.append((x - w * 0.25, base - h * 0.6, x - w * 0.05, base))
+
+
+def summit_chapel(img, sx, sy, u, B, night_, lit_out):
+    """Holy Trinity chapel (granite, gable roof, small belfry) and the small mosque beside it on the knob."""
+    d = _D(img)
+    w, h = 16 * u, 8 * u
+    x0 = sx - w * 0.9
+    base = sy + 3.0 * u
+    d.rectangle([x0, base - h, x0 + w, base], fill=B["wall"][2])
+    d.rectangle([x0 + w * 0.65, base - h, x0 + w, base], fill=B["wall"][0])
+    d.polygon([(x0 - u, base - h), (x0 + w + u, base - h), (x0 + w * 0.75, base - h - 4 * u),
+               (x0 + w * 0.25, base - h - 4 * u)], fill=B["lead"][1])
+    d.rectangle([x0 + w * 0.08, base - h - 8 * u, x0 + w * 0.22, base - h], fill=B["white"][2])   # belfry
+    d.rectangle([x0 + w * 0.13 - 0.6 * u, base - h - 11 * u, x0 + w * 0.17 + 0.6 * u, base - h - 8 * u],
+                fill=B["white"][0])
+    # mosque: a small flat-roofed block with a stub minaret
+    mx = x0 + w + 2.0 * u
+    d.rectangle([mx, base - 6 * u, mx + 9 * u, base], fill=B["wall"][1])
+    d.rectangle([mx + 6.5 * u, base - 6 * u, mx + 9 * u, base], fill=B["wall"][0])
+    d.rectangle([mx + 1 * u, base - 10 * u, mx + 3.2 * u, base - 6 * u], fill=B["white"][1])
+    if night_:
+        for wx in (x0 + w * 0.35, x0 + w * 0.5):
+            d.rectangle([wx, base - h * 0.6, wx + 2 * u, base - h * 0.3], fill=B["window"])
+            lit_out.append((wx, base - h * 0.6, wx + 2 * u, base - h * 0.3))
+
+
+# ---------------------------------------------------------------- the wadi and the monastery (lower right)
+def wadi(img, W, H, S, u):
+    """The sandy Wadi ed-Deir floor at the lower right, seen from above: a pale wedge with a darker edge."""
+    d = _D(img)
+    top = lambda x: H * (0.775 - 0.03 * (x / W - 0.62) / 0.38)       # noqa: E731
+    pts = [(0.60 * W, H * 0.80)] + [(x, top(x)) for x in np.linspace(0.62 * W, W, 12)] + [(W, H * 0.90), (0.66 * W, H * 0.90)]
+    d.polygon(pts, fill=S[1])
+    d.polygon([(0.60 * W, H * 0.80)] + [(x, top(x) + 3 * u) for x in np.linspace(0.62 * W, W, 12)] +
+              [(W, top(W) + 6 * u), (0.62 * W, H * 0.805)], fill=S[2])
+    return top
+
+
+def monastery(img, cx, base, w, B, R, sun, night_, lit_out, rng):
+    """Saint Catherine's: battered granite fortress walls (seen from above, the far wall higher on the slope),
+    the basilica's grey lead gable, the orange-tiled north wing, the white bell tower and the minaret side by
+    side, and the dark cypress garden spilling out at the left (the only green in the scene)."""
+    d = _D(img)
+    s = w / 150.0
+    x0, x1 = cx - w / 2, cx + w / 2
+    hf = 22 * s                     # front wall height
+    depth = 26 * s                  # courtyard depth seen from above
+    # garden first (behind/left): cypress spires + olive domes
+    for k in range(9):
+        gx = x0 - 34 * s + k * 5.2 * s + rng.uniform(-1, 1) * s
+        gb = base - depth * 0.4 + rng.uniform(-3, 3) * s
+        forests.tree(d.d, gx, gb, (26 + rng.uniform(0, 14)) * s, "cypress", R["cypress"], sun=sun, rng=rng, s=s)
+    for k in range(4):
+        ox = x0 - 30 * s + k * 8 * s
+        ob = base + 2 * s
+        d.ellipse([ox - 4 * s, ob - 7 * s, ox + 4 * s, ob], fill=R["shrub"][0])
+        d.ellipse([ox - 3.5 * s, ob - 7 * s, ox + 1 * s, ob - 2.5 * s], fill=R["shrub"][1])
+    # far wall (top of the enclosure), then the courtyard roofs, then the front wall
+    d.polygon([(x0 + 4 * s, base - hf - depth), (x1 - 4 * s, base - hf - depth - 3 * s),
+               (x1 - 4 * s, base - hf - depth + 6 * s), (x0 + 4 * s, base - hf - depth + 7 * s)], fill=B["wall"][1])
+    d.rectangle([x0 + 6 * s, base - hf - depth + 6 * s, x1 - 6 * s, base - hf], fill=B["wall"][2])   # courtyard
+    # north wing: orange tiles along the back
+    d.rectangle([x0 + 10 * s, base - hf - depth + 4 * s, x0 + 70 * s, base - hf - depth + 12 * s], fill=B["tile"][1])
+    d.rectangle([x0 + 10 * s, base - hf - depth + 10 * s, x0 + 70 * s, base - hf - depth + 13 * s], fill=B["tile"][0])
+    # basilica: long grey lead gable, lit and shade planes
+    bx0, bx1, by = x0 + 40 * s, x0 + 112 * s, base - hf - 6 * s
+    d.polygon([(bx0, by), (bx1, by), (bx1 - 3 * s, by - 9 * s), (bx0 + 3 * s, by - 9 * s)], fill=B["lead"][2])
+    d.polygon([(bx0, by), (bx1, by), (bx1 - 2 * s, by - 4 * s), (bx0 + 2 * s, by - 4 * s)], fill=B["lead"][0])
+    # bell tower (white, at the basilica's west end) and the minaret beside it
+    tx = bx0 + 6 * s
+    d.rectangle([tx - 4 * s, by - 30 * s, tx + 4 * s, by], fill=B["white"][2])
+    d.rectangle([tx + 1.5 * s, by - 30 * s, tx + 4 * s, by], fill=B["white"][0])
+    d.polygon([(tx - 5 * s, by - 30 * s), (tx + 5 * s, by - 30 * s), (tx, by - 38 * s)], fill=B["lead"][1])
+    d.rectangle([tx - 1.2 * s, by - 26 * s, tx + 1.2 * s, by - 22 * s], fill=B["opening"])
+    mx = tx + 16 * s
+    d.rectangle([mx - 2.4 * s, by - 26 * s, mx + 2.4 * s, by], fill=B["white"][1])
+    d.rectangle([mx - 3.4 * s, by - 26 * s, mx + 3.4 * s, by - 24 * s], fill=B["white"][2])
+    d.polygon([(mx - 2.4 * s, by - 26 * s), (mx + 2.4 * s, by - 26 * s), (mx, by - 31 * s)], fill=B["white"][2])
+    # a few garden cypresses inside the walls
+    for gx in (x1 - 30 * s, x1 - 22 * s, x1 - 16 * s):
+        forests.tree(d.d, gx, base - hf - 2 * s, 24 * s, "cypress", R["cypress"], sun=sun, rng=rng, s=s)
+    # front wall: battered granite with a darker sun-shade return at the right and a buttress rhythm
+    d.polygon([(x0, base), (x1, base), (x1 - 3 * s, base - hf), (x0 + 3 * s, base - hf)], fill=B["wall"][1])
+    d.polygon([(x1 - 14 * s, base), (x1, base), (x1 - 3 * s, base - hf), (x1 - 14 * s, base - hf)], fill=B["wall"][0])
+    d.rectangle([x0 + 3 * s, base - hf, x1 - 3 * s, base - hf + 2.2 * s], fill=B["wall"][2])    # wall walk lit
+    for k in range(5):
+        bx = x0 + (18 + k * 26) * s
+        d.rectangle([bx, base - hf, bx + 3 * s, base], fill=B["wall"][0])
+    # small gate + windows
+    d.rectangle([cx - 6 * s, base - 9 * s, cx - 1 * s, base], fill=B["opening"])
+    wins = [(x0 + 30 * s, base - 16 * s), (x0 + 62 * s, base - 15 * s), (x0 + 92 * s, base - 17 * s),
+            (x0 + 116 * s, base - 14 * s), (bx0 + 30 * s, by - 3 * s), (bx0 + 50 * s, by - 3 * s)]
+    for i, (wx, wy) in enumerate(wins):
+        on = night_ and i % 4 != 3
+        d.rectangle([wx, wy, wx + 2.4 * s, wy + 3.6 * s], fill=B["window"] if on else B["opening"])
+        if on:
+            lit_out.append((wx, wy, wx + 2.4 * s, wy + 3.6 * s))
+    d.rectangle([x0 - 2 * s, base, x1 + 2 * s, base + 2.5 * s], fill=B["opening"])     # dark foot
+
+
+# ---------------------------------------------------------------- near ground: granite slabs, shrubs, life
+def near_slabs(img, W, H, R, u, rng):
+    """Jebel ed-Deir's own pink granite: a big rounded slab across the foot (calm, one dark ink at the very
+    bottom), boulders on it with lit tops and shade sides; dark dyke cracks."""
+    d = _D(img)
+    rk = R["rock_sinai"]
+    top = lambda x: H * (0.90 - 0.035 * np.sin(x / W * 3.2 + 0.4) - 0.02 * (x / W))   # noqa: E731
+    xs = np.linspace(0, W, 40)
+    d.polygon([(0, H)] + [(x, top(x)) for x in xs] + [(W, H)], fill=rk[1])
+    d.polygon([(0, H)] + [(x, top(x) + 0.035 * H) for x in xs] + [(W, H)], fill=rk[0])
+    for bx, bw, bh in [(0.04, 0.10, 0.07), (0.15, 0.06, 0.04), (0.88, 0.09, 0.08), (0.97, 0.07, 0.10)]:
+        x, w, h = bx * W, bw * W, bh * H
+        b = top(x) + 0.01 * H
+        d.ellipse([x - w / 2, b - h, x + w / 2, b + h * 0.3], fill=rk[1])
+        d.ellipse([x - w / 2, b - h, x + w * 0.15, b - h * 0.35], fill=rk[2])
+        d.chord([x - w / 2, b - h, x + w / 2, b + h * 0.3], -60, 90, fill=rk[0])
+    return top
+
+
+def retama(img, x, base, h, ramp, rng):
+    """Retama raetam: a loose fountain of grey-green whippy stems (no round blob)."""
+    d = _D(img)
+    for k in range(13):
+        a = (k / 12.0 - 0.5) * 1.5 + rng.uniform(-0.08, 0.08)
+        L = h * rng.uniform(0.7, 1.0)
+        ex, ey = x + np.sin(a) * L * 0.6, base - np.cos(a) * L
+        d.line([(x, base), (ex, ey)], fill=ramp[k % 2], width=max(2, int(h * 0.05)))
+    d.ellipse([x - h * 0.15, base - h * 0.12, x + h * 0.15, base + h * 0.02], fill=ramp[0])
+
+
+def camel(img, x, base, h, C, rug, face=1, sitting=False):
+    """Dromedary: one hump, long neck, a red rug saddle. h = hump height (canvas px)."""
+    d = _D(img)
+    f = face
+    if sitting:
+        d.ellipse([x - h * 0.8, base - h * 0.55, x + h * 0.8, base], fill=C[1])
+        d.ellipse([x - h * 0.3, base - h * 0.8, x + h * 0.3, base - h * 0.3], fill=C[1])
+        d.polygon([(x + f * h * 0.6, base - h * 0.35), (x + f * h * 0.75, base - h * 0.4),
+                   (x + f * h * 1.0, base - h * 1.0), (x + f * h * 0.88, base - h * 1.05)], fill=C[1])
+        d.ellipse([x + f * h * 0.85 - h * 0.14, base - h * 1.1, x + f * h * 0.85 + h * 0.18, base - h * 0.96], fill=C[1])
+        d.rectangle([x - h * 0.3, base - h * 0.62, x + h * 0.3, base - h * 0.45], fill=rug)
+        d.ellipse([x - h * 0.8, base - h * 0.2, x + h * 0.8, base], fill=C[0])
+        return
+    for lx in (-0.5, -0.38, 0.38, 0.5):
+        d.rectangle([x + lx * h - h * 0.04, base - h * 0.55, x + lx * h + h * 0.04, base], fill=C[0])
+    d.ellipse([x - h * 0.6, base - h * 0.85, x + h * 0.6, base - h * 0.45], fill=C[1])
+    d.ellipse([x - h * 0.28, base - h * 1.02, x + h * 0.28, base - h * 0.6], fill=C[1])
+    d.polygon([(x + f * h * 0.45, base - h * 0.7), (x + f * h * 0.62, base - h * 0.62),
+               (x + f * h * 0.86, base - h * 1.15), (x + f * h * 0.74, base - h * 1.2)], fill=C[1])
+    d.ellipse([x + f * h * 0.78 - h * 0.14, base - h * 1.26, x + f * h * 0.78 + h * 0.2, base - h * 1.1], fill=C[1])
+    d.rectangle([x - h * 0.3, base - h * 0.88, x + h * 0.3, base - h * 0.7], fill=rug)
+    d.ellipse([x - h * 0.6, base - h * 0.62, x + h * 0.6, base - h * 0.45], fill=C[0])
+
+
+def bedouin(img, x, base, h, L):
+    """A Jebeliya guide: white robe, red-checked keffiyeh."""
+    d = _D(img)
+    d.polygon([(x - h * 0.2, base), (x + h * 0.2, base), (x + h * 0.12, base - h * 0.72), (x - h * 0.12, base - h * 0.72)],
+              fill=L["robe"])
+    d.ellipse([x - h * 0.11, base - h * 0.95, x + h * 0.11, base - h * 0.72], fill=L["skin"])
+    d.polygon([(x - h * 0.14, base - h * 0.8), (x + h * 0.14, base - h * 0.8), (x + h * 0.1, base - h * 1.0),
+               (x - h * 0.1, base - h * 1.0)], fill=L["keff"])
+    d.polygon([(x - h * 0.14, base - h * 0.8), (x - h * 0.2, base - h * 0.55), (x - h * 0.1, base - h * 0.62)],
+              fill=L["keff"])
+
+
+def acacia(img, x, base, h, ramp):
+    """Acacia raddiana: a thin forked trunk under a flat layered umbrella crown."""
+    d = _D(img)
+    d.line([(x, base), (x - h * 0.06, base - h * 0.55)], fill=(70, 54, 48) if ramp[0][0] > 40 else (20, 18, 38),
+           width=max(2, int(h * 0.05)))
+    d.line([(x - h * 0.05, base - h * 0.5), (x - h * 0.3, base - h * 0.82)], fill=(70, 54, 48) if ramp[0][0] > 40 else (20, 18, 38),
+           width=max(2, int(h * 0.035)))
+    d.line([(x - h * 0.05, base - h * 0.5), (x + h * 0.22, base - h * 0.86)], fill=(70, 54, 48) if ramp[0][0] > 40 else (20, 18, 38),
+           width=max(2, int(h * 0.035)))
+    d.ellipse([x - h * 0.62, base - h * 1.02, x + h * 0.52, base - h * 0.80], fill=ramp[0])
+    d.ellipse([x - h * 0.58, base - h * 1.06, x + h * 0.40, base - h * 0.88], fill=ramp[1])
+    d.ellipse([x - h * 0.5, base - h * 1.08, x + h * 0.05, base - h * 0.96], fill=ramp[2])
+
+
+def layer_birds(lay, pts, ink):
+    for x, y, s in pts:
+        life.bird(lay, x, y, s, ink)
+    return lay
+
+
+# ---------------------------------------------------------------- the scene
+def extras(style, mo):
+    tod = style.get("tod", "noon")
+    is_night = tod == "night"
+    R, B, L = RAMPS[tod], BLD[tod], LIFE[tod]
+
+    def f(img, sc, lab, ss):
+        W, H = img.size
+        u = W / 1280.0
+        rng = np.random.default_rng(5)
+        sx, sy = sc.summit_x * W, sc.summit_y * H
+        sc.paint_base = np.asarray(img).copy()
+        lit = []
+        img = dykes(img, lab, R["dyke"], sx, sy, u)
+        # the path, huts, the summit
+        pts = camel_path(sx, sy, W, H)
+        draw_path(img, pts, L["path"], u)
+        for i in (2, 6, 10):
+            tea_hut(img, pts[i][0] + 6 * u, pts[i][1] + 2 * u, 12 * u, B, is_night, lit)
+        summit_chapel(img, sx, sy, u, B, is_night, lit)
+        # the wadi and the monastery at the lower right (poster licence: real bearing at the frame edge)
+        wtop = wadi(img, W, H, R["sand"], u)
+        monastery(img, 0.80 * W, wtop(0.80 * W) + 30 * u, 165 * u, B, R, SUN, is_night, lit, rng)
+        # pilgrims on the path (day) / the night ascent's headlamps
+        if is_night or tod == "dawn":
+            lay = mo.layer(img)
+            hl = []
+            for a, b in zip(pts[:-1], pts[1:]):
+                n = int(rng.integers(2, 6))
+                for k in range(n):
+                    t = rng.random()
+                    hl.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 1.5 * u))
+            if tod == "dawn":
+                hl = [p for p in hl if p[1] < H * 0.5][::2]
+            for k in range(14):                                   # the crowd at the summit waiting for sunrise
+                hl.append((sx - 22 * u + k * 3.2 * u, sy + 6 * u + (k % 3) * 1.2 * u))
+            night.headlamps(lay, hl)
+            img = mo.mark("headlamps", lay, img, dict(kind="blink", period_s=3, path=dict(along="Camel Path")),
+                          depth="hero")
+        else:
+            for i, (k, c) in enumerate([(4, 0), (7, 1), (11, 2)]):
+                a, b = pts[k], pts[k + 1]
+                life.person(img, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 7 * u, L["coat"][c], skin=L["skin"],
+                            face=1 if b[0] > a[0] else -1)
+        # near ground
+        ntop = near_slabs(img, W, H, R, u, rng)
+        for rx, rh in [(0.22, 46), (0.27, 30), (0.52, 38), (0.70, 28)]:
+            retama(img, rx * W, ntop(rx * W) + 6 * u, rh * u, R["shrub"], rng)
+        acacia(img, 0.11 * W, ntop(0.11 * W) + 4 * u, 120 * u, R["shrub"])
+        camel(img, 0.38 * W, ntop(0.38 * W) + 10 * u, 58 * u, L["camel"], L["rug"], face=-1)
+        camel(img, 0.46 * W, ntop(0.46 * W) + 12 * u, 46 * u, L["camel"], L["rug"], face=1, sitting=True)
+        bedouin(img, 0.415 * W, ntop(0.415 * W) + 11 * u, 50 * u, L)
+        if is_night:
+            night.glows(img, lit)
+            lay = mo.layer(img)
+            d = ImageDraw.Draw(lay)
+            for (a, b_, c, e) in lit:
+                d.rectangle([a, b_, c, e], fill=tuple(B["window"]) + (255,))
+            img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=5), depth="middle")
+            lay = mo.layer(img)
+            sky.stars(lay, lab >= T.SKY0, 100, (240, 236, 220), seed=4)
+            img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
+        else:
+            lay = mo.layer(img)
+            layer_birds(lay, [(0.74 * W, 0.16 * H, 12 * u), (0.78 * W, 0.19 * H, 9 * u), (0.82 * W, 0.15 * H, 10 * u)],
+                        L["bird"])
+            img = mo.mark("ravens", lay, img, dict(kind="cross", period_s=30, path=dict(dx=-0.5)), depth="sky")
+            lay = mo.layer(img)
+            hx, hy = pts[6][0] + 8 * u, pts[6][1] - 6 * u
+            life.smoke(lay, hx, hy, 26 * u, (236, 230, 222), seed=3)
+            img = mo.mark("tea-hut-smoke", lay, img, dict(kind="smoke", period_s=4), depth="hero")
+        return img
+    return f
+
+
+def scene():
+    return T.Scene(PEAK, **FRAME)
+
+
+def main():
+    t0 = time.time()
+    sc = scene()
+    which = sys.argv[1:] or ["app", "wall"]
+    shots = [("h12.00", DAY), ("h21.00", NIGHT), ("h06.00", DAWN)]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        for hour, st in shots:
+            mo = motion.Motion(PEAK, hour)
+            T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
+    if "wall" in which:
+        sc.cast(3840, 2400)
+        T.render(sc, DAWN, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PEAK}.png", extras(DAWN, motion.Motion(PEAK, "wall")))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
