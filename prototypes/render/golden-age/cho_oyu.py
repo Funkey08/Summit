@@ -493,7 +493,7 @@ def build(mode, W, H):
             s.p(smooth_path([(x - 4 * k, y - 10 * k), (x + 4 * k, y - 11 * k), (x + 3 * k, y - 5 * k), (x - 5 * k, y - 5 * k)]), c["yak_w"])
     mo(s, "yaks", "animals")
     for (x, y, sz, face, wh) in [(1020, 806, 0.8, 1, False), (1080, 816, 0.85, -1, True), (1150, 800, 0.75, 1, False),
-                                 (1220, 824, 0.9, 1, False), (940, 790, 0.6, -1, False), (1300, 810, 0.8, -1, True),
+                                 (1220, 824, 0.9, 1, False), (1300, 810, 0.8, -1, True),
                                  (1360, 930, 1.6, -1, False), (1490, 952, 1.75, 1, True)]:
         sz = sz * 1.18 if sz < 1.2 else sz  # mid herd at poster scale (bigger than true gives life; STYLE 12)
         yak(x, y, sz, face, wh)
