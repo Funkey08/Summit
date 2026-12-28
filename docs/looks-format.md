@@ -98,14 +98,18 @@ Night here means the designed night (moon or stars, lit windows): renders at 21:
   `{"format": "summit-trail/1", "points": [[x, y, t], ...]}` in 1280 x 820 image px, t = route
   progress 0...1 (sorted by t on load). When present it wins over the projection path: the app
   draws it through the same cover transform as the image (dashed ahead, accent walked line up to
-  the climb's progress, hiker dot at the interpolated point). Methods export it as
+  the hiker, hiker dot at the interpolated point). The climb's progress walks the WHOLE route by its
+  real t (visible and hidden stretches alike, `LookRoute.pace`): at 40% the hiker is 40% of the way up
+  even when only the top of the route shows. The dashes carry a crisp dark keyline (the same dash
+  1 pt wider underneath, 55% ink; no blur) so white dashes read on snow and pale sky. Methods export it as
   `<renders>/<peak>-trail.json`; `import_renders.py` copies it to `<peak>/trail.json`.
 - `trail-mask.png` (optional, read with `trail.json`): 1280 x 820, 8-bit grey; white = the trail
   may show, black = hidden (near ground, trees, a foreground drawn over the route). The app walks
   the route in 1 px steps and keeps only the samples on mask >= 128, so the dashes, the walked
   (accent) line and the hiker all obey the same mask pixels (a view-level luminance mask was not
-  applied in the app); the hiker is drawn only where the mask is
-  >= 128 at its point (never half-cut). Without a mask the whole route shows. Exported as
+  applied in the app). The hiker is solid where the mask is >= 128 at its point, an accent ring
+  (outlined, as Colour Block draws it behind a ridge) where it is under nearer ground inside the
+  picture, and not drawn off the picture. Without a mask the whole route shows. Exported as
   `<renders>/<peak>-trail-mask.png`, imported to `<peak>/trail-mask.png`.
 - `projection: true` without `trail.json`: the app draws the route from the mountain data's trail
   points through the image transform above (the Colour Block visible runs; no mask).
@@ -127,6 +131,15 @@ image looks.
 
 A route from the app projection (no `trail.json`) is clipped below the picture's own skyline
 (lasting jump over 8+ quarter-size rows), so it never crosses the picture's sky.
+
+Busy ground: an image look's "busy map" = pixels of the quarter-size picture (placed as the view
+places it) whose colour jumps by >= 84 (RGB sum) to the next pixel right or below (palm fronds, rock
+teeth, roofs, kites, people on a beach; `BackdropTone.busyShare` gives the share under any rect).
+By day, when the climb's printed block (readout, trail line, facts, task) sits where that share is
+>= 0.10, the block prints in one ink with a crisp 1 pt keyline in the opposite ink (`PrintKeyline`,
+four radius-0 copies, no blur) instead of the bare per-line inks. Colour Block never does (no map).
+A first try that moved the block to the calmest band made Diamond Head worse (it climbed onto the
+palms and towers, contrast 0.57 -> 0.28 of target): water ripples and beach people count as busy too.
 
 ## File format and size budget
 
@@ -154,8 +167,15 @@ Run `app/generate.sh` only when adding the `looks` resource the first time.
 `SUMMIT_SNAPSHOT_LOOK=<look id>` (`colourblock`, `pixel`, `terrain`, `golden-age`/`goldenage`,
 `silhouette`, or any manifest id) renders every `--snapshot` shot in that look;
 `SUMMIT_SNAPSHOT_PEAK=<id>` picks the plan peak; `SUMMIT_SNAPSHOT_HOUR=<h>` shifts the set-off
-time so the climb shot's in-game hour is `h`. `SUMMIT_SNAPSHOT_FRAMES=n,fps` (summit-looks/2) writes
-n PNG frames of the climb screen's scene playing at fps (clock t = i / fps).
+time so the climb shot's in-game hour is `h`. `SUMMIT_SNAPSHOT_FRAMES=n,fps[,start[,span]]`
+(summit-looks/2) writes n PNG frames of the climb screen's scene at clock t = start + i / fps, or
+t = start + i * span / n when `span` is given. A clip that loops seamlessly: every motion repeats
+after the phase's `loop` (144 s), so either time-lapse one whole loop (`n,fps,0,144`: frame n would
+equal frame 0; clouds then cross fast) or, for real-time clips, capture a sub-loop whose length every
+NON-drift period divides (kit periods 7.2/9/18 s: `80,11,0,7.2`... at 90 ms frames use n x 0.09 = a
+multiple of 9 s, e.g. `100,11.111,0` = 9 s) and accept that drifting clouds move on (they never
+seam-pop, they just don't return). `SUMMIT_NO_PRECOMPOSE=1` draws every still layer per frame (for
+timing the pre-compose).
 
 ## summit-looks/2: layered, animated looks
 
@@ -230,6 +250,14 @@ bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, or
   route (cut where the scene hides it), at the default slot = the layer just before the nearest (last)
   layer (the back layer when a phase has one layer; `layers.py default_route_slot`), masked by the
   layers above that slot.
+- `cloudsClearTitle` (optional, top level, default true): every `drift` sprite with `vx` (cloud
+  belts) is moved out of the poster title's band (canvas y 120-330) when the look loads, just below
+  it, or just above when that is the smaller move and fits (`LayeredLook.clearTitleY` = layers.py
+  `clear_title_y`); the exporter's flattened stills use the same rule, so the title is fitted to the
+  sky the clouds really leave free. `false` keeps the art's own y (clouds then cross the title).
+- Playback: the app draws each run of still layers between route/sprite slots
+  (`LayeredLook.staticRuns`) once into one image per phase (over the run's bounding box) and draws
+  that per frame instead of every layer.
 - `loop` (s): every sprite's `period` divides it, so the whole phase repeats seamlessly after
   `loop` seconds. Pick periods so that `loop` is a whole number of 90 ms GIF frames (a multiple of
   0.9 s: 9, 18, 36, 72, 144) for exact GIF loops.
