@@ -664,10 +664,11 @@ def _calm_crag_patch(p):
     if not os.path.exists(p):
         return
     im = Image.open(p).convert("RGB")
-    if im.size != (1280, 820):
+    f = im.size[0] // 1280                    # 1 for the app render, 2 for the looks export's @2x canvas
+    if im.size != (1280 * f, 820 * f) or f < 1:
         return
     a = np.asarray(im).astype(np.float32)
-    box = a[300:410, 30:160]
+    box = a[300 * f:410 * f, 30 * f:160 * f]
     L = box.mean(axis=2)
     rock = (L < np.percentile(L, 60)) & (box[..., 1] <= box[..., 0] + 6)
     if rock.sum() < 50:
@@ -675,7 +676,7 @@ def _calm_crag_patch(p):
     ref = np.median(box[rock], axis=0)
     pale = ((L > float(ref.mean()) + 20) | (box[..., 0] - box[..., 2] > 18)) & (box[..., 1] <= box[..., 0] + 10)
     box[pale] = box[pale] * 0.12 + ref * 0.88
-    a[300:410, 30:160] = box
+    a[300 * f:410 * f, 30 * f:160 * f] = box
     Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8)).save(p)
 
 

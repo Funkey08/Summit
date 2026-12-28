@@ -31,7 +31,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "looks"))
 LOOP = 72.0
 ALLOWED = [0.9, 1.8, 3.6, 4.5, 7.2, 9.0, 14.4, 18.0, 36.0, 72.0]     # divide 72 and are whole 90 ms frames
 GIF_LOOP = 7.2
-MODS = {"matterhorn": "matterhorn_ref"}
+# cycle 5 (t-details): the detailed four replay their detail-C scripts
+MODS = {"matterhorn": "matterhorn_c", "fuji": "fuji_c", "kilimanjaro": "kilimanjaro_c", "rainier": "rainier_c"}
 
 
 def q(p):
@@ -207,12 +208,17 @@ def export(peak, look_dir, trail, gif_path=None):
             return None
         p = os.path.join(scratch, base)
         orig(sc, style, m, (int(out_size[0] * ss), int(out_size[1] * ss)), ss, p, extras, log)
+        # cycle 5: keep the canvas as drawn (before any post pass such as detail C's screen print), so a sprite's
+        # alpha is cut only where later DRAWING covers it, not wherever the print changed an ink
+        import shutil
+        shutil.copy(p, p[:-4] + "-raw.png")
         saved[base.split("-")[-2] if False else base] = p
         return p
     T.render = render
     T.OUT = scratch
     mod = importlib.import_module(MODS.get(peak, peak.replace("-", "_")))
-    sys.argv = [mod.__file__, "app", "dawn"]
+    # a scene without a DAWN style is replayed for noon + night only (no dawn is invented for it)
+    sys.argv = [mod.__file__, "app"] + (["dawn"] if hasattr(mod, "DAWN") else [])
     mod.main()
     report = {}
     for mo in motion.REGISTRY:
@@ -244,7 +250,7 @@ def export(peak, look_dir, trail, gif_path=None):
                        min(0.999, round(float(rng.random()), 3))] for sl in cells]
                 ex.add_sprite("stars", cr, motion=dict(type="twinkle", period=4.5, min=0.3, max=1.0, cells=cl),
                               x=bb[0], y=bb[1], z="back")
-            final = Image.open(p).convert("RGB")
+            final = Image.open(p[:-4] + "-raw.png" if os.path.exists(p[:-4] + "-raw.png") else p).convert("RGB")
             if final.size != LY.SIZE:
                 final = final.resize(LY.SIZE, Image.LANCZOS)
             for name, frames, m in sprite_specs(mo, final, W, H, gif=g):

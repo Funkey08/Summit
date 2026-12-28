@@ -18,6 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 def _land(a):
     if LAND_MASK is not None and LAND_MASK.shape == a.shape[:2]:
         return LAND_MASK
+    if LAND_MASK is not None and (LAND_MASK.shape[0] * 2, LAND_MASK.shape[1] * 2) == a.shape[:2]:
+        # cycle 5: the looks export's @2x canvas (check.skyline there let the moon halo and sky into the land)
+        return LAND_MASK.repeat(2, axis=0).repeat(2, axis=1)
     import check
     sk = check.skyline(a)
     rows = np.arange(a.shape[0])[:, None]
@@ -135,8 +138,16 @@ def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=p
     if land is None:
         land = _land(a)
     full_land = land
-    if SCOPE is not None and SCOPE.shape == land.shape:
-        land = land & SCOPE
+    scope = SCOPE
+    if scope is not None and scope.shape != land.shape and land.shape == (scope.shape[0] * 2, scope.shape[1] * 2):
+        # cycle 5: the looks export replays the scene on the unresized @2x canvas; lift the app-size scope to it
+        # and scale the island sizes (px areas) with it
+        scope = scope.repeat(2, axis=0).repeat(2, axis=1)
+        min_px = min_px * 4
+        if soft is not None:
+            soft = (soft[0], soft[1] * 4)
+    if scope is not None and scope.shape == land.shape:
+        land = land & scope
     keep = protect(a) if protect is not None else np.zeros(land.shape, bool)
     cents = inks_of(a, land & ~keep, k)
     idx = np.zeros(land.shape, np.uint8)
@@ -150,7 +161,7 @@ def screen_print(path, k=40, min_px=12, passes=3, protect=None, land=None, log=p
     out = a.copy()
     m = land & ~keep & (idx > 0)
     out[m] = lut[idx[m]]
-    if soft is not None and SCOPE is not None:
+    if soft is not None and scope is not None and scope.shape == land.shape:
         k2, min2 = soft
         sl = full_land & ~land
         c2 = inks_of(a, sl & ~keep, k2, accents=6)
