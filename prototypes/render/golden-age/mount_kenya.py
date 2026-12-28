@@ -59,7 +59,7 @@ def build(mode, W, H):
         moon = c["moon"]
         stars(s, random.Random(41), 240, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
-        s.circle(*moon, 42, "#fbf3d6")
+        __import__("galib").moon(s, {"moon": "#fbf3d6"}, *moon, r=38, phase=0.28, tilt=-85)  # G-s1 c5: the equatorial 'boat' crescent, horns up (set stamp)
 
     # ---- far: the left valley wall's distant end, low and pale
     s.p(smooth_path([(-10, 520), (120, 470), (260, 486), (360, 520), (480, 560)], close=False)

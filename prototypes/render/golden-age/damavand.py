@@ -149,31 +149,26 @@ def build(mode, W, H):
         s.p(path(term + [(260, 720), (260, SY - 20)]), P.ink("rock", 2))
     # radial ribs and gullies from below the snow, spindle-shaped (taper at both ends), low contrast: lit ribs on the
     # sun side, darker gullies on the shade side only (no dark slashes across the lit face)
-    rg = random.Random(3)
-    for k, ang in enumerate([-46, -30, -16, 14, 28, 42]):
-        a = math.radians(ang)
-        lit_side = (ang < 0) == (lt < 0)
-        r0, r1 = 150, rg.uniform(330, 400)
-        wmax = rg.uniform(10, 16)
-        pts_l, pts_r = [], []
-        for q in range(9):
-            t = q / 8
-            r = r0 + (r1 - r0) * t
-            cx_, cy_ = SX + math.sin(a) * r * 1.25, SY + math.cos(a) * r
-            w = wmax * math.sin(math.pi * t) ** 0.7
-            pts_l.append((cx_ - math.cos(a) * w, cy_ + math.sin(a) * w * 0.3))
-            pts_r.append((cx_ + math.cos(a) * w, cy_ - math.sin(a) * w * 0.3))
-        s.p(path(pts_l + pts_r[::-1]), g.mix(P.ink("rock", 0), P.ink("rock", 1), 0.4) if lit_side else g.mix(P.ink("rock", 2), P.ink("rock", 3), 0.45))
-    # snow: a calm mantle on the upper cone with long radial tongues down the gullies (spring), blunt ends
+    # c5 (audit-c4: radial spindle ribs read as stripes fanning from the summit): two broad spur faces instead, a
+    # paler lit plane on the sun side of each spur, widening to the foothills (feet hidden)
+    for (dx0, dx1, w0, w1) in [(-70, -330, 110, 330)]:
+        sgn = 1 if lt < 0 else -1
+        a0, a1 = SX + dx0 * sgn, SX + dx1 * sgn
+        y0 = SY + 110 + abs(dx0) * 0.3
+        s.p(path([(a0, y0), (a0 + w0 * 0.5, y0 + 10), (a1 + w1 * 0.5, 720), (a1 - w1 * 0.5, 720), (a0 - w0 * 0.5, y0 + 12)]),
+            g.mix(P.ink("rock", 0), P.ink("rock", 1), 0.45))
+    # snow: a calm mantle hung from the crater rim with a few broad blunt tongues (c5: pointed fingers read as a
+    # starfish/icicles)
     snow_poly = [(x, cone(x) - 1) for x in range(int(SX - 300), int(SX + 301), 6)]
     edge = []
     a_list = list(range(60, -61, -5))
     for i, ang in enumerate(a_list):
         a = math.radians(ang)
         base_r = 104 + 20 * math.cos(a * 3.0)
-        tongue = 70 if i % 5 == 1 or i % 5 == 2 else 0
-        r = base_r + tongue * (0.9 if i % 2 else 1.0)
+        r = base_r + 24 * max(0.0, math.sin(a * 6.5 + 2.2)) ** 1.4
         edge.append((SX + math.sin(a) * r * 1.25, SY + math.cos(a) * r))
+    edge = [((p[0] + q[0] + r_[0]) / 3, (p[1] + q[1] + r_[1]) / 3) for p, q, r_ in zip([edge[0]] + edge[:-1], edge,
+                                                                                        edge[1:] + [edge[-1]])]
     snow = [(x, cone(x) - 1) for x in range(int(edge[-1][0]) + 1, int(edge[0][0]), 6)] + edge
     s.p(path(snow), P.ink("snow", 0))
     sc = s.clip(path(term + ([(1700, 720), (1700, SY - 20)] if lt < 0 else [(260, 720), (260, SY - 20)])))
@@ -278,10 +273,12 @@ def build(mode, W, H):
                 s.circle(px + q * 8 - 16, py + (q % 2) * 4, 7.6, P["flag_red"])
     with g.mark(s, "flock", "animals"):
         wool = P.ink("wall", 0) if not P.night else P.ink("wall", 2)
-        for (sx_, sy_, sc, f) in [(900, 862, 22, 1), (950, 876, 20, -1), (1010, 860, 22, 1), (980, 900, 24, 1),
-                                  (1060, 884, 20, -1), (1130, 870, 22, 1), (860, 900, 24, -1)]:
-            g.quadruped(s, P, sx_, sy_, sc, wool, kind="sheep", facing=f)
-            pass  # c3: (dark face rects were small shapes)
+        # c5: the flock varied in size and facing, three dark goats among the sheep (audit-c4: one stamp x 9)
+        for k, (sx_, sy_, sc, f) in enumerate([(900, 862, 24, 1), (950, 878, 17, -1), (1010, 858, 21, 1),
+                                               (980, 902, 26, 1), (1066, 886, 18, -1), (1130, 868, 22, 1),
+                                               (858, 900, 20, -1)]):
+            g.quadruped(s, P, sx_, sy_, sc, wool if k not in (1, 4) else P.deep("wood"),
+                        kind="sheep" if k not in (1, 4) else "goat", facing=f)
         g.quadruped(s, P, 1200, 880, 16, P.deep("wood"), kind="goat", facing=-1)
     g.person(s, P, 790, 880, 52, coat="#6a3a2a" if not P.night else P.ink("earth", 3), pack=False, light=lt)
     s.rect(800, 830, 3, 52, P.deep("wood"))           # the shepherd's crook
@@ -293,7 +290,7 @@ def build(mode, W, H):
     s.p(path([(x, lerp_pts(wall, x) + 12) for x in range(-40, 1661, 10)] +
              [(x, lerp_pts(wall, x) + 22) for x in range(1660, -41, -10)]), P.ink("stone", 2))
     s.rect(-40, 1000, 1700, 40, P.ink("meadow", 3))
-    for (tx, th) in [(1470, 420), (1530, 470), (1590, 440)]:
+    for (tx, th) in [(1500, 300), (1580, 340)]:   # c5: two poplars, lower than the cone (audit-c4: giant comb)
         g.tree(s, P, "lombardy-poplar", tx, lerp_pts(wall, tx) + 4, th, seed=tx)
     if P.night:
         with g.mark(s, "village-lights", "lights"):

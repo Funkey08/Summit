@@ -23,7 +23,9 @@ ROUTES = {
     # the Abruzzi Spur: up the shaded south-east face just inside the right skyline, over the Shoulder to the top
     "k2": [(900, 470), (905, 420), (905, 370), (895, 322), (878, 290), (856, 266), (832, 243), (806, 214), (780, 188), (746, 162)],
     # the south route: from the Bochki up the south slope to the saddle, then up the West dome (reframed 1.15x)
-    "elbrus": [(1058, 454), (1021, 394), (975, 330), (929, 275), (883, 220), (851, 189), (791, 165), (745, 149), (704, 139)],
+    # c5 (slot 3, rebuilt scene, no reframe): Barrels -> Priyut 11 -> Pastukhov rocks -> under the East dome ->
+    # saddle -> West dome (elbrus.py ROUTE x 0.8)
+    "elbrus": [(1040, 432), (1011, 387), (981, 344), (949, 299), (910, 258), (870, 230), (837, 211), (803, 197), (770, 173), (736, 154), (706, 143)],
     # the Goûter route: up the snow right of the Bossons to the Goûter ridge and the summit dome
     # c2 (rebuilt reference picture): up the Bossons serac foot and the lit Goûter face to the Dôme du Goûter
     # shoulder, then along the Bosses ridge (shade plane) to the summit dome

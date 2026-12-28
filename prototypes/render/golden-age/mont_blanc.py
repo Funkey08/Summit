@@ -39,6 +39,9 @@ TITLE_X, TITLE_Y = app_to_design(512, 287)   # the title box's corner in design 
 # the title box. The left skyline is pressed onto a plinth level so no rock enters the title box (STYLE.md 3).
 NEEDLES = [(36, 16, 16, -0.2), (98, 24, 50, 0.3), (150, 10, 22, 0.0), (206, 14, 12, -0.1), (262, 28, 42, 0.25),
            (318, 12, 20, -0.3), (378, 18, 26, -0.2), (436, 24, 34, 0.15), (520, 20, 96, -0.1)]
+# G-s1 c5 (open fault: the needles read as an even comb): the title-box clamp put every tall tip on ONE line; each
+# needle now stops a different depth under the box floor (design units), so the row rises and falls in groups
+CLAMP_DROP = [30, 0, 22, 44, 6, 36, 14, 0, 0]
 
 
 def plinth_ridge(x):
@@ -66,14 +69,14 @@ def needle_top(x):
     """Skyline with needles: straight-sided spires with an asymmetric shoulder (long rise, short drop), tips never
     inside the title box."""
     y = plinth_ridge(x)
-    for cx, hw, h, lean in NEEDLES:
+    for (cx, hw, h, lean), drop in zip(NEEDLES, CLAMP_DROP):
         u = (x - cx) / hw
         if -1 < u < 1:
             v = u - lean
             prof = max(0.0, 1 - abs(v) / (1 + lean if v < 0 else 1 - lean)) if abs(v) < 1.6 else 0.0
             tip = plinth_ridge(cx) - h
             if cx < TITLE_X:
-                tip = max(tip, TITLE_Y + 8)
+                tip = max(tip, TITLE_Y + 8 + drop)
             y = min(y, plinth_ridge(x) - (plinth_ridge(x) - tip) * prof)
     return y
 
@@ -105,11 +108,11 @@ def build(mode, W, H):
     g.sky(s, P, horizon=700)
     if P.night:
         mx, my_ = app_to_design(610, 84)
-        g.night_sky(s, P, seed=21, n=240, ymax=560, moon_xy=(mx, my_),
+        g.night_sky(s, P, seed=21, n=240, ymax=560, moon_xy=(mx, my_), moon_kw=dict(r=27, phase=1.0),
                     avoid=lambda x, y: math.hypot(x - mx, y - my_) < 80)
     else:
-        # one fair-weather cumulus right of the summit, high, outside the title box (ref-1 has a cloudy sky)
-        g.cloud(s, P, 1090, 336, 270, 34, seed=8, name="cloud-gouter", light=lt)
+        # G-s1 c5: fine-weather alto-stratus streaks right of the summit instead of the set's stamped cumulus lens
+        g.cloud(s, P, 1060, 330, 380, 30, seed=8, name="cloud-gouter", light=lt, kind="streaks")
 
     # ---- the massif body (rock), the Aiguilles in warm granite on their plinth
     sky_line = [(x, top(x)) for x in range(-10, 1621, 4)]
@@ -125,7 +128,13 @@ def build(mode, W, H):
     s.p(g.path(gr), P.ink("granite", 1))
     cid = s.clip(g.path(gr))
     s.add(f'<g clip-path="url(#{cid})">')
-    for cx, hw, h, lean in NEEDLES:   # each needle's shaded right flank, closing to a short gully under the tip
+    for ni, (cx, hw, h, lean) in enumerate(NEEDLES):   # shaded right flank, closing to a short gully under the tip
+        # c5: one stripe per needle in the deep ink read as an even comb; only the tallest needle of each group
+        # (Charmoz-Grépon, Blaitière, Plan, Midi) keeps its shaded flank (a half-step shade for the others pushed
+        # noon inks to 27 > 26, so they stay lit granite)
+        if ni not in (1, 4, 7, 8):
+            continue
+        ink = 3
         tx = cx + lean * hw
         ty = top(tx)
         rx = cx + hw
@@ -133,7 +142,7 @@ def build(mode, W, H):
         # the flank shade: full width under the tip, narrowing to a gully that runs on to the plinth's foot (a flat
         # end mid-face reads as a pennant, a full-width band to the foot as a ruled stripe)
         s.p(g.path([(tx, ty - 2), (rx + 4, top(rx + 4)), (rx + 3, ty + (pf - ty) * 0.5), (tx + hw * 0.45, pf + 4),
-                    (tx + hw * 0.15, pf + 4), (tx + 1, ty + (pf - ty) * 0.4)]), P.ink("granite", 3))
+                    (tx + hw * 0.15, pf + 4), (tx + 1, ty + (pf - ty) * 0.4)]), P.ink("granite", ink))
     # snow sits in the cols between the needles (ref-1): hung from the skyline at each col, deepest at the col and
     # tapering up both flanks, so it is cut by the silhouette and never floats as a lens
     sg = random.Random(5)
@@ -163,15 +172,27 @@ def build(mode, W, H):
     sy = top(SX)
     zz = random.Random(31)
 
-    def face(xa, xb, foot_l, foot_r, steps=6):
+    def face(xa, xb, foot_l, foot_r, steps=6, zig=7, zig_r=0):
         crest = [(x, top(x) - 2) for x in range(int(xa), int(xb) + 1, 8)]
-        ya = top(xa)
+        ya, yb = top(xa), top(xb)
+        right = []
+        if zig_r:  # c5: a stepped right edge too, so a long facet never reads as a ruled beam
+            for k in range(1, steps):
+                t = k / steps
+                right.append((xb + (foot_r - xb) * t + zz.uniform(-zig_r, zig_r) * t * (1 - t) * 2, yb + (780 - yb) * t))
         edge = []
         for k in range(steps, -1, -1):  # the left edge, from the forest back up to the crest start
             t = k / steps
-            edge.append((xa + (foot_l - xa) * t + zz.uniform(-7, 7) * t * (1 - t) * 2, ya + (780 - ya) * t))
-        return crest + [(foot_r, 780)] + edge
-    s.p(g.path(face(SX + 4, SX + 170, SX + 70, SX + 330)), P.ink("snow", 2))
+            edge.append((xa + (foot_l - xa) * t + zz.uniform(-zig, zig) * t * (1 - t) * 2, ya + (780 - ya) * t))
+        return crest + right + [(foot_r, 780)] + edge
+    # G-s1 c5 (open fault: the summit face read as one sheer wall): two spur facets hung from the crest, each
+    # running diagonally down-right from its own crest segment, with a lit spur rib between them (anchored at the
+    # skyline, never hanging mid-face); the outer facet one step lighter. (Three near-vertical faces read as a
+    # striped curtain: tried and reverted.)
+    facets = []
+    for xa, xb, fl, fr, ink, st in ((SX + 4, SX + 96, SX + 150, SX + 330, 2, 6), (SX + 128, SX + 200, SX + 400, SX + 470, 1, 5)):
+        facets.append((face(xa, xb, fl, fr, st, zig=22, zig_r=26), ink))
+        s.p(g.path(facets[-1][0]), P.ink("snow", ink))
     s.p(g.path(face(1012, 1100, 1040, 1160, 4)), P.ink("snow", 2))
     s.add("</g>")
 
@@ -184,6 +205,9 @@ def build(mode, W, H):
     tc = s.clip(g.path(tongue))
     s.add(f'<g clip-path="url(#{tc})">')
     s.p(g.path([(gx + 22, gt + 40), (gx + 90, gt), (gx + 90, 720), (gx + 34, 720)]), P.ink("snow", 1))
+    # c5: the spur facets run on over the glacier (the tongue's flat top cut them off as panels)
+    for poly, ink in facets:
+        s.p(g.path(poly), P.ink("snow", ink))
     sr = random.Random(15)
     xs = gx - 76.0
     while xs < gx + 70:

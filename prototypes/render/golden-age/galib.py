@@ -275,9 +275,18 @@ def glow(svg, x, y, R, colour, a0=0.3, steps=3):
     # circle on the ground (K2 camp, c3); the moon draws its own tight halo in `moon()`.
 
 
-def moon(svg, P, x, y, r=34, crescent=True, halo=True):
+def moon(svg, P, x, y, r=34, crescent=True, halo=True, phase=None, tilt=0.0):
     """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint halo of
-    stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient)."""
+    stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient).
+
+    c5 (set stamp: every night had the same crescent in a dark ring at the upper middle): pass `phase` (lit
+    fraction 0.12-1.0: thin crescent, half, gibbous, full) and `tilt` (degrees; the lit limb points toward -x
+    rotated by tilt, e.g. 70-90 = an equatorial 'boat' crescent) for a moon of the place; `moon_for(peak)` picks
+    phase/tilt/size/halo per scene. With phase set there is no halo unless halo="disc" (one faint disc).
+    phase=None keeps the old drawing byte-identical."""
+    if phase is not None:
+        _moon_phase(svg, P, x, y, r, phase, tilt, halo == "disc")
+        return
     if halo:   # c3: one tight crisp halo disc (no rings, no soft glow)
         svg.circle(x, y, r * 1.32, P["moon"], 'fill-opacity="0.13"')
     if crescent:
@@ -292,7 +301,42 @@ def moon(svg, P, x, y, r=34, crescent=True, halo=True):
         svg.circle(x, y, r, P["moon"])
 
 
-def night_sky(svg, P, seed, n=220, ymax=560, avoid=None, moon_xy=None):
+def _moon_phase(svg, P, x, y, r, k, tilt, halo):
+    """One flat shape for a moon of lit fraction k: the lit limb (a half circle) + the terminator (a half
+    ellipse, rx = r|2k-1|, bulging toward the limb for a crescent, away for a gibbous). No dark ring."""
+    if halo:
+        svg.circle(x, y, r * 1.25, P["moon"], 'fill-opacity="0.10"')
+    if k >= 0.97:
+        svg.circle(x, y, r, P["moon"])
+        return
+    k = max(0.1, k)
+    rx = max(0.5, r * abs(2 * k - 1))
+    sweep = 1 if k < 0.5 else 0
+    d = (f"M{x:.1f},{y - r:.1f} A{r:.1f},{r:.1f} 0 0 0 {x:.1f},{y + r:.1f} "
+         f"A{rx:.1f},{r:.1f} 0 0 {sweep} {x:.1f},{y - r:.1f} Z")
+    svg.add(f'<g transform="rotate({tilt:.1f} {x:.1f} {y:.1f})">')
+    svg.p(d, P["moon"])
+    svg.add("</g>")
+
+
+MOON_KINDS = [  # (lit fraction, tilt deg, radius scale, halo): varied so no two neighbours share one moon.
+    # c5: gibbous phases (0.6-0.9) read as eggs/potatoes at app size; use crescents, halves and full discs only
+    (0.22, 25, 0.85, False), (0.5, -15, 1.0, False), (0.4, 10, 1.05, False), (1.0, 0, 0.9, False),
+    (0.35, 60, 0.9, False), (1.0, 0, 0.75, "disc"), (0.15, -40, 0.8, False), (0.3, 200, 1.0, False),
+]
+
+
+def moon_for(peak, latitude=None):
+    """Per-scene moon parameters (dict for moon(**...)): phase/tilt/size from the peak id (stable), so the set's
+    nights stop sharing one crescent. Near the equator (|latitude| < 15) the crescent lies on its back (tilt ~80)."""
+    h = sum((i + 1) * ord(c) for i, c in enumerate(peak))
+    k, tilt, rs, halo = MOON_KINDS[h % len(MOON_KINDS)]
+    if latitude is not None and abs(latitude) < 15 and k < 0.6:
+        tilt = -80 if latitude >= 0 else -100  # lit limb down toward the set sun: horns up (a 'boat')
+    return dict(phase=k, tilt=tilt, r=34 * rs, halo=halo)
+
+
+def night_sky(svg, P, seed, n=220, ymax=560, avoid=None, moon_xy=None, moon_kw=None):
     """Stars (marked) + the moon. Sparkle stars and all stars brighter than half are kept out of the title box."""
     g = random.Random(seed)
     with mark(svg, "stars", "stars"):
@@ -309,7 +353,7 @@ def night_sky(svg, P, seed, n=220, ymax=560, avoid=None, moon_xy=None):
                 svg.p(f"M{x - 7},{y} L{x},{y - 1.2} L{x + 7},{y} L{x},{y + 1.2} Z "
                       f"M{x},{y - 7} L{x + 1.2},{y} L{x},{y + 7} L{x - 1.2},{y} Z", P["star"], f'fill-opacity="{a * 0.8:.2f}"')
     if moon_xy:
-        moon(svg, P, *moon_xy)
+        moon(svg, P, *moon_xy, **(moon_kw or {}))
 
 
 def title_box(W=1600, H=1025):
@@ -340,10 +384,69 @@ def belt(svg, P, y, x0=-60, x1=1660, h=46, seed=1, light=-1, fill_to=None, name=
                 x += w * g.uniform(0.55, 0.8)
 
 
-def cloud(svg, P, cx, cy, w, h, seed, name, light=-1, tone=0):
-    """One poster cumulus (no circle construction visible), marked. tone 0 = near/bright, 1 = far/greyer."""
+def cloud(svg, P, cx, cy, w, h, seed, name, light=-1, tone=0, kind="cumulus"):
+    """One poster cloud, marked. tone 0 = near/bright, 1 = far/greyer.
+
+    c5 (set stamp: one flat-bottomed cumulus lens in 8 of 11 reviewed scenes): pick a `kind` per place/weather:
+      "cumulus" - the old single mass (default, byte-identical);
+      "tower"   - a building cumulus: 2-3 masses stacked and stepping toward the light (tropics, afternoon
+                  mountains), the upper ones drawn first so the lower mass hides their undersides;
+      "street"  - a fair-weather cloud street: 3-5 puffs shrinking and greying toward the horizon (wide valleys,
+                  plains, sea skies); `w` is the street's length, `h` the nearest puff's height;
+      "streaks" - alto-stratus/cirrus bands: 2-4 long thin tapered streaks staggered in height, the top one lit
+                  (Alps in fine weather, deserts, polar skies); no rounded top at all.
+    """
+    g = random.Random(seed * 7919 + 13)
+    lit, under = P.ink("cloud", tone), P.ink("cloud", tone + 2)
     with mark(svg, name, "clouds"):
-        return cloud_mass(svg, cx, cy, w, h, seed, P.ink("cloud", tone), P.ink("cloud", tone + 2), light=light)
+        if kind == "tower":
+            nt = g.choice([2, 3])
+            parts = []
+            for i in range(nt):
+                f = 1 - 0.28 * i
+                parts.append((cx - light * w * 0.12 * i + g.uniform(-0.05, 0.05) * w, cy - h * 0.62 * i * g.uniform(0.9, 1.1),
+                              w * f * g.uniform(0.55, 0.7) if i else w, h * (1.05 if i else 1.0), seed * 31 + i))
+            d = None
+            for (px, py, pw, ph, sd) in reversed(parts):
+                d = cloud_mass(svg, px, py, pw, ph, sd, lit, under, light=light, aspect=1.15)
+            return d
+        if kind == "street":
+            n = g.choice([3, 4, 5])
+            x = cx - w / 2
+            d = None
+            for i in range(n):
+                f = 1 - 0.55 * i / max(1, n - 1)
+                pw = h * g.uniform(2.6, 3.6) * f
+                t = min(1, tone + (1 if i >= n // 2 else 0))
+                d = cloud_mass(svg, x + pw / 2, cy + h * 0.35 * i, pw, h * f, seed * 17 + i,
+                               P.ink("cloud", t), P.ink("cloud", t + 2), light=light)
+                x += pw + w / n * g.uniform(0.15, 0.4)
+            return d
+        if kind == "streaks":
+            # c5 review: 4 equal streaks at equal spacing read as a ladder of lenses; now 2-3 streaks in an
+            # echelon (each lower one shifted downwind and much shorter), uneven gaps, wavy undersides
+            n = g.choice([2, 3])
+            d = None
+            yy, xs = cy, cx - w / 2
+            for i in range(n):
+                L = w * (1.0, g.uniform(0.5, 0.65), g.uniform(0.25, 0.38))[i]
+                x0 = xs
+                th = h * g.uniform(0.34, 0.46) * (1 - 0.18 * i)
+                ph = g.uniform(0, 6)
+                m = 28
+                top, bot = [], []
+                for k in range(m + 1):
+                    t = k / m
+                    env = math.sin(math.pi * t ** 0.8) ** 0.7 * (1 - 0.4 * t)  # blunt head, long thinning tail
+                    bump = 0.75 + 0.35 * max(0.0, math.cos(t * L / 46.0 + ph)) ** 2  # broad billows on the top only
+                    top.append((x0 + L * t, yy - th * env * bump))
+                    bot.append((x0 + L * t, yy + th * env * (0.25 + 0.15 * math.sin(t * 11 + ph * 2))))
+                d = smooth_path(top + bot[::-1])
+                svg.p(d, P.ink("cloud", min(2, tone + (0 if i == 0 else 1))))
+                yy += h * g.uniform(0.75, 1.4)
+                xs += -light * L * g.uniform(0.25, 0.45)
+            return d
+        return cloud_mass(svg, cx, cy, w, h, seed, lit, under, light=light)
 
 
 # ======================================================================== water

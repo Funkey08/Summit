@@ -23,7 +23,7 @@ import galib as g  # noqa: E402
 PEAK = "kosciuszko"
 SX, SY = 1000.0, 300.0          # summit (62 % of the width)
 REF_SUM = (545.0, 352.0)
-KX, KY = 1.9, 2.6
+KX, KY = 1.9, 2.15   # c5: was 2.6 (the stretch made the dome read as a pyramid); summit height kept
 REF_DOME = [(40, 430), (100, 412), (150, 404), (200, 400), (260, 392), (330, 382), (400, 370), (450, 361), (500, 354), (545, 352), (590, 354),
             (630, 360), (670, 371), (710, 386), (750, 399), (790, 407), (840, 404), (900, 398), (960, 396), (1010, 398)]
 DOME = [(SX + (x - REF_SUM[0]) * KX, SY + (y - REF_SUM[1]) * KY) for x, y in REF_DOME]
@@ -45,8 +45,8 @@ def top(x):
 
 # palettes: autumn straw-gold snow grass (meadow), grey-olive dome (hill), silver granite (granite/stone)
 OVER = {
-    "noon": dict(meadow=g.ramp_from("#b09c58", spread=0.26), hill=g.ramp_from("#7c7a54", spread=0.24), granite=g.ramp_from("#a8a6a0"),
-                 far=g.ramp_from("#8c9ab8", n=3), broadleaf=g.ramp_from("#7c8a62"), earth=g.ramp_from("#8a7058"),
+    "noon": dict(meadow=g.ramp_from("#98965e", spread=0.26), hill=g.ramp_from("#767a5a", spread=0.24), granite=g.ramp_from("#a8a8a4"),
+                 far=g.ramp_from("#8c9ab8", n=3), broadleaf=g.ramp_from("#7c8a62"), earth=g.ramp_from("#7a6a58"),
                  water=g.ramp_from("#6a9ab8")),
     "night": dict(meadow=["#3a3c68", "#2c305a", "#22264c", "#181c40"], hill=["#5a6098", "#4a5088", "#3a4074", "#2c325e"],
                   granite=["#8a8ec4", "#6a6ea6", "#4c5086", "#363a6a"], far=["#767eb4", "#6a72a8", "#5e669c"],
@@ -62,22 +62,36 @@ def tor(s, P, x, y, r, seed, lt):
     """A granite tor: two to four ROUNDED blocks stacked and leaning (woolsack weathering), each a soft lump in the
     shade ink with a lit cap toward the sun (ref-1, ref-5)."""
     q = random.Random(seed)
-    n = q.randint(2, 4)
+    n = q.randint(1, 3) if r > 12 else 1
     cy = y
     for k in range(n):
         rr = r * (1 - 0.18 * k) * q.uniform(0.85, 1.1)
-        cx = x + q.uniform(-0.35, 0.35) * r
-        ax, ay = rr * q.uniform(1.15, 1.5), rr * q.uniform(0.7, 0.9)
-        block = g.smooth_path([(cx - ax, cy), (cx - ax * 0.9, cy - ay * 0.7), (cx - ax * 0.3, cy - ay), (cx + ax * 0.5, cy - ay * 0.92),
-                               (cx + ax, cy - ay * 0.4), (cx + ax * 0.95, cy)])
+        cx = x + q.uniform(-0.45, 0.45) * r
+        ax, ay = rr * q.uniform(1.0, 1.7), rr * q.uniform(0.6, 1.05)
+        # c5 (audit-c4: 'macarons'): each block its own seeded outline -- a blunt slab, a tilted lump or a rounded
+        # wedge -- sunk into the heath (flat foot), never the same lens
+        kind = q.choice(("slab", "lump", "wedge"))
+        if kind == "slab":
+            pts = [(cx - ax, cy), (cx - ax * 0.95, cy - ay * 0.75), (cx - ax * 0.4, cy - ay * q.uniform(0.9, 1.05)),
+                   (cx + ax * 0.6, cy - ay * q.uniform(0.85, 1.0)), (cx + ax, cy - ay * 0.55), (cx + ax * 0.97, cy)]
+        elif kind == "lump":
+            pts = [(cx - ax * 0.9, cy), (cx - ax, cy - ay * 0.45), (cx - ax * 0.55, cy - ay * 0.95), (cx + ax * 0.1, cy - ay),
+                   (cx + ax * 0.75, cy - ay * 0.7), (cx + ax, cy - ay * 0.2), (cx + ax * 0.85, cy)]
+        else:
+            sk = q.choice((-1, 1))
+            pts = [(cx - ax, cy), (cx - ax * 0.8 * (1 if sk > 0 else 0.6), cy - ay * (0.5 if sk > 0 else 0.95)),
+                   (cx + sk * ax * 0.2, cy - ay), (cx + ax * (0.8 if sk > 0 else 0.6), cy - ay * (0.95 if sk > 0 else 0.5)),
+                   (cx + ax, cy)]
+        block = g.smooth_path(pts)
         s.p(block, P.ink("granite", 2))
         lx = -1 if lt < 0 else 1
-        # the lit cap runs past the block's outline and is clipped to it, so no shade sliver is left along the top
-        # (those slivers were the scene's speck source); blocks overlap (step < 1) so no gap opens between them
         bid = s.clip(block)
         s.add(f'<g clip-path="url(#{bid})">')
-        s.p(g.path([(cx + lx * ax * 1.3, cy - ay * 0.5), (cx + lx * ax * 0.5, cy - ay * 1.4), (cx - lx * ax * 0.5, cy - ay * 1.4),
-                    (cx - lx * ax * 0.15, cy - ay * 0.62), (cx + lx * ax * 0.45, cy - ay * 0.4)]), P.ink("granite", 0))
+        # lit facet: the sun-side top plane, cut by one slanted terminator (not an oval highlight)
+        s.p(g.path([(cx + lx * ax * 1.3, cy + ay * 0.1), (cx + lx * ax * 1.3, cy - ay * 1.4), (cx - lx * ax * q.uniform(0.0, 0.4), cy - ay * 1.4),
+                    (cx + lx * ax * q.uniform(0.15, 0.4), cy - ay * 0.35), (cx + lx * ax * 0.55, cy + ay * 0.1)]), P.ink("granite", 1))
+        s.p(g.path([(cx + lx * ax * 1.3, cy - ay * 0.6), (cx + lx * ax * 0.6, cy - ay * 1.4), (cx - lx * ax * 0.2, cy - ay * 1.4),
+                    (cx + lx * ax * 0.3, cy - ay * 0.78)]), P.ink("granite", 0))
         s.add("</g>")
         cy -= ay * q.uniform(0.8, 0.92)
 
@@ -210,11 +224,17 @@ def build(mode, W, H):
     cid = s.clip(g.path(dome))
     s.add(f'<g clip-path="url(#{cid})">')
     # lit western face (sun from the left): a broad plane from the skyline left of the summit down to the foot
-    s.p(g.path([(x, top(x) - 2) for x in range(int(DOME[0][0]), int(SX - 30), 6)] + [(SX - 30, SY - 2), (SX - 70, SY + 70),
-                (SX - 180, 520), (SX - 300, 600), (DOME[0][0], 600)]), P.ink("hill", 0))
-    # shade face on the right: from the summit down toward Rawson Pass (one broad plane, its top a curve)
-    s.p(g.path([(x, top(x) - 2) for x in range(int(SX + 30), int(SX + 384), 6)] + [(SX + 420, 600),
-                (SX + 200, 600), (SX + 110, SY + 110)]), P.ink("hill", 2))
+    # c5 (audit-c4: 'a pyramid with a triangular lit face and a straight shade split'): soft broad planes whose
+    # terminators are long curves following the dome's roundness
+    def bez(p0, p1, p2, n=14):
+        return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                 (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in [i / n for i in range(n + 1)]]
+    s.p(g.path([(x, top(x) - 2) for x in range(int(DOME[0][0]), int(SX - 40), 6)] +
+               bez((SX - 40, top(SX - 40) - 2), (SX - 70, SY + 200), (SX - 340, 600)) + [(DOME[0][0], 600)]), P.ink("hill", 0))
+    # shade face on the right: from the summit's east shoulder, its terminator bowed out like the dome's flank
+    s.p(g.path([(x, top(x) - 2) for x in range(int(SX + 40), int(SX + 384), 6)] + [(SX + 420, 600)] +
+               bez((SX + 150, 600), (SX + 70, SY + 170), (SX + 40, top(SX + 40) - 2))), P.ink("hill", 2))
+    # (c5: a mid-tone swell band across the lit face was tried and read as a stripe; the two curved planes suffice)
     # spring drifts on the lee (east) slope (ref-4): a shallow cornice mantle hung from the skyline right of the
     # summit with two blunt tongues down the hollows -- the purest white in the picture
     sn = P.ink("snow", 0)
@@ -227,7 +247,7 @@ def build(mode, W, H):
     s.add("</g>")
     # the summit's own granite: a tor knot on the top and a lower one on each shoulder, standing on the skyline,
     # with the walkers who made it (ref-1, ref-5: the summit is a low granite crown, people on it all summer)
-    for (x, r, sd) in [(SX - 18, 18, 61), (SX - 170, 15, 63)]:
+    for (x, r, sd) in [(SX - 18, 18, 61), (SX - 170, 15, 63), (SX + 26, 12, 65), (SX - 96, 11, 67)]:
         tor(s, P, x, top(x) + r * 0.45, r, sd, lt)
     if not night:
         with g.mark(s, "summit-walkers", "people"):
@@ -253,10 +273,12 @@ def build(mode, W, H):
     val = [(560, 600), (800, 572), (1000, 560), (1200, 552), (1340, 530), (1640, 520)]
     s.p(g.smooth_path([(400, 640)] + val + [(1640, 760), (400, 760)]), P.ink("meadow", 1))
     s.p(g.smooth_path([(700, 640), (900, 612), (1100, 600), (1300, 580), (1640, 566), (1640, 760), (700, 760)]), P.ink("meadow", 0))
-    # the young Snowy: a thin creek winding across the bowl (one smooth ribbon, broken by bog)
+    # the young Snowy (c5, audit-c4: 'a ruled ribbon'): not seen as a stream from here -- a few broken glints of
+    # water among the bog and boulders, each a short blunt lens
     with g.mark(s, "creek", "water"):
-        cr = [(620, 640), (760, 628), (880, 636), (1000, 624), (1140, 630), (1260, 616)]
-        s.p(g.smooth_path(cr + [(px + 4, py + 5) for px, py in cr[::-1]]), P.ink("water", 1))
+        for (cx, cy, ww) in [(660, 638, 34), (800, 630, 22), (930, 634, 40), (1090, 626, 26), (1210, 620, 30)]:
+            s.p(g.smooth_path([(cx - ww, cy), (cx - ww * 0.4, cy - 3.2), (cx + ww * 0.5, cy - 2.6), (cx + ww, cy + 0.5),
+                               (cx + ww * 0.3, cy + 3.4), (cx - ww * 0.5, cy + 3)]), P.ink("water", 1))
     for k, (x, y, r) in enumerate([(700, 624, 9), (1080, 604, 10), (1500, 566, 11)]):
         tor(s, P, x, y, r, 40 + k, lt)
 
@@ -308,7 +330,7 @@ def build(mode, W, H):
         s.p(g.smooth_path([(x - w * 0.7, y - w * 0.2), (x - w * 0.2, y - w * 0.4), (x + w * 0.2, y - w * 0.38), (x - w * 0.1, y - w * 0.22)]),
             P.ink("meadow", 0))
     # big near tors at the left and right foot
-    for (x, y, r, sd) in [(150, 900, 58, 21), (330, 860, 34, 22), (1180, 880, 44, 23), (1320, 940, 64, 24)]:
+    for (x, y, r, sd) in [(150, 900, 58, 21), (330, 860, 34, 22), (1180, 880, 44, 38), (1320, 940, 64, 36)]:
         tor(s, P, x, y, r, sd, lt)
     # the alpine herbfield: billy buttons (yellow globes on stems) and silver snow daisies, in drifts by the path
     hf = random.Random(17)
@@ -339,11 +361,12 @@ def build(mode, W, H):
             kangaroo(s, P, 1010, 930, 1.5, facing=-1)
         g.birds(s, P, [(840, 236), (884, 220)], s=14, name="eagles")
     # ---------------- framing at the right: a snow gum on the near slope (they grow just below; poster licence),
-    # kept to the right edge so it frames the view instead of taking a third of it
-    snow_gum(s, P, 1560, 1040, 480, 5, night)
+    # kept low at the right edge (c5, audit-c4: its crown covered the dome's right shoulder and the walkway's top):
+    # the crown now stays below Etheridge's skyline and right of the walkway
+    snow_gum(s, P, 1556, 1040, 380, 5, night)
     with g.mark(s, "rosellas", "birds"):
-        rosella(s, 1500, 548, 1.4, facing=-1, night=night)
-        rosella(s, 1408, 566, 1.3, facing=1, night=night)
+        rosella(s, 1446, 650, 1.3, facing=-1, night=night)
+        rosella(s, 1540, 644, 1.2, facing=1, night=night)
 
     if night:
         # the lookout's lamp and walkers' torches on the walkway (it is walked at night for sunrise)
