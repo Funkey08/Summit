@@ -1,0 +1,409 @@
+"""Ben Nevis from Corpach (Annat shore) across the head of Loch Linnhe, as a terrain screen-print poster.
+
+references/ben-nevis/notes.md + ref-1..6: a heavy whaleback 3-4x wider than tall, flat summit plateau sloping
+gently right, Carn Dearg a step on its left shoulder, Meall an t-Suidhe's smooth olive dome in front; dull
+grey-brown above ~700 m, olive-brown heather and deer grass below; spring snow streaks in the gullies (May,
+ref-1). The calm sea loch mirrors it; on the far shore a thin bright strip of white harled houses with grey
+slate roofs (Caol, Inverlochy, Fort William) over dark birch; Cow Hill's conifer blocks. Near: shingle and
+weed shore, gorse with yellow flowers, pink thrift, the rusting Corpach wreck at left, one birch at the right.
+_culture/notes.md: Highland cattle, the West Highland line (the Jacobite: black loco, maroon coaches).
+
+Motion layers (each its own function, see MOTION): cloud drift, loch shimmer, steam from the train, gulls.
+
+Run: TERRAIN_OUT=<dir> nice uv run --with numpy --with pillow --with scipy --with tifffile --with imagecodecs \
+     --with pyproj python ben_nevis.py [app] [wall]
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import terrain as T  # noqa: E402
+
+FRAME = dict(fov=27.0, exag=1.3, summit_x=0.58, summit_y=0.27)
+# the loch level from a point on the head of Loch Linnhe between Corpach and Caol
+T.PEAKS["ben-nevis"]["water"] = dict(T.PEAKS["ben-nevis"]["water"], probe=(56.8335, -5.1200))
+
+LAND = dict(
+    treeline=420, forest_slope=30, grass_slope=89, grass_below=900,
+    # May (ref-1): snow lies only in the high gullies and on the plateau rim
+    snow=dict(line=1140, amp=60, wavelength_m=500, slope_lo=30, slope_max=44, slope_m_per_deg=18,
+              sun_az=200, aspect_m=120, seed=4),
+    haze_km=[3.0, 6.0, 9.0], lake_tol=3.4, lake_max_m=6000, mode=9, min_area=1200,
+    flat_tone={2: 1}, refl_fit=0.93,
+    # heather/deer-grass light and shade as a few broad slopes, not camouflage (box vote over 5% of the width)
+    shade_clean=dict(area=0.03, elong=3.0, lit_area=0.02, mats=[T.GRASS, T.ROCK]),
+    tone_smooth=dict(k=0.05, mats=[T.ROCK]),
+    # poster licence (fuji.py): Meall an t-Suidhe and the foothills squeezed, the freed rows given to the loch
+    squash=(0.44, 0.45, True),
+)
+
+# night: the moonlit heather slopes as one calm ink (light/shade patches read as camouflage at night)
+LAND_NIGHT = dict(LAND, flat_tone={T.FOREST: 1, T.GRASS: 1})
+
+DAY = dict(
+    # a bright May morning after rain: cool blue sky with high fair cumulus, sun from the south-west
+    sun_az=215, sun_alt=42, tone_edges=[0.55, 0.84],
+    sky=[(232, 236, 236), (212, 224, 232), (184, 208, 228), (156, 190, 222), (130, 172, 214),
+         (108, 154, 204), (90, 138, 196), (76, 124, 188)],
+    sky_grad=[(232, 236, 234), (188, 210, 228), (118, 162, 212), (70, 116, 186)], sky_stops=[0, 0.1, 0.45, 1],
+    haze=(176, 192, 206), haze_amt=[0.0, 0.18, 0.32, 0.45], snow_haze=0.12,
+    pal=dict(snow=[(196, 204, 222), (232, 236, 244), (250, 250, 248)],
+             rock=[(92, 88, 96), (128, 120, 118), (166, 156, 146)],          # dull grey-brown andesite
+             forest=[(34, 58, 44), (46, 72, 50), (62, 88, 56)],              # birch/plantation
+             grass=[(88, 92, 60), (120, 116, 70), (156, 146, 88)]),          # olive-brown heather/deer grass
+    water=(70, 98, 124), water_mix=0.32, water_dark=0.92, ripple=(232, 238, 240),
+    ink=dict(shingle=[(104, 96, 88), (138, 128, 114), (78, 70, 66)], weed=(92, 82, 46), grass=(98, 126, 62),
+             gorse=[(44, 66, 40), (64, 88, 46)], gorse_fl=(246, 206, 52), thrift=(232, 150, 176),
+             birch_bark=(232, 230, 222), birch_mark=(60, 56, 56), birch_leaf=[(78, 112, 52), (116, 148, 64)],
+             hull=(44, 40, 44), hull_rust=(158, 82, 46), hull_band=(230, 226, 214), cabin=(220, 216, 204),
+             cabin_dark=(62, 60, 66), mast=(54, 52, 58),
+             harl=(244, 242, 234), harl_shade=(200, 202, 206), slate=(84, 88, 100), spire=(110, 112, 120),
+             loco=(30, 30, 34), coach=(118, 34, 42), coach_roof=(70, 70, 74), steam=(244, 244, 240),
+             cattle=(176, 92, 48), cattle_dark=(118, 58, 34), horn=(232, 220, 190),
+             gull=(248, 248, 246), cloud=[(250, 250, 248), (214, 222, 232)], window=None),
+)
+
+NIGHT = dict(DAY, stars=True, n_stars=100, moon=(170.0, 30.0, 10.0), moon_xy=(0.70, 0.10), moon_light=False,
+             lights=dict(n=60, clusters=7, dmin=1500, dmax=6500, hmax=80, slope_max=8, radius=34, seed=4,
+                         colour=(255, 200, 120), glow=(70, 60, 90)))
+NIGHT = T.moonlit_indigo(NIGHT)
+NIGHT["moon_path_style"] = "shimmer"
+NIGHT["ink"] = dict(DAY["ink"],
+                    shingle=[(26, 26, 54), (40, 40, 74), (18, 18, 40)], weed=(30, 30, 50), grass=(24, 30, 56),
+                    gorse=[(12, 14, 34), (22, 26, 52)], gorse_fl=(120, 116, 110), thrift=(96, 80, 120),
+                    birch_bark=(150, 150, 190), birch_mark=(20, 20, 44), birch_leaf=[(14, 16, 38), (26, 30, 62)],
+                    hull=(14, 14, 32), hull_rust=(60, 42, 64), hull_band=(130, 130, 170), cabin=(120, 122, 166),
+                    cabin_dark=(20, 20, 44), mast=(20, 20, 42),
+                    harl=(120, 124, 170), harl_shade=(80, 82, 130), slate=(30, 32, 64), spire=(40, 42, 80),
+                    loco=(10, 10, 24), coach=(52, 30, 60), coach_roof=(26, 26, 50), steam=(150, 150, 196),
+                    cattle=(70, 50, 70), cattle_dark=(40, 30, 50), horn=(150, 146, 170),
+                    gull=(170, 170, 210), cloud=[(120, 118, 180), (90, 90, 150)], window=(255, 206, 128))
+
+DUSK = dict(DAY, sun_az=300, sun_alt=5, tone_edges=[0.35, 0.65],
+            sky_grad=[(252, 206, 160), (236, 170, 150), (150, 140, 180), (70, 80, 140)], sky_stops=[0, 0.12, 0.45, 1],
+            haze=(200, 160, 170), haze_amt=[0.0, 0.16, 0.3, 0.42],
+            pal=dict(snow=[(170, 150, 190), (240, 198, 190), (255, 228, 208)],
+                     rock=[(82, 62, 92), (126, 86, 104), (178, 116, 112)],
+                     forest=[(36, 36, 60), (48, 46, 70), (62, 56, 78)],
+                     grass=[(84, 66, 80), (124, 88, 88), (172, 116, 96)]),
+            water=(96, 90, 140), water_mix=0.38, ripple=(252, 220, 196))
+DUSK["ink"] = dict(DAY["ink"], shingle=[(70, 56, 70), (96, 76, 84), (50, 40, 56)], grass=(70, 70, 64),
+                   gorse=[(36, 38, 50), (54, 54, 60)], cloud=[(252, 214, 190), (210, 160, 170)],
+                   harl=(250, 220, 200), slate=(80, 70, 96))
+
+
+def _fl(a):
+    if isinstance(a, (list, tuple)):
+        return [_fl(b) for b in a] if isinstance(a, list) else tuple(_fl(b) for b in a)
+    if isinstance(a, np.generic):
+        return a.item()
+    return a
+
+
+class _Draw:
+    """ImageDraw with numpy scalars converted to Python numbers (PIL on Python 3.14 rejects np.float64)."""
+
+    def __init__(self, img):
+        self.d = ImageDraw.Draw(img)
+
+    def __getattr__(self, name):
+        fn = getattr(self.d, name)
+
+        def g(xy, *a, **k):
+            k = {kk: (tuple(int(c) for c in vv) if kk == "fill" and isinstance(vv, (tuple, list, np.ndarray)) else
+                      _fl(vv)) for kk, vv in k.items()}
+            return fn(_fl(list(xy) if not isinstance(xy, list) else xy), *[_fl(x) for x in a], **k)
+        return g
+
+
+def far_shore(lab, H, W):
+    """Per column the first water row (the far shore line), smoothed; H where no water."""
+    from scipy import ndimage as ndi
+    wat = lab == T.WATER_L
+    anyc = wat.any(axis=0)
+    top = np.where(anyc, np.argmax(wat, axis=0), H).astype(np.float32)
+    return ndi.median_filter(top, size=max(3, W // 60), mode="nearest")
+
+
+# ---------------------------------------------------------------- still layers
+def town_strip(img, shore, ink, ss, rng):
+    """Caol / Inverlochy / Fort William: a thin bright line of white harled houses with slate roofs over a dark
+    band of birch, in clusters with gaps (fields between), a church spire; ~6 px houses at the app size."""
+    W, H = img.size
+    d = _Draw(img)
+    u = W / 1280.0
+    x = 0.0
+    while x < W:
+        run = u * rng.uniform(40, 140)
+        if rng.random() < 0.35:                        # a gap: fields / shore woods
+            x += run * 0.7
+            continue
+        xe = min(W, x + run)
+        xx = x
+        while xx < xe:
+            col = int(min(W - 1, xx))
+            sy = shore[col]
+            if sy >= H - 2:
+                xx += u * 6
+                continue
+            w = u * rng.uniform(4.0, 9.0)
+            h = u * rng.uniform(3.0, 5.0)
+            base = sy - u * 1.0
+            d.rectangle([xx, base - h, xx + w, base], fill=ink["harl"])
+            d.rectangle([xx + w * 0.6, base - h, xx + w, base], fill=ink["harl_shade"])
+            d.polygon([(xx - u * 0.5, base - h), (xx + w + u * 0.5, base - h), (xx + w - u, base - h - u * 2.2),
+                       (xx + u, base - h - u * 2.2)], fill=ink["slate"])
+            xx += w + u * rng.uniform(0.5, 3.0)
+        x = xe
+    return img
+
+
+def spire(img, x, shore_y, ink, ss):
+    W, H = img.size
+    u = W / 1280.0
+    d = _Draw(img)
+    b = shore_y - u
+    d.rectangle([x - u * 2.5, b - u * 9, x + u * 2.5, b], fill=ink["harl"])
+    d.polygon([(x - u * 2.5, b - u * 9), (x + u * 2.5, b - u * 9), (x, b - u * 20)], fill=ink["spire"])
+
+
+def train(img, x0, shore_y, ink, ss, cars=5):
+    """The Jacobite on the West Highland line along the far shore: black loco, maroon coaches, steam."""
+    W, H = img.size
+    u = W / 1280.0
+    d = _Draw(img)
+    b = shore_y - u * 1.0
+    x = x0
+    d.rectangle([x, b - u * 4.5, x + u * 12, b], fill=ink["loco"])
+    d.rectangle([x + u * 1, b - u * 7, x + u * 3, b - u * 4.5], fill=ink["loco"])
+    d.rectangle([x + u * 8, b - u * 7, x + u * 12, b - u * 4], fill=ink["loco"])
+    x += u * 13
+    for _ in range(cars):
+        d.rectangle([x, b - u * 5, x + u * 13, b], fill=ink["coach"])
+        d.rectangle([x, b - u * 5.8, x + u * 13, b - u * 5], fill=ink["coach_roof"])
+        x += u * 14
+    return img
+
+
+def layer_steam(img, x0, shore_y, ink, phase=0.0):
+    """Motion: the loco's steam plume (puffs drift back along the train and fade)."""
+    W, H = img.size
+    u = W / 1280.0
+    d = _Draw(img)
+    for i in range(5):
+        r = u * (2.5 + 1.4 * i)
+        cx = x0 + u * 2 + u * 7 * i + u * 7 * phase
+        cy = shore_y - u * (10 + 3.2 * i)
+        d.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 0.8], fill=ink["steam"])
+    return img
+
+
+def wreck(img, x, base, s, ink):
+    """The Corpach wreck (Golden Harvest): black hull with rust, white band, wheelhouse, a mast with stays."""
+    d = _Draw(img)
+    hull = [(x - s * 1.0, base - s * 0.55), (x + s * 0.95, base - s * 0.62), (x + s * 0.80, base - s * 0.08),
+            (x - s * 0.82, base)]
+    d.polygon(hull, fill=ink["hull"])
+    d.polygon([(x - s * 0.95, base - s * 0.42), (x + s * 0.9, base - s * 0.48), (x + s * 0.86, base - s * 0.36),
+               (x - s * 0.9, base - s * 0.30)], fill=ink["hull_rust"])
+    d.polygon([(x - s * 1.0, base - s * 0.55), (x + s * 0.95, base - s * 0.62), (x + s * 0.94, base - s * 0.57),
+               (x - s * 0.99, base - s * 0.50)], fill=ink["hull_band"])
+    d.rectangle([x + s * 0.1, base - s * 0.95, x + s * 0.55, base - s * 0.58], fill=ink["cabin"])
+    d.rectangle([x + s * 0.15, base - s * 0.88, x + s * 0.5, base - s * 0.80], fill=ink["cabin_dark"])
+    d.rectangle([x + s * 0.05, base - s * 1.0, x + s * 0.6, base - s * 0.95], fill=ink["hull"])
+    d.line([(x - s * 0.35, base - s * 0.55), (x - s * 0.30, base - s * 1.9)], fill=ink["mast"], width=max(2, int(s * 0.04)))
+    d.line([(x - s * 0.30, base - s * 1.9), (x - s * 0.95, base - s * 0.56)], fill=ink["mast"], width=max(1, int(s * 0.012)))
+    d.line([(x - s * 0.30, base - s * 1.9), (x + s * 0.3, base - s * 0.96)], fill=ink["mast"], width=max(1, int(s * 0.012)))
+    d.line([(x - s * 0.55, base - s * 1.45), (x - s * 0.05, base - s * 1.45)], fill=ink["mast"], width=max(1, int(s * 0.03)))
+
+
+def shore(img, ink, ss, rng, top_frac=0.90):
+    """Near shingle shore with a weed line, rough grass verge at the bottom, gorse mounds and thrift."""
+    W, H = img.size
+    d = _Draw(img)
+    y0 = top_frac * H
+    pts = [(-10, y0 + H * 0.01)]
+    for i in range(41):
+        x = i / 40 * W
+        pts.append((x, y0 + H * (0.006 * math.sin(i * 0.9) + 0.004 * math.sin(i * 2.3))))
+    pts += [(W + 10, H + 10), (-10, H + 10)]
+    d.polygon(pts, fill=ink["shingle"][1])
+    # weed line at the tide edge and darker wet shingle
+    d.polygon([(p[0], p[1]) for p in pts[1:42]] + [(p[0], p[1] + H * 0.008) for p in reversed(pts[1:42])],
+              fill=ink["weed"])
+    for _ in range(int(260 * W / 2560)):
+        x = rng.uniform(0, W)
+        y = rng.uniform(y0 + H * 0.02, H)
+        r = H * rng.uniform(0.002, 0.005) * (0.6 + (y - y0) / (H - y0))
+        d.ellipse([x - r * 1.4, y - r, x + r * 1.4, y + r * 0.6], fill=ink["shingle"][rng.integers(0, 3, 1)[0] % 3 and 2 or 0])
+    # grass verge bottom-right rising
+    d.polygon([(0.55 * W, H + 5), (0.62 * W, H - H * 0.03), (0.78 * W, H - H * 0.055), (W + 5, H - H * 0.07),
+               (W + 5, H + 5)], fill=ink["grass"])
+    return img
+
+
+def gorse(img, x, base, w, ink, rng):
+    d = _Draw(img)
+    for i in range(5):
+        cx = x + (i - 2) / 2 * w * 0.35
+        r = w * rng.uniform(0.25, 0.35)
+        d.ellipse([cx - r, base - r * 1.3, cx + r, base + r * 0.3], fill=ink["gorse"][i % 2])
+    for _ in range(int(w * 0.6)):
+        a = rng.uniform(math.pi, 2 * math.pi)
+        rr = rng.uniform(0.1, 0.55) * w
+        fx, fy = x + rr * math.cos(a), base - w * 0.25 + rr * 0.6 * math.sin(a)
+        f = max(1.5, w * 0.02)
+        d.ellipse([fx - f, fy - f, fx + f, fy + f], fill=ink["gorse_fl"])
+
+
+def thrift(img, x, base, s, ink):
+    d = _Draw(img)
+    d.ellipse([x - s, base - s * 0.5, x + s, base + s * 0.3], fill=ink["gorse"][1])
+    for k in range(5):
+        fx = x + (k - 2) * s * 0.35
+        d.ellipse([fx - s * 0.18, base - s * 0.85, fx + s * 0.18, base - s * 0.5], fill=ink["thrift"])
+
+
+def birch(img, x, base, h, ink, rng):
+    """Downy birch at the right edge: white bark with dark marks, a loose drooping crown in two greens."""
+    d = _Draw(img)
+    tw = h * 0.025
+    d.polygon([(x - tw, base), (x + tw, base), (x + tw * 0.4 - h * 0.03, base - h * 0.95),
+               (x - tw * 0.4 - h * 0.03, base - h * 0.95)], fill=ink["birch_bark"])
+    for k in range(9):
+        y = base - h * rng.uniform(0.08, 0.8)
+        d.rectangle([x - tw - h * 0.03 * (base - y) / h, y, x + tw * 0.3, y + h * 0.008], fill=ink["birch_mark"])
+    for i in range(34):
+        cx = x - h * 0.03 + rng.normal(0, h * 0.11)
+        cy = base - h * rng.uniform(0.42, 1.0)
+        r = h * rng.uniform(0.025, 0.05)
+        d.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 2.0], fill=ink["birch_leaf"][i % 2])
+
+
+def cattle(img, x, base, s, ink, face=1):
+    """A shaggy Highland cow: rust-red body, fringe, wide pale horns."""
+    d = _Draw(img)
+    d.rounded_rectangle([x - s * 0.7, base - s * 0.8, x + s * 0.6, base - s * 0.3], radius=s * 0.2, fill=ink["cattle"])
+    for lx in (-0.55, -0.35, 0.3, 0.45):
+        d.rectangle([x + lx * s, base - s * 0.35, x + lx * s + s * 0.1, base], fill=ink["cattle_dark"])
+    hx = x + face * s * 0.75
+    d.ellipse([hx - s * 0.22, base - s * 0.85, hx + s * 0.22, base - s * 0.45], fill=ink["cattle"])
+    d.line([(hx - s * 0.4, base - s * 0.95), (hx - s * 0.1, base - s * 0.8), (hx + s * 0.1, base - s * 0.8),
+            (hx + s * 0.4, base - s * 0.95)], fill=ink["horn"], width=max(1, int(s * 0.07)))
+    d.chord([hx - s * 0.22, base - s * 0.85, hx + s * 0.22, base - s * 0.55], 180, 360, fill=ink["cattle_dark"])
+
+
+# ---------------------------------------------------------------- motion layers
+MOTION = {
+    "clouds": dict(kind="drift", period_s=300, path="cumulus drift right over the plateau, wraps", fn="layer_clouds"),
+    "loch_shimmer": dict(kind="shimmer", period_s=5, path="engine ripples / moon shimmer flicker in place",
+                         fn="terrain.render water"),
+    "steam": dict(kind="puff", period_s=3, path="train steam puffs drift back and fade", fn="layer_steam"),
+    "gulls": dict(kind="fly", period_s=25, path="two herring gulls glide left over the loch", fn="layer_gulls"),
+}
+
+
+def layer_clouds(img, sc, ink, lab, phase=0.0):
+    """Fair cumulus behind the plateau (right) and one over the Mamores (left, low); title sky kept calm."""
+    W, H = img.size
+    arr0 = np.asarray(img).copy()
+    sky = lab >= T.SKY0
+    d = _Draw(img)
+    rng = np.random.default_rng(21)
+    for cx, cy, cw in [(0.86, 0.22, 0.20), (0.30, 0.33, 0.12)]:
+        cx = ((cx + phase) % 1.2) * W
+        base = cy * H
+        x = cx - cw * W / 2
+        while x < cx + cw * W / 2:
+            q = max(0.0, 1 - abs((x - cx) / (cw * W / 2)))
+            r = cw * W * rng.uniform(0.07, 0.14) * (0.4 + q ** 0.35)
+            d.ellipse([x - r, base - r * 1.3, x + r, base + r * 0.25], fill=ink["cloud"][0])
+            x += r * rng.uniform(0.7, 1.1)
+        d.rectangle([cx - cw * W / 2, base - 2, cx + cw * W / 2, base + 0.006 * H], fill=ink["cloud"][1])
+    arr = np.asarray(img).copy()
+    arr[~sky] = arr0[~sky]                             # clouds stay behind the land
+    return Image.fromarray(arr, "RGB")
+
+
+def layer_gulls(img, ink, pts):
+    d = _Draw(img)
+    for x, y, s in pts:
+        d.line([(x - s, y - s * 0.3), (x - s * 0.4, y - s * 0.4), (x, y)], fill=ink["gull"], width=max(1, int(s * 0.18)))
+        d.line([(x, y), (x + s * 0.4, y - s * 0.4), (x + s, y - s * 0.3)], fill=ink["gull"], width=max(1, int(s * 0.18)))
+
+
+def layer_windows(img, shore, ink, rng):
+    """Night: lit windows along the town strip (60-80% of houses), warm points just above the shore line."""
+    if not ink.get("window"):
+        return img
+    W, H = img.size
+    u = W / 1280.0
+    d = _Draw(img)
+    for x in np.arange(0, W, u * 5):
+        sy = shore[int(x)]
+        if sy >= H - 2 or rng.random() > 0.55:
+            continue
+        y = sy - u * rng.uniform(2.0, 4.0)
+        d.rectangle([x, y, x + u * 1.6, y + u * 1.4], fill=ink["window"])
+    return img
+
+
+# ---------------------------------------------------------------- the scene
+def extras(style):
+    ink = style["ink"]
+    night = bool(style.get("stars"))
+
+    def f(img, sc, lab, ss):
+        W, H = img.size
+        u = W / 1280.0
+        rng = np.random.default_rng(7)
+        img = layer_clouds(img, sc, ink, lab)
+        sc.paint_base = np.asarray(img).copy()
+        sh = far_shore(lab, H, W)
+        img = town_strip(img, sh, ink, ss, rng)
+        sp_x = int(0.74 * W)
+        spire(img, sp_x, sh[sp_x], ink, ss)
+        tx = int(0.18 * W)
+        train(img, tx, sh[tx + int(40 * u)], ink, ss)
+        if not night:
+            img = layer_steam(img, tx, sh[tx + int(40 * u)], ink)
+        img = layer_windows(img, sh, ink, np.random.default_rng(3))
+        img = shore(img, ink, ss, rng)
+        wreck(img, 0.13 * W, 0.955 * H, 0.085 * W, ink)
+        for gx, gw in [(0.36, 0.05), (0.48, 0.035), (0.70, 0.06)]:
+            gorse(img, gx * W, 0.99 * H, gw * W, ink, rng)
+        for tx_, ty_ in [(0.27, 0.95), (0.31, 0.97), (0.56, 0.96), (0.62, 0.985)]:
+            thrift(img, tx_ * W, ty_ * H, 0.008 * W, ink)
+        cattle(img, 0.82 * W, 0.965 * H, 0.03 * W, ink, face=-1)
+        cattle(img, 0.875 * W, 0.975 * H, 0.026 * W, ink, face=-1)
+        birch(img, 0.975 * W, 1.0 * H, 0.52 * H, ink, np.random.default_rng(5))
+        if not night:
+            layer_gulls(img, ink, [(0.42 * W, 0.62 * H, 0.012 * W), (0.47 * W, 0.6 * H, 0.009 * W)])
+        return img
+    return f
+
+
+def main():
+    t0 = time.time()
+    sc = T.Scene("ben-nevis", fov=FRAME["fov"], exag=FRAME["exag"], summit_x=FRAME["summit_x"],
+                 summit_y=FRAME["summit_y"], dmax_km=60, d0=0.5)
+    sc.lake = 1.6                                  # sea level in GLO-30 (the probe hit a 3 m tidal flat)
+    which = sys.argv[1:] or ["app", "wall"]
+    if "app" in which:
+        sc.cast(2560, 1640)
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/ben-nevis-h12.00-app.png", extras(DAY))
+        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/ben-nevis-h21.00-app.png", extras(NIGHT))
+        print(f"app done {time.time() - t0:.0f}s")
+    if "wall" in which:
+        sc.cast(3840, 2400)
+        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/ben-nevis.png", extras(DUSK))
+    print(f"total {time.time() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
