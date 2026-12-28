@@ -165,20 +165,30 @@ def build(mode, W, H):
     xs = [x for x, _ in CRAGS_D if 1074 <= x <= 1540]
     cliff_top = [(x, sky_y(CRAGS_D, x) - 1) for x in xs]
     cliff_bot = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs]
-    s.p(path(cliff_top + cliff_bot[::-1]), c["rock_sh"] if lit_left else c["rock"])
-    # columns: broad lit buttresses with narrow shaded joints, each running the whole height of the band
+    s.p(path(cliff_top + cliff_bot[::-1]), c["rock"])
+    # c-5 (crop vs ref-6: even vertical strips read as a barcode): irregular buttresses of varied width, each a lit
+    # face toward the light and a shaded recess on its far side, leaning a little, running the band's full height;
+    # a broken ledge across the lower third
     cg = random.Random(5)
-    x = 1104
-    while x < 1520:
-        w = cg.uniform(22, 44)
-        yt = sky_y(CRAGS_D, x) - 2
-        yb = yt + cliff_h(x)
-        s.p(path([(x, yt + 1), (x + w * 0.8, yt + 1), (x + w * 0.74, yb), (x + 2, yb)]),
-            c["rock"] if lit_left else c["rock_sh"])
-        s.p(path([(x, yt + 1), (x + w * 0.3, yt + 1), (x + w * 0.24, yb), (x + 2, yb)]),
-            c["rock_lit"] if lit_left else c["rock"])
-        x += w + cg.uniform(3, 8)
-    scree = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs if x <= 1470]
+    x = 1080
+    while x < 1530:
+        w = cg.uniform(34, 78)
+        lean = cg.uniform(-10, 10)
+        yt = sky_y(CRAGS_D, x) - 4
+        yb = foot_line(x + w * 0.5) + 2
+        split = cg.uniform(0.5, 0.7)
+        if lit_left:
+            s.p(path([(x, yt), (x + w * split, yt), (x + w * split + lean, yb), (x + lean * 0.6, yb)]), c["rock_lit"])
+            s.p(path([(x + w * 0.8, yt), (x + w, yt), (x + w + lean, yb), (x + w * 0.66 + lean, yb)]), c["rock_sh"])
+        else:
+            s.p(path([(x + w * (1 - split), yt), (x + w, yt), (x + w + lean, yb), (x + w * (1 - split) + lean, yb)]),
+                c["rock_lit"])
+            s.p(path([(x, yt), (x + w * 0.2, yt), (x + w * 0.34 + lean, yb), (x + lean, yb)]), c["rock_sh"])
+        x += w + cg.uniform(2, 6)
+    for (lx0, lx1) in []:  # (ledges crossing the recesses read as crosses)
+        pts = [(x, foot_line(x) - 0.3 * cliff_h(x)) for x in range(lx0, lx1 + 1, 10)]
+        s.p(path(pts + [(x, y + 6) for x, y in pts[::-1]]), c["rock_sh"])
+    scree = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs if x <= 1470 and cliff_h(x) > 8]
     s.p(path(scree + [(x, y + 12) for x, y in scree[::-1]]), c["scree"])
     s.p(path([(x, y + 10) for x, y in scree] + [(x, y + 15) for x, y in scree[::-1]]),
         c["road"])
