@@ -492,7 +492,7 @@ def build(mode, W, H):
               fade=lambda x, y: min(1.0, max(0.0, (abs(x - 696) - 420) / 140.0)))   # the calm foot stays plain
     # reeds in the shallows (fine dark strokes), mostly at the two ends of the bank; a low stand mid-way
     kj.reeds(s, 1130, 1260, bank_y, J["reed"], J["reed2"], 31, h=(18, 40), step=(7, 15))
-    kj.reeds(s, 560, 700, bank_y, J["reed"], J["reed2"], 32, h=(10, 20), step=(12, 26))
+    kj.reeds(s, 600, 660, bank_y, J["reed"], J["reed2"], 32, h=(8, 15), step=(14, 26))   # a sparse low stand (calm foot)
     kj.reeds(s, -10, 130, bank_y, J["reed"], J["reed2"], 33, h=(22, 46), step=(7, 14))
     # embankment stones: a bead row along the water at both corners (Hasui src-19), bigger toward the viewer
     kj.shore_stones(s, -10, 230, lambda x: bank_y(x) + 4, J["stone"], 41, size=(9, 15))
