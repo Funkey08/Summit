@@ -193,10 +193,8 @@ struct AtlasSheet: View {
             }
             HStack(alignment: .center, spacing: 12) {
                 Button { close() } label: {
-                    HStack(spacing: 5) {
-                        Text("Put away").font(Typo.body(12.5, .semibold))
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
-                    }
+                    // "Cancel" (no chevron): closes the sheet without starting; Esc does the same.
+                    Text("Cancel").font(Typo.body(12.5, .semibold))
                     .foregroundStyle(PlanForm.ink)
                     .padding(.vertical, 3)
                     .overlay(alignment: .bottom) {
@@ -208,8 +206,8 @@ struct AtlasSheet: View {
                 .buttonStyle(PressableStyle())
                 .focused($focus, equals: .close)
                 .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Put the sheet away")
-                .help("Put the sheet away (Esc)")
+                .accessibilityLabel("Cancel and close the climb sheet")
+                .help("Cancel: close the sheet without starting (Esc)")
                 Spacer(minLength: 12)
                 Text("Set off \(f.setOff) · top \(f.topMarked)")
                     .formLabel(size: 10.5)
@@ -293,10 +291,11 @@ struct AtlasSheet: View {
             .background(Rectangle().fill(Palette.accent))
             .fixedSize()
             .contentShape(Rectangle())
-            // Keyboard focus: a printed 2 pt ink border on the block's own edge (keeps the form's right column edge).
+            // Keyboard focus: an accent ring 3 pt outside the block (selection elsewhere is a flush ink
+            // ring, so focus and selection never look alike).
             .overlay {
                 if focused(.begin) {
-                    Rectangle().strokeBorder(PlanForm.ink, lineWidth: 2)
+                    Rectangle().strokeBorder(Palette.accent, lineWidth: 1.5).padding(-4.5)
                 }
             }
         }
@@ -348,22 +347,24 @@ struct TapedPoster: View {
     }
 }
 
-/// The Atlas card's printed affordance: a small paper slip on the card ("Plan this climb ↗"),
-/// accent while the card is hovered.
+/// The Atlas card's printed affordance: a small paper slip on the card ("Poster & plan" with an
+/// expand mark: it opens a larger poster and the climb's settings). While the card is hovered the
+/// slip fills with ink (paper type), so the cue never uses accent type that would compete with Begin.
 struct CardOpenSlip: View {
     var lifted: Bool
 
     var body: some View {
-        HStack(spacing: 5) {
-            Text("Plan this climb").formLabel(PlanForm.ink, size: 10)
-            Image(systemName: "arrow.up.right").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(PlanForm.ink)
+        let ink = lifted ? PlanForm.paper : PlanForm.ink
+        HStack(spacing: 6) {
+            Text("Poster & plan").formLabel(ink, size: 10)
+            Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 8.5, weight: .bold)).foregroundStyle(ink)
         }
         .padding(.horizontal, 8)
         .frame(height: 22)
         .background {
             ZStack {
                 Rectangle().fill(Color.black.opacity(0.28)).offset(x: 2, y: 2)
-                Rectangle().fill(lifted ? Palette.accent : PlanForm.paper)
+                Rectangle().fill(lifted ? PlanForm.ink : PlanForm.paper)
             }
         }
         .accessibilityHidden(true)

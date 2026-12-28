@@ -427,6 +427,14 @@ struct RoutePanel: View {
                                 MainActor.assumeIsolated { if value != cardHiker { cardHiker = value } }
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            // Hovered: a printed 2 pt ink outline round the picture (with the lift and
+                            // the ink-filled slip) says the whole card is the button.
+                            .overlay {
+                                if lifted {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(PlanForm.ink, lineWidth: 2)
+                                }
+                            }
                             .overlay(alignment: slipRight ? .bottomTrailing : .bottomLeading) {
                                 CardOpenSlip(lifted: lifted).padding(.horizontal, 10).padding(.bottom, 10)
                             }
