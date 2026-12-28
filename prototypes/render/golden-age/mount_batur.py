@@ -169,7 +169,24 @@ def build(mode, W, H):
                 P.ink("hill", 2))
         s.add("</g>")
     # ---- far shore: Toya Bungkah and Songan as one low band of roofs, shore trees, hot-spring pavilions
-    for (x0, x1, h, seed) in [(820, 1010, 10, 11), (1120, 1330, 9, 12)]:
+    # c5: small irregular roof clusters at slightly different heights, trees between (far_town read as a row of lumps)
+    fr_ = random.Random(14)
+    for (cx_, n_) in [(838, 3), (905, 4), (985, 2), (1150, 4), (1236, 3), (1310, 2)]:
+        lift = fr_.uniform(0, 9)
+        if lift > 2:  # the clusters set higher sit on a low green knoll (drawn first, roofs on it)
+            s.p(smooth_path([(cx_ - n_ * 14, SHORE + 4), (cx_ - n_ * 6, SHORE + 2 - lift), (cx_ + n_ * 12, SHORE + 2 - lift),
+                             (cx_ + n_ * 20, SHORE + 4)]), P.ink("hill", 2))
+        x_ = cx_ - n_ * 9
+        for j in range(n_):
+            w_ = fr_.uniform(14, 22)
+            h_ = w_ * 0.45
+            yb_ = SHORE + 3 - lift - fr_.uniform(0, 4)
+            s.p(path([(x_, yb_), (x_, yb_ - h_ * 0.5), (x_ + w_ * 0.5, yb_ - h_), (x_ + w_, yb_ - h_ * 0.5), (x_ + w_, yb_)]),
+                P.ink("stone", 0) if j % 2 == 0 else P.ink("brick", 0))
+            s.p(path([(x_ + w_ * 0.5, yb_ - h_), (x_ + w_, yb_ - h_ * 0.5), (x_ + w_, yb_), (x_ + w_ * 0.6, yb_)]),
+                P.ink("stone", 1) if j % 2 == 0 else P.ink("brick", 1))
+            x_ += w_ + fr_.uniform(2, 8)
+    for (x0, x1, h, seed) in []:
         g.far_town(s, P, x0, x1, SHORE + 2, h, seed=seed)
     tr = random.Random(5)
     for k in range(22):
