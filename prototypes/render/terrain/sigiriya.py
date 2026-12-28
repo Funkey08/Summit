@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
+from tlib import motion  # noqa: E402
 
 FRAME = dict(fov=44.0, exag=1.0, summit_x=0.60, summit_y=0.33)
 
@@ -128,6 +129,17 @@ class _Draw:
                       _fl(vv)) for kk, vv in k.items()}
             return fn(_fl(list(xy) if not isinstance(xy, list) else xy), *[_fl(x) for x in a], **k)
         return g
+
+
+def _mark(mo, name, img, draw, spec, depth, clip=None):
+    """Draw one moving thing into its own RGBA layer and register it (tlib.motion, STYLE.md sec. 10)."""
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    draw(lay)
+    if clip is not None:
+        a = np.asarray(lay).copy()
+        a[~clip, 3] = 0
+        lay = Image.fromarray(a, "RGBA")
+    return mo.mark(name, lay, img, spec, depth=depth)
 
 
 def _poly_mask(W, H, pts):
@@ -451,7 +463,7 @@ def layer_clouds(img, sc, ink, phase=0.0):
     W, H = img.size
     d = _Draw(img)
     rng = np.random.default_rng(21)
-    for cx, cy, cw in [(0.88, 0.25, 0.16), (0.30, 0.37, 0.10)]:
+    for cx, cy, cw in [(0.30, 0.40, 0.10)]:
         cx = ((cx + phase) % 1.2) * W
         base = cy * H
         x = cx - cw * W / 2
@@ -464,11 +476,11 @@ def layer_clouds(img, sc, ink, phase=0.0):
     return img
 
 
-def layer_glints(img, sc, ink, g0, phase=0.0):
+def layer_glints(img, sc, ink, g0, phase=0.0, target=None):
     W, H = img.size
     arr = np.asarray(img)
     wat = np.all(np.abs(arr.astype(int) - np.array(ink["water"])) < 3, axis=2)
-    d = _Draw(img)
+    d = _Draw(target if target is not None else img)
     rng = np.random.default_rng(31 + int(phase * 10))
     ys, xs = np.nonzero(wat)
     if len(ys) == 0:
@@ -508,11 +520,21 @@ def layer_lamps(img, sc, ink, lamps):
         arr[y0:y1, x0:x1] = arr[y0:y1, x0:x1] * (1 - k) + np.array(ink["lamp_glow"]) * k * 0 + \
             np.array(ink["lamp"]) * k * 0.6 + arr[y0:y1, x0:x1] * k * 0.4
     img = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    return img
+
+
+def layer_lamp_heads(lay, ink, lamps):
+    """Motion: the lamp heads (twinkle); posts and glow stay in the still."""
+    d = _Draw(lay)
+    for x, y, r in lamps:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=ink["lamp"])
+
+
+def lamp_posts(img, ink, lamps):
     d = _Draw(img)
     for x, y, r in lamps:
         post = (y + 2.2 * r) + 9 * r
         d.rectangle([x - 0.3 * r, y, x + 0.3 * r, post], fill=ink["trunk"])
-        d.ellipse([x - r, y - r, x + r, y + r], fill=ink["lamp"])
     return img
 
 
@@ -559,14 +581,17 @@ def paint_far_forest(img, sc, ink, ss):
 
 
 # ---------------------------------------------------------------- the scene
-def extras(style):
+def extras(style, mo=None):
     ink = style["ink"]
     night = bool(style.get("stars"))
+    mo = mo or motion.Motion("sigiriya", "x")
 
     def f(img, sc, lab, ss):
         W, H = img.size
         img = clear_smear(img, sc, lab, ss, style)
-        img = layer_clouds(img, sc, ink) if not night else img
+        if not night:
+            img = _mark(mo, "clouds", img, lambda lay: layer_clouds(lay, sc, ink),
+                        dict(kind="drift", period_s=240, path=dict(dx=0.08)), "sky")
         img = paint_far_forest(img, sc, ink, ss)
         img = paint_rock(img, sc, ink, ss)
         img = paint_skirt(img, sc, ink, ss)
@@ -601,8 +626,8 @@ def extras(style):
             y = g0 + (H - g0) * et
             egret_standing(d, ex * W, y, 0.035 * H, ink, face=1 if ex < 0.5 else -1)
         # framing: a big rain tree at the right edge, a palm and frangipani at the left foot
-        palm(d, 0.965 * W, H * 1.01, 0.66 * H, ink, np.random.default_rng(4), lean=-0.10)
-        palm(d, 0.915 * W, H * 1.01, 0.50 * H, ink, np.random.default_rng(6), lean=-0.16)
+        palm(d, 0.965 * W, H * 1.01, 0.56 * H, ink, np.random.default_rng(4), lean=-0.10)
+        palm(d, 0.915 * W, H * 1.01, 0.44 * H, ink, np.random.default_rng(6), lean=-0.16)
         frangipani(d, 0.06 * W, H * 1.01, 0.30 * H, ink, np.random.default_rng(2))
         for fx, fy in []:
             cx, cy = fx * W, fy * H
@@ -616,8 +641,12 @@ def extras(style):
                 d.ellipse([px - 0.005 * H, py - 0.005 * H, px + 0.005 * H, py + 0.005 * H], fill=ink["frangi"])
                 d.ellipse([px - 0.0018 * H, py - 0.0018 * H, px + 0.0018 * H, py + 0.0018 * H],
                           fill=ink["frangi_eye"])
-        img = layer_glints(img, sc, ink, g0)
-        img = layer_egrets(img, sc, ink)
+        img = _mark(mo, "pool-glints", img, lambda lay: layer_glints(img, sc, ink, g0, target=lay),
+                    dict(kind="glint", period_s=4), "water")
+        # day: egrets crossing; night: flying foxes (fruit bats) leaving the rock, dark on the indigo sky
+        img = _mark(mo, "flying-foxes" if night else "egrets", img,
+                    lambda lay: layer_egrets(lay, sc, dict(ink, egret=(14, 12, 30)) if night else ink),
+                    dict(kind="cross", period_s=30, path=dict(dx=0.6, dy=-0.02)), "hero")
         if night:
             lamps = []
             for t in (0.05, 0.16, 0.36, 0.7):
@@ -626,6 +655,9 @@ def extras(style):
                     lamps.append((vx + s * (0.012 * W + 0.16 * W * t * 1.05), y - (0.01 + 0.05 * t) * H,
                                   0.0025 * H + 0.006 * H * t))
             img = layer_lamps(img, sc, ink, lamps)
+            img = lamp_posts(img, ink, lamps)
+            img = _mark(mo, "lamps", img, lambda lay: layer_lamp_heads(lay, ink, lamps),
+                        dict(kind="twinkle", period_s=3), "foreground")
         _ = sx
         return img
     return f
@@ -638,13 +670,17 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/sigiriya-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/sigiriya-h21.00-app.png", extras(NIGHT))
+        for hour, st in (("h12.00", DAY), ("h21.00", NIGHT)):
+            mo = motion.Motion("sigiriya", hour)
+            T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/sigiriya-{hour}-app.png", extras(st, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "dawn" in which:
         if sc.W != 2560:
             sc.cast(2560, 1640)
-        T.render(sc, DAWN, LAND, (1280, 820), 2, f"{T.OUT}/sigiriya-h06.00-app.png", extras(DAWN))
+        mo = motion.Motion("sigiriya", "h06.00")
+        T.render(sc, DAWN, LAND, (1280, 820), 2, f"{T.OUT}/sigiriya-h06.00-app.png", extras(DAWN, mo))
+        mo.save(T.OUT, scale_to=(1280, 820))
     if "wall" in which:
         sc.cast(3840, 2400)
         T.render(sc, DAY, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/sigiriya.png", extras(DAY))

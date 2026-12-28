@@ -23,8 +23,9 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
+from tlib import motion  # noqa: E402
 
-FRAME = dict(fov=27.0, exag=1.3, summit_x=0.58, summit_y=0.27)
+FRAME = dict(fov=27.0, exag=1.3, summit_x=0.62, summit_y=0.27)
 # the loch level from a point on the head of Loch Linnhe between Corpach and Caol
 T.PEAKS["ben-nevis"]["water"] = dict(T.PEAKS["ben-nevis"]["water"], probe=(56.8335, -5.1200))
 
@@ -73,6 +74,9 @@ NIGHT = dict(DAY, stars=True, n_stars=100, moon=(170.0, 30.0, 10.0), moon_xy=(0.
                          colour=(255, 200, 120), glow=(70, 60, 90)))
 NIGHT = T.moonlit_indigo(NIGHT)
 NIGHT["moon_path_style"] = "shimmer"
+NIGHT["ripple_every"] = 150                    # fewer ripple dashes at night (check.py specks)
+NIGHT.pop("lights", None)                     # layer_windows lights the town strip itself (engine dots were specks)
+NIGHT["shimmer_alpha"] = 0.1                  # a fainter moon shimmer (its dashes counted as specks)
 NIGHT["ink"] = dict(DAY["ink"],
                     shingle=[(26, 26, 54), (40, 40, 74), (18, 18, 40)], weed=(30, 30, 50), grass=(24, 30, 56),
                     gorse=[(12, 14, 34), (22, 26, 52)], gorse_fl=(120, 116, 110), thrift=(96, 80, 120),
@@ -119,6 +123,17 @@ class _Draw:
                       _fl(vv)) for kk, vv in k.items()}
             return fn(_fl(list(xy) if not isinstance(xy, list) else xy), *[_fl(x) for x in a], **k)
         return g
+
+
+def _mark(mo, name, img, draw, spec, depth, clip=None):
+    """Draw one moving thing into its own RGBA layer and register it (tlib.motion, STYLE.md sec. 10)."""
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    draw(lay)
+    if clip is not None:
+        a = np.asarray(lay).copy()
+        a[~clip, 3] = 0
+        lay = Image.fromarray(a, "RGBA")
+    return mo.mark(name, lay, img, spec, depth=depth)
 
 
 def far_shore(lab, H, W):
@@ -236,10 +251,10 @@ def shore(img, ink, ss, rng, top_frac=0.90):
     # weed line at the tide edge and darker wet shingle
     d.polygon([(p[0], p[1]) for p in pts[1:42]] + [(p[0], p[1] + H * 0.008) for p in reversed(pts[1:42])],
               fill=ink["weed"])
-    for _ in range(int(260 * W / 2560)):
+    for _ in range(int(110 * W / 2560)):
         x = rng.uniform(0, W)
-        y = rng.uniform(y0 + H * 0.02, H)
-        r = H * rng.uniform(0.002, 0.005) * (0.6 + (y - y0) / (H - y0))
+        y = rng.uniform(y0 + H * 0.02, 0.925 * H)
+        r = H * rng.uniform(0.003, 0.006) * (0.6 + (y - y0) / (H - y0))
         d.ellipse([x - r * 1.4, y - r, x + r * 1.4, y + r * 0.6], fill=ink["shingle"][rng.integers(0, 3, 1)[0] % 3 and 2 or 0])
     # grass verge bottom-right rising
     d.polygon([(0.55 * W, H + 5), (0.62 * W, H - H * 0.03), (0.78 * W, H - H * 0.055), (W + 5, H - H * 0.07),
@@ -253,7 +268,7 @@ def gorse(img, x, base, w, ink, rng):
         cx = x + (i - 2) / 2 * w * 0.35
         r = w * rng.uniform(0.25, 0.35)
         d.ellipse([cx - r, base - r * 1.3, cx + r, base + r * 0.3], fill=ink["gorse"][i % 2])
-    for _ in range(int(w * 0.6)):
+    for _ in range(int(w * 0.6) if ink.get("window") is None else 0):
         a = rng.uniform(math.pi, 2 * math.pi)
         rr = rng.uniform(0.1, 0.55) * w
         fx, fy = x + rr * math.cos(a), base - w * 0.25 + rr * 0.6 * math.sin(a)
@@ -309,13 +324,12 @@ MOTION = {
 
 
 def layer_clouds(img, sc, ink, lab, phase=0.0):
-    """Fair cumulus behind the plateau (right) and one over the Mamores (left, low); title sky kept calm."""
+    """Fair cumulus behind the plateau (right) and one over the Mamores (left, low); title sky kept calm.
+    Drawn into a transparent layer; the caller clips it to the sky (clouds stay behind the land)."""
     W, H = img.size
-    arr0 = np.asarray(img).copy()
-    sky = lab >= T.SKY0
     d = _Draw(img)
     rng = np.random.default_rng(21)
-    for cx, cy, cw in [(0.86, 0.22, 0.20), (0.30, 0.33, 0.12)]:
+    for cx, cy, cw in [(0.87, 0.36, 0.16), (0.30, 0.355, 0.10)]:
         cx = ((cx + phase) % 1.2) * W
         base = cy * H
         x = cx - cw * W / 2
@@ -325,9 +339,7 @@ def layer_clouds(img, sc, ink, lab, phase=0.0):
             d.ellipse([x - r, base - r * 1.3, x + r, base + r * 0.25], fill=ink["cloud"][0])
             x += r * rng.uniform(0.7, 1.1)
         d.rectangle([cx - cw * W / 2, base - 2, cx + cw * W / 2, base + 0.006 * H], fill=ink["cloud"][1])
-    arr = np.asarray(img).copy()
-    arr[~sky] = arr0[~sky]                             # clouds stay behind the land
-    return Image.fromarray(arr, "RGB")
+    return img
 
 
 def layer_gulls(img, ink, pts):
@@ -344,7 +356,7 @@ def layer_windows(img, shore, ink, rng):
     W, H = img.size
     u = W / 1280.0
     d = _Draw(img)
-    for x in np.arange(0, W, u * 5):
+    for x in np.arange(0, W, u * 7):
         sy = shore[int(x)]
         if sy >= H - 2 or rng.random() > 0.55:
             continue
@@ -354,36 +366,45 @@ def layer_windows(img, shore, ink, rng):
 
 
 # ---------------------------------------------------------------- the scene
-def extras(style):
+def extras(style, mo=None):
     ink = style["ink"]
     night = bool(style.get("stars"))
+    mo = mo or motion.Motion("ben-nevis", "x")
 
     def f(img, sc, lab, ss):
         W, H = img.size
         u = W / 1280.0
         rng = np.random.default_rng(7)
-        img = layer_clouds(img, sc, ink, lab)
+        img = _mark(mo, "clouds", img, lambda lay: layer_clouds(lay, sc, ink, lab),
+                    dict(kind="drift", period_s=300, path=dict(dx=0.06)), "sky", clip=lab >= T.SKY0)
         sc.paint_base = np.asarray(img).copy()
         sh = far_shore(lab, H, W)
         img = town_strip(img, sh, ink, ss, rng)
         sp_x = int(0.74 * W)
         spire(img, sp_x, sh[sp_x], ink, ss)
         tx = int(0.18 * W)
-        train(img, tx, sh[tx + int(40 * u)], ink, ss)
+        ty = sh[tx + int(40 * u)]
+        img = _mark(mo, "jacobite-train", img, lambda lay: train(lay, tx, ty, ink, ss),
+                    dict(kind="cross", period_s=60, path=dict(dx=0.5, along="far shore")), "water")
         if not night:
-            img = layer_steam(img, tx, sh[tx + int(40 * u)], ink)
-        img = layer_windows(img, sh, ink, np.random.default_rng(3))
+            img = _mark(mo, "steam", img, lambda lay: layer_steam(lay, tx, ty, ink),
+                        dict(kind="smoke", period_s=3), "water")
+        if night:
+            img = _mark(mo, "windows", img, lambda lay: layer_windows(lay, sh, ink, np.random.default_rng(3)),
+                        dict(kind="twinkle", period_s=5), "water")
         img = shore(img, ink, ss, rng)
         wreck(img, 0.13 * W, 0.955 * H, 0.085 * W, ink)
         for gx, gw in [(0.36, 0.05), (0.48, 0.035), (0.70, 0.06)]:
             gorse(img, gx * W, 0.99 * H, gw * W, ink, rng)
-        for tx_, ty_ in [(0.27, 0.95), (0.31, 0.97), (0.56, 0.96), (0.62, 0.985)]:
+        for tx_, ty_ in ([(0.27, 0.95), (0.31, 0.97), (0.56, 0.96), (0.62, 0.985)] if not night else []):
             thrift(img, tx_ * W, ty_ * H, 0.008 * W, ink)
         cattle(img, 0.82 * W, 0.965 * H, 0.03 * W, ink, face=-1)
         cattle(img, 0.875 * W, 0.975 * H, 0.026 * W, ink, face=-1)
         birch(img, 0.975 * W, 1.0 * H, 0.52 * H, ink, np.random.default_rng(5))
         if not night:
-            layer_gulls(img, ink, [(0.42 * W, 0.62 * H, 0.012 * W), (0.47 * W, 0.6 * H, 0.009 * W)])
+            img = _mark(mo, "gulls", img,
+                        lambda lay: layer_gulls(lay, ink, [(0.42 * W, 0.62 * H, 0.012 * W), (0.47 * W, 0.6 * H, 0.009 * W)]),
+                        dict(kind="cross", period_s=25, path=dict(dx=-0.4)), "water")
         return img
     return f
 
@@ -396,8 +417,10 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/ben-nevis-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND_NIGHT, (1280, 820), 2, f"{T.OUT}/ben-nevis-h21.00-app.png", extras(NIGHT))
+        for hour, st, land in (("h12.00", DAY, LAND), ("h21.00", NIGHT, LAND_NIGHT)):
+            mo = motion.Motion("ben-nevis", hour)
+            T.render(sc, st, land, (1280, 820), 2, f"{T.OUT}/ben-nevis-{hour}-app.png", extras(st, mo))
+            mo.save(T.OUT, scale_to=(1280, 820))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
