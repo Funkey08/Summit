@@ -31,7 +31,7 @@ SCRATCH = os.environ.get("TRAIL_SCRATCH", "/Users/fmava/.hermes/cache/scratch/su
 MODS = {"fuji": "fuji", "matterhorn": "matterhorn_ref", "kilimanjaro": "kilimanjaro", "everest": "everest",
         "ama-dablam": "ama_dablam", "table-mountain": "table_mountain", "half-dome": "half_dome",
         "rainier": "rainier", "denali": "denali", "aoraki": "aoraki", "mount-kenya": "mount_kenya", "teide": "teide",
-        "kinabalu": "kinabalu"}
+        "kinabalu": "kinabalu", "observation-hill": "observation_hill", "victoria-peak": "victoria_peak"}
 # per-peak mask radius around the route (m) and extras-diff threshold
 RADIUS = {"default": 2500.0}
 # Per-peak route rules (evening cycle 3, lead's mask rule: white only where the route really shows on the hero):
@@ -127,8 +127,11 @@ def route_ground(pid, sc):
     lat = np.zeros(len(x))
     lon = np.zeros(len(x))
     dist = np.zeros(len(x))
+    # T-2 (opt-in): a scene that lifts its eye for the poster (observation_hill eye_lift) keeps the data's eye
+    # for turning the data route's angles back into ground points
+    h0 = getattr(sc, "data_h0", sc.h0)
     for i in range(len(x)):
-        a = elevation_angle(h[i], dg, sc.h0)
+        a = elevation_angle(h[i], dg, h0)
         j = int(np.argmin(np.abs(a - ang[i])))
         dist[i] = dg[j]
     la, lo = destination(vlat, vlon, az, dist)
