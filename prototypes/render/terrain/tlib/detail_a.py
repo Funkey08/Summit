@@ -341,7 +341,7 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
                 if r < acc:
                     col = c
                     break
-            spread = s * (8 + 16 * t)
+            spread = s * (6 + 10 * t)
             for _ in range(int(rng.integers(6, 12))):
                 x = cx + rng.normal(0, spread)
                 y = cy + rng.normal(0, spread * 0.25)
@@ -556,3 +556,64 @@ def chapel(img, x, base, h, inks, sun="left", night=False):
     dr.rectangle([tx0 - s, base - 0.035 * h, fx1 + sw, base + s], fill=mix(mid_c, (90, 90, 100), 0.4))
     dr.rectangle([tx0 - 2 * s, base, fx1 + sw + 4 * s, base + 2.5 * s], fill=mix(shadow, (20, 40, 30), 0.5))
     return lit
+
+
+# ------------------------------------------------------------------------------------------------ stadel
+def stadel(img, x, base, w, inks, sun="left"):
+    """A Valais Stadel (granary) in three-quarter view: dark larch log box with log lines, lit gable front and
+    shaded side, grey slab gable roof with eave shadow, raised on mushroom stilts (stone posts with round slabs)."""
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    wall, wood, roof = inks["wall"], inks["wood"], inks["roof"]
+    lit_side = sun == "left"
+    st = w * 0.28                                  # stilt height
+    yb = base - st
+    h = w * 0.62
+    wf, ws = w * 0.5, w * 0.5
+    x0 = x - w / 2
+    xf1 = x0 + wf
+    rise_s = -h * 0.06
+    # stilts: posts + round slab caps (the 'mushrooms'), contact shadow
+    dr.rectangle([x0 - 2 * s, base - 1 * s, x0 + w + 4 * s, base + 2.5 * s], fill=mix(wood[0], (20, 30, 30), 0.5))
+    for k, px in enumerate(np.linspace(x0 + w * 0.1, x0 + w * 0.9, 4)):
+        pw = max(2.5 * s, w * 0.06)
+        yb_k = yb + rise_s * max(0, (px - xf1) / ws)
+        dr.rectangle([px - pw / 2, yb_k, px + pw / 2, base], fill=wall[1] if k < 2 else wall[0])
+        cw = pw * 2.4
+        dr.ellipse([px - cw / 2, yb_k - pw * 0.5, px + cw / 2, yb_k + pw * 0.6], fill=wall[2] if k < 2 else wall[1])
+    # log box: side (shade), front (lit)
+    _poly(dr, [(xf1, yb - h), (x0 + w, yb - h + rise_s), (x0 + w, yb + rise_s), (xf1, yb)], wood[0] if lit_side else wood[1])
+    dr.rectangle([x0, yb - h, xf1, yb], fill=wood[1] if lit_side else wood[0])
+    pitch = 0.75
+    rise = wf / 2 * pitch
+    apex = ((x0 + xf1) / 2, yb - h - rise)
+    _poly(dr, [(x0, yb - h + 0.5), apex, (xf1, yb - h + 0.5)], wood[1] if lit_side else wood[0])
+    # log lines
+    step = max(5.0 * s, h * 0.16)
+    yy = yb - step
+    while yy > yb - h:
+        dr.rectangle([x0 + s, yy, xf1 - s, yy + s], fill=wood[0])
+        _poly(dr, [(xf1, yy), (x0 + w, yy + rise_s), (x0 + w, yy + rise_s + s), (xf1, yy + s)], mix(wood[0], (10, 8, 14), 0.4))
+        yy -= step
+    # small dark door on the front
+    dw = max(3.5 * s, wf * 0.24)
+    dr.rectangle([apex[0] - dw / 2, yb - h * 0.62, apex[0] + dw / 2, yb - s], fill=mix(wood[0], (10, 8, 14), 0.5))
+    # roof: side plane with slab rows, barge board, eave shadow
+    eave = w * 0.1
+    far_x = x0 + w + eave * 0.8
+    side = [apex, (apex[0] + ws + eave * 0.4, apex[1] + rise_s), (far_x, yb - h + rise_s + eave * 0.5),
+            (xf1 + eave * 0.6, yb - h + eave * 0.5)]
+    _poly(dr, side, roof[1])
+    for f in (0.4, 0.75):
+        ya = apex[1] + (yb - h + eave * 0.5 - apex[1]) * f
+        xa = apex[0] + (xf1 + eave * 0.6 - apex[0]) * f
+        _poly(dr, [(xa, ya), (xa + ws + eave * 0.4, ya + rise_s), (xa + ws + eave * 0.4, ya + rise_s + 1.2 * s), (xa, ya + 1.2 * s)],
+              roof[0])
+    shc = mix(wood[0], (24, 20, 40), 0.5)
+    _poly(dr, [(xf1, yb - h), (x0 + w, yb - h + rise_s), (x0 + w, yb - h + rise_s + h * 0.12), (xf1, yb - h + h * 0.09)], shc)
+    bw = max(2.5 * s, w * 0.05)
+    lo = (x0 - eave * 0.6, yb - h + eave * 0.5)
+    ro = (xf1 + eave * 0.6, yb - h + eave * 0.5)
+    _poly(dr, [lo, apex, ro, (ro[0] - bw * 0.6, ro[1] + bw * 0.6), (apex[0], apex[1] + bw), (lo[0] + bw * 0.6, lo[1] + bw * 0.6)],
+          roof[0])
+    _poly(dr, [lo, apex, (apex[0], apex[1] + bw * 0.5), (lo[0] + bw * 0.3, lo[1] + bw * 0.1)], roof[2])

@@ -338,7 +338,7 @@ def extras(style, mo):
         D.chapel(img, cx_, top(cx_) + 34 * s, 78 * s, chapel_inks, sun=SUN, night=is_night)
         # a Stadel granary on stone stilts at the hamlet's right edge (Zermatt Hinterdorf; kit.stadel)
         for sx_, sw_ in ((0.945, 34),):
-            kit.stadel(img, sx_ * W, top(sx_ * W) + 46 * s, sw_ * s, inks, sun=SUN)
+            D.stadel(img, sx_ * W, top(sx_ * W) + 46 * s, sw_ * s, inks, sun=SUN)
         # Swiss flag on a pole by the chapel (motion: flutter); moonlit (dimmed) at night
         lay = mo.layer(img)
         fx = 0.748 * W
