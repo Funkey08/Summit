@@ -510,6 +510,9 @@ def near_bank(s, c, KI, mode, W, H):
     for (x, w) in [(10, 70), (90, 60), (160, 80), (250, 54)]:
         kr.huckleberry(s, x, bank_y(x) + 14, w, w * 0.45, KI["huck"], int(x) + 3, lt)
     kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9)
+    # c3 polish: drifts under the tree island too (lupine in the light gap, paintbrush by the big stone)
+    kr.plants_drift(s, "lupine", 150, 858, 110, 26, lambda y: 34 + (y - 840) * 0.5, KI["lupine"], 23, n=7)
+    kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4)
     # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
     walk = [(560, 908), (470, 893), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
             (118, 985), (98, 1040)]
