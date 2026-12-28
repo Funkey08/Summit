@@ -624,7 +624,9 @@ def build(mode, W, H):
     # g-details-b c4 (audit: the lake reflects the village and range but not the Matterhorn standing above it;
     # ref-1 shows the peak mirrored): a true mirror about the waterline puts the peak's reflection below the near
     # bank, so the reflection is squeezed (K) to fit the visible water band, as the woodblock lakes do
-    K_M = 0.3
+    # c4 result: K 0.3 showed the pyramid but its ledges mirrored into straight horizontal dashes (detail.py middle
+    # blockiness 0.22 -> 0.48, probe in the handoff), so the true mirror is kept; 0.3 stays one edit away for review
+    K_M = 1.0
     content_ = s.since(mark)
     wc_ = s.clip(f"M0,{WATER} H{W} V{H} H0 Z")
     s.add(f'<g clip-path="url(#{wc_})"><g transform="translate(0,{WATER * (1 + K_M):.1f}) scale(1,{-K_M})">{content_}</g>'
