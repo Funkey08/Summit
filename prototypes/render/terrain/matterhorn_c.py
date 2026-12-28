@@ -86,7 +86,7 @@ def extras(style):
         # cycle 4: few strike-following broken ledges instead of 420 horizontal dashes (they read as masonry)
         img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=60, step=0.17,
                            slope_min=32.0, snow_clear=8.0, L_range=(40, 110), lip=0.12, width=(6.0, 4.0),
-                           shade_k=0.92, strike=True)
+                           shade_k=0.92, strike=True, rib_k=1.6)
         pre_items = img.copy()
         H, W = lab.shape
         rng = np.random.default_rng(1228)
