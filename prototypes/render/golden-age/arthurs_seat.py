@@ -34,13 +34,13 @@ PAL = {
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#d8a888", light="left"),
     "night": dict(
         sky=[(0, "#070b26"), (0.6, "#18224e"), (1, "#2e3a6a")],
-        grass="#4a5488", grass_mid="#3a4276", grass_sh="#34407a", far="#1a1e42",
+        grass="#5a649e", grass_mid="#454e86", grass_sh="#34407a", far="#1a1e42",
         rock="#262650", rock_lit="#5a5a8c", rock_sh="#16163a", scree="#46507e", road="#5a608c",
         gorse="#46508a", gorse_sh="#343c72", gorse_bush="#2e3666",
-        stone="#5c5a7e", stone_sh="#3c3a60", stone_dk="#24243e", slate="#262a50", slate_sh="#1a1c3c",
+        stone="#78708e", stone_sh="#4a4466", stone_dk="#24243e", slate="#2a2e5c", slate_sh="#1a1c3c",
         chimney="#33335a", win="#2a2c4a", lit="#ffcf6a", white="#9aa0c8", white_sh="#5a6090",
         tree="#1e2448", tree_sh="#11142e", tree2="#272e58", trunk="#0e1028",
-        parapet="#62628a", parapet_sh="#40406a", rail="#0a0a1a", setts="#2c2c50",
+        parapet="#8480a4", parapet_sh="#4c4a72", rail="#0a0a1a", setts="#22223e",
         cloud=("#4a5288", "#2a3062"), gull="#8a90b8", gull_dk="#1a1a30", flag=("#1a2a5a", "#8a90b8"),
         person=["#141430", "#1a1430", "#141a30"], skin="#4a4060", light="right"),
     "dusk": dict(
