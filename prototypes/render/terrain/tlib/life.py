@@ -21,8 +21,9 @@ def person(img, x, yb, h, coat, skin=(214, 170, 140), legs=(50, 46, 60), pack=No
     dr.rectangle([x - w * 0.55, yb - h * 0.8, x + w * 0.55, yb - h * 0.38], fill=coat)
     r = h * 0.12
     dr.ellipse([x - r, yb - h - r * 0.2, x + r, yb - h * 0.78], fill=skin)
-    if pack:
-        dr.rectangle([x - face * w * 0.95, yb - h * 0.82, x - face * w * 0.45, yb - h * 0.45], fill=pack)
+    if pack:                                           # pack on the back (face=-1 used to give x0 > x1: crash)
+        a, b = x - face * w * 0.95, x - face * w * 0.45
+        dr.rectangle([min(a, b), yb - h * 0.82, max(a, b), yb - h * 0.45], fill=pack)
 
 
 def cow(img, x, yb, h, body, patch=None, face=1):

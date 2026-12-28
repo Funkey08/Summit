@@ -48,7 +48,34 @@ CULTURES = dict(
     # door and niches, no glazed windows; drawn by _inca_house (walls lean in: the trapezoid IS the grammar)
     inca=dict(roof="thatch_steep", pitch=1.35, wall_h=0.50, storeys=1, timber=False, front=0.55, eave=0.05,
               win="niches", extras=("trapezoid",)),
+    # ---- c3 culture presets (references/_culture/notes.md) ----
+    # Bali (Batur / Kintamani): low plastered or paras walls, steep hip roof of black ijuk thatch or orange
+    # tile with a deep overhang; temples get kit.meru / kit.candi_bentar
+    balinese=dict(roof="hip", pitch=0.85, wall_h=0.40, storeys=1, timber=False, front=0.60, eave=0.12,
+                  win="small", extras=()),
+    # Mexico (Toluca valley): adobe / stucco cube, flat roof behind a parapet, rainwater spouts, coloured walls
+    mexican=dict(roof="flat", pitch=0.0, wall_h=0.62, storeys=1, timber=False, front=0.60, eave=0.0,
+                 win="small", extras=("parapet", "spouts")),
+    # Morocco (Imlil, High Atlas): Berber pise / stone, flat roofs, small high windows, crenellated parapet
+    moroccan=dict(roof="flat", pitch=0.0, wall_h=0.70, storeys=2, timber=False, front=0.55, eave=0.0,
+                  win="small", extras=("parapet", "crenel")),
+    # Ecuador (Quito / Andean villages): white lime walls, red clay-tile gable, blue or green doors
+    andean_ecuador=dict(roof="gable", pitch=0.48, wall_h=0.55, storeys=1, timber=False, front=0.45, eave=0.10,
+                        win="rows", extras=("chimney",)),
+    # New Zealand farm (Taranaki / Aoraki): weatherboard villa, corrugated-iron roof (red or green), verandah
+    nz_farm=dict(roof="hip", pitch=0.50, wall_h=0.50, storeys=1, timber=True, front=0.50, eave=0.10,
+                 win="rows", extras=("chimney", "verandah")),
+    # Chile (Araucania / Pucon, Mapuche country): timber house, steep shingle (tejuela) gable
+    chilean_mapuche=dict(roof="gable", pitch=0.95, wall_h=0.50, storeys=2, timber=True, front=0.45, eave=0.08,
+                         win="rows", extras=("chimney",)),
+    # France (Chamonix): stone ground floor, timber upper storeys, wide low slate gable with deep eaves, balcony
+    alpine_french=dict(roof="gable", pitch=0.55, wall_h=0.72, storeys=3, timber=True, front=0.58, eave=0.20,
+                       win="rows", extras=("balcony", "stone_base", "chimney")),
+    # Canadian Rockies (Mt Robson / Jasper): log lodge, steep dark shingle gable, big stone chimney
+    canadian_rockies=dict(roof="gable", pitch=0.80, wall_h=0.55, storeys=2, timber=True, front=0.50, eave=0.08,
+                          win="rows", extras=("chimney", "logs")),
 )
+CULTURES["maori_nz"] = dict(CULTURES["nz_farm"])                 # alias: NZ rural houses (marae: no stock icon)
 CULTURE_NAMES = sorted(CULTURES)
 
 
@@ -156,6 +183,22 @@ def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=
         pw = max(s * 1.5, w * 0.05)
         dr.rectangle([x0, yt - pw, x0 + w, yt], fill=wall[2] if lit_side else wall[1])
         dr.rectangle([xs0, yt - pw, xs1, yt], fill=scol)
+        if "crenel" in P["extras"]:                    # Berber kasbah: stepped merlons along the parapet
+            mw = max(grain.MIN_SHAPE * s, w * 0.08)
+            for mx in np.arange(x0, x0 + w - mw * 0.5, mw * 2):
+                dr.rectangle([mx, yt - pw - mw * 0.9, mx + mw, yt - pw], fill=fcol if mx < xf1 else scol)
+        if "spouts" in P["extras"] and w > 10 * s:     # adobe canales: dark spouts poking out under the parapet
+            for sx_ in (xf0 + wf * 0.2, xf1 - wf * 0.2):
+                dr.rectangle([sx_ - s, yt + s * 0.5, sx_ + s * 2.5, yt + s * 2.2], fill=wood[0])
+    if "logs" in P["extras"] and h >= 8 * s:            # log lodge: dark course lines every ~3 app px
+        for yy in np.arange(yt + 3 * s, base_w - 2 * s, max(3 * s, h / 7)):
+            dr.rectangle([xs0, yy, xs1, yy + max(1, s * 0.8)], fill=wood[0])
+            dr.rectangle([xf0, yy, xf1, yy + max(1, s * 0.8)], fill=wood[0] if front_lit else wood[0])
+    if "verandah" in P["extras"] and w > 12 * s:       # NZ villa verandah: a lean-to roof band over posts
+        vy = base_w - h * 0.62
+        dr.rectangle([xs0, vy, xs1 + eave, vy + max(2 * s, h * 0.08)], fill=rr_mid)
+        for px_ in np.linspace(xs0 + s, xs1 + eave - s, 3):
+            dr.rectangle([px_ - s * 0.6, vy, px_ + s * 0.6, base_w], fill=inks["trim"])
     if "chimney" in P["extras"] and w > 9 * s:
         cx = (xs0 + xs1) / 2 + (xs1 - xs0) * 0.2
         cw = max(2 * s, w * 0.06)
@@ -487,3 +530,6 @@ def roofs_far(img, x0, x1, base_fn, inks, sun="left", n=8, w=None, seed=1):
         dr.rectangle([x - ww / 2, b - hh, x + ww / 2, b], fill=inks["wall"][2 if sun == "left" else 1])
         _poly(dr, [(x - ww / 2 - s * 0.6, b - hh), (x - ww * 0.15, b - hh - ww * 0.32), (x + ww * 0.15, b - hh - ww * 0.32),
                    (x + ww / 2 + s * 0.6, b - hh)], inks["roof"][1])
+
+
+from .landmarks import candi_bentar, kasbah, meru, pagoda, torii, twin_church  # noqa: E402,F401  (c3 landmarks)

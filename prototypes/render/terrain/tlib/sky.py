@@ -5,14 +5,16 @@ cloud_belt(): scalloped semicircle lobes of 3 size classes with small shoulder l
 tapered toward the ends (lift * q**0.35), lit only in a sun-side crescent, lower lobes dimmer.
 """
 import numpy as np
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 from . import grain
 
 
-def cloud_belt(layer, x0, x1, base, lift, inks, sun="left", seed=1, lobe=40.0, alpha=255):
+def cloud_belt(layer, x0, x1, base, lift, inks, sun="left", seed=1, lobe=40.0, alpha=255, near=None):
     """Draw a cloud belt into an RGBA `layer` (canvas px; lobe = mean lobe radius in APP px).
-    inks = [shade, body, lit]. Returns the belt's top line samples (xs, ys)."""
+    inks = [shade, body, lit]. Returns the belt's top line samples (xs, ys).
+    c3: no outline rectangle, no flat slab under the lobes (the underside is the lobes' own scallops), and
+    `near` (bool HxW mask of land NEARER than the belt) clips the belt's foot behind that land."""
     rng = np.random.default_rng(seed)
     s = grain.scale_of(layer)
     dr = ImageDraw.Draw(layer)
@@ -32,11 +34,9 @@ def cloud_belt(layer, x0, x1, base, lift, inks, sun="left", seed=1, lobe=40.0, a
             lobes.append((x + r * 0.6, cy + r * 0.45, r * 0.45))
         x += r * rng.uniform(0.7, 0.95)
     sh, body, lit = [tuple(c) + (alpha,) for c in inks]
-    # body: the lobes + a flat fill down to the base
-    dr.rectangle([x0 - R, min(c for _, c, _ in lobes), x1 + R, base + R * 2], fill=None)
+    # body: the lobes only (c3: the 1-px outline rectangle and the flat slab under the lobes are gone)
     for (cx, cy, r) in lobes:
         dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=sh)
-    dr.rectangle([x0 - R, base - lift * s * 0.2, x1 + R, base + R], fill=sh)
     for (cx, cy, r) in lobes:
         dr.ellipse([cx - r * 0.96, cy - r * 0.98, cx + r * 0.9, cy + r * 0.5], fill=body)
     for (cx, cy, r) in lobes:                         # sun-side crescent
@@ -45,7 +45,32 @@ def cloud_belt(layer, x0, x1, base, lift, inks, sun="left", seed=1, lobe=40.0, a
                  200 if L < 0 else 270, 270 if L < 0 else 340, fill=lit)
         xs.append(cx)
         ys.append(cy - r)
+    if near is not None:                               # foot behind the nearer land
+        a = np.asarray(layer)
+        a = a.copy()
+        a[..., 3][np.asarray(near, bool)] = 0
+        layer.paste(Image.fromarray(a, "RGBA"))
     return np.array(xs), np.array(ys)
+
+
+def moon(layer, x, y, r, phase="full", colour=(252, 246, 222), sky=(30, 30, 70), halo=None, sun="left"):
+    """A night moon into an RGBA layer: flat disc (+ optional flat halo ring), phase cut by a sky-coloured disc
+    (gibbous / half / crescent) on the side away from the scene's light. Crisp edges, no blur."""
+    dr = ImageDraw.Draw(layer)
+    if halo is not None:
+        dr.ellipse([x - r * 2.2, y - r * 2.2, x + r * 2.2, y + r * 2.2], fill=tuple(halo[:3]) + (255,))
+    W, H = layer.size
+    m = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(m)
+    md.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    cut = dict(full=None, gibbous=1.55, half=1.0, crescent=0.55).get(phase)
+    if cut is not None:                                # the dark limb is simply not drawn (sky/halo shows through)
+        d = (1 if sun == "left" else -1) * r * cut * 1.05
+        if phase == "half":
+            md.rectangle([x + (0 if d > 0 else -r - 1), y - r - 1, x + (r + 1 if d > 0 else 0), y + r + 1], fill=0)
+        else:
+            md.ellipse([x + d - r, y - r * 1.02, x + d + r, y + r * 1.02], fill=0)
+    layer.paste(Image.new("RGBA", (W, H), tuple(colour[:3]) + (255,)), (0, 0), m)
 
 
 def banner(layer, summit_xy, length, height, inks, toward="right", seed=1):
