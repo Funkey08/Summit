@@ -81,13 +81,20 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
                     # c22 (Kilimanjaro): Chagga homesteads grouped in clusters (view fractions u), each in a
                     # red-earth yard ringed by banana fans, instead of single roofs scattered along the row
                     vx0, vw_ = cv.x0, cv.w / cv.s
-                    yards, fans = [], []
+                    yards, fans, lanes_ = [], [], []
                     for (u, rk, nh) in cl:
                         if rk != k:
                             continue
                         cx = vx0 + u * vw_
                         g0 = float(np.interp(cx, xs_, gl))
                         yards.append((cx, g0 + 1.5 * sc, (12 + 7 * nh) * sc * hs, 3.0 * sc * hs))
+                        # a red-earth lane winding down from the yard into the canopy (the next row hides its foot)
+                        dirn = (1.0 if cr.random() < 0.5 else -1.0) if (len(canopy) < 5 or canopy[4] != "no_fans") else 1.0
+                        ts = np.linspace(0, 1, 24)
+                        lxs = cx + dirn * (8 + 30 * ts) * sc * hs + 4 * sc * np.sin(ts * 5.0)
+                        lys = g0 + 1.5 * sc + ts * 34 * sc
+                        lw_ = (1.3 + 0.8 * ts) * sc
+                        lanes_.append(np.concatenate([np.stack([lxs - lw_, lys], 1), np.stack([lxs[::-1] + lw_[::-1], lys[::-1]], 1)]))
                         hx_l = cx + (np.arange(nh) - (nh - 1) / 2) * 21 * sc * hs + cr.uniform(-3, 3, nh) * sc
                         for hx in hx_l:
                             g = float(np.interp(hx, xs_, gl)) + cr.uniform(0.5, 3.0) * sc
@@ -112,6 +119,8 @@ def acacia_bank(y0, amp, blades, trees, seed=1, canopy=None):
                                                   [bx + 0.5 * sc, g - hb * 0.65], [bx + 0.7 * sc, g]]))
                     earth = {"noon": "#a86a44", "night": "#2c3058", "dusk": "#7a4c56"}[tod]
                     fan_c = {"noon": "#7f9a4a", "night": "#1e2a50", "dusk": "#4a4a5e"}[tod]
+                    if lanes_ and (len(canopy) < 5 or canopy[4] != "no_fans"):
+                        cv.fill(cv.mask(lanes_), mix(C(earth), col, 0.45))
                     if yards:
                         cv.fill(cv.ellipses(yards), mix(C(earth), col, 0.55))
                     if fans:
