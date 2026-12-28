@@ -60,7 +60,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1388, 138)  # eve c4: app (1110, 110), right of the dome, out of the title sky
         stars(s, random.Random(19), 260, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 44, "#fbf3d6")
 
     # ---- far: the High Sierra, pale granite ridges with summer snow patches (ref-1, ref-4)
@@ -170,7 +170,7 @@ def build(mode, W, H):
             t = k / 5
             x = 1166 - 34 * t + st.uniform(-2, 2)
             y = 386 - 84 * t
-            s.circle(x, y, 9, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], x, y, 9))
+            __import__("galib").glow(s, x, y, 9, c["lamp"], 0.4)
             s.circle(x, y, 2.4, c["lamp"])
     s.add("</g>")
 

@@ -130,6 +130,69 @@ def hairlines(lab):
     return {"v": runs(v, 0, 6), "h": runs(h, 1, 12)}
 
 
+def stripes(a, win=(160, 320), lag=(10, 90)):
+    """c3: repeated parallel strips (organ pipes, combed walls, palisade crags, radial stripes). In each land window
+    (rows 22-92 %) the per-column count of vertical-edge pixels is autocorrelated; a comb of near-equal parallel
+    strips gives a strong peak at its period AND at twice it. score = min(ac[L], ac[2L]) at the best L (0 = none,
+    ~1 = ruled comb). Returns {'score', 'period', 'where': [x, y, w, h]} for the worst window."""
+    H, W = a.shape[:2]
+    ev = np.zeros(a.shape[:2], bool)
+    ev[:, :-1] = np.abs(a[:, 1:] - a[:, :-1]).max(2) > EDGE_T
+    best = (0.0, 0, [0, 0, 0, 0])
+    wh, ww = win
+    for y0 in range(int(H * 0.22), int(H * 0.92) - wh + 1, wh // 2):
+        for x0 in range(0, W - ww + 1, ww // 2):
+            p = ev[y0:y0 + wh, x0:x0 + ww].sum(0).astype(float)
+            if p.sum() < ww * 2:          # too few edges to be a comb
+                continue
+            p = p - np.convolve(p, np.ones(61) / 61, mode="same")   # high-pass: broad slopes are not strips
+            p = p[30:-30]
+            den = (p * p).sum()
+            if den <= 0:
+                continue
+            ac = np.array([(p[:-L] * p[L:]).sum() / den if L else 1.0 for L in range(0, 2 * lag[1] + 4)])
+            for L in range(lag[0], lag[1]):
+                if 2 * L + 3 >= len(p) - 20:
+                    break
+                if not (ac[L] >= ac[L - 3] and ac[L] >= ac[L + 3]):    # a real periodic peak, not short-lag smoothness
+                    continue
+                s = min(ac[L], ac[2 * L])
+                if s > best[0]:
+                    best = (s, L, [x0, y0, ww, wh])
+    return {"score": round(float(best[0]), 3), "period": best[1], "where": best[2]}
+
+
+def repeats(lab, a=None, amin=40, amax=4000):
+    """c3: identical repeated shapes (stamped tussocks, chalets, animals). Components of each ink of `amin`..`amax`
+    px that are not plain rectangles are reduced to a signature (bbox size in 2-px steps + 8x8 occupancy); groups
+    of >= 3 equal signatures are stamps. Returns {'groups': n, 'items': total, 'worst': [x, y, count]}."""
+    st = np.ones((3, 3), int)
+    sig = {}
+    for i in np.unique(lab[lab >= 0]):
+        cc, n = ndi.label(lab == i, structure=st)
+        if n == 0:
+            continue
+        sizes = np.bincount(cc.ravel())[1:]
+        idx = np.flatnonzero((sizes >= amin) & (sizes <= amax)) + 1
+        if len(idx) == 0:
+            continue
+        sl = ndi.find_objects(cc)
+        for j in idx:
+            s = sl[j - 1]
+            m = cc[s] == j
+            h, w = m.shape
+            if m.mean() > 0.88 or h < 6 or w < 6:       # rectangles (windows, walls) and slivers are not stamps
+                continue
+            ys = (np.arange(6) * h / 6 + h / 12).astype(int)
+            xs = (np.arange(6) * w / 6 + w / 12).astype(int)
+            key = (int(i), h // 3, w // 3, m[np.ix_(ys, xs)].tobytes())
+            sig.setdefault(key, []).append((s[1].start, s[0].start))
+    groups = [v for v in sig.values() if len(v) >= 3]
+    worst = max(groups, key=len) if groups else []
+    return {"groups": len(groups), "items": int(sum(len(v) for v in groups)),
+            "worst": [int(worst[0][0]), int(worst[0][1]), len(worst)] if worst else []}
+
+
 def ink_list(a, lab):
     """Each ink's mean colour, pixel count and centre (x, y), largest first: find the minor inks to merge."""
     out = []
@@ -180,7 +243,7 @@ def check(path):
     r = {"file": path, "tod": "night" if night else "day", "inks": inks, "small_shapes": sum(small.values()),
          "small_by_band": small, "specks": sum(specks.values()), "specks_by_band": specks, "hairlines": hairlines(lab),
          "title_edge": round(float(t), 4), "foot_edge": round(float(f), 4), "edge": round(float(e.mean()), 4),
-         "edge_by_band": bands, "ink_list": ink_list(a, lab)}
+         "edge_by_band": bands, "ink_list": ink_list(a, lab), "stripes": stripes(a), "repeats": repeats(lab)}
     if night:
         r["night_values"] = night_values(a)
     r["flags"] = flags(r, night, big)
@@ -211,6 +274,11 @@ def flags(r, night, big=False):
     if r["foot_edge"] > L["foot_edge"]:
         out.append(f"foot busy {r['foot_edge']:.4f} > {L['foot_edge']}")
     nv = r.get("night_values")
+    if r.get("stripes", {}).get("score", 0) > 0.35:
+        out.append(f"parallel strips {r['stripes']['score']} (period {r['stripes']['period']} px at {r['stripes']['where']})")
+    rp = r.get("repeats", {}).get("worst") or []
+    if len(rp) == 3 and rp[2] >= 5:
+        out.append(f"stamped shape x{rp[2]} near ({rp[0]}, {rp[1]})")
     if nv:
         if nv["steps"] < 3:
             out.append(f"night land value steps {nv['steps']} < 3")
