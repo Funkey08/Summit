@@ -171,6 +171,8 @@ def extras(style):
                         rmp = D.hazed(inks, inks.ramp(kind if kind != "cherry" else "broad"), t)
                         if kind == "maple":          # cycle 4: maples as crowns with a clear shade and lit cap
                             rmp = [D.mix(rmp[0], (50, 16, 24), 0.4), rmp[1], D.mix(rmp[2], (255, 214, 150), 0.35)]
+                        if night:                    # cycle 4: at night a stand is one mass with moonlit caps
+                            rmp = [rmp[1], rmp[1], rmp[2]]
                         if kind == "cherry":
                             items.append((d, lambda dr, x=x, y=y, h=hh, t=t, seed=seed:
                                           J.cherry(dr, x, y, h, inks, np.random.default_rng(seed), LIT, None, t)))
