@@ -165,12 +165,18 @@ def paintbrush(s, x, y, h, cols, leaf, seed, L=1):
         sx = x + g.uniform(-0.35, 0.35) * h
         sh = h * g.uniform(0.75, 1.1)
         s.p(path([(sx - 1.2, y), (sx - 0.6, y - sh * 0.62), (sx + 0.6, y - sh * 0.62), (sx + 1.2, y)]), leaf[2])
-        hw = h * 0.1 + 1.5
+        hw = h * 0.08 + 1.4
         top = y - sh
-        s.p(path([(sx - hw, top + sh * 0.42), (sx - hw * 1.1, top + sh * 0.2), (sx - hw * 0.5, top + 1), (sx, top - 1.5),
-                  (sx + hw * 0.6, top + 1), (sx + hw * 1.05, top + sh * 0.2), (sx + hw * 0.8, top + sh * 0.42)]), cols[1])
-        s.p(path([(sx, top - 1.5), (sx + L * hw * 0.6, top + 1), (sx + L * hw * 1.05, top + sh * 0.2),
-                  (sx + L * hw * 0.6, top + sh * 0.36), (sx + L * 0.3, top + sh * 0.2)]), cols[0])
+        hl = sh * 0.45   # head: an upright ragged spike of bracts (a smooth cup read as a tulip)
+        lft, rgt = [], []
+        for q in range(5):
+            u = q / 4.0
+            yy = top + hl * u
+            ww = hw * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.25 + u * 0.75)))
+            lft.append((sx - ww - (1.2 if q % 2 else 0), yy))
+            rgt.append((sx + ww + (1.2 if q % 2 == 0 else 0), yy + 0.8))
+        s.p(path([(sx, top - 2)] + rgt + [(sx, top + hl + 1)] + lft[::-1]), cols[1])
+        s.p(path([(sx, top - 2)] + ([(x_, y_) for x_, y_ in (rgt if L > 0 else lft)][:4]) + [(sx + L * 0.3, top + hl * 0.8)]), cols[0])
 
 
 def lily_drift(s, cx, cy, w, h, cols, seed, n=10):

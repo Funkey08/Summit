@@ -290,11 +290,13 @@ def build(mode, W, H):
     base2 = lambda x: WATER - 18 + 5 * math.sin(x / 83.0) + 3 * math.sin(x / 29.0)
     # mid stands between the two (c3: an empty dark slab lay between the far and the near stand): three rows of
     # spires stepping down the slope, each nearer row taller and greener, dense enough that crowns ride on crowns
+    gul = [(205, 0.6), (575, -0.4), (930, 0.5), (1290, -0.3), (1530, 0.4)]   # avalanche gullies down the slope
     for k, f in enumerate((0.22, 0.47, 0.72)):
         bf = (lambda f_: (lambda x: near_y(x) + 4 + (base2(x) - near_y(x) - 4) * f_ + 4 * math.sin(x / (41.0 + 17 * f_))))(f)
         Rk = [galib.mix(a, b, f * 0.8) for a, b in zip(K["fir_far"], K["fir"])]
+        gaps = [(gx_ + lean * 60 * f - (5 + 16 * f), gx_ + lean * 60 * f + (5 + 16 * f)) for gx_, lean in gul]
         kr.spire_stand(s, -20, 1630, bf, (15 + 18 * f, 27 + 30 * f), Rk, 43 + k, L=1, step=(4, 8 + 3 * f),
-                       w=(0.2, 0.27), clump=0.15, bench=False)
+                       w=(0.2, 0.27), clump=0.15, bench=False, gaps=gaps)
     s.p(path([(x, base2(x) - 20) for x in range(-20, 1641, 40)] + [(1640, WATER + 2), (-20, WATER + 2)]), K["fir"][3])
     kr.spire_stand(s, -20, 1630, base2, (30, 62), K["fir"], 42, L=1, step=(5, 11), w=(0.17, 0.24), clump=0.3,
                    hemlock=K["hemlock"], bench=False)
@@ -353,32 +355,58 @@ def build(mode, W, H):
     # boulders seated in the bank (bigger toward the corners and the viewer)
     # (c3 measure: the calm foot under the plan line was busy 0.156 > 0.06, so rocks, tufts, flowers and sedge keep
     # out of x 240-1360 below y 902; only the boardwalk and its hikers cross it)
+    # c3 polish: rocks, flowers and corner tufts are drawn in one pass sorted by their foot y, so a drift behind a
+    # boulder no longer sits on top of it; the lower corners get near tufts and lily drifts (they were empty turf)
+    items = []
     for (bx, dy, bw, sd) in [(200, 36, 74, 71), (120, 74, 40, 72), (1400, 26, 56, 73), (1580, 60, 70, 74),
                              (60, 150, 120, 75), (1500, 170, 130, 76)]:
-        kp.rock(s, bx, bank_top(bx) + dy, bw, bw * 0.55, KP, sd, L, tufts=True, cracks=2 if bw > 40 else 1,
-                shadow_ink=M[3])
-    # flower drifts on the slopes (outside the calm middle strip): lupine clumps, paintbrush, avalanche lilies
+        items.append((bank_top(bx) + dy, "rock", (bx, bw, sd)))
     rf = random.Random(81)
-    for (x0_, x1_, n_) in [(0, 470, 14), (1150, 1600, 16)]:
+    for (x0_, x1_, n_) in [(0, 470, 24), (1150, 1600, 26)]:
         for q in range(n_):
             x = rf.uniform(x0_, x1_)
             y = bank_top(x) + rf.uniform(25, 120) * (1.0 + 0.6 * abs(x - 800) / 800)
+            r = rf.random()
+            sd = rf.randint(0, 99999)
             if y > H - 30 or calm(x, y):
                 continue
-            r = rf.random()
-            sz = 16 + 18 * (y - 760) / 260
-            if r < 0.45:
-                kr.lupine(s, x, y, sz, K["lupine"], M, rf.randint(0, 99999), L)
-            elif r < 0.75:
-                kr.paintbrush(s, x, y, sz * 0.9, K["brush"], M, rf.randint(0, 99999), L)
-            else:
-                kr.lily_drift(s, x, y, 40 + sz, 8 + sz * 0.3, K["lily"], rf.randint(0, 99999), n=6)
+            items.append((y, "flower", (x, r, sd)))
     for q in range(60):   # tufts over the feet, denser and larger toward the viewer
         x = rf.uniform(-10, 1610)
         t = rf.random() ** 0.7
         y = bank_top(x) + 4 + (H - 20 - bank_top(x)) * t * (0.35 if 320 < x < 1150 else 1.0)
+        sd = rf.randint(0, 99999)
         if not calm(x, y):
-            kp.tuft(s, x, y, 7 + 13 * t, M, rf.randint(0, 99999), L)
+            items.append((y, "tuft", (x, 7 + 13 * t, sd)))
+    rc_ = random.Random(83)
+    for (x0_, x1_) in [(-10, 240), (1360, 1610)]:   # near corners: big tufts and lily drifts
+        for q in range(22):
+            x = rc_.uniform(x0_, x1_)
+            y = rc_.uniform(max(bank_top(x) + 60, 930), H - 8)
+            sd = rc_.randint(0, 99999)
+            if rc_.random() < 0.3:
+                items.append((y, "lily", (x, sd)))
+            else:
+                items.append((y, "tuft", (x, rc_.uniform(16, 26), sd)))
+    for y, kind, a_ in sorted(items, key=lambda q: q[0]):
+        if kind == "rock":
+            bx, bw, sd = a_
+            kp.rock(s, bx, y, bw, bw * 0.55, KP, sd, L, tufts=True, cracks=2 if bw > 40 else 1, shadow_ink=M[3])
+        elif kind == "flower":
+            x, r, sd = a_
+            sz = 22 + 26 * (y - 760) / 260
+            if r < 0.45:
+                kr.lupine(s, x, y, sz, K["lupine"], M, sd, L)
+            elif r < 0.75:
+                kr.paintbrush(s, x, y, sz * 0.9, K["brush"], M, sd, L)
+            else:
+                kr.lily_drift(s, x, y, 40 + sz, 8 + sz * 0.3, K["lily"], sd, n=6)
+        elif kind == "lily":
+            x, sd = a_
+            kr.lily_drift(s, x, y, 60, 14, K["lily"], sd, n=7)
+        else:
+            x, hh, sd = a_
+            kp.tuft(s, x, y, hh, M, sd, L)
     # the boardwalk along the shore from the left knoll toward the right island, narrowing into the distance
     # (the boardwalk is drawn above, under the islands)
     with galib.mark(s, "trail-hikers", "people"):
