@@ -145,6 +145,62 @@ def dykes(img, lab, ink, sx, sy, u, crack=None):
     return Image.fromarray(arr)
 
 
+def dome_skyline(img, lab, R, u, sx, sy):
+    """c3: Jebel Musa reads as a cluster of rounded granite domes, not one pyramid. Re-cut the hero's skyline as
+    the union of circular dome tops seated on the data skyline (saddles dip between them); land cut away -> the
+    sky of that row (sampled at the left edge), sky filled in -> the rock's lit ink. The summit dome keeps the
+    summit pixel so the chapel stays seated."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    sk = ndi.uniform_filter1d(skyline(lab).astype(np.float32), max(3, int(5 * u)))
+    arr = np.asarray(img).copy()
+    land = lab < T.SKY0
+    s_top = float(sk[int(sx)])
+    top = np.full(W, np.inf, np.float32)
+    xs = np.arange(W, dtype=np.float32)
+    rng = np.random.default_rng(31)
+    cxs = [sx]
+    for side in (-1, 1):
+        x = sx
+        for k in range(4):
+            x += side * rng.uniform(64, 90) * u
+            if 0 < x < W - 1:
+                cxs.append(x)
+    for cx in cxs:
+        r = (58 if cx == sx else rng.uniform(46, 70)) * u
+        yt = s_top if cx == sx else max(s_top + 10 * u, float(sk[int(cx)]) - 5 * u)
+        if yt > 0.62 * H:
+            continue
+        dx = np.abs(xs - cx)
+        q = 0.8 if cx == sx else 0.7                   # flatter shoulder domes (round, not cloud puffs)
+        # dome cap (circle) out to 0.8 r, then a straight skirt at the cap's edge slope: the union of domes has
+        # saddles, never vertical steps
+        e = 0.8 * r
+        cap = yt + q * (r - np.sqrt(np.maximum(r * r - np.minimum(dx, e) ** 2, 0)))
+        t = cap + np.maximum(dx - e, 0) * q * 1.33
+        top = np.minimum(top, t)
+    x0, x1 = int(min(cxs) + 30 * u), int(max(cxs) - 30 * u)
+    top = np.where(np.isfinite(top), top, sk)
+    ramp = np.clip(np.minimum(xs - x0, x1 - xs) / (60 * u), 0, 1)   # blend into the data skyline at the ends
+    top = sk + (top - sk) * ramp
+    top = ndi.uniform_filter1d(top, max(3, int(9 * u)))
+    lit = np.array(R["rock_sinai"][2], np.uint8)
+    for c in range(max(0, x0), min(W, x1)):
+        if not np.isfinite(top[c]):
+            continue
+        nt = int(round(top[c]))
+        ot = int(sk[c])
+        if nt > ot:                                    # cut: land above the new dome top -> sky
+            for y in range(ot - 2, nt):
+                if 0 <= y < H and land[y, c]:
+                    arr[y, c] = arr[y, 2]
+        elif nt < ot:                                  # fill: sky under the dome top -> lit granite
+            for y in range(nt, ot + 2):
+                if 0 <= y < H and not land[y, c]:
+                    arr[y, c] = arr[min(H - 1, ot + 4), c] if land[min(H - 1, ot + 4), c] else lit
+    return Image.fromarray(arr)
+
+
 def domes(img, lab, R, u, sx, sy):
     """Jebel Musa is a cluster of rounded granite domes, not a pyramid: under every skyline bump a lit dome cap
     (sun side) with a shade crescent on the far side, and 1-2 exfoliation sheets (concentric arcs) below it in
@@ -221,12 +277,17 @@ def draw_path(img, pts, ink, u):
     for a, b in zip(pts[:-1], pts[1:]):
         d.line([a, b], fill=ink, width=int(2.6 * u))
     # Steps of Repentance: a broken dotted stair up the gully from the right (monastery side) to Elijah's Basin
+    # c3: the long straight pale line read as a scratch from the summit: now short broken flights that wind up
+    # the gully (switchbacks every ~25 px, gaps between flights), ending well below the basin
     x0, y0 = pts[9]
-    st = []
-    for k in range(16):
-        t = k / 15.0
-        st.append((x0 + 0.215 * img.size[0] * (1 - t) ** 1.4 + 3 * u * np.sin(t * 9), y0 + 0.285 * img.size[1] * (1 - t)))
-    d.line(st, fill=ink, width=int(2 * u))
+    W_, H_ = img.size
+    rng = np.random.default_rng(17)
+    for k in range(11):
+        t0, t1 = k / 11.0, (k + 0.62) / 11.0
+        xa = x0 + 0.20 * W_ * (1 - t0) ** 1.3 + (9 if k % 2 else -9) * u
+        xb = x0 + 0.20 * W_ * (1 - t1) ** 1.3 + (-9 if k % 2 else 9) * u
+        ya, yb = y0 + 0.27 * H_ * (1 - t0), y0 + 0.27 * H_ * (1 - t1)
+        d.line([(xa, ya), (xb, yb)], fill=ink, width=int(2 * u))
 
 
 def tea_hut(img, x, base, w, B, night_, lit_out):
@@ -482,7 +543,8 @@ def extras(style, mo):
         lit = []
         # domes(): tried at 05:00, the caps read as small hats on the bumps; kept out
         # sand_gullies(): tried 05:03, the aprons read as pale ghost cones; kept out
-        img = dykes(img, lab, R["dyke"], sx, sy, u, crack=P.mix(R["rock_sinai"][0], R["dyke"], 0.35))
+        # c3: the dyke/fracture strokes read as scratches (audit): dropped; the domes are cut into the skyline
+        img = dome_skyline(img, lab, R, u, sx, sy)
         # the path, huts, the summit
         pts = camel_path(sx, sy, W, H)
         draw_path(img, pts, L["path"], u)
@@ -539,7 +601,7 @@ def extras(style, mo):
             smask = lab >= T.SKY0
             smask[: int(0.30 * H), : int(0.45 * W)] = False             # the title box stays calm
             sky.stars(lay, smask, 70, (240, 236, 220), seed=4)
-            img = mo.mark("stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
+            img = mo.mark("bright-stars", lay, img, dict(kind="twinkle", period_s=4), depth="sky")
         else:
             lay = mo.layer(img)
             layer_birds(lay, [(0.74 * W, 0.16 * H, 12 * u), (0.78 * W, 0.19 * H, 9 * u), (0.82 * W, 0.15 * H, 10 * u)],
