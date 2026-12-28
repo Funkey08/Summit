@@ -512,7 +512,7 @@ def build(mode, W, H):
         if side == 1 and y_ < 890:
             y_ += 20
         sc_ = 0.5 + 1.3 * (y_ - 860) / 160
-        kp.boulder(s, x_, y_, 8 * sc_ * gs2.uniform(0.8, 1.3), 4 * sc_, KI["rock"], 8200 + i, light=LT, lichen=(sc_ > 1.2))
+        ka.boulder(s, x_, y_, 8 * sc_ * gs2.uniform(0.8, 1.3), 4 * sc_, KI["rock"], 8200 + i, light=LT, lichen=(sc_ > 1.2))
     for i in range(22):
         side = i % 2
         x_ = gs2.uniform(-10, 165) if side == 0 else gs2.uniform(1115, 1300)
@@ -551,16 +551,17 @@ def build(mode, W, H):
     for i in range(7):
         px_ = gt.choice([gt.uniform(0, 190), gt.uniform(1090, 1290), gt.uniform(400, 900)])
         py_ = 870 + gt.uniform(0, 30) + (px_ / 1600) * 20
-        kp.boulder(s, px_, py_, gt.uniform(14, 22), gt.uniform(6, 9), KI["rock"], 700 + i, light=LT, lichen=False)
+        ka.boulder(s, px_, py_, gt.uniform(14, 22), gt.uniform(6, 9), KI["rock"], 700 + i, light=LT, lichen=False)
     # (centre drift dropped: the calm foot)
     T = KI["tuft"]
     for (bx, by, bw, bh, sd) in [(1150, 912, 130, 56, 1), (1250, 926, 64, 28, 2), (980, 900, 52, 20, 3),
                                  (95, 902, 150, 68, 4)]:
-        kp.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None)
+        ka.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None)
     cot = KI["cotton"]
     for (x_, y_, h_, n_, sd) in [(175, 912, 92, 6, 1), (720, 932, 70, 4, 2), (1128, 940, 86, 5, 3), (20, 940, 96, 6, 4),
                                  (1220, 958, 100, 6, 5)]:
-        kp.cotton_grass(s, x_, y_, h_, cot, sd, n=n_, spread=44, light=LT)
+        # g-details-b c3 (review: tulip heads, white balls on straws): hair-thin stems, small wispy nodding heads
+        ka.cotton_grass(s, x_, y_, h_ * 0.85, cot, sd, n=n_ + 3, spread=44, light=LT)
     return s.text()
 
 
