@@ -67,7 +67,7 @@ def maple(svg, x, y, h, I, seed, light=-1):
     clouds.sort(key=lambda t: t[1])
     for cx, cy, r in clouds:
         # each cloud: a drooping shade mass, a mid body made of 4-6 sprays, lit sprays on the sun side/top
-        sp = [(cx + g.uniform(-r, r) * 0.8, cy + g.uniform(-r, r) * 0.35, r * g.uniform(0.45, 0.65)) for _ in range(5)]
+        sp = [(cx + g.uniform(-r, r) * 0.9, cy + g.uniform(-r, r) * 0.4, r * g.uniform(0.32, 0.5)) for _ in range(9)]
         for sx_, sy_, rr in sp:
             svg.p(_lobe(sx_, sy_ + rr * 0.4, rr * 1.15, rr * 0.75, g), I["shade"])
         for sx_, sy_, rr in sp:
@@ -75,6 +75,19 @@ def maple(svg, x, y, h, I, seed, light=-1):
         for sx_, sy_, rr in sp:
             if (sx_ - cx) * light >= -r * 0.2:
                 svg.p(_lobe(sx_ + light * rr * 0.25, sy_ - rr * 0.25, rr * 0.62, rr * 0.36, g, n=7), I["lit"])
+        # palmate leaves (ref-3) fringing the cloud: small five-pointed stars hanging at its rim, so the edge is
+        # lacy rather than a smooth puff
+        for j in range(0):  # (star leaves read as pasted stickers at 2x; dropped)
+            a = g.uniform(-0.15, 1.15) * math.pi
+            lx = cx + math.cos(a) * r * g.uniform(0.75, 1.0)
+            ly = cy + math.sin(a) * r * 0.5 + r * 0.15
+            ls = r * g.uniform(0.09, 0.13)
+            pts = []
+            for q in range(10):
+                aa = -math.pi / 2 + q * math.pi / 5 + g.uniform(-0.1, 0.1)
+                rad = ls if q % 2 == 0 else ls * 0.42
+                pts.append((lx + math.cos(aa) * rad, ly + math.sin(aa) * rad * 0.9 + ls * 0.3))
+            svg.p(path(pts), I["mid"] if ly > cy + r * 0.2 else I["lit"])
         if cy < y - h * 0.8:
             svg.p(_lobe(cx + light * r * 0.35, cy - r * 0.35, r * 0.3, r * 0.18, g, n=6), I["hi"])
     sprays = []

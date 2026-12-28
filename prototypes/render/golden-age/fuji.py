@@ -510,11 +510,11 @@ def build(mode, W, H):
                              (tx + side * 2.5 * k, ty + 8 * k)]), c["plume"])
     # g-details-b: susuki clumps as filled arching blades + split drooping plumes (ref-4), and Oishi Park's kochia
     # bushes, crimson in autumn (notes: kochia turn crimson in October), on the left bank
-    for (kx, kr_) in [(150, 22), (200, 15), (95, 17), (245, 12)]:
+    for (kx, kr_) in [(150, 22), (182, 14), (95, 17), (40, 13)]:
         kj.kochia(s, kx, bank_y(kx) + 14 + (kx % 7), kr_, J["kochia"], kx, light=LT)
     kj.susuki(s, 110, 1012, 185, J["susuki"], 1, light=LT, n=10)     # nearest, at the frame's foot
-    kj.susuki(s, 330, 975, 100, J["susuki"], 2, light=LT, n=6)
-    kj.susuki(s, 900, 958, 58, J["susuki"], 3, light=LT, n=4)        # farther along the bank
+    kj.susuki(s, 214, 968, 92, J["susuki"], 2, light=LT, n=4)
+    kj.susuki(s, 900, 958, 58, J["susuki"], 3, light=LT, n=3)        # farther along the bank
     kj.susuki(s, 1060, 952, 40, J["susuki"], 4, light=LT, n=3)
 
     # ---- eve c1 (culture at a glance): a vermilion five-storey pagoda among the trees of the left shore village,
