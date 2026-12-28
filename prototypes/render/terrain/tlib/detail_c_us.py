@@ -246,6 +246,19 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
                 bot_y = [sv[int(np.clip(p[0], 0, W - 1))] + 2 for p in top]
             body_pts = top + [(p[0], yb) for p, yb in zip(top[::-1], bot_y[::-1])]
             poly(dr, body_pts, body)
+            # nearer rows: a second tier of spires inside the stand (trees in front of trees), each >= 7 app px
+            # wide, in the body/shade tone of its side, so the stand reads as layered crowns and not a flat slab
+            if r == nrows - 1:
+                inner = []
+                for x0, w, by, hh, emerg in spires:
+                    if hh >= 48 and rng.random() < 0.75:
+                        ix = x0 + w * rng.uniform(0.3, 0.7)
+                        iy = by + hh * rng.uniform(0.5, 0.8)
+                        ih = hh * rng.uniform(0.7, 0.95)
+                        iw = max(14.0, w * rng.uniform(0.9, 1.2))
+                        inner.append((ix, iy, ih, iw))
+            else:
+                inner = []
             # shade side: the stand's lee part (away from the light), a ragged slanting boundary
             cut = a + (b - a) * rng.uniform(0.4, 0.6)
             sh_pts = [p for p in top if (p[0] - cut) * lit < 0]
@@ -256,6 +269,11 @@ def stand_wall(dr, mask, height_of, inks, rng, lit=-1, night=False, nrows=4):
                     poly(dr, sh_pts + [(sh_pts[-1][0], yb), (cut - h * 0.9, yb),
                                        (cut - h * 0.45 + rng.normal(0, h * 0.08), (y0 + yb) / 2),
                                        (cut, y0 + h * 0.2)], shade)
+            # inner tier drawn over the lit/shade split: dark spires on the lit side, mid spires on the shade side
+            for ix, iy, ih, iw in inner:
+                c_in = mix(shade, body, 0.35) if (ix - cut) * lit >= 0 else mix(body, shade, 0.35)
+                poly(dr, [(ix - iw / 2, iy), (ix - iw * 0.18, iy - ih * 0.55), (ix - 1.5, iy - ih), (ix + 1.5, iy - ih),
+                          (ix + iw * 0.18, iy - ih * 0.55), (ix + iw / 2, iy)], c_in)
             # lit flanks on the bigger spires (>= 4 app px wide), in the lit tone: the spire's sun-side half
             for x0, w, by, hh, emerg in spires:
                 if (w * 0.5 >= 13 and (x0 - cut) * lit >= 0 and rng.random() < 0.7) or emerg:

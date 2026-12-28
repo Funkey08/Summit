@@ -61,7 +61,7 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
     H, W = mat.shape
     snow = terr & (mat == T.SNOW)
     nz = U.value_noise(W, H, cell=90, seed=31)
-    cell = 32
+    cell = 34
     n = 0
     for gy in range(cell, H - cell, cell):
         for gx in range(cell, W - cell, cell):
@@ -289,7 +289,7 @@ def extras(style):
         img = lake_detail(img, wall, top_w, has_w, wat_open, H, W, night, np.random.default_rng(21))
         dr = ImageDraw.Draw(img)
         lay = mo.layer(img)
-        water.glints(lay, wat_open, W * sc.summit_x, (232, 240, 238) if not night else (190, 196, 240), n=30,
+        water.glints(lay, wat_open, W * sc.summit_x, (232, 240, 238) if not night else (190, 196, 240), n=18,
                      spread=0.14, seed=9, depth=(0.15, 1.0))
         img = mo.mark("water-shimmer", lay, img, dict(kind="shimmer", period_s=6, amplitude=3), depth="water")
 
@@ -455,14 +455,14 @@ def scene():
     return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.56, summit_y=0.27, dmax_km=30, d0=150.0)
 
 
-def fringe_snap(path, passes=4, keep_lum=330):
+def fringe_snap(path, passes=4, keep_lum=330, extra=2):
     """Anti-alias fringe clean-up on the app image (not a print pass: no ink mapping, no island folding): a pixel
     whose colour matches at most one of its 8 neighbours is a 1-px blend between two drawn shapes; it takes its
     neighbours' most common colour. Items, strokes >= 2 px and every designed mark keep their shapes."""
     im = np.asarray(Image.open(path).convert("RGB")).astype(np.int32)
     code = (im[..., 0] << 16) | (im[..., 1] << 8) | im[..., 2]
     H, W = code.shape
-    for _ in range(passes):
+    for it in range(passes + extra):
         p = np.pad(code, 1, mode="edge")
         nb = np.stack([p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)
                        if dy or dx])
@@ -471,6 +471,8 @@ def fringe_snap(path, passes=4, keep_lum=330):
         mode = np.take_along_axis(nb, cnt.argmax(0)[None], 0)[0]
         fix = (same <= 1) & (cnt.max(0) >= 3)
         fix[: int(H * 0.25)] = False                     # sky clouds/birds keep their anti-aliased edges
+        if it >= passes:                                 # extra passes only on the far wall + far water rows
+            fix[int(H * 0.66):] = False                  # (the meadow's drifts and tufts keep their shapes)
         lum = ((code >> 16) & 255) + ((code >> 8) & 255) + (code & 255)
         fix[: int(H * 0.58)] &= lum[: int(H * 0.58)] < keep_lum   # the snowy mountain keeps its fine drawing
         code = np.where(fix, mode, code)
