@@ -28,10 +28,10 @@ def top(x):
     """A convex shield (slopes 5-10 deg, flank bulging), then the small flat-topped summit dome with a level crest
     and a little cliff at its right (south-west) end (ref-1, ref-2, notes). Hand-built, not the data ridge."""
     u = (x - 1000) / 980.0
-    y = 600 - 268 * max(0.0, 1 - u * u) ** 0.9
+    y = 600 - 300 * max(0.0, 1 - u * u) ** 0.9       # c5: the shield raised (it read low by day)
     d = (x - 990) / 120.0                            # the summit dome: flat top, steeper sides
     if abs(d) < 1:
-        y -= 74 * (1 - abs(d) ** 3.2) ** 1.4
+        y -= 62 * (1 - abs(d) ** 3.2) ** 1.4
     if 1040 < x < 1110:                              # the small cliff at the right end of the crest
         y += 10 * math.sin(math.pi * (x - 1040) / 70.0)
     if 950 < x < 1030:                               # the crater rim: a shallow notch in the level crest
@@ -48,10 +48,57 @@ OVER = {
     "dawn": dict(stone=["#6a5460", "#4a3c4c", "#342a3c", "#241e30"]),
     "dusk": dict(stone=["#6e5458", "#4e3c46", "#382a38", "#281e2c"]),
 }
-SASA = {"noon": ["#aab48a", "#8a9a72", "#6a7c60"], "night": ["#3a4070", "#2c3260", "#222850"],
+SASA = {"noon": ["#98a872", "#728a5e", "#5a7052"],  # c5: deeper sasa so the shield is not pale by day
+       "noon_rock": ["#8a7e70", "#6a6058"], "night": ["#3a4070", "#2c3260", "#222850"],
         "dawn": ["#b0928e", "#8a7484", "#6a5a74"], "dusk": ["#b4927e", "#8e7276", "#6c5868"]}
 ORANGE = {"noon": "#f08a24", "night": "#4a3a50", "dawn": "#e88a4a", "dusk": "#f0903a"}
 CAMELLIA = {"noon": "#d0283a", "night": "#3a2040", "dawn": "#c8384a", "dusk": "#d03a3a"}
+
+
+def batdam(s, a, b, th, rnd, ink, vertical=False):
+    """c5: a black basalt field wall (bat-dam) as a row of stones of varied height with gaps, not a ruled line.
+    Horizontal: a bumpy top along a->b. Vertical (a side wall running toward the viewer): a strip of varied width."""
+    (xa, ya), (xb, yb) = a, b
+    L = math.hypot(xb - xa, yb - ya)
+    n = max(3, int(L / 30))  # stones ~30 units long (finer bumps multiplied check.py specks)
+    i = 0
+    while i < n:
+        run = rnd.randint(3, 7)  # stones in this stretch, then a gap (a gate or a fallen stretch)
+        j1 = min(n, i + run)
+        top, bot = [], []
+        for j in range(i, j1 + 1):
+            t = j / n
+            x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
+            h = th * 1.6 * rnd.uniform(0.55, 1.5)
+            if vertical:
+                w_ = th * (0.3 + 0.7 * t) * rnd.uniform(0.9, 1.15)
+                top.append((x - w_ / 2, y))
+                bot.append((x + w_ / 2, y))
+            else:
+                top.append((x, y - h))
+                bot.append((x, y + 0.5))
+        s.p(g.path(top + bot[::-1]), ink)
+        i = j1 + (1 if rnd.random() < 0.6 else 0)
+
+
+def jeju_horse(s, x, y, h, f, body, lit, dark):
+    """c5: a small stocky Jeju horse grazing (head down), side view: barrel, arched neck to a lowered head, mane,
+    tail, four legs; lit back. h = withers height; f = facing (+1 right). Replaces the box-on-legs quadruped."""
+    def P_(pts):
+        return [(x + f * px * h, y - py * h) for px, py in pts]
+    leg = 0.07
+    for lx in (-0.55, -0.38, 0.3, 0.46):  # legs (far pair a touch darker)
+        ink = dark if lx in (-0.38, 0.46) else body
+        s.p(g.path(P_([(lx, 0), (lx + leg, 0), (lx + leg, 0.55), (lx, 0.55)])), ink)
+    barrel = [(-0.68, 0.62), (-0.66, 0.88), (-0.45, 1.0), (0.2, 1.0), (0.45, 0.95), (0.58, 0.8), (0.55, 0.55),
+              (0.3, 0.48), (-0.4, 0.48), (-0.64, 0.52)]
+    s.p(g.smooth_path(P_(barrel)), body)
+    neck = [(0.38, 0.95), (0.55, 1.0), (0.78, 0.75), (0.98, 0.32), (1.12, 0.18), (1.16, 0.08), (1.04, 0.06),
+            (0.92, 0.2), (0.7, 0.5), (0.5, 0.62)]
+    s.p(g.smooth_path(P_(neck)), body)
+    s.p(g.smooth_path(P_([(0.4, 0.98), (0.56, 1.06), (0.8, 0.8), (0.96, 0.4), (0.84, 0.62), (0.6, 0.92)])), dark)  # mane
+    s.p(g.smooth_path(P_([(-0.66, 0.86), (-0.8, 0.7), (-0.82, 0.35), (-0.74, 0.4), (-0.7, 0.68)])), dark)  # tail
+    s.p(g.smooth_path(P_([(-0.5, 0.97), (0.2, 0.98), (0.4, 0.92), (0.1, 0.86), (-0.45, 0.88)])), lit)  # lit back
 
 
 def build(mode, W, H):
@@ -78,8 +125,8 @@ def build(mode, W, H):
     # long low spur shadows on the lit flank (no ray wedges)
     sd = -lt  # +1: shade on the right
     edge = [(SX + sd * 40, top(SX + sd * 40))]
-    for k, (dx, dy) in enumerate([(70, 330), (110, 380), (90, 430), (150, 480), (130, 540), (190, 600), (240, 660)]):
-        edge.append((SX + sd * dx, dy))
+    for k, (dx, dy) in enumerate([(90, 320), (170, 380), (215, 440), (300, 500), (345, 560), (450, 620), (540, 690)]):
+        edge.append((SX + sd * dx, dy))  # c5: spur faces leaning outward down the flank (not a vertical zigzag)
     face = edge + [(SX + sd * 2000, 700), (SX + sd * 2000, top(SX + sd * 2000))] + \
         [(x, top(x)) for x in (range(int(SX + sd * 40), 1621, 8) if sd > 0 else range(int(SX + sd * 40), -11, -8))]
     s.p(g.path(face), SASA[mode][1])
@@ -89,20 +136,36 @@ def build(mode, W, H):
     # the summit dome: grey trachyte showing under a calm snow-dusted crest (ref-1), a small dark cliff at the
     # right end of the crest
     # the dome's rock: only the small dark cliff at the right end of the crest (a grey band under the snow read as a hat)
+    # c5: the summit dome as grey-brown trachyte rock (ref-1/ref-2), the snow only a thin dusting on its crest
+    rock = [(x, top(x)) for x in range(870, 1121, 6)]
+    rock += [(1120, top(1120) + 26), (1080, top(1080) + 34), (1050, top(1050) + 46), (1020, top(1020) + 40), (990, top(990) + 50),
+             (960, top(960) + 38), (930, top(930) + 30), (900, top(900) + 16), (870, top(870) + 6)]
+    s.p(g.path(rock), P.ink("meadow", 2))  # c5: olive-brown trachyte, close in value to the sasa (dark grey read as a hat)
+    s.p(g.path([(x, top(x)) for x in range(1000, 1121, 6)] + [(1120, top(1120) + 26), (1080, top(1080) + 40),
+                (1030, top(1030) + 54), (1000, top(1000) + 58)]), P.ink("meadow", 3))
     s.p(g.path([(1040, top(1040)), (1060, top(1060)), (1080, top(1080)), (1100, top(1100)), (1120, top(1120)), (1120, top(1120) + 24),
                 (1080, top(1080) + 30), (1052, top(1052) + 20)]), P.ink("stone", 2))
-    snow = g.snow_cap(s, top, 780, 1200, lambda x: (12 + 30 * math.exp(-((x - 975) / 90.0) ** 2)) * max(0.05, min(1.0, (x - 780) / 110.0, (1200 - x) / 110.0)), P.ink("snow", 0), seed=5,
-                      tongue=(4, 12), width=(26, 50), gap=(30, 48))
+    snow = g.snow_cap(s, top, 900, 1100, lambda x: (5 + 9 * math.exp(-((x - 975) / 70.0) ** 2)) * max(0.05, min(1.0, (x - 900) / 60.0, (1100 - x) / 60.0)), P.ink("snow", 0), seed=5,
+                      tongue=(3, 7), width=(24, 40), gap=(30, 48))
     sc = s.clip(g.path(snow))
     s.add(f'<g clip-path="url(#{sc})">')
-    s.p(g.path([(SX + sd * 30, 240), (SX + sd * 80, 240), (SX + sd * 90, 330), (SX + sd * 40, 330)]), P.ink("snow", 1))
+    s.p(g.path([(SX + sd * 30, 240), (SX + sd * 140, 240), (SX + sd * 140, 330), (SX + sd * 30, 330)]), P.ink("snow", 1))
     s.add("</g>")
-    # the forest skirt (Korean fir and broadleaf above the cedar belt): a dark band with a ragged crown top
+    # the forest skirt (Korean fir and broadleaf above the cedar belt): a dark band with a rounded, uneven crown top
     edge = []
     gr = random.Random(3)
-    for x in range(-10, 1621, 12):
-        edge.append((x, max(top(x) + 18, 528 + 0.00008 * (x - 980) ** 2 + gr.uniform(-5, 5) - (8 if (x // 12) % 4 == 0 else 0))))
-    s.p(g.path(edge + [(1620, 760), (-10, 760)]), P.ink("hill", 2))
+    knots = []
+    x = -40
+    while x < 1680:  # c5: rounded crown lobes of varied width (a periodic notch read as a sawtooth)
+        knots.append((x, gr.uniform(-4, 5)))
+        x += gr.uniform(40, 80)
+    for (xa, ya), (xb, yb) in zip(knots, knots[1:]):
+        for i in range(4):
+            t = i / 4
+            xx = xa + (xb - xa) * t
+            yy = ya + (yb - ya) * (1 - math.cos(math.pi * t)) / 2 - 4 * math.sin(math.pi * t)
+            edge.append((xx, max(top(xx) + 18, 528 + 0.00008 * (xx - 980) ** 2 + yy)))
+    s.p(g.path(edge + [(1680, 760), (-40, 760)]), P.ink("hill", 2))
     s.add("</g>")
 
     # ---- the oreum field: round grassy/wooded cinder cones on the tableland, a dozen sizes (ref-3, ref-5)
@@ -132,6 +195,7 @@ def build(mode, W, H):
     fields = [P.ink("meadow", 1), P.ink("hill", 0), P.ink("meadow", 2), P.ink("hill", 1), P.ink("meadow", 0)]
     rows = [652, 690, 800]  # c4: two broad rows of plots instead of four thin ones (calmer, broader pattern)
     gw = random.Random(17)
+    gwall = random.Random(23)  # c5: the walls' own stream, so the plot layout stays as in c4
     vx = 1000  # field walls running toward the viewer converge on the peak's foot (perspective lanes)
     for ri in range(len(rows) - 1):
         y0, y1 = rows[ri], rows[ri + 1]
@@ -148,22 +212,32 @@ def build(mode, W, H):
             if gw.random() < 0.8 and abs(x + w - vx) < 640:  # black basalt walls along some plot sides, never one ruled line across
                 s.p(g.path([(x + w - th / 2, y0 + dy1), (x + w + th / 2, y0 + dy1), (xb1 + th / 2, y1), (xb1 - th / 2, y1)]), P.ink("stone", 2))
             if gw.random() < 0.6 and ri < len(rows) - 2:  # c4: no bottom wall on the last row (read as one ruled rule)
-                s.p(g.path([(xb0, y1 - th), (xb1, y1 - th), (xb1, y1 + 0.5), (xb0, y1 + 0.5)]), P.ink("stone", 2))
+                batdam(s, (xb0, y1), (xb1, y1), th, gwall, P.ink("stone", 2))
             x += w
             k += 1
     # a tangerine orchard (gamgyul) in its walled plot: rows of round dark trees hung with orange fruit
     # c4: painted as two broad hedge rows, each ONE orange band of fruit over a dark row edge (the old dozens of
     # fruit dots read as a too-fine polka-dot field)
+    go = random.Random(44)
     for r_, y in enumerate((748, 784)):
         rr = 12 + r_ * 4
-        xs = list(range(1080 + r_ * 10, 1380, int(rr * 2.2)))
-        crown = [(xs[0] - rr, y)]
-        for x in xs:  # one hedge row of touching crowns
-            crown += [(x - rr * 0.7, y - rr * 1.5), (x, y - rr * 2.0), (x + rr * 0.7, y - rr * 1.5)]
-        crown += [(xs[-1] + rr, y)]
-        s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns: one orange band per row
-        s.p(g.path([(xs[0] - rr, y), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr, y)]),
-            P.ink("broadleaf", 3))                # the darker row edge (leaves in shade at the foot of the row)
+        xs_all = list(range(1080 + r_ * 10, 1380, int(rr * 2.2)))
+        segs, i0 = [], 0
+        while i0 < len(xs_all):  # c5: each row broken into 2-3 hedges of unequal length (one even band read as a stamp)
+            n_ = go.randint(3, 6)
+            segs.append(xs_all[i0:i0 + n_])
+            i0 += n_ + 1
+        for xs in segs:
+            if len(xs) < 2:
+                continue
+            crown = [(xs[0] - rr, y)]
+            for x in xs:  # one hedge of touching crowns, each its own size
+                k_ = go.uniform(0.75, 1.25)
+                crown += [(x - rr * 0.7, y - rr * 1.5 * k_), (x, y - rr * 2.0 * k_), (x + rr * 0.7, y - rr * 1.5 * k_)]
+            crown += [(xs[-1] + rr, y)]
+            s.p(g.smooth_path(crown), ORANGE[mode])   # the fruit-hung crowns
+            s.p(g.path([(xs[0] - rr * 1.15, y + 5), (xs[0] - rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 0.8, y - rr * 0.7), (xs[-1] + rr * 1.15, y + 5)]),
+                P.ink("broadleaf", 3))                # the darker row foot, covering the crown's closing curve (c5c)
     pass
     # Jeju horses (small, chestnut) on the pasture -- marked: they graze/move
     with g.mark(s, "horses", "animals"):
@@ -191,7 +265,10 @@ def build(mode, W, H):
             s.p(g.path([(xx - 1.2, hy - hh - hw * 0.27), (xx + 1.2, hy - hh - hw * 0.27), (xx + 1.6 + (xx - hx) * 0.1, hy - hh + 1),
                         (xx - 1.6 + (xx - hx) * 0.1, hy - hh + 1)]), P.ink("thatch", 3))
     pass  # (the yard wall bar read as a floating black rule)
-    g.smoke(s, P, 330, 760, h=44, seed=2, name="smoke-a")
+    with g.mark(s, "smoke-a", "smoke"):  # c5: one opaque flat plume, leaning with the wind (no translucent circles)
+        s.p(g.smooth_path([(330, 758), (326, 746), (318, 738), (320, 727), (330, 722), (327, 712), (337, 702), (351, 700),
+                           (361, 692), (375, 694), (381, 704), (371, 712), (358, 716), (350, 726), (342, 732), (340, 744),
+                           (336, 758)]), P["smoke"])  # c5c: a lobed, widening plume drifting right (a smooth tube read as a horn)
     if night:
         with g.mark(s, "farm-lamps", "lights"):
             g.lamp(s, P, 470, 790, glow=False)
@@ -208,16 +285,33 @@ def build(mode, W, H):
     plume = P.ink("meadow", 0) if not night else P.ink("snow", 2)
     with g.mark(s, "silver-grass", "flags"):
         gs = random.Random(31)
-        for k in range(16):
+        # c5: a drifting sea of plumes along the rim (ref-4), crests of varied height, then a few nearer clumps of
+        # varied size and blade count on it (the old single fan stamped ten times read as a repeat)
+        rimy = lambda x: 846 + 40 * math.sin((x + 200) / 520.0) - 0.03 * x  # noqa: E731
+        for (xa, xb) in ((-40, 830), (1090, 1660)):
+            crest = []
+            x = xa
+            while x <= xb:
+                crest.append((x, rimy(x) + 30 - gs.uniform(6, 34)))
+                x += gs.uniform(36, 66)
+            crest.append((xb, rimy(xb) + 30))
+            body = [(xa, rimy(xa) + 120)] + crest + [(xb, rimy(xb) + 120)]
+            s.p(g.smooth_path(body), P.ink("meadow", 1))
+            for (cx_, cy_) in crest[1:-1]:  # one leaning plume tuft per crest, sizes varied (wind from the left)
+                L = gs.uniform(16, 30)
+                s.p(g.smooth_path([(cx_ - L * 0.35, cy_ + L * 0.5), (cx_ - L * 0.1, cy_ - L * 0.2), (cx_ + L * 0.45, cy_ - L * 0.55),
+                                   (cx_ + L * 0.3, cy_ + 0.05 * L), (cx_ + L * 0.25, cy_ + L * 0.5)]), plume)
+        for k in range(6):
             x = gs.uniform(-20, 1620)
-            if 840 < x < 1080:
+            if 820 < x < 1100:
                 continue
-            y = 880 + gs.uniform(0, 130) + 0.0 * x
-            sz = 0.7 + (y - 870) / 140
-            for j in range(3):
-                bx = x + (j - 1.5) * 6 * sz
-                ang = (j - 1.5) * 0.35 + gs.uniform(-0.1, 0.1)
-                ln = 46 * sz * gs.uniform(0.85, 1.15)
+            y = 900 + gs.uniform(0, 110)
+            sz = (0.6 + (y - 870) / 150) * gs.uniform(0.75, 1.3)
+            nb = gs.randint(2, 5)
+            for j in range(nb):
+                bx = x + (j - nb / 2) * 6 * sz
+                ang = (j - nb / 2) * 0.3 + gs.uniform(-0.15, 0.25)
+                ln = 46 * sz * gs.uniform(0.7, 1.2)
                 tx, ty = bx + math.sin(ang) * ln, y - math.cos(ang) * ln
                 s.p(f"M{bx - 2.4 * sz:.1f},{y:.1f} Q{bx:.1f},{y - ln * 0.6:.1f} {tx:.1f},{ty:.1f} Q{bx + 1:.1f},{y - ln * 0.55:.1f} "
                     f"{bx + 2.4 * sz:.1f},{y:.1f} Z", P.ink("meadow", 1))
@@ -276,8 +370,8 @@ def build(mode, W, H):
     g.person(s, P, 1006, 892, 38, coat=P["hiker"], light=lt)
     with g.mark(s, "near-horses", "animals"):  # a Jeju mare and foal grazing on the rim, poster scale
         for (hx, hy, hs, f) in [(640, 1000, 50, 1), (548, 1008, 34, -1)]:
-            g.quadruped(s, P, hx, hy, hs, P.ink("wood", 1) if not night else P.ink("wood", 2), "horse", facing=f,
-                        lit=P.ink("earth", 1) if not night else P.ink("wall", 2))
+            jeju_horse(s, hx, hy, hs, f, P.ink("wood", 1) if not night else P.ink("wood", 2),
+                       P.ink("earth", 1) if not night else P.ink("wall", 2), P.ink("wood", 3) if not night else P.ink("stone", 3))
     if not night:
         g.birds(s, P, [(700, 300), (728, 288), (752, 304)], s=8)
     else:
