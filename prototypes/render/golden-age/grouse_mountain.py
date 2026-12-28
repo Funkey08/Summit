@@ -21,8 +21,8 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path, rasterise, OUT  # noqa: E402
-from diamond_head import render_set  # noqa: E402  (writes app, app@2x and wallpaper)
+from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path  # noqa: E402
+from diamond_head import render_set, mk, mk_end, GL  # noqa: E402  (galib render_set + motion marks)
 
 PEAK = "grouse-mountain"
 SHORE = 636.0
@@ -102,14 +102,14 @@ def build(mode, W, H):
     s.rect(0, 0, W, SHORE + 2, s.vgrad(c["sky"], 0, SHORE))
     if night:
         moon = (1300, 140)
-        s.open_group('id="motion-stars"')
-        stars(s, random.Random(17), 280, 380, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
-        s.close_group()
+        mk(s, "stars", "stars")
+        stars(s, random.Random(17), 280, 380, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or GL.in_title(x, y))
+        mk_end(s, "stars")
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 38, "#fbf3d6")
-    s.open_group('id="motion-clouds"')
+    mk(s, "clouds", "clouds")
     cloud_mass(s, 1360, 262, 300, 64, 4, c["cloud"][0], c["cloud"][1], light=1)
-    s.close_group()
+    mk_end(s, "clouds")
 
     # ---------------- Crown Mountain and the Capilano side: far, hazy, a jagged snowy top (the Camel at its left)
     s.p(path(CROWN + [(860, SHORE), (-20, SHORE)]), c["far"])
@@ -160,15 +160,28 @@ def build(mode, W, H):
     # shade on the cap left of the summit (the spur faces turned away from the sun)
     s.p(path([(1000, 290), (960, 298), (900, 324), (840, 360), (780, 404), (740, 440), (700, 470), (760, 470),
               (830, 410), (900, 370), (960, 336), (990, 310)]), c["snow_sh"])
-    # frosted firs: spires in the cap's lower half and a scatter of rimed spires below its edge
-    for x, y in capt[1:-1]:
-        d = capd.get(x, 30)
-        for k in range(3):
-            yy = y + 4 + d * sr.uniform(0.45, 1.0)
-            conifer(s, x + sr.uniform(-4, 4), yy + 3, sr.uniform(8, 13), c["frost"])
-        if sr.random() < 0.5:
-            yy = y + 4 + d + sr.uniform(4, 22)
-            conifer(s, x + sr.uniform(-4, 4), yy, sr.uniform(8, 12), c["snow_sh"])
+    # frosted firs: the cap's lower half is a band of frosted spires (one ragged edge of tips), and under the cap
+    # edge the forest's own spire tips stand rimed (a second ragged band in the shade snow ink)
+    def tips(xs, ybase, hmin, hmax):
+        pts = []
+        for x in xs:
+            pts += [(x, ybase(x) - sr.uniform(hmin, hmax)), (x + 7, ybase(x + 7) - sr.uniform(0, 3))]
+        return pts
+    xs = list(range(644, 1436, 14))
+    capy = dict(capt)
+    rim = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 14, 10, 18)
+    s.p(path(rim + [(1436, SHORE), (644, SHORE)]), c["snow_sh"])
+    ft = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 30, 10, 18)
+    s.p(path(ft + [(1436, SHORE), (644, SHORE)]), c["gro"])
+    band = tips(xs, lambda x: capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30), 8, 14)
+    s.p(path(band + [(x, capy.get(x - x % 8, interp(GROUSE, x)) + 4 + capd.get(x - x % 8, 30) + 2) for x in xs[::-1]]),
+        c["frost"])
+    # the lit face and spur shadows again over the forest below the cap, their tops on the same spire tips
+    lt_ = [(x, y) for x, y in ft if x >= 1044]
+    s.p(path(lt_ + [(1440, SHORE), (1044, SHORE)]), c["gro_lit"])
+    for (xt, xb_, w) in [(820, 700, 60), (920, 840, 46), (1170, 1110, 50)]:
+        yt = max(y for x, y in ft if abs(x - xt) < 12) + 6
+        s.p(smooth_path([(xt, yt), (xt + 14, yt + 6), (xb_ + w * 0.4, SHORE), (xb_ - w * 0.6, SHORE)]), c["gro_sh"])
     # ski runs: three long straight-sided cuts from the cap down through the forest, square feet
     for (xt, xb_, yb_, w) in [(975, 930, 486, 11), (1030, 1040, 500, 9), (1090, 1130, 470, 8)]:
         yt = interp(GROUSE, xt) + 20
@@ -187,38 +200,53 @@ def build(mode, W, H):
             "#f4f4f0" if not night else "#c8ccf0")
     if night:
         s.circle(tx, ty - 18, 3, "#ff6a5a")
-    s.open_group('id="motion-gondola"')
+    mk(s, "gondola", "trains")
     s.add(f'<path d="M905,560 L986,{interp(GROUSE, 986) + 8:.1f}" stroke="{c["ink"] if not night else "#5a6098"}" stroke-width="1.4" fill="none"/>')
     for t in (0.35, 0.7):
         gx_, gy_ = 905 + (986 - 905) * t, 560 + (interp(GROUSE, 986) + 8 - 560) * t
         s.rect(gx_ - 3.5, gy_ + 1, 7, 6, c["gondola"])
-    s.close_group()
+    mk_end(s, "gondola")
 
     # ---------------- the North Shore benches: houses among conifers on stepped tiers, thinning upward
     bench = [(x, 556 + 14 * math.sin(x / 140.0) + 8 * math.sin(x / 53.0)) for x in range(-20, 1641, 20)]
     s.p(smooth_path(bench + [(1640, SHORE), (-20, SHORE)]), c["bench"])
     hr = random.Random(21)
-    for tier, (y0, dens) in enumerate([(612, 0.85), (596, 0.7), (580, 0.5), (566, 0.3)]):
+
+    def tree_line(x0, x1, yfun, hmin, hmax, ink):
+        """Trees behind a tier as ONE ragged band of spire tips (a shape edge, not a scatter of small shapes)."""
+        pts = [(x0, yfun(x0))]
+        x = x0
+        while x < x1:
+            w = hr.uniform(9, 15)
+            h = hr.uniform(hmin, hmax)
+            pts += [(x + w * 0.5, yfun(x + w * 0.5) - h), (x + w, yfun(x + w) - h * hr.uniform(0.2, 0.45))]
+            x += w
+        pts += [(x1, yfun(x1)), (x1, yfun(x1) + 14), (x0, yfun(x0) + 14)]
+        s.p(path(pts), ink)
+
+    for tier, (y0, dens) in enumerate([(566, 0.3), (580, 0.5), (596, 0.7), (612, 0.85)]):
+        def yb_of(xx, y0=y0):
+            return y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
         x = -10.0
         while x < 1610:
-            run = hr.uniform(40, 140)
-            if hr.random() < dens and not (230 < x < 430 and tier < 2):
-                xx = x
-                while xx < x + run:
-                    yb = y0 + 3 * math.sin(xx / 61.0) + interp(bench, xx) - 556
-                    w, h = hr.uniform(8, 11), hr.uniform(5, 7)
-                    s.rect(xx, yb - h, w * 0.7, h, c["house"])
-                    s.rect(xx + w * 0.7, yb - h, w * 0.3, h, c["house_sh"])
-                    s.p(path([(xx - 1, yb - h), (xx + w / 2, yb - h - 3.5), (xx + w + 1, yb - h)]), c["roof"])
-                    if night and hr.random() < 0.7:
-                        s.rect(xx + 2, yb - h + 2, 3, 2.2, c["win"])
-                    xx += w + hr.uniform(2, 9)
-            # trees in the gaps and behind each tier
-            for k in range(int(run / 14)):
-                tx_ = x + hr.uniform(0, run)
-                yb = y0 + interp(bench, tx_) - 556 - 3
-                conifer(s, tx_, yb + 2, hr.uniform(12, 22), c["tree"], c["bench2"] if not night else None)
-            x += run + hr.uniform(10, 60)
+            run = hr.uniform(60, 160)
+            # trees behind each tier first: a ragged band of spires along the tier, darker than the bench
+            tree_line(x - 10, x + run + 10, lambda xx: yb_of(xx) - 4, 8, 16, c["tree"])
+            if hr.random() < dens and not (230 < x < 430 and tier > 1):
+                # houses in clusters of 2-5 that touch (one facade shape per cluster), gabled roofs, gaps between
+                xx = x + hr.uniform(0, 20)
+                while xx < x + run - 12:
+                    n = hr.randint(2, 5)
+                    for j in range(n):
+                        w, h = hr.uniform(8, 11), hr.uniform(6, 8)
+                        yb = yb_of(xx)
+                        s.rect(xx, yb - h, w + 0.6, h + 2, c["house"])
+                        s.p(path([(xx - 1.5, yb - h), (xx + w / 2, yb - h - 4.5), (xx + w + 1.5, yb - h)]), c["roof"])
+                        if night and hr.random() < 0.7:
+                            s.rect(xx + 2.5, yb - h + 2.5, 3.2, 2.6, c["win"])
+                        xx += w
+                    xx += hr.uniform(16, 40)
+            x += run + hr.uniform(10, 50)
 
     # ---------------- the waterfront: Vancouver Wharves (left), St Paul's, warehouses, the Lonsdale towers (right)
     s.rect(-10, SHORE - 14, W + 20, 16, c["whf_sh"])
@@ -258,7 +286,7 @@ def build(mode, W, H):
                 if tr.random() < 0.7:
                     s.rect(x + w * 0.35, yy, w * 0.58, 2.2, c["win"], f'fill-opacity="{tr.uniform(0.7, 1):.2f}"')
             else:
-                s.rect(x + w * 0.36, yy, w * 0.56, 2.0, c["tower_sh"], 'fill-opacity="0.5"')
+                pass  # flat facades by day; lit window rows at night only
     if night:
         # floodlit terminal: an amber glow over the wharves
         s.circle(330, SHORE - 30, 140, s.rgrad([(0, "#ffb060", 0.45), (1, "#ffb060", 0)], 330, SHORE - 30, 140))
@@ -269,15 +297,15 @@ def build(mode, W, H):
     # ---------------- Burrard Inlet
     s.rect(0, SHORE, W, H - SHORE, s.vgrad(c["sea"], SHORE, WALL))
     cr_ = random.Random(31)
-    for i in range(30):
-        y = SHORE + 8 + (i ** 1.35) * 3.4
+    for i in range(16):
+        y = SHORE + 8 + (i ** 1.35) * 8.5
         if y > WALL - 8:
             break
         x0 = cr_.uniform(-40, 1560)
         w = cr_.uniform(40, 170) * (1 + i / 14)
-        s.rect(x0, y, w, 1.6 + i * 0.06, c["chop"], 'fill-opacity="0.3"')
+        s.rect(x0, y, w, 2.6 + i * 0.16, c["chop"], 'fill-opacity="0.3"')
     # bulk carrier loading at the wharves (200 m ~ 250 px), hull dark over red boot-top
-    s.open_group('id="motion-boats"')
+    mk(s, "boats", "boats")
     s.p(path([(-30, SHORE - 18), (250, SHORE - 18), (262, SHORE - 8), (250, SHORE + 6), (-30, SHORE + 6)]), c["hull"])
     s.rect(-30, SHORE + 1, 286, 5, c["hull_red"])
     s.rect(180, SHORE - 44, 40, 26, c["deck"])
@@ -298,10 +326,10 @@ def build(mode, W, H):
     s.p(path([(bx - 2, by - 110), (bx - 36, by - 10), (bx - 2, by - 10)]), "#c8392e" if not night else "#2a2a54")
     if night:
         s.circle(bx, by - 122, 2.2, "#ff6a5a")
-    s.close_group()
+    mk_end(s, "boats")
     if not night:
         # a Harbour Air Beaver taking off toward Coal Harbour, spray at its floats
-        s.open_group('id="motion-plane"')
+        mk(s, "plane", "boats")
         px_, py_ = 860, 706
         s.p(smooth_path([(px_ - 44, py_ - 14), (px_ + 30, py_ - 16), (px_ + 42, py_ - 12), (px_ + 30, py_ - 6), (px_ - 40, py_ - 8)]), "#f4f2ea")
         s.rect(px_ - 50, py_ - 26, 100, 5, "#2a5a8a")
@@ -311,9 +339,9 @@ def build(mode, W, H):
             s.rect(px_ + dx - 1, py_ - 8, 2, 6, c["ink"])
         s.p(smooth_path([(px_ - 40, py_ - 2), (px_ + 36, py_ - 2), (px_ + 30, py_ + 2), (px_ - 34, py_ + 2)]), c["ink"])
         s.p(smooth_path([(px_ - 90, py_ + 2), (px_ - 30, py_ - 4), (px_ + 40, py_ + 2), (px_ - 20, py_ + 6)]), "#ffffff", 'fill-opacity="0.8"')
-        s.close_group()
+        mk_end(s, "plane")
     else:
-        s.open_group('id="motion-glints"')
+        mk(s, "glints", "glints")
         moon_path(s, 1300, SHORE + 6, WALL - 6, 22, 130, "#f3e3ae", 0.6, random.Random(93))
         gl = random.Random(4)
         for k in range(90):  # shore lights trembling on the inlet
@@ -321,11 +349,11 @@ def build(mode, W, H):
             y = SHORE + 4 + gl.random() ** 1.8 * 110
             col = "#ffb060" if x < 480 else c["win"]
             s.rect(x, y, gl.uniform(3, 9), 1.8, col, f'fill-opacity="{0.6 - 0.4 * (y - SHORE) / 120:.2f}"')
-        s.close_group()
+        mk_end(s, "glints")
 
     # a bald eagle soaring and gulls (day)
     if not night:
-        s.open_group('id="motion-eagle"')
+        mk(s, "eagle", "birds")
         ex, ey = 1160, 170
         s.p(f"M{ex - 46},{ey + 6} Q{ex - 22},{ey - 10} {ex},{ey} Q{ex + 22},{ey - 10} {ex + 46},{ey + 6} "
             f"Q{ex + 22},{ey - 2} {ex},{ey + 6} Q{ex - 22},{ey - 2} {ex - 46},{ey + 6} Z", "#2a221c")
@@ -334,7 +362,7 @@ def build(mode, W, H):
         for (gx, gy, k) in [(600, 760, 1.0), (640, 740, 0.8), (1000, 800, 1.2)]:
             s.add(f'<path d="M{gx - 9 * k},{gy} Q{gx - 4 * k},{gy - 5 * k} {gx},{gy} Q{gx + 4 * k},{gy - 5 * k} {gx + 9 * k},{gy}" '
                   f'stroke="#f4f4f0" stroke-width="{2.2 * k:.1f}" fill="none" stroke-linecap="round"/>')
-        s.close_group()
+        mk_end(s, "eagle")
 
     # ---------------- the seawall (granite blocks), the path and the Brockton Point lawn
     s.rect(0, WALL, W, 26, c["wall"])

@@ -18,7 +18,22 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path, rasterise, OUT  # noqa: E402
+from poster import Svg, path, smooth_path, stars, cloud_mass, moon_path  # noqa: E402
+import galib as g  # noqa: E402  (STYLE.md: render_set, motion marks, title box)
+GL = g
+
+
+def mk(s, name, group):
+    """Open a galib motion mark (same delimiters as galib.mark) so split_layers can cut the group out."""
+    assert group in g.MOTION_GROUPS, group
+    if not hasattr(s, "marks"):
+        s.marks = []
+    s.marks.append((name, group))
+    s.add(f'<!--mark:{name}:{group}--><g id="m-{name}" data-motion="{group}">')
+
+
+def mk_end(s, name):
+    s.add(f'</g><!--/mark:{name}-->')
 
 PEAK = "diamond-head"
 SHORE = 600.0      # far shoreline (data horizon 605)
@@ -66,14 +81,14 @@ PAL = {
         hib="#d8302a", hib_leaf="#2f6a38", near_palm="#24482c", near_lit="#3c6a34", near_trunk="#6a5038"),
     "night": dict(
         sky=[(0, "#060a24"), (0.55, "#18205a"), (1, "#3a3a7e")],
-        cloud=("#5a5f9a", "#2c3066"),
-        cliff="#4a4c8a", cliff_sh="#2a2c62", cliff_hi="#7c80b8",
-        flank="#1e2a52", flank_lit="#2c3a68", gully="#141c40", gully2="#10163a", shoulder="#18224a",
+        cloud=("#6a70aa", "#363c78"),
+        cliff="#7a80c0", cliff_sh="#4a4e8e", cliff_hi="#9aa0d8",
+        flank="#1c2450", flank_lit="#34447e", gully="#10183a", gully2="#0c1232", shoulder="#182048",
         haze="#2a3264",
-        bld="#2a2c5a", bld_sh="#1c1e48", bal="#24264f", roof="#3a3c6c", condo="#2a2c5a", condo_sh="#1c1e48",
-        palm="#0a0e24", palm_lit="#141a3a", trunk="#0e1228", dome="#0c1230", dome_lit="#141c42",
-        sea=[(0, "#0c1440"), (0.4, "#12205a"), (1, "#1a3468")],
-        reef="#101c4a", surf="#8a92c8", sand="#5a5a8a", sand2="#48487a", wet="#3c3e70",
+        bld="#262a5c", bld_sh="#181c46", bal="#24264f", roof="#3e4276", condo="#2c3060", condo_sh="#1c1e48",
+        palm="#080c20", palm_lit="#121838", trunk="#0c1026", dome="#0e1434", dome_lit="#1a2450",
+        sea=[(0, "#0c1440"), (0.4, "#14245e"), (1, "#22407a")],
+        reef="#0e1a48", surf="#a0a8dc", sand="#7a78aa", sand2="#64628f", wet="#4e5084",
         ink="#0a0c20", skin="#0a0c20", win="#ffcf6a",
         canoe="#2a1c34", canoe2="#3a3a64", sail=("#4a4c80", "#2a2c58"), umb=("#2c2c56", "#3a3a68", "#24284e"),
         hib="#3a1c3a", hib_leaf="#0c1430", near_palm="#050816", near_lit="#0c1230", near_trunk="#080a1c"),
@@ -117,7 +132,7 @@ def palm(s, x, yb, h, lean, c, rng, trunk=None, frond=None, lit=None, n=8, w=Non
     s.circle(tx, ty + 1, max(1.0, w * 1.1), trunk)
 
 
-def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=6.5, pink=False):
+def tower(s, x, w, top, base, c, rng, night, side=0.26, floor=9.0, pink=False):
     """A beachfront hotel slab as flat facades: a lit front, a shaded side to the left (sun from the right),
     balcony bands as quiet stripes one step off the face, a pale roof cap; lit windows at night."""
     sw = w * side
@@ -150,20 +165,20 @@ def build(mode, W, H):
     s.rect(0, 0, W, SHORE + 2, s.vgrad(c["sky"], 0, SHORE))
     if night:
         moon = (1350, 150)
-        s.open_group('id="motion-stars"')
-        stars(s, random.Random(31), 300, 470, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
-        s.close_group()
+        mk(s, "stars", "stars")
+        stars(s, random.Random(31), 300, 470, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or GL.in_title(x, y))
+        mk_end(s, "stars")
         s.circle(*moon, 130, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 130))
         s.circle(*moon, 40, "#fbf3d6")
     if mode == "dusk":
         s.circle(1500, 470, 200, s.rgrad([(0, "#fff2c8", 0.6), (1, "#fff2c8", 0)], 1500, 470, 200))
 
     # trade-wind cumulus low over the sea at the right, behind the seaward shoulder (calm sky upper left)
-    s.open_group('id="motion-clouds"')
+    mk(s, "clouds", "clouds")
     cloud_mass(s, 1480, 548, 260, 56, 5, c["cloud"][0], c["cloud"][1], light=1)
     cloud_mass(s, 1210, 520, 220, 46, 8, c["cloud"][0], c["cloud"][1], light=1)
     cloud_mass(s, 1180, 190, 200, 40, 11, c["cloud"][0], c["cloud"][1], light=1)
-    s.close_group()
+    mk_end(s, "clouds")
 
     # ---------------- the cone: level rim with cliffs, raised seaward summit, long shoulder to the sea
     foot = SHORE - 8
@@ -203,7 +218,7 @@ def build(mode, W, H):
     # ribs and gullies (ref-2): irregular spacing, gullies in pairs and singles, each a shaded valley that opens
     # from a narrow cleft under the cliffs into a broad hollow and fades into the scrub at the foot; between them
     # the broad ribs catch the light (one lit facet each, low contrast, no thin lines)
-    gx = [292, 338, 430, 468, 560, 650, 690, 800, 905, 948, 1060, 1150, 1240, 1300, 1400, 1500]
+    gx = [300, 430, 470, 600, 700, 820, 930, 1060, 1180, 1300, 1430]
     for i, x in enumerate(gx):
         x = x + g.uniform(-8, 8)
         if x < 1060:
@@ -243,36 +258,47 @@ def build(mode, W, H):
                     s.rect(x + w * 0.35, yy, w * 0.55, 1.8, c["win"], 'fill-opacity="0.85"')
         else:
             for yy in range(int(base - h + 5), int(base - 4), 6):
-                s.rect(x + w * 0.35, yy, w * 0.6, 1.6, c["condo_sh"], 'fill-opacity="0.45"')
+                pass  # flat facades by day (taste: few colours); window rows only at night
     lx, ly = 1532, sky_y(1532) + 18
     s.p(path([(lx - 3, ly), (lx + 3, ly), (lx + 2.2, ly - 16), (lx - 2.2, ly - 16)]), "#f4f0e6" if not night else "#8a8cc0")
     s.rect(lx - 3, ly - 20, 6, 4, "#c8402e" if not night else "#ffe6a0")
     if night:
-        s.open_group('id="motion-beam"')
+        mk(s, "beam", "lights")
         s.p(path([(lx, ly - 18), (1640, ly - 40), (1640, ly - 4)]), s.lgrad([(0, "#fff0b8"), (1, "#3a3a7e")], lx, 0, 1640, 0), 'fill-opacity="0.35"')
-        s.close_group()
+        mk_end(s, "beam")
 
-    # ---------------- Kapiolani Park: monkeypod domes and a long row of palms along the foot
+    # ---------------- Kapiolani Park: one continuous canopy of monkeypods and banyans (a scalloped band with a lit
+    # crown on each dome) and a sparser row of palms standing above it along the foot
     pr = random.Random(21)
-    for k in range(22):
-        x = 260 + k * 52 + pr.uniform(-14, 14)
+    can, lit_cap = [], []
+    x = 240.0
+    while x < 1600:
+        rw = pr.uniform(24, 40)
         if 1280 < x < 1470:
+            can += [(x, SHORE - 6), (x + 190, SHORE - 6)]
+            x += 190
             continue
-        rw = pr.uniform(22, 34)
-        s.p(smooth_path([(x - rw, SHORE), (x - rw * 0.8, SHORE - 14), (x - rw * 0.2, SHORE - 22), (x + rw * 0.5, SHORE - 20),
-                         (x + rw, SHORE - 8), (x + rw * 1.05, SHORE)]), c["dome"])
-        s.p(smooth_path([(x + rw * 0.05, SHORE - 21), (x + rw * 0.55, SHORE - 19), (x + rw, SHORE - 8), (x + rw * 0.4, SHORE - 12)]), c["dome_lit"])
-    for k in range(64):
-        x = pr.uniform(10, 1580)
-        if 1286 < x < 1470 and pr.random() < 0.6:
+        hh = pr.uniform(16, 24)
+        for k in range(7):
+            u = k / 6
+            can.append((x + 2 * rw * u, SHORE - 4 - hh * math.sin(math.pi * u) ** 0.7))
+        lit_cap.append((x, rw, hh))
+        x += 2 * rw * pr.uniform(0.8, 0.95)
+    s.p(path([(240, SHORE + 2)] + can + [(1610, SHORE - 6), (1610, SHORE + 2)]), c["dome"])
+    for (x, rw, hh) in lit_cap:
+        s.p(path([(x + rw * 0.9, SHORE - 4 - hh * 0.98), (x + rw * 1.5, SHORE - 4 - hh * 0.75), (x + rw * 1.9, SHORE - 6),
+                  (x + rw * 1.4, SHORE - 8), (x + rw * 1.1, SHORE - 4 - hh * 0.6)]), c["dome_lit"])
+    for k in range(30):
+        x = 250 + k * 46 * 1.36 + pr.uniform(-16, 16)
+        if 1286 < x < 1470:
             continue
-        h = pr.uniform(28, 44)
-        palm(s, x, SHORE + 1, h, pr.uniform(-6, 6), c, pr, lit=c["palm_lit"], n=7)
+        h = pr.uniform(40, 54)
+        palm(s, x, SHORE - 2, h, pr.uniform(-7, 7), c, pr, n=7)
     s.rect(0, SHORE - 2, W, 4, c["dome"])
 
     # ---------------- the Kuhio Beach hotels at the left, in front of the cone's foot (ref-1, ref-3)
     hr = random.Random(5)
-    for (x, w, top) in [(-20, 74, 352), (50, 98, 262), (142, 60, 330), (196, 54, 372)]:
+    for (x, w, top) in [(-20, 74, 388), (50, 98, 364), (142, 60, 378), (196, 54, 398)]:
         tower(s, x, w, top, SHORE + 2, c, hr, night)
     # the low Moana Surfrider in front: white colonial, arcade of windows, red-tile hip roof
     mx = 92
@@ -295,18 +321,18 @@ def build(mode, W, H):
         topl = [(xa + (xb - xa) * k / n_, y - h / 2 * math.sin(math.pi * k / n_) + rr.uniform(-1.5, 1.5)) for k in range(n_ + 1)]
         botl = [(px, y + h / 2 * math.sin(math.pi * (px - xa) / (xb - xa)) + rr.uniform(-1.5, 1.5)) for px, _ in topl][::-1]
         s.p(smooth_path(topl + botl), c["reef"], 'fill-opacity="0.35"')
-    s.open_group('id="motion-surf"')
+    mk(s, "surf", "water")
     for (x, y, w) in [(300, 614, 210), (560, 610, 150), (760, 618, 240), (1080, 612, 190), (1300, 620, 170),
                       (980, 650, 160), (480, 668, 120)]:
         g2 = random.Random(int(x))
         topl = [(x + w * t, y - 2.6 * math.sin(math.pi * t) + g2.uniform(-0.6, 0.6)) for t in [k / 8 for k in range(9)]]
         botl = [(px, py + 2.5 + 2 * math.sin(math.pi * (px - x) / w)) for px, py in topl][::-1]
         s.p(smooth_path(topl + botl), c["surf"], 'fill-opacity="0.9"')
-    s.close_group()
+    mk_end(s, "surf")
 
     if night:
         # Kalakaua's lights trembling in the water under the hotels, and the moon's path
-        s.open_group('id="motion-glints"')
+        mk(s, "glints", "glints")
         lr = random.Random(41)
         for k in range(70):
             x = lr.uniform(0, 260)
@@ -317,11 +343,11 @@ def build(mode, W, H):
             y = SHORE + 3 + lr.random() ** 1.6 * 40
             s.rect(x, y, lr.uniform(2, 6), 1.4, c["win"], 'fill-opacity="0.45"')
         moon_path(s, 1350, SHORE + 6, BEACH - 6, 24, 150, "#f3e3ae", 0.7, random.Random(93))
-        s.close_group()
+        mk_end(s, "glints")
 
     # boats and surfers (day): a striped-sail catamaran far out, surfers on the reef break, an outrigger canoe
     if not night:
-        s.open_group('id="motion-boats"')
+        mk(s, "boats", "boats")
         # catamaran ~600 m out: 16 m mast ~80 px
         cx, cy = 610, 618
         s.p(path([(cx - 30, cy), (cx + 30, cy), (cx + 26, cy + 5), (cx - 26, cy + 5)]), c["canoe2"])
@@ -345,24 +371,24 @@ def build(mode, W, H):
             s.circle(px_, oy - 22, 4.2, c["skin"])
             s.p(path([(px_ + 2, oy - 14), (px_ + 4, oy - 14), (px_ + 12, oy + 10), (px_ + 10, oy + 10)]), c["ink"])
         s.p(smooth_path([(ox - L / 2 - 10, oy + 6), (ox + L / 2 + 10, oy + 8), (ox, oy + 11)]), c["surf"], 'fill-opacity="0.5"')
-        s.close_group()
-        s.open_group('id="motion-surfers"')
+        mk_end(s, "boats")
+        mk(s, "surfers", "people")
         for (x, y, sc_, board) in [(770, 616, 0.7, "#f2b632"), (1105, 614, 0.6, "#e05a4a"), (990, 650, 0.85, "#f6f0e2"),
                                    (330, 612, 0.6, "#2ea0a0")]:
             s.p(path([(x - 12 * sc_, y), (x + 14 * sc_, y - 1), (x + 12 * sc_, y + 2.5), (x - 10 * sc_, y + 2.5)]), board)
             s.p(path([(x - 4 * sc_, y), (x + 4 * sc_, y), (x + 3 * sc_, y - 16 * sc_), (x - 2 * sc_, y - 16 * sc_)]), c["ink"])
             s.circle(x + 0.5 * sc_, y - 19 * sc_, 3 * sc_, c["skin"])
             s.p(path([(x - 12 * sc_, y - 11 * sc_), (x + 12 * sc_, y - 13 * sc_), (x + 12 * sc_, y - 11 * sc_), (x - 12 * sc_, y - 9 * sc_)]), c["ink"])
-        s.close_group()
+        mk_end(s, "surfers")
 
     # ---------------- the near shore break and the beach
-    s.open_group('id="motion-shorebreak"')
+    mk(s, "shorebreak", "water")
     for k, (yb, a) in enumerate([(838, 0.8), (858, 1.0)]):
         g3 = random.Random(60 + k)
         topl = [(x, yb + 4 * math.sin(x / 90.0 + k) + g3.uniform(-1.5, 1.5)) for x in range(-20, 1641, 40)]
         botl = [(x, y + 5 + g3.uniform(0, 5)) for x, y in topl][::-1]
         s.p(smooth_path(topl + botl), c["surf"], f'fill-opacity="{a}"')
-    s.close_group()
+    mk_end(s, "shorebreak")
     s.p(smooth_path([(-10, BEACH), (600, BEACH + 4), (1200, BEACH + 2), (1610, BEACH - 2)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["wet"])
     s.p(smooth_path([(-10, BEACH + 14), (600, BEACH + 20), (1200, BEACH + 16), (1610, BEACH + 10)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sand"])
     s.p(smooth_path([(-10, 980), (800, 990), (1610, 970)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sand2"])
@@ -395,12 +421,12 @@ def build(mode, W, H):
             s.p(path([(x - 5, y - h * 0.4), (x + 5, y - h * 0.4), (x + 5, y - h * 0.8), (x - 5, y - h * 0.8)]), sh)
             s.circle(x, y - h * 0.9, h * 0.11, c["skin"])
     else:
-        s.open_group('id="motion-lights"')
+        mk(s, "lights", "lights")
         for (x, y) in [(120, 905), (360, 912), (620, 906), (880, 910), (1140, 900)]:
             s.rect(x - 1.5, y - 50, 3, 50, c["ink"])
             s.circle(x, y - 56, 16, s.rgrad([(0, "#ffd27a", 0.7), (1, "#ffd27a", 0)], x, y - 56, 16))
             s.p(path([(x - 3, y - 50), (x, y - 62), (x + 3, y - 50)]), "#ffcf6a")
-        s.close_group()
+        mk_end(s, "lights")
 
     # ---------------- framing at the right: a near coconut palm leaning in over a hibiscus bush
     nr = random.Random(55)
@@ -417,20 +443,13 @@ def build(mode, W, H):
     return s.text()
 
 
-def render_set(build_fn, peak, extra_modes=(("dusk", "h18.00"),), wall_mode="dusk", frame=None):
-    """Write <peak>-hHH.MM-app.png (1280x820) + -app@2x.png (2560x1640) per time, and wallpaper/<peak>.png."""
-    import time
-    modes = [("noon", "h12.00"), ("night", "h21.00")] + list(extra_modes)
-    for mode, tag in modes:
-        t = time.time()
-        svg = build_fn(mode, 1600, 1025)
-        rasterise(svg, 1600, 1025, 1280, 820, f"{OUT}/{peak}-{tag}-app.png", frame)
-        rasterise(svg, 1600, 1025, 2560, 1640, f"{OUT}/{peak}-{tag}-app@2x.png", frame)
-        print(f"{peak} {tag} {time.time() - t:.1f}s")
-    svg = build_fn(wall_mode, 1600, 1000)
-    rasterise(svg, 1600, 1000, 2560, 1600, f"{OUT}/wallpaper/{peak}.png", frame)
-    print(f"{peak} wallpaper ({wall_mode})")
+def render_set(build_fn, peak, hours=("noon", "night", "dusk"), wall_mode="dusk", frame=None):
+    """galib.render_set: <peak>-hHH.MM-app.png (1280x820) + -app@2x.png (2560x1640) per hour, wallpaper/<peak>.png,
+    and the marked motion layers under <out>/layers/<peak>/<hour>/."""
+    return g.render_set(build_fn, peak, hours=hours, wall_mode=wall_mode, frame=frame, layers=True)
 
 
 if __name__ == "__main__":
+    if not os.environ.get("GA_OUT"):
+        sys.exit("export GA_OUT=/Users/fmava/overnight-runs/summit/nights/2026-12-28/renders/golden-age first")
     render_set(build, PEAK)
