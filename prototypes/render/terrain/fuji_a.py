@@ -239,8 +239,8 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
     a2 = np.array(img.convert("RGB"))
     a2[green] = (a2[green].astype(np.float32) * 0.55 + np.array(rf[0], np.float32) * 0.45).astype(np.uint8)
     img.paste(Image.fromarray(a2))
-    img = D.dab_field(img, green, d, nl, ppr, ramp, sun=SUN, seed=13, tree_m=34.0, min_h=11.0, max_h=18.0,
-                      fade_km=(3.0, 16.0), haze=haze, density=0.75, run=(4, 10), shade_lobe=False)
+    img = D.dab_field(img, green, d, nl, ppr, ramp, sun=SUN, seed=13, tree_m=40.0, min_h=14.0, max_h=22.0,
+                      fade_km=(3.0, 16.0), haze=haze, density=0.6, run=(3, 8), shade_lobe=False)
     if near_band.any():
         d_ = np.nan_to_num(sc.dist, nan=1e9)
         nb = near_band & (d_ < 30000)
