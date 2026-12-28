@@ -129,6 +129,8 @@ def gorge(s, P, lt):
     river = [(440, 700), (400, 738), (350, 772), (290, 800), (220, 824), (140, 842), (40, 854), (-20, 858)]
     w1 = [(-20, 400), (60, 412), (150, 456), (230, 530), (290, 620), (350, 680), (440, 700)] + river[1:]
     s.p(smooth_path(w1), P.ink("hill", 1))
+    # c2 polish: the forest crowns along the gorge wall's crest (scalloped, lit), so the wall reads as cloud forest
+    scallop_band(s, fn(w1[:7]), -20, 430, 26, P.ink("hill", 0), seed=31)
     s.p(smooth_path([(150, 456), (230, 530), (290, 620), (350, 680), (440, 700), (350, 772), (220, 824),
                      (190, 700), (170, 560)]), P.ink("hill", 2))
     # the near side of the gorge below the river: Huchuy Picchu's forested slope, darkest (near band)
@@ -356,7 +358,7 @@ def build(mode, W, H):
     # the near forest corner falling into the gorge (bottom left, ref-1): darkest band, canopy masses lit on top
     nf = [(-20, 830), (120, 836), (260, 870), (370, 930), (430, 1000), (450, 1040), (-20, 1040)]
     s.p(smooth_path(nf), P.ink("conifer", 2))
-    canopy_rows(s, P, "conifer", fn(nf[:6]), -20, 440, [(14, 34)], seed=23, lt=lt, step=0)
+    scallop_band(s, fn(nf[:6]), -20, 440, 30, P.ink("conifer", 0), seed=23)
     guardhouse(s, P, lt)
     # llamas on the terraces and visitors on the path
     with g.mark(s, "terrace-llamas", "animals"):
