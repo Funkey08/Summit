@@ -28,7 +28,7 @@ PAL = {
         gk="#dfe6f2", gk_sh="#a6b6d6",
         hill_far="#a88e78", hill_far2="#8e7868", hill="#b48a5a", hill2="#94704a", moraine="#8a8480",
         plain="#b09a72", plain2="#978462", gravel="#a49a8a", grass="#c8ac6a", stubble="#d8b866",
-        river=[(0, "#7cc4c8"), (1, "#4aa0b0")], river_hi="#d8f0ee",
+        river=[(0, "#7cc4c8"), (1, "#4aa0b0")], river_hi="#d8f0ee", salt="#d8d0bc", bar="#c4b89e", shrub="#6a5a3a",
         dzong="#a8865e", dzong_sh="#7e6248", wall="#f4f0e4", wall_sh="#c8c2b4", win="#1e1a1c", band="#7a2a2a",
         parapet="#4a3a30", door="#6a2a24", road="#8a8278", car="#f0eee6", car_sh="#a8a49c", truck="#2a6aa8",
         yak="#2a2422", yak_hi="#5a4a40", yak_w="#e8e2d6", person="#3a2422", chuba="#7a2a2a",
@@ -40,7 +40,7 @@ PAL = {
         gk="#a8b2e0", gk_sh="#5e68a6",
         hill_far="#3a3868", hill_far2="#302e5c", hill="#2e2c58", hill2="#24224a", moraine="#383a6a",
         plain="#22244a", plain2="#1c1e40", gravel="#2c2e56", grass="#363660", stubble="#3c3c66",
-        river=[(0, "#6a74b8"), (1, "#3a4488")], river_hi="#c8ccf0",
+        river=[(0, "#6a74b8"), (1, "#3a4488")], river_hi="#c8ccf0", salt="#3a3c66", bar="#30325a", shrub="#16183a",
         dzong="#2c2a50", dzong_sh="#201e40", wall="#7a7ea8", wall_sh="#4e5280", win="#ffc860", band="#3a2440",
         parapet="#1a1830", door="#2a1a30", road="#30325a", car="#5a5e8c", car_sh="#3a3e6c", truck="#24305a",
         yak="#0e0e20", yak_hi="#1e1e36", yak_w="#4a4e78", person="#0e0e20", chuba="#241830",
@@ -52,7 +52,7 @@ PAL = {
         gk="#f6cab4", gk_sh="#9c88b0",
         hill_far="#8a6a74", hill_far2="#74586a", hill="#9a6a56", hill2="#7a5248", moraine="#7a6a72",
         plain="#8a7060", plain2="#745e52", gravel="#8a7a74", grass="#b08a62", stubble="#c49a62",
-        river=[(0, "#f0b8a0"), (1, "#a88aa8")], river_hi="#fff0dc",
+        river=[(0, "#f0b8a0"), (1, "#a88aa8")], river_hi="#fff0dc", salt="#c0a6a0", bar="#a08a84", shrub="#4a3a3a",
         dzong="#94664e", dzong_sh="#6a4a42", wall="#f6dcc8", wall_sh="#b49aa0", win="#2a1e24", band="#7a2a2a",
         parapet="#3a2a2a", door="#6a2a24", road="#7a6a6a", car="#f0dcd0", car_sh="#a08a8a", truck="#2a5a98",
         yak="#241c1e", yak_hi="#4a3a3a", yak_w="#e8d2c6", person="#2a1c1e", chuba="#7a2a2a",
@@ -69,6 +69,24 @@ CREST = [(-10, 392), (40, 362), (92, 342), (128, 346), (176, 366), (230, 388), (
          (1284, 360), (1316, 366), (1348, 388), (1392, 396), (1430, 384), (1462, 392), (1500, 412), (1546, 406),
          (1610, 424)]
 BASE = 580
+# the title box (upper-left 40 % x 35 % = x < 640, y < 359) stays sky: Gyachung Kang and the long left wing sit
+# 46 units lower there, blending back to the traced line by x = 860 (the wing stays nearly level, as in ref-1)
+CREST = [(x, y + 46 * (1.0 if x <= 640 else max(0.0, (860 - x) / 220))) for (x, y) in CREST]
+
+
+def mo(s, name, group):
+    """Open a motion mark (galib.mark's comment format, so galib.split_layers() cuts it out as a layer)."""
+    s.add(f'<!--mark:{name}:{group}--><g id="m-{name}" data-motion="{group}">')
+
+
+def mc(s, name):
+    s.add(f'</g><!--/mark:{name}-->')
+
+
+def mix(a, b, t):
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{int(round(x + (y - x) * t)):02x}" for x, y in zip(pa, pb))
 
 
 def crest_y(x):
@@ -85,21 +103,21 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 640))
     if c["moon"]:
         mx, my = c["moon"]
-        s.add('<g id="motion-stars">')
+        mo(s, "stars", "stars")
         stars(s, random.Random(17), 220, 420,
               avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest_y(x) - 8)
-        s.add("</g>")
+        mc(s, "stars")
         s.circle(mx, my, 110, s.rgrad([(0, "#cfc9f0", 0.3), (1, "#cfc9f0", 0)], mx, my, 110))
         s.circle(mx, my, 36, "#fbf3d6")
 
     # ---- the massif: one white whaleback
     md = path(CREST + [(1610, BASE + 40), (-10, BASE + 40)])
     s.p(md, c["snow"])
-    mc = s.clip(md)
-    s.add(f'<g clip-path="url(#{mc})">')
+    mclip = s.clip(md)
+    s.add(f'<g clip-path="url(#{mclip})">')
     # Gyachung Kang at the left edge: a separate, paler, more distant top (lower contrast)
-    s.p(path([(-10, 392), (40, 362), (92, 342), (128, 346), (176, 366), (230, 388), (280, 392), (280, 600), (-10, 600)]), c["gk"])
-    s.p(path([(92, 342), (128, 346), (176, 366), (230, 388), (200, 470), (150, 520), (120, 430)]), c["gk_sh"])
+    s.p(path([(-10, 438), (40, 408), (92, 388), (128, 392), (176, 412), (230, 434), (280, 438), (280, 600), (-10, 600)]), c["gk"])
+    s.p(path([(92, 388), (128, 392), (176, 412), (230, 434), (200, 500), (150, 540), (120, 470)]), c["gk_sh"])
     # spur by spur on the long left wing (light from the left): each spur descends toward the viewer and to the
     # left, its right flank a shade plane widening to the foot, both edges gently irregular
     g = random.Random(4)
@@ -119,27 +137,25 @@ def build(mode, W, H):
                      (1226, 312), (1254, 338), (1284, 360), (1316, 366), (1348, 388), (1392, 396), (1430, 384),
                      (1462, 392), (1500, 412), (1546, 406), (1610, 424), (1610, 640), (1170, 640), (1120, 540),
                      (1080, 470), (1050, 400), (1026, 330), (1010, 262)]), c["snow_sh"])
-    # the dark rock band under the summit plateau (notes, ref-1): three angular segments split by snow gullies,
-    # a stepped top edge (snow ledges above), blunt ribs running down into the snow below; lit left of the
-    # dome's terminator, in shade right of it (a single smooth band read as a floating log)
-    gb = random.Random(19)
-    for (xa, xb) in [(780, 900), (914, 1032), (1046, 1170)]:
-        top, bot = [], []
-        n = 8
-        for k in range(n + 1):
-            t = k / n
-            x = xa + (xb - xa) * t
-            base_y = 258 + 0.3 * (crest_y(x) - 216)
-            edge = min(1.0, 3.2 * min(t, 1 - t) + 0.15)
-            top.append((x, base_y + (3 if k % 2 else -2) + (1 - edge) * 10))
-            rib = 16 if k % 3 == 1 else 0
-            bot.append((x + gb.uniform(-3, 3), base_y + 10 + (26 + rib) * edge))
-        col = c["rock_lit"] if xb < 1010 else c["rock"]
-        s.p(path(top + bot[::-1]), col)
-        if xa < 1010 < xb:  # the terminator crosses this segment: its right part in shade
-            sh = [(x, y) for x, y in top if x >= 1004]
-            sb = [(x, y) for x, y in bot if x >= 1004]
-            s.p(path([(1004, 256)] + sh + sb[::-1] + [(1000, 296)]), c["rock"])
+    # the dark rock band under the summit plateau (notes, ref-1): one long ribbon across the face, tapering to
+    # nothing at both ends, its top a gently stepped snow ledge, its lower edge bitten by blunt snow gullies that
+    # rise into it from below (rock fangs hanging down read as blots); lit left of the dome's terminator
+    top, bot = [], []
+    xa, xb = 740, 1200
+    n = 46
+    for k in range(n + 1):
+        t = k / n
+        x = xa + (xb - xa) * t
+        yb_ = 262 + 0.32 * (crest_y(x) - 216)
+        th = 30 * math.sin(math.pi * t) ** 0.55
+        top.append((x, yb_ - th * 0.35 + (1.5 if (k // 3) % 2 else -1.5)))
+        bot.append((x, yb_ + th * 0.65))
+    band = smooth_path(top + bot[::-1])
+    s.p(band, c["rock"])
+    bcl = s.clip(band)
+    s.add(f'<g clip-path="url(#{bcl})">')
+    s.p(path([(700, 200), (1005, 200), (1009, 262), (1016, 320), (700, 320)]), c["rock_lit"])  # follows the terminator
+    s.add("</g>")
     # rock on the steep steps of the right-hand buttresses: bands hung from the skyline (they never float),
     # one value step under the shaded snow, not black
     for (xa, xb, dep) in [(1104, 1166, 40), (1222, 1292, 46), (1312, 1396, 34), (1494, 1550, 26)]:
@@ -200,31 +216,50 @@ def build(mode, W, H):
         sc = 0.4 + (y - 640) / 180
         w, h = gp.uniform(30, 110) * sc, gp.uniform(2, 5) * sc
         s.p(smooth_path([(x - w, y), (x - w * 0.3, y - h), (x + w * 0.4, y - h * 0.7), (x + w, y), (x, y + h * 0.4)]),
-            c["grass"] if gp.random() < 0.5 else c["gravel"], 'fill-opacity="0.7"')
+            mix(c["plain"], c["grass"] if gp.random() < 0.5 else c["gravel"], 0.75))
     s.add("</g>")
     for (x, n) in [(820, 5), (1380, 4), (640, 3)]:  # far hamlets: thin rows of white boxes (ref-4)
         for k in range(n):
             bx = x + k * 9 + (k % 2) * 3
             s.rect(bx, 646 - (k % 3), 7, 3 + (k % 3), c["wall"])
-    # the braided river: a few turquoise ribbons that split and rejoin, with glints
-    s.add('<g id="motion-river">')
+    # the braided river: gravel bars, turquoise ribbons that split and rejoin, marsh pools; pale salt patches
+    # on the plain and low Caragana shrubs along the banks (notes: Kobresia plain, Caragana/Potentilla by the river)
+    gs = random.Random(23)
+    for _ in range(9):
+        x, y = gs.uniform(700, 1600), gs.uniform(650, 690)
+        w = gs.uniform(30, 80) * (0.6 + (y - 640) / 80)
+        s.p(smooth_path([(x - w, y), (x - w * 0.3, y - 3), (x + w * 0.5, y - 2.5), (x + w, y), (x, y + 3)]), c["salt"])
+    rivers = [([(1610, 668), (1360, 676), (1120, 684), (900, 694), (700, 690), (520, 700), (300, 712), (-10, 724)], 8),
+              ([(1300, 678), (1160, 694), (1000, 700), (860, 712), (720, 704)], 6),
+              ([(620, 694), (500, 712), (380, 716), (260, 726), (120, 728)], 6.5)]
+    for (pts, w) in rivers:  # gravel bars: a wider pale ribbon under each channel
+        top = [(x, y - w / 2 - 4) for x, y in pts]
+        bot = [(x, y + w / 2 + 5) for x, y in pts][::-1]
+        s.p(smooth_path(top, close=False) + " L" + " L".join(f"{x:.1f},{y:.1f}" for x, y in bot) + " Z", c["bar"])
     riv = s.vgrad(c["river"], 660, 740)
-    for (pts, w) in [([(1610, 668), (1360, 676), (1120, 684), (900, 694), (700, 690), (520, 700), (300, 712), (-10, 724)], 5),
-                     ([(1300, 678), (1160, 694), (1000, 700), (860, 712), (720, 704)], 3),
-                     ([(620, 694), (500, 712), (380, 716), (260, 726), (120, 728)], 3.5)]:
+    for (pts, w) in rivers:
         top = [(x, y - w / 2) for x, y in pts]
         bot = [(x, y + w / 2 + 1) for x, y in pts][::-1]
         s.p(smooth_path(top, close=False) + " L" + " L".join(f"{x:.1f},{y:.1f}" for x, y in bot) + " Z", riv)
+    for (x, y, w) in [(980, 706, 40), (430, 722, 34)]:  # marsh pools beside the channels
+        s.p(smooth_path([(x - w, y), (x - w * 0.4, y - 5), (x + w * 0.5, y - 4), (x + w, y), (x, y + 5)]), riv)
+    for k in range(26):  # Caragana shrubs: low dark mounds along the banks, lit on their left
+        pts, w = rivers[k % 3]
+        i = gs.randrange(len(pts) - 1)
+        t = gs.random()
+        x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t
+        y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t + gs.choice([-1, 1]) * (w / 2 + 8) + 4
+        r = 4 + (y - 640) * 0.06
+        s.p(smooth_path([(x - r, y), (x - r * 0.7, y - r * 0.7), (x, y - r * 0.9), (x + r * 0.7, y - r * 0.6), (x + r, y)]), c["shrub"])
+    mo(s, "river-glints", "glints")
     gr = random.Random(5)
     for _ in range(10):
         x = gr.uniform(200, 1500)
-        y = 662 + (1610 - x) * 0.04 + gr.uniform(-2, 2) + (720 - 662) * 0.0
-        s.rect(x, 668 + (1610 - x) * 0.033, gr.uniform(6, 14), 1.2, c["river_hi"], 'fill-opacity="0.8"')
-    s.add("</g>")
-
+        s.rect(x, 667 + (1610 - x) * 0.033, gr.uniform(8, 16), 2.5, c["river_hi"], 'fill-opacity="0.85"')
+    mc(s, "river-glints")
     # ---- the Friendship Highway across the plain, with a Land Cruiser and a blue truck
     s.p(path([(560, 740), (1610, 712), (1610, 720), (560, 746)]), c["road"])
-    s.add('<g id="motion-car">')
+    mo(s, "highway", "trains")
     cx, cy = 1180, 728
     s.p(path([(cx - 14, cy), (cx - 13, cy - 6), (cx - 6, cy - 7), (cx - 3, cy - 11), (cx + 8, cy - 11), (cx + 12, cy - 6),
               (cx + 14, cy - 5), (cx + 14, cy)]), c["car"])
@@ -243,7 +278,7 @@ def build(mode, W, H):
             s.p(path([(lx, ly - 1), (lx + d * 60, ly - 5), (lx + d * 60, ly + 5), (lx, ly + 1)]),
                 s.lgrad([(0, c["lamp"]), (1, c["plain2"])], lx, ly, lx + d * 60, ly), 'fill-opacity="0.5"')
             s.circle(lx, ly, 2, c["lamp"])
-    s.add("</g>")
+    mc(s, "highway")
 
     # ---- the dzong hill at the left with the ruined fort along its crest
     hd = smooth_path([(-10, 650), (60, 616), (150, 596), (250, 598), (330, 616), (420, 650), (520, 700), (600, 740)], close=False) \
@@ -252,7 +287,7 @@ def build(mode, W, H):
     hcl = s.clip(hd)
     s.add(f'<g clip-path="url(#{hcl})">')
     s.p(smooth_path([(250, 598), (330, 616), (420, 650), (520, 700), (600, 740), (600, 800), (380, 800), (300, 700)]), c["dzong_sh"])
-    s.p(smooth_path([(-10, 700), (200, 680), (420, 706), (600, 760), (600, 800), (-10, 800)]), c["plain"], 'fill-opacity="0.35"')
+    s.p(smooth_path([(-10, 700), (200, 680), (420, 706), (600, 760), (600, 800), (-10, 800)]), mix(c["dzong"], c["plain"], 0.35))
     s.add("</g>")
     # ruined rammed-earth walls and towers: broken tops, gaps, a lit and a shade face each
     for (x, w, h, broken) in [(40, 30, 34, 1), (78, 56, 20, 0), (140, 26, 44, 1), (172, 74, 18, 1), (252, 24, 30, 0),
@@ -296,28 +331,28 @@ def build(mode, W, H):
         if flags:  # a bundle of sticks with prayer flags at a roof corner (darchor bundle, ref-6)
             fx = x + (1.5 if gh.random() < 0.5 else w - 1.5)
             s.rect(fx - 0.6, yb - h - 14, 1.2, 12, c["pole"])
-            s.add('<g class="motion-flags">')
+            mo(s, f"flags-{seed}", "flags")
             for k, col in enumerate(c["flags"]):
                 s.p(path([(fx, yb - h - 14 + k * 2.2), (fx + 6, yb - h - 13 + k * 2.2), (fx + 6, yb - h - 11.6 + k * 2.2),
                           (fx, yb - h - 12.4 + k * 2.2)]), col)
-            s.add("</g>")
+            mc(s, f"flags-{seed}")
         if smoke:
-            s.add('<g class="motion-smoke">')
+            mo(s, f"smoke-{seed}", "smoke")
             sx, sy = x + w * 0.3, yb - h - 3
             for k, (ox, oy, r) in enumerate([(0, -4, 2.6), (3, -11, 3.4), (8, -19, 4.2), (15, -27, 4.8)]):
                 s.circle(sx + ox, sy + oy, r, c["smoke"], f'fill-opacity="{0.75 - k * 0.15:.2f}"')
-            s.add("</g>")
+            mc(s, f"smoke-{seed}")
 
     # stubble fields of harvested barley and their stone walls (autumn), laid first
     for (x0, y0, x1, y1, sk) in [(260, 760, 520, 752, 0.02), (560, 772, 800, 766, -0.01), (120, 812, 400, 806, 0.0),
                                  (440, 800, 700, 796, 0.01)]:
         fq = [(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 2), (x1, y1), (x1 + 16, y1 + 24), ((x0 + x1) / 2 + 6, (y0 + y1) / 2 + 27),
               (x0 - 8, y0 + 26)]
-        s.p(path(fq), c["stubble"], 'fill-opacity="0.5"')
+        s.p(path(fq), mix(c["plain"], c["stubble"], 0.55))
         for k in range(1, 4):  # stubble rows: faint furrows following the field
             t = k / 4
             s.p(path([(x0 - 8 * t, y0 + 26 * t), (x1 + 16 * t, y1 + 24 * t), (x1 + 16 * t, y1 + 24 * t + 1.4),
-                      (x0 - 8 * t, y0 + 26 * t + 1.4)]), c["grass"], 'fill-opacity="0.8"')
+                      (x0 - 8 * t, y0 + 26 * t + 1.4)]), c["grass"])
         # a low field-stone wall along the lower edge, broken into stretches
         s.p(path([(x0 - 8, y0 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 26), ((x0 + x1) / 2 - 20, (y0 + y1) / 2 + 29),
                   (x0 - 8, y0 + 29)]), c["dzong_sh"])
@@ -364,7 +399,7 @@ def build(mode, W, H):
                          (x, y - 13 * k)]), c["yak_hi"])
         if white:
             s.p(smooth_path([(x - 4 * k, y - 10 * k), (x + 4 * k, y - 11 * k), (x + 3 * k, y - 5 * k), (x - 5 * k, y - 5 * k)]), c["yak_w"])
-    s.add('<g id="motion-yaks">')
+    mo(s, "yaks", "animals")
     for (x, y, sz, face, wh) in [(1020, 806, 0.8, 1, False), (1080, 816, 0.85, -1, True), (1150, 800, 0.75, 1, False),
                                  (1220, 824, 0.9, 1, False), (940, 790, 0.6, -1, False), (1300, 810, 0.8, -1, True),
                                  (1360, 930, 1.6, -1, False), (1490, 952, 1.75, 1, True)]:
@@ -374,7 +409,7 @@ def build(mode, W, H):
     s.p(smooth_path([(px - 7, py), (px - 8, py - 24), (px, py - 32), (px + 8, py - 24), (px + 7, py)]), c["chuba"])
     s.circle(px, py - 36, 5, c["person"])
     s.rect(px - 6, py - 42, 12, 3, c["person"])
-    s.add("</g>")
+    mc(s, "yaks")
 
     # ---- foreground: the gravel edge with tussocks and a short mani wall of white carved stones (left)
     s.p(smooth_path([(-10, 930), (200, 900), (420, 920), (600, 960), (620, H + 10), (-10, H + 10)]), c["plain2"])
@@ -429,4 +464,5 @@ def render(peak, build_fn, wall_mode):
 
 
 if __name__ == "__main__":
-    render("cho-oyu", build, "dawn")
+    import galib
+    galib.render_set(build, "cho-oyu", hours=("noon", "night", "dawn"), wall_mode="dawn", layers=True)
