@@ -601,6 +601,7 @@ struct PlanSentenceSheet: View {
     var begin: AnyView
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var focusedWord: PlanWord?
 
     static var paper: Color { PosterTitle.cream }
     static var ink: Color { PosterTitle.printInk }
@@ -624,7 +625,7 @@ struct PlanSentenceSheet: View {
                 .accessibilityHidden(true)
             // Line 1: the task, written on the page (a plain line, no box), held to its own
             // width so the dash follows the last word.
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
                 TextField("", text: $model.task,
                           prompt: Text("Write the task you want to finish").foregroundStyle(Self.pencil))
                     .textFieldStyle(.plain)
@@ -738,6 +739,7 @@ struct PlanSentenceSheet: View {
     /// under it; the open word's rule turns accent.
     private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
         let on = word == w
+        let focused = focusedWord == w
         return Button {
             withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
         } label: {
@@ -747,13 +749,15 @@ struct PlanSentenceSheet: View {
                 .lineLimit(1)
                 .padding(.bottom, 2)
                 .overlay(alignment: .bottom) {
+                    // Open: accent. Keyboard focus: a firm ink rule. Otherwise a fine pencil rule.
                     Rectangle()
-                        .fill(on ? Palette.accent : Self.pencil.opacity(0.55))
-                        .frame(height: on ? 2 : 1)
+                        .fill(on ? Palette.accent : focused ? Self.ink : Self.pencil.opacity(0.55))
+                        .frame(height: on || focused ? 2 : 1)
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
+        .focused($focusedWord, equals: w)
         .help("Change the \(label.lowercased())")
         .accessibilityLabel(label)
         .accessibilityValue(value)
