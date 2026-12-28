@@ -117,18 +117,25 @@ def wall(s, P, lt):
     s.p(path([(956, 164), (972, 176), (988, 186), (1004, 206), (1030, 214), (1060, 208), (1076, 200), (1092, 216),
               (1130, 236), (1110, 360), (1060, 470), (1000, 420), (975, 300)]), P.ink("paramo", 1))
     s.add("</g>")
-    # the crag: dark andesite cut into a few unequal facets on top of the paramo
-    crag_top = lin([(840, 244), (870, 226), (904, 198), (920, 180), (938, 170), (956, 164), (972, 176), (988, 186),
-                    (1004, 206), (1030, 214), (1060, 208), (1076, 200), (1092, 216), (1120, 232)])
-    foot = lambda x: crag_top(x) + 40 + 60 * math.exp(-((x - 960) / 70.0) ** 2)   # noqa: E731
-    g.cliff_face(s, crag_top, 840, 1120, foot, P.ink("rock", 0), P.ink("rock", 1), seed=5, light=lt,
-                 deep=P.ink("rock", 2), n=4, beds=1)
-    # grass spurs pointing UP into the rock foot (broad bays of rock between; blunt tops, c4 draft: an apron
-    # under the crag read as a floating disc)
-    for (cx, w, h, ink) in [(872, 40, 26, 0), (936, 56, 40, 0), (1010, 46, 30, 1), (1080, 40, 22, 1)]:
-        fy = foot(cx) + 2
-        s.p(path([(cx - w / 2, fy + 4), (cx - w * 0.14, fy - h), (cx + w * 0.14, fy - h + 3), (cx + w / 2, fy + 4)]),
-            P.ink("paramo", ink))
+    # the crag: dark andesite grown out of the ridge (c4 draft: cliff_face's vertical ends read as a stuck-on hat):
+    # its outline IS the skyline from 812 to 1150, its foot tapers to the skyline at both ends and hangs lowest under
+    # the summit in three broad rock bays with grass between
+    def cfoot(x):
+        taper = max(0.0, min(1.0, (x - 812) / 90.0, (1150 - x) / 70.0))
+        return top(x) + taper * (10 + 150 * math.exp(-((x - 952) / 110.0) ** 2) + 14 * math.sin((x - 812) / 34.0))
+    xs = list(range(812, 1151, 6))
+    outline = [(x, top(x) - 1) for x in xs] + [(x, max(top(x) + 1, cfoot(x))) for x in xs[::-1]]
+    s.p(smooth_path(outline), P.ink("rock", 1))
+    ccid = s.clip(smooth_path(outline))
+    s.add(f'<g clip-path="url(#{ccid})">')
+    # lit facets on the sun (left) side of each top, one deep cleft under the summit widening down (c4 draft: a
+    # vertical cleft crossed by a ledge read as a cross)
+    s.p(path([(812, top(812)), (904, 198), (938, 170), (956, 164), (944, 250), (900, 360), (840, 330)]),
+        P.ink("rock", 0))
+    s.p(path([(1004, 206), (1030, 214), (1060, 208), (1076, 200), (1070, 280), (1040, 330), (1014, 290)]),
+        P.ink("rock", 0))
+    s.p(path([(960, 168), (972, 176), (988, 186), (996, 260), (1010, 380), (960, 380), (966, 250)]), P.ink("rock", 2))
+    s.add("</g>")
 
 
 def antennas(s, P, x, y, lights):
