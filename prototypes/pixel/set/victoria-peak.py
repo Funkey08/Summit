@@ -206,7 +206,8 @@ class Scene:
         gy = int(self.ridge[gx]) + 5
         rect(img, gx - 7, gy - 3, gx + 6, gy + 1, P('slab', 2))           # Peak Galleria, sunk in the gap
         rect(img, gx - 7, gy - 3, gx + 6, gy - 2, P('slab', 1))
-        rect(img, gx - 2, gy - 6, gx + 2, gy - 3, P('slab', 2))           # stem
+        rect(img, gx - 4, gy - 6, gx + 4, gy - 3, P('slab', 2))           # solid base block under the wok
+        rect(img, gx + 2, gy - 6, gx + 4, gy - 3, P('slab', 3))
         rect(img, gx - 4, gy - 7, gx + 4, gy - 6, P('slab', 1))           # the wok: curved underside
         rect(img, gx - 6, gy - 8, gx + 6, gy - 7, P('slab', 1))
         rect(img, gx - 7, gy - 10, gx + 7, gy - 8, P('slab', 0))          # wide flat rim
