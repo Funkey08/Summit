@@ -387,7 +387,7 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
     # log courses on the front timber (darker lines >= 2 units, every ~5.5)
     yy = y - hb - 5
     lines = []
-    while yy > y - H - ph * 0.6:
+    while yy > y - H - ph * 0.6 and w >= 30:
         k = (y - H - yy) / (ph * 0.92) if yy < y - H else 0
         half = w / 2 * (1 - max(0, k))
         if half > 4:
@@ -406,8 +406,10 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
     wins = []
     ww = max(3.2, w * 0.12)
     for row, yw in enumerate([y - hb - ht * 0.28, y - hb - ht * 0.78] if storeys >= 2 else [y - hb - ht * 0.5]):
-        for k in (0.28, 0.72):
+        for k in ((0.28, 0.72) if row == 0 else (0.5,)):   # upper storey: one gable window
             wins.append((x + w * k - ww / 2, yw - ww / 2))
+    if w < 30:   # small chalets: one storey line instead of log courses
+        s.rect(x, y - hb - ht * 0.55, w, 2.6, Tm[3])
     wins.append((x + w * 0.22, y - hb * 0.62))
     for wx, wy in wins:
         if w >= 30:   # frames only where they stay >= 2 px (small chalets: plain dark openings)
