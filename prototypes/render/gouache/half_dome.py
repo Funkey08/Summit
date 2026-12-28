@@ -146,26 +146,27 @@ def render(mode, out, OW, OH):
         # Diving Board shoulder and the forested slopes below the dome
         sh = [(x, y + 34 + 10 * math.sin(x / 40)) for x, y in HD[15:]]
         poly(cv, HD[15:] + sh[::-1], P['gran2'])
-        tips = [(x, 486 - (x - 560) * 0.05 + 24 * math.sin(x / 130) - R(int(x) + 3).uniform(0, 14)) for x in range(240, 1410, 10)]
-        poly(cv, [(240, 720)] + tips + [(1410, 720)], P["forest2"])
-        poly(cv, [(240, 720)] + [(x, y + 40 + 10 * math.sin(x / 47)) for x, y in tips] + [(1410, 720)], P['forest'])
-        # conifer spires along the forest edge (uneven heights, grouped)
-        spr = R(77)
-        for x, y in tips[::2]:
-            if spr.random() < 0.55:
-                h = spr.uniform(10, 26)
-                poly(cv, [(x - h * 0.28, y + 6), (x, y - h), (x + h * 0.28, y + 6)], P['forest2'])
-                poly(cv, [(x, y - h), (x + h * 0.28, y + 6), (x + 1, y + 6)], P['forest'])
-        # lighter stands of fir inside the dark band, grouped, so the forest is not one flat mass
-        for (gx, n, gy) in [(520, 6, 560), (760, 8, 548), (1010, 5, 540), (1180, 7, 532)]:
-            for k in range(n):
-                x = gx + k * 9 + spr.uniform(-3, 3)
-                y = gy + spr.uniform(-6, 6)
-                h = spr.uniform(14, 26)
-                poly(cv, [(x - h * 0.26, y), (x, y - h), (x + h * 0.26, y)], P['forest2'])
         # bare granite slabs breaking through the forest (broad, blunt)
         for (x0, y0, w, h) in []:
             spoly(cv, [(x0 - w / 2, y0 + h), (x0 - w * 0.3, y0 + h * 0.2), (x0, y0), (x0 + w * 0.35, y0 + h * 0.3), (x0 + w / 2, y0 + h)], P['gran2'])
+    # forest below the dome, unclipped: its jagged tree top is the seam with the left valley forest
+    tips = [(x, 486 - (x - 560) * 0.05 + 24 * math.sin(x / 130) - R(int(x) + 3).uniform(0, 14)) for x in range(250, 1410, 10)]
+    poly(cv, [(240, 720)] + tips + [(1410, 720)], P["forest2"])
+    poly(cv, [(240, 720)] + [(x, y + 40 + 10 * math.sin(x / 47) + max(0, 380 - x) ** 1.3 * 0.9) for x, y in tips] + [(1410, 720)], P['forest'])
+    # conifer spires along the forest edge (uneven heights, grouped)
+    spr = R(77)
+    for x, y in tips[::2]:
+        if spr.random() < 0.55:
+            h = spr.uniform(10, 26)
+            poly(cv, [(x - h * 0.28, y + 6), (x, y - h), (x + h * 0.28, y + 6)], P['forest2'])
+            poly(cv, [(x, y - h), (x + h * 0.28, y + 6), (x + 1, y + 6)], P['forest'])
+    # lighter stands of fir inside the dark band, grouped, so the forest is not one flat mass
+    for (gx, n, gy) in [(520, 6, 560), (760, 8, 548), (1010, 5, 540), (1180, 7, 532)]:
+        for k in range(n):
+            x = gx + k * 9 + spr.uniform(-3, 3)
+            y = gy + spr.uniform(-6, 6)
+            h = spr.uniform(14, 26)
+            poly(cv, [(x - h * 0.26, y), (x, y - h), (x + h * 0.26, y)], P['forest2'])
 
     # Tenaya Canyon: deep dark forest in the V between the walls
 
