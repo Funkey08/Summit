@@ -335,10 +335,11 @@ def build(mode, W, H):
         rk = sm(max(0.0, min(1.0, (x - 1080) / 520.0)))
         return 948 + 6 * math.sin(x / 140.0) - 150 * lk - 200 * rk + (9 * math.sin(x / 37.0) + 6 * math.sin(x / 13.0 + 1)) * (lk + rk) ** 0.5
 
-    bd = kr.bank_band(s, -10, 1610, bank_top, H + 10, M, 33, L)
+    calm = lambda x, y: 240 < x < 1360 and y > 896
+    bd = kr.bank_band(s, -10, 1610, bank_top, H + 10, M, 33, L, calm=calm)
     # sedge and a lit lip along the knolls' waterline, so the shore edge is a living line, not a ruled ramp
-    kp.sedge_row(s, -10, 520, lambda x: bank_top(x) + 2, M, 35, L, step=(9, 16), h=(8, 15))
-    kp.sedge_row(s, 1080, 1610, lambda x: bank_top(x) + 2, M, 36, L, step=(9, 16), h=(8, 15))
+    kp.sedge_row(s, -10, 240, lambda x: bank_top(x) + 2, M, 35, L, step=(9, 16), h=(8, 15))
+    kp.sedge_row(s, 1360, 1610, lambda x: bank_top(x) + 2, M, 36, L, step=(9, 16), h=(8, 15))
     # the boardwalk along the shore from the left knoll onto the right knoll (drawn before the islands and rocks,
     # which overlap it), narrowing into the distance
     bw_pts = [(-10, 905), (160, 925), (360, 948), (560, 958), (760, 962), (960, 958), (1120, 940), (1230, 912),
@@ -358,8 +359,10 @@ def build(mode, W, H):
             kr.fir_spire(s, x, yb, hh, K["hemlock"] if hem else K["fir"], g_.randint(0, 99999),
                          L, w=g_.uniform(0.17, 0.22), nod=1.0 if hem else 0.0)
     # boulders seated in the bank (bigger toward the corners and the viewer)
-    for (bx, dy, bw, sd) in [(300, 36, 74, 71), (380, 40, 34, 72), (1120, 28, 60, 73), (1210, 52, 92, 74),
-                             (90, 150, 120, 75), (1500, 170, 130, 76), (860, 30, 26, 77)]:
+    # (c3 measure: the calm foot under the plan line was busy 0.156 > 0.06, so rocks, tufts, flowers and sedge keep
+    # out of x 240-1360 below y 902; only the boardwalk and its hikers cross it)
+    for (bx, dy, bw, sd) in [(200, 36, 74, 71), (120, 74, 40, 72), (1400, 26, 56, 73), (1580, 60, 70, 74),
+                             (60, 150, 120, 75), (1500, 170, 130, 76)]:
         kp.rock(s, bx, bank_top(bx) + dy, bw, bw * 0.55, KP, sd, L, tufts=True, cracks=2 if bw > 40 else 1,
                 shadow_ink=M[3])
     # flower drifts on the slopes (outside the calm middle strip): lupine clumps, paintbrush, avalanche lilies
@@ -368,7 +371,7 @@ def build(mode, W, H):
         for q in range(n_):
             x = rf.uniform(x0_, x1_)
             y = bank_top(x) + rf.uniform(25, 120) * (1.0 + 0.6 * abs(x - 800) / 800)
-            if y > H - 30:
+            if y > H - 30 or calm(x, y):
                 continue
             r = rf.random()
             sz = 16 + 18 * (y - 760) / 260
@@ -382,7 +385,8 @@ def build(mode, W, H):
         x = rf.uniform(-10, 1610)
         t = rf.random() ** 0.7
         y = bank_top(x) + 4 + (H - 20 - bank_top(x)) * t * (0.35 if 320 < x < 1150 else 1.0)
-        kp.tuft(s, x, y, 7 + 13 * t, M, rf.randint(0, 99999), L)
+        if not calm(x, y):
+            kp.tuft(s, x, y, 7 + 13 * t, M, rf.randint(0, 99999), L)
     # the boardwalk along the shore from the left knoll toward the right island, narrowing into the distance
     # (the boardwalk is drawn above, under the islands)
     with galib.mark(s, "trail-hikers", "people"):
@@ -405,7 +409,7 @@ def build(mode, W, H):
                 galib.glow(s, lx_, ly_, 5, K["lamp"], 0.4)
                 s.circle(lx_, ly_, 1.4, K["lamp"])
     with galib.mark(s, "marmot", "animals"):
-        kr.marmot(s, 296, bank_top(300) + 36 - 74 * 0.55 + 4, 40, K["marmot"], 5, L, facing=1)
+        kr.marmot(s, 196, bank_top(200) + 36 - 74 * 0.55 + 4, 40, K["marmot"], 5, L, facing=1)
     # (a grazing deer was tried and dropped: its flat-topped body read as a table at app size)
     return s.text()
 

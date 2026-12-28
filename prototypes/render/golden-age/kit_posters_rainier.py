@@ -194,9 +194,11 @@ def lily_drift(s, cx, cy, w, h, cols, seed, n=10):
 
 
 # ---------------------------------------------------------------- ground and life
-def bank_band(s, x0, x1, top_fn, y_bot, M, seed, L=1):
-    """Meadow bank: flat meadow ink, rolling swells with lit sun-side caps and a crayon grain along the slope."""
+def bank_band(s, x0, x1, top_fn, y_bot, M, seed, L=1, calm=None):
+    """Meadow bank: flat meadow ink, rolling swells with lit sun-side caps and a crayon grain along the slope.
+    `calm(x, y)` -> True keeps a region plain (the poster's calm foot under the plan line)."""
     g = random.Random(seed)
+    calm = calm or (lambda x, y: False)
     xs = [x0 + (x1 - x0) * i / 40 for i in range(41)]
     d = smooth_path([(x, top_fn(x)) for x in xs], close=False) + f" L{x1},{y_bot} L{x0},{y_bot} Z"
     s.p(d, M[1])
@@ -205,9 +207,11 @@ def bank_band(s, x0, x1, top_fn, y_bot, M, seed, L=1):
         yt = top_fn(x)
         t = g.uniform(0.05, 0.95)
         y = yt + (y_bot - yt) * t
+        if calm(x, y):
+            continue
         kp.hummock(s, x, y, g.uniform(40, 80) * (0.6 + t), g.uniform(5, 9) * (0.6 + t), M, M[2], g.randint(0, 99999), -L)
     kp.crayon(s, d, (x0, min(top_fn(x0), top_fn(x1)) - 60, x1, y_bot), M[2], seed + 1, step=13, ln=(12, 26), wd=3.0,
-              slope=0.05, density=0.45)
+              slope=0.05, density=0.45, fade=lambda x, y: 0.0 if calm(x, y) else 1.0)
     return d
 
 
@@ -227,7 +231,7 @@ def boardwalk(s, pts, w0, w1, B, L=1):
         right.append((x - nx * w / 2, y - ny * w / 2))
     lo = left if left[0][1] > right[0][1] else right
     hi = right if lo is left else left
-    s.p(path([(x, y + 1) for x, y in lo] + [(x, y + 4 + w0 * 0.15) for x, y in lo[::-1]]), B[3])
+    s.p(path([(x, y + 1) for x, y in lo] + [(x, y + 3 + w0 * 0.06) for x, y in lo[::-1]]), B[2])
     s.p(path(left + right[::-1]), B[1])
     # plank joints across the ribbon, spaced by its width (perspective)
     tot = 0.0
@@ -239,7 +243,7 @@ def boardwalk(s, pts, w0, w1, B, L=1):
     while i < n - 1:
         t = i / (n - 1)
         w = w0 + (w1 - w0) * t
-        pos += max(3.5, w * 0.42)
+        pos += max(7.0, w * 0.95)   # c3 foot measure: plank joints every ~one plank width (0.42 read as a comb)
         while i < n - 1 and acc + segs[i] < pos:
             acc += segs[i]
             i += 1
@@ -250,7 +254,8 @@ def boardwalk(s, pts, w0, w1, B, L=1):
         rx, ry = right[i][0] + (right[i + 1][0] - right[i][0]) * u, right[i][1] + (right[i + 1][1] - right[i][1]) * u
         jw = max(1.2, w * 0.06)
         out.append(path([(lx, ly), (rx, ry), (rx + jw, ry), (lx + jw, ly)]))
-    s.p(" ".join(out), B[2])
+    from galib import mix
+    s.p(" ".join(out), mix(B[1], B[2], 0.55))
     s.p(path(hi + [(x + (lx - x) * 0.18, y + (ly - y) * 0.18) for (x, y), (lx, ly) in zip(hi[::-1], lo[::-1])]), B[0])
     return left, right
 
