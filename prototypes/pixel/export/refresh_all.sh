@@ -18,7 +18,7 @@ MARKED="aoraki fuji half-dome kinabalu matterhorn mont-blanc mount-kenya mount-s
 MARKED="$MARKED hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head mount-whitney"
 # eve c3: the evening sets from night/2026-12-27-eve/b-pixel-set. A NEW set: add it here (MARKED if its script calls
 # mark(), else UNMARKED), in REST below, in trails_c7.sh ALL (peak:land:after) and, for pins, masks/<peak>-fit.args.
-MARKED="$MARKED huayna-picchu ararat toubkal mount-sinai"
+MARKED="$MARKED huayna-picchu ararat toubkal mount-sinai kazbek victoria-peak"
 UNMARKED="ama-dablam denali everest kilimanjaro"
 WANT=" $* "
 want() { [ "$WANT" = "  " ] || [[ "$WANT" == *" $1 "* ]]; }
@@ -51,7 +51,7 @@ want kilimanjaro && $U $E/trail.py add assets/pixel/kilimanjaro-set --route prot
 REST=""
 for p in matterhorn mont-blanc kinabalu half-dome teide mount-kenya mount-stanley ama-dablam aoraki denali \
          hallasan robson mount-batur taranaki cotopaxi sigiriya villarrica diamond-head mount-whitney \
-         huayna-picchu ararat toubkal mount-sinai; do want $p && REST="$REST $p"; done
+         huayna-picchu ararat toubkal mount-sinai kazbek victoria-peak; do want $p && REST="$REST $p"; done
 [ -n "$REST" ] && PREV=$X/prev bash $E/trails_c7.sh $REST 2>&1 | grep -E "mask visible|Error|no set" | cut -c1-120
 bash $E/check_sets.sh $X/check
 $U $E/skyleak.py | tail -1
