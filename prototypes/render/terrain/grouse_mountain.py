@@ -132,15 +132,16 @@ def mountain_structure(img, sc, lab, tod, s):
     snow = terr & (mat == T.SNOW)
     t2 = tone.copy()
     # forest stands: lit on the ribs, shade in the hollows, dark gullies
-    f_lit = forest & (strip > 0.62) & (n1 > 0.35)
-    f_sh = forest & ((strip < 0.30) | (n1 < 0.18))
+    near = np.abs(xx - sx) < (250 + 220 * n1) * s                    # the Grouse face only; ragged by stand noise
+    f_lit = forest & near & (strip > 0.62) & (n1 > 0.35)
+    f_sh = forest & near & ((strip < 0.30) | (n1 < 0.18))
     t2[f_lit] = 2
     t2[f_sh] = 0
     rng = np.random.default_rng(12)
     x = sx - 300 * s
     while x < sx + 300 * s:
         w = rng.uniform(2.6, 4.4) * s
-        on = (dy > rng.uniform(60, 140) * s) & (dy < rng.uniform(200, 300) * s)
+        on = (dy > rng.uniform(60, 140) * s) & near
         t2[forest & on & (np.abs(xr - x) < w)] = 0
         x += rng.uniform(30, 60) * s
     # snow: frosted stands in the lower part of the cap, white runs between; ragged frosted edge
@@ -154,7 +155,7 @@ def mountain_structure(img, sc, lab, tod, s):
     t_snow_frost = np.full((H, W), -1, np.int16)
     t_snow_frost[frost] = 0
     # spires: forest pixels poke up into the snow edge in groups (ragged edge)
-    spire = snow & (h < snow_line + 70) & (_vnoise(H, W, 9 * s, 5 * s, 21) > 0.55) & ~runs
+    spire = snow & near & (h < snow_line + 70) & (_vnoise(H, W, 9 * s, 5 * s, 21) > 0.55) & ~runs
     # box-vote the forest tones (grain)
     from scipy import ndimage as ndi
     k = max(3, int(5 * s))
