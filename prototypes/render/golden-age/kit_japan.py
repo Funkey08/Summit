@@ -115,7 +115,7 @@ def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
     for (ax, ay, bx, by) in strands:
         # blossom hangs in tight clusters along each strand (Yoshida's curtains), each cluster a mauve underside,
         # mid-pink body and a light-pink sun-side top; sky between the clusters
-        for q in range(g.randint(5, 7)):
+        for q in range(g.randint(7, 10)):
             t = g.random()
             cx_ = ax + (bx - ax) * t + g.gauss(0, h * 0.012)
             cy_ = ay + (by - ay) * t + g.gauss(0, h * 0.01)
