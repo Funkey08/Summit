@@ -107,6 +107,26 @@ def build(p, night):
     xs, ys = wavy(-20, W + 20, 140, 7, 1.5, phase=2.0, seed=203)
     sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=4, sha=34)
     if night:
+        # the Milky Way over Las Canadas (one of Europe's darkest skies): a soft pale band of cut tissue, stepped
+        # in two layers, rising from behind the cone toward the upper right, with a dust of tiny stars
+        for wid, alpha in ((70, 34), (34, 40)):
+            t = np.linspace(0, 1, 60)
+            mx_ = 1080 - 250 * t
+            my_ = 420 - 460 * t + 10 * np.sin(t * 7.0)
+            ww = wid * (0.5 + 0.5 * np.sin(t * math.pi)) * (1 + 0.18 * np.sin(t * 17.0 + wid) + 0.1 * np.sin(t * 41.0))
+            sc.add(list(zip(mx_ - ww * 0.88, my_ + ww * 0.48)) + list(zip((mx_ + ww * 0.88)[::-1], (my_ - ww * 0.48)[::-1])),
+                   (190, 200, 235), alpha=alpha)
+        rmw = random.Random(53)
+        dust = []
+        for i in range(90):
+            t = rmw.random()
+            x0, y0 = 1080 - 250 * t, 420 - 460 * t + 10 * math.sin(t * 7.0)
+            x0 += rmw.gauss(0, 22)
+            y0 += rmw.gauss(0, 10)
+            if math.hypot(x0 - MOON[0], y0 - MOON[1]) < 50:
+                continue
+            dust.append(circle(x0, y0, rmw.uniform(0.6, 1.2), n=6))
+        sc.add(dust, p["sun"])
         sc.add(crescent(MOON[0], MOON[1], 32, off=0.35), p["sun"], sh=3.5)
         rnd = random.Random(47)
         stars = []
