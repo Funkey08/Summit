@@ -613,6 +613,18 @@ def build(mode, W, H):
     calm_b = {"noon": "#c09a56", "night": "#1a183c", "dusk": "#a05f48"}[mode]
     pass  # (calm centre texture dropped: it crossed the darker bank bands and busied the foot) kp.turf_texture(s, 200, 1180, 930, 1040, calm_b, 85, slope=-0.03, n=40, ln=(50, 130), th=(2.6, 4.2), grow=1.5)
     s.add("</g>")
+    # g-details-b c4 (audit: the near strip is an empty flat ochre band): the calm centre gets low-contrast dry-grass
+    # lenses clipped to the TOP ochre band only (the c3 try crossed the darker bands), long and sparse along the
+    # bank's slope, in the bank's own next tone; the darker band below gets a few in its own next tone
+    topband = s.clip(path(BK + band[::-1]))
+    s.add(f'<g clip-path="url(#{topband})">')
+    kp.turf_texture(s, 200, 1200, 925, 985, calm_b, 86, slope=-0.035, n=26, ln=(40, 110), th=(2.4, 3.6), grow=1.3)
+    s.add("</g>")
+    midband = s.clip(path(band + band2[::-1]))
+    s.add(f'<g clip-path="url(#{midband})">')
+    kp.turf_texture(s, 220, 1180, 950, 1005, c["bank3"] if mode != "night" else c["bank3"], 87, slope=-0.03, n=12,
+                    ln=(50, 120), th=(2.2, 3.2), grow=1.2)
+    s.add("</g>")
     # wet edge where bank meets water
     s.p(smooth_path([(x, y - 3) for x, y in BK], close=False)
         + " " + " ".join(f"L{x},{y + 1}" for x, y in reversed(BK)) + " Z", c["streak"],
