@@ -14,7 +14,7 @@ KIT = {
                    roof_edge="#4a4652", stone="#aaa69c", stone2="#77757f", deep="#231d24", ground_sh="#3a4422",
                    ochre="#c89a58", door="#4a3020", lamp="#ffd27a"),
         chapel_eave="#a9a7ba",
-        crag=dict(lit="#55554b", mid="#3b4240", shade="#1c2630", deep="#121a1e", bed="#67685c", lichen="#7c8272",
+        crag=dict(lit="#55554b", mid="#3b4240", shade="#2a3236", deep="#121a1e", bed="#67685c", lichen="#7c8272",
                   rust="#6e4c36", turf="#56602e"),
         turf_tex="#7f8a42", turf_tex2="#455228", path="#b6a47e", path_edge="#7c6c50",
         flowers=("#2f4fd0", "#f2cc34", "#d4507c", "#fdfaf2"),
