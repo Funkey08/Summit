@@ -32,7 +32,7 @@
       "type": "breathe",
       "amp": 0.035,
       "anchor": [
-       0.0,
+       0.5,
        0.5
       ],
       "period": 7.2,
@@ -1326,7 +1326,7 @@
       "type": "breathe",
       "amp": 0.035,
       "anchor": [
-       0.0,
+       0.5,
        0.5
       ],
       "period": 7.2,
