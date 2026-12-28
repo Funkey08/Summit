@@ -1200,44 +1200,99 @@
    ]
   },
   {
-   "type": "landmark",
+   "type": "rocks",
+   "name": "afg-camp0",
    "on": "glacier",
-   "asset": "tent/mess-a",
-   "x": 580,
-   "t": 0.25,
-   "h": 15
+   "species": [
+    [
+     "tent/mess-a",
+     "cloth.2",
+     1
+    ]
+   ],
+   "at": [
+    [
+     580,
+     0.25,
+     6.25
+    ]
+   ]
   },
   {
-   "type": "landmark",
+   "type": "rocks",
+   "name": "afg-camp1",
    "on": "glacier",
-   "asset": "tent/dome-a",
-   "x": 628,
-   "t": 0.27,
-   "h": 12
+   "species": [
+    [
+     "tent/dome-a",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     628,
+     0.27,
+     9.23
+    ]
+   ]
   },
   {
-   "type": "landmark",
+   "type": "rocks",
+   "name": "afg-camp2",
    "on": "glacier",
-   "asset": "tent/dome-b",
-   "x": 655,
-   "t": 0.24,
-   "h": 11
+   "species": [
+    [
+     "tent/dome-b",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     655,
+     0.24,
+     7.33
+    ]
+   ]
   },
   {
-   "type": "landmark",
+   "type": "rocks",
+   "name": "afg-camp3",
    "on": "glacier",
-   "asset": "tent/tunnel-a",
-   "x": 708,
-   "t": 0.28,
-   "h": 12
+   "species": [
+    [
+     "tent/tunnel-a",
+     "cloth.2",
+     1
+    ]
+   ],
+   "at": [
+    [
+     708,
+     0.28,
+     10.0
+    ]
+   ]
   },
   {
-   "type": "landmark",
+   "type": "rocks",
+   "name": "afg-camp4",
    "on": "glacier",
-   "asset": "tent/dome-a",
-   "x": 800,
-   "t": 0.255,
-   "h": 11
+   "species": [
+    [
+     "tent/dome-a",
+     "cloth.4",
+     1
+    ]
+   ],
+   "at": [
+    [
+     800,
+     0.255,
+     8.46
+    ]
+   ]
   }
  ],
  "species": {

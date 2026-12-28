@@ -638,7 +638,9 @@ final class BuildContext {
         }
         var tints = extra
         let leafKey = tint ?? a.data["leaf"]
-        if let leafKey, let mat = primaryMaterial(a), tints[mat] == nil { tints[mat] = leafKey.contains(".") ? leafKey : "leaf." + leafKey }
+        // a `cloth.N` tint (species entry ["tent/dome-a", "cloth.4", 1]) colours a tent's or flag's cloth
+        let clothTint = leafKey.map { $0.hasPrefix("cloth.") && a.materials.contains("cloth") } ?? false
+        if let leafKey, let mat = clothTint ? "cloth" : primaryMaterial(a), tints[mat] == nil { tints[mat] = leafKey.contains(".") ? leafKey : "leaf." + leafKey }
         if let fk = a.data["flower"], tints["flower"] == nil, a.materials.contains("flower") { tints["flower"] = "flower." + fk }
         let scale = perMetre * a.heightM / Double(a.unitHeight)
         guard scale.isFinite, scale > 0 else { return nil }
