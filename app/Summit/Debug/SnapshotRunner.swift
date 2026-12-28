@@ -221,6 +221,12 @@ enum SnapshotRunner {
                 m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .night, season: nil); m.poster = "matterhorn"
             }),
+            ("04of-atlas-card-open-focus", { m in
+                // Keyboard focus marks (snapshots cannot hold focus): Begin and the circled length.
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: nil); m.poster = "matterhorn"
+                m.snapshotPosterFocus = true
+            }),
             ("04oo-atlas-card-open-other-time", { m in
                 // An inspected peak of another length: Begin plans its length too.
                 m.tab = .atlas; m.atlasFocus = "kilimanjaro"; m.poster = "kilimanjaro"

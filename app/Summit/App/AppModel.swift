@@ -473,6 +473,8 @@ final class AppModel {
     @ObservationIgnored var snapshotTicketOpen = false
     /// Snapshot hook: the Atlas route panel's scene card drawn hovered (lifted, tab inked).
     @ObservationIgnored var snapshotAtlasCardHover = false
+    /// Snapshot hook: the Atlas poster panel draws its keyboard focus mark on Begin and one choice.
+    @ObservationIgnored var snapshotPosterFocus = false
     /// Snapshot only (motion GIF frames): the Atlas poster panel drawn this far open (0...1).
     @ObservationIgnored var snapshotPosterGrow: Double?
 

@@ -86,9 +86,12 @@ struct CircledChoices<ID: Hashable>: View {
     var spacing: CGFloat = 2
     /// The group's name for VoiceOver ("Minutes", "Set off", "Season").
     var title: String = ""
+    /// Opt-in (the Atlas poster panel): a crisp accent keyline marks the keyboard-focused choice.
+    var focusMarks = false
     var choose: (ID) -> Void
     @Namespace private var ns
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelFocusPreview) private var focusPreview
 
     static var ringHeight: CGFloat { 24 }
 
@@ -119,7 +122,7 @@ struct CircledChoices<ID: Hashable>: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PressableStyle())
+                .modifier(ChoiceButtonStyle(focusMarks: focusMarks, preview: focusMarks && on && focusPreview))
                 .help(item.help)
                 .accessibilityLabel(item.spoken)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -127,6 +130,77 @@ struct CircledChoices<ID: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+}
+
+private struct PanelFocusPreviewKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Snapshot only: draw the keyboard focus mark as if focused (snapshots cannot hold focus).
+    var panelFocusPreview: Bool {
+        get { self[PanelFocusPreviewKey.self] }
+        set { self[PanelFocusPreviewKey.self] = newValue }
+    }
+}
+
+/// A pressable button whose keyboard focus shows as a crisp 2 pt accent keyline a few points
+/// outside the control (the system's soft focus ring is turned off: no blur in this app).
+struct FocusMarkStyle: ButtonStyle {
+    /// How far the keyline sits outside the label (negative padding), horizontally and vertically.
+    var outsetX: CGFloat = 4
+    var outsetY: CGFloat = 4
+    /// Corner radius of the keyline; nil = half its height (a rounded ring).
+    var radius: CGFloat?
+    var preview = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        MarkBody(configuration: configuration, outsetX: outsetX, outsetY: outsetY, radius: radius, preview: preview)
+    }
+
+    struct MarkBody: View {
+        let configuration: Configuration
+        let outsetX: CGFloat
+        let outsetY: CGFloat
+        let radius: CGFloat?
+        let preview: Bool
+        @Environment(\.isFocused) private var focused
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.96 : 1)
+                .opacity(configuration.isPressed ? 0.85 : 1)
+                .animation(Motion.quick, value: configuration.isPressed)
+                .contentShape(Rectangle())
+                .overlay {
+                    GeometryReader { g in
+                        let h = g.size.height + outsetY * 2
+                        RoundedRectangle(cornerRadius: radius ?? h / 2, style: .circular)
+                            .strokeBorder(Palette.accent, lineWidth: 2)
+                            .padding(.horizontal, -outsetX)
+                            .padding(.vertical, -outsetY)
+                    }
+                    .opacity(focused || preview ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+                .focusEffectDisabled()
+        }
+    }
+}
+
+/// CircledChoices' button style: unchanged (PressableStyle) unless focus marks are opted in.
+struct ChoiceButtonStyle: ViewModifier {
+    var focusMarks: Bool
+    var preview = false
+
+    func body(content: Content) -> some View {
+        if focusMarks {
+            // The label already carries 4 pt above and below its ring: the keyline sits on that
+            // air: 4 pt clear of the ink ring on every side.
+            content.buttonStyle(FocusMarkStyle(outsetX: 6, outsetY: 2, preview: preview))
+        } else {
+            content.buttonStyle(PressableStyle())
+        }
     }
 }
 

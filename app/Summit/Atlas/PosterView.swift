@@ -131,7 +131,7 @@ struct PosterView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(FocusMarkStyle(outsetX: 4, outsetY: 2))
         .keyboardShortcut(.cancelAction)
         .help("Close (Esc)")
         .accessibilityLabel("Close the poster")
@@ -180,6 +180,7 @@ struct PosterView: View {
                         }
                         minuteChoices
                     }
+                    .environment(\.panelFocusPreview, model.snapshotPosterFocus)
                 }
                 FormRow(label: "Set off", compact: compact) {
                     // The six words stay whole; the rings' air narrows before anything is cut.
@@ -192,7 +193,7 @@ struct PosterView: View {
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
                         CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m),
-                                       spacing: 6, title: "Season") { s in
+                                       spacing: 6, title: "Season", focusMarks: true) { s in
                             var look = model.look
                             look.season = s == SeasonRule.typical(for: m) ? nil : s
                             model.look = look
@@ -244,7 +245,7 @@ struct PosterView: View {
                     .fixedSize()
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(FocusMarkStyle(outsetX: 5, outsetY: 5, radius: 3, preview: model.snapshotPosterFocus))
                 .keyboardShortcut(.defaultAction)
                 .help("Begin the climb (Return)")
                 .accessibilityLabel("Begin the climb of \(m.name)")
@@ -254,7 +255,7 @@ struct PosterView: View {
 
     private func setOffChoices(_ m: Mountain, spacing: CGFloat) -> some View {
         CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: spacing,
-                       title: "Set off") { t in
+                       title: "Set off", focusMarks: true) { t in
             var look = model.look
             look.timeOfDay = t
             model.look = look
@@ -265,7 +266,7 @@ struct PosterView: View {
     /// The six lengths, the plan's circled; choosing one is the Expedition's `selectDuration`.
     private var minuteChoices: some View {
         CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
-                       selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
+                       selection: model.plan.minutes, spacing: 6, title: "Minutes", focusMarks: true) { model.selectDuration($0) }
             .padding(.leading, -7)
     }
 
