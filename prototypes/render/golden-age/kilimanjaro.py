@@ -410,7 +410,7 @@ def build(mode, W, H):
     # with depth below the plain's horizon at y 730), drawn back to front
     crowns = ([(x, 727 - max(0.0, 5 * math.sin(x / 7.3) + 4 * math.sin(x / 23.0) + 5 * math.sin(x / 97.0))) for x in range(-16, 1617, 8)]
               + [(x, 745 + 3 * math.sin(x / 13.0) + 2 * math.sin(x / 41.0)) for x in range(1616, -17, -16)])
-    s.p(path(crowns), c["tree2"])
+    s.p(path(crowns), A["forest"][3])   # c3: in the farm belt's own ink (tree2 read as a dark ruled stripe at dawn)
 
     def crown(x, y, r, col):
         for dx, dy, k in [(-r * 0.7, 0.15, 0.75), (r * 0.7, 0.2, 0.7), (0, -0.55, 1.0)]:
