@@ -585,7 +585,7 @@ def hiker(s, x, y, h, coat, coat_shade, dark, skin, seed, facing=1, L=-1, pack=N
               (x + 2.0 * u + f * 0.6 * u, y - 34 * u), (x - 2.2 * u + f * 0.6 * u, y - 34 * u), (x - 2.8 * u + f * 0.6 * u, y - 31 * u)]), hat or dark)
     # alpenstock in the forward hand
     sx_ = x + f * 6.5 * u
-    s.p(path([(sx_ - 1.1, y + 0.5), (sx_ + f * 2 * u - 1.1, y - 27 * u), (sx_ + f * 2 * u + 1.1, y - 27 * u), (sx_ + 1.1, y + 0.5)]), dark)
+    s.p(path([(sx_ - 0.9, y + 0.5), (sx_ + f * 2 * u - 0.9, y - 27 * u), (sx_ + f * 2 * u + 0.9, y - 27 * u), (sx_ + 0.9, y + 0.5)]), dark)
 
 
 def plume(s, x, y, h, lit, shade, seed, drift=1):
