@@ -288,10 +288,6 @@ struct PosterView: View {
             readoutCell("Set off", f.setOff)
             readoutCell("Top", f.top)
         }
-        .padding(.top, 9)
-        .overlay(alignment: .top) {
-            Rectangle().fill(PlanForm.rule).frame(height: 1).accessibilityHidden(true)
-        }
         .accessibilityElement(children: .combine)
     }
 
