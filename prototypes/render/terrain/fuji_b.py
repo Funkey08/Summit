@@ -344,7 +344,7 @@ def extras(style, mo):
             up = [(x, rt(x) + (d0 + wob * np.sin(x / W * 23)) * s) for x in xs_b]
             dn = [(x, rt(x) + (d1 + wob * np.sin(x / W * 17 + 1)) * s) for x in xs_b[::-1]]
             dr.polygon(up + dn, fill=col)
-        mass = [(x, rt(x) - (22 + 6 * np.sin(x / W * 37)) * s) for x in xs_b] + [(x, rt(x) + 2 * s) for x in xs_b[::-1]]
+        mass = [(x, rt(x) - (46 + 7 * np.sin(x / W * 37)) * s) for x in xs_b] + [(x, rt(x) + 2 * s) for x in xs_b[::-1]]
         dr.polygon([p for p in mass if p[0] >= 0.69 * W], fill=green[1])   # the wood's dark body: crowns sit on it
         detail_b.wood_crowns(img, 0.70 * W, 1.02 * W, lambda x: rt(x) - 26 * s, lambda x: rt(x) - 4 * s, green, sun=SUN,
                              seed=23, h0=26, h1=28, density=0.7, extra=crown_extra)
