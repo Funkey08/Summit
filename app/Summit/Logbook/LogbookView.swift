@@ -13,6 +13,11 @@ struct LogbookView: View {
     /// The entry waiting for "Remove" in the confirmation dialog.
     @State private var pendingRemoval: LogEntry?
 
+    /// The left page's text inset inside the paper.
+    static let pageInset: CGFloat = 34
+    /// Three 150 pt stamp columns, two 18 pt gaps and the page insets.
+    static let leftPageWidth: CGFloat = 3 * 150 + 2 * 18 + 2 * pageInset
+
     var body: some View {
         let entries = model.logbook
         let stats = Logbook.stats(entries)
@@ -27,7 +32,8 @@ struct LogbookView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.top, TopBar.height + 8)
-        .padding(.horizontal, 40)
+        // The left page's text (34 pt inside the paper) starts on the SUMMIT logo's left edge.
+        .padding(.horizontal, TopBar.leading - Self.pageInset)
         .padding(.bottom, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.kraft)
@@ -101,8 +107,11 @@ struct LogbookView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(34)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(Self.pageInset)
+        // The left page is as wide as its three stamp columns (it took half the spread before, which left
+        // a blank strip beside the stamps at 1280 and cut task lines short on the right page).
+        .frame(width: Self.leftPageWidth)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func rightPage(entries: [LogEntry]) -> some View {
@@ -118,19 +127,6 @@ struct LogbookView: View {
             .padding(.horizontal, 30)
             .padding(.top, 34)
             .padding(.bottom, 8)
-            .overlay(alignment: .topTrailing) {
-                if !entries.isEmpty {
-                    Button(isEditing ? "Done" : "Edit") {
-                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { editing.toggle() }
-                    }
-                    .buttonStyle(.plain)
-                    .font(Typo.body(12, .semibold))
-                    .foregroundStyle(isEditing ? Palette.accentInk : Palette.muted)
-                    .padding(.top, 10)
-                    .padding(.trailing, 30)
-                    .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
-                }
-            }
             Rectangle().fill(Palette.accent.opacity(0.55)).frame(height: 1.2)
             if entries.isEmpty {
                 Text("No climbs yet. Plan one and tear the permit.")
@@ -152,6 +148,25 @@ struct LogbookView: View {
                     }
                 }
                 .scrollIndicators(.never)
+                // Lines running under the foot fade into the paper (a flat gradient, no blur).
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 22)
+                        .allowsHitTesting(false)
+                }
+                // Edit sits at the page foot, under the last line, printed like the app's other small
+                // buttons (it stood alone above the column headings before).
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(isEditing ? "Done" : "Edit entries") {
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { editing.toggle() }
+                    }
+                    .buttonStyle(OutlineButtonStyle(tint: isEditing ? Palette.accentInk : Palette.ink, height: 30))
+                    .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
+                }
+                .padding(.horizontal, 30)
+                .padding(.top, 10)
+                .padding(.bottom, 20)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
