@@ -389,8 +389,10 @@ check.py counts a speck = a one-ink component < 9 px after a 3x3 mode filter, an
 
 ### 17.5 Carpets: graded sizes, stands with gaps
 An even field of same-size marks reads as noise even when the grain is fine (C's Fuji foothill forest: ~4-5 px
-crowns at a ~5 px pitch over 300 x 80 px). `detail.py` reports `carpet` per band = share of 96x96 tiles whose marks
-(9-400 px) are many (>= 25) with low variation of size (CV < 0.6) and spacing (nearest-neighbour CV < 0.45).
+crowns at a ~5 px pitch over 300 x 80 px). `detail.py` reports `carpet` per band = share of 96x96 tiles (step 48)
+holding >= 150 one-ink marks of 4-400 px with median area <= 24 px and even spacing (nearest-neighbour IQR/median
+< 0.55). Calibration: C's Fuji far band 0.72 (36 of 50 tiles, 250-300 marks of median 8 px per tile); every
+pixel-set noon band 0.0 (densest tile 102 marks); terrain-1228 0.0 everywhere.
 Build forests as stands: crowns graded 3 size classes (1 : 1.6 : 2.5) by distance and by stand (bigger at the stand's
 edge and foot), stands separated by gaps/gullies 1-3 crowns wide, ragged tops, a lit side; keep `carpet` <= 0.10.
 
