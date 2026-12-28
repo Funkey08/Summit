@@ -196,6 +196,29 @@ enum BackdropTone {
         return (v[k], v[v.count - 1 - k])
     }
 
+    /// Share (0...1) of crown-coloured pixels under `rect`: strongly saturated tones (HSV
+    /// saturation > 0.45, value > 0.25), i.e. autumn/green tree crowns and flowers, the busy
+    /// ground a printed line should not sit on (lawns, lakes, rock and sky stay below it).
+    static func crownShare(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
+                           focusX: CGFloat, rect: CGRect, progress: Double = 0) -> Double? {
+        guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
+                             progress: progress) else { return nil }
+        let x0 = max(0, Int(rect.minX * scale)), x1 = min(s.w, Int(rect.maxX * scale))
+        let y0 = max(0, Int(rect.minY * scale)), y1 = min(s.h, Int(rect.maxY * scale))
+        guard x1 > x0, y1 > y0 else { return nil }
+        var n = 0
+        for y in y0..<y1 {
+            let row = y * s.w * 4
+            for x in x0..<x1 {
+                let i = row + x * 4
+                let r = Int(s.pixels[i]), g = Int(s.pixels[i + 1]), b = Int(s.pixels[i + 2])
+                let mx = max(r, g, b), mn = min(r, g, b)
+                if mx > 64, Double(mx - mn) > 0.45 * Double(mx) { n += 1 }
+            }
+        }
+        return Double(n) / Double((x1 - x0) * (y1 - y0))
+    }
+
     /// Mean relative luminance (0...1) of the scene under `rect` (window points), or nil
     /// when the scenery could not be drawn.
     static func luminance(mountain: Mountain, library: MountainLibrary?, look: SceneLook,

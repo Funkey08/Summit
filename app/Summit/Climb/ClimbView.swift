@@ -45,8 +45,15 @@ struct ClimbView: View {
                         ? PrintPlacement.place(spans: spans, fit: fit0, window: w, widths: [400, 400, 370, 450, PrintClearance.taskWidth(s.task)], extremes: { r in
                             BackdropTone.extremes(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                   focusX: Self.focusX, rect: r, progress: p)
+                        }, ceiling: ClimbTitle.placement(mountain: m, progress: p, window: w, look: model.climbLook,
+                                                         focusX: Self.focusX, library: libs.library).bottom + PrintPlacement.titleGap,
+                           summit: BackdropTone.summit(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                       focusX: Self.focusX, progress: p),
+                           crowns: { r in
+                            BackdropTone.crownShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                    focusX: Self.focusX, rect: r, progress: p)
                         }, label: "climb \(m.id)") : nil
-                    let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: fit0.gap, tuck: fit0.tuck) } ?? fit0
+                    let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: $0.gap, tuck: $0.tuck) } ?? fit0
                     // Span order: readout, trail, facts, footer, task.
                     let inks = placed.map { r in
                         ClimbPrint.Inks(task: r.inks.count > 4 ? r.inks[4] : bottomInk, readout: r.inks[0], trail: r.inks[1],
@@ -308,7 +315,11 @@ struct ClimbTitle: View {
     var focusX: CGFloat = ClimbView.focusX
     var caption: String? = nil
 
-    struct Placement { var x: CGFloat; var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool }
+    struct Placement { var x: CGFloat; var top: CGFloat; var size: CGFloat; var width: CGFloat; var day: Bool
+        var height: CGFloat = 0
+        /// The title block's foot (kicker + name) in window points.
+        var bottom: CGFloat { top + height }
+    }
 
     /// A lighter, slightly smaller cap than the Expedition's title, so the name on the climb and
     /// summit pages weighs less than the peak (the Expedition keeps Demi Bold at up to 96 pt).
@@ -322,18 +333,29 @@ struct ClimbTitle: View {
     }
 
     private func placement() -> Placement {
-        let m = mountain, look = self.look ?? model.climbLook, f = focusX
+        Self.placement(mountain: mountain, progress: progress, window: window, look: look ?? model.climbLook,
+                       focusX: focusX, library: libs.library)
+    }
+
+    /// The title's place (also read by the printed block, which stays under it).
+    static func placement(mountain m: Mountain, progress: Double, window: CGSize, look: SceneLook, focusX f: CGFloat,
+                          library: MountainLibrary?) -> Placement {
         let margin = ClimbView.printMargin
         let maxWidth = max(260, window.width * 0.42 - ExpeditionView.Layout.margin)
-        let keepOut = BackdropTone.sky(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
-        let summit = BackdropTone.summit(mountain: m, library: libs.library, look: look, size: window, focusX: f, progress: progress)
+        let keepOut = BackdropTone.sky(mountain: m, library: library, look: look, size: window, focusX: f, progress: progress)
+        let summit = BackdropTone.summit(mountain: m, library: library, look: look, size: window, focusX: f, progress: progress)
         func ink(_ r: CGRect) -> Bool {
-            guard let lum = BackdropTone.luminance(mountain: m, library: libs.library, look: look, size: window,
+            guard let lum = BackdropTone.luminance(mountain: m, library: library, look: look, size: window,
                                                    focusX: f, rect: r, progress: progress) else { return true }
             return BackdropTone.contrast(PosterTitle.printInkLuminance, lum) >= BackdropTone.contrast(PosterTitle.creamLuminance, lum)
         }
         var last: Placement?
+        // Two passes: first every size on the logo's left edge (under the sun or moon when it
+        // sits at the margin), and only then sizes slid right past it (c-ui-picked cycle 4: at
+        // 1100x720 the 88 pt title slid right of a low sun instead of a smaller one on the edge).
+        for slide in [false, true] {
         for step in Self.sizes {
+            if !slide, step < 56 { break }
             guard let font = NSFont(name: Self.face, size: step) else { break }
             var w = (m.name.uppercased() as NSString).size(withAttributes: [.font: font, .kern: PosterTitle.tracking(step)]).width
             var size = step
@@ -351,22 +373,35 @@ struct ClimbTitle: View {
             // Candidates: on the margin under the sun or moon; else at the usual height,
             // slid right past it (up to 160 pt), like the Expedition's title.
             var spots: [(x: CGFloat, top: CGFloat)] = [(margin, top)]
-            if top > base { spots += stride(from: margin + 8, through: margin + 160, by: 8).map { ($0, base) } }
+            if slide, top > base { spots += stride(from: margin + 8, through: margin + 160, by: 8).map { ($0, base) } }
             for (x, top) in spots {
                 let block = CGRect(x: x, y: top, width: w, height: height)
                 let caps = CGRect(x: x, y: top + 24 + fnt.ascender - fnt.capHeight, width: w, height: fnt.capHeight)
-                let place = Placement(x: x, top: top, size: size, width: w, day: ink(caps))
+                let place = Placement(x: x, top: top, size: size, width: w, day: ink(caps), height: height)
                 if last == nil || x == margin { last = place }
-                if keepOut.contains(where: { $0.insetBy(dx: -16, dy: -16).intersects(block) }) { continue }
+                // (A block stepped to exactly 16 pt under the sun only touches its keep-out:
+                // CGRect.intersects counts a shared edge, which slid the 1100x720 title off the edge.)
+                if keepOut.contains(where: { $0.insetBy(dx: -16, dy: -16).intersects(block.insetBy(dx: 0.5, dy: 0.5)) }) {
+                    if !slide, ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+                        FileHandle.standardError.write("climbtitle-reject \(m.id) \(Int(window.width)) size=\(Int(size)) top=\(Int(top)) keepout=\(keepOut.map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.width))x\(Int($0.height))" })\n".data(using: .utf8)!)
+                    }
+                    continue
+                }
                 if let s = summit, x + w + 48 > s.x, block.maxY + 48 > s.y { continue }
-                if let land = BackdropTone.landTop(mountain: m, library: libs.library, look: look, size: window, focusX: f,
+                if let land = BackdropTone.landTop(mountain: m, library: library, look: look, size: window, focusX: f,
                                                    from: x - 16, to: x + w + 8, progress: progress),
-                   land < caps.maxY + 16 { continue }
+                   land < caps.maxY + 16 {
+                    if !slide, ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+                        FileHandle.standardError.write("climbtitle-reject \(m.id) \(Int(window.width)) size=\(Int(size)) top=\(Int(top)) land=\(Int(land)) capsfoot=\(Int(caps.maxY))\n".data(using: .utf8)!)
+                    }
+                    continue
+                }
                 Self.log(m, place, window)
                 return place
             }
         }
-        return last ?? Placement(x: margin, top: TopBar.height + 22, size: 40, width: 200, day: true)
+        }
+        return last ?? Placement(x: margin, top: TopBar.height + 22, size: 40, width: 200, day: true, height: 80)
     }
 
     private static var logged: Set<String> = []
@@ -553,37 +588,67 @@ struct PrintKeyline: ViewModifier {
 /// from the shoreline fit) when it raises the weakest line's worst contrast (relative to its
 /// target: 4.5:1 small print, 3:1 the big readout) by at least 0.1.
 enum PrintPlacement {
-    struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double }
+    struct Result { var dy: CGFloat; var inks: [Bool]; var score: Double; var gap: CGFloat = 0; var tuck: CGFloat = 0 }
+    /// Room kept between the title's foot and the printed block's top when the block rises.
+    static let titleGap: CGFloat = 36
 
     static func place(spans: [PrintClearance.Span], fit: PrintClearance.Fit, window w: CGSize,
                       bigGroup: Int = 1, widths: [CGFloat] = [], extremes: (CGRect) -> (lo: Double, hi: Double)?,
+                      ceiling: CGFloat? = nil, summit: CGPoint? = nil, crowns: ((CGRect) -> Double?)? = nil,
                       label: String) -> Result {
         let x = ClimbView.printMargin, width = min(500, w.width - 2 * x)
-        func eval(_ lift: CGFloat) -> Result {
+        var crownMax = 0.0
+        func eval(_ lift: CGFloat, _ f: PrintClearance.Fit = fit) -> Result {
             var inks: [Bool] = [], score = Double.infinity
+            crownMax = 0
             for (i, s) in spans.enumerated() {
-                let off = fit.dy + lift - (s.group >= 1 ? fit.tuck : 0) + (s.group == 2 ? fit.gap : 0)
+                let off = f.dy + lift - (s.group >= 1 ? f.tuck : 0) + (s.group == 2 ? f.gap : 0)
                 // Each line's own printed width: a wide box judged the ink by ground the line never covers.
                 let lw = i < widths.count ? min(width, widths[i]) : width
                 let r = CGRect(x: x, y: w.height - (s.hi + off), width: lw, height: s.hi - s.lo)
+                crownMax = max(crownMax, crowns?(r) ?? 0)
                 guard let e = extremes(r) else { inks.append(true); continue }
                 let dark = BackdropTone.contrast(PosterTitle.printInkLuminance, e.lo)
                 let cream = BackdropTone.contrast(PosterTitle.creamLuminance, e.hi)
                 inks.append(dark >= cream)
                 score = min(score, max(dark, cream) / (s.group == bigGroup ? 3 : 4.5))
             }
-            return Result(dy: fit.dy + lift, inks: inks, score: score)
+            return Result(dy: f.dy + lift, inks: inks, score: score, gap: f.gap, tuck: f.tuck)
         }
         var best = eval(0)
-        // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
-        // mountain's flank, which the mountain-first rule forbids.
-        for lift in stride(from: CGFloat(-8), through: 12, by: 4) where lift != 0 {
-            let r = eval(lift)
-            if r.score > best.score + 0.1 { best = r }
+        if let ceiling {
+            // Calm ground (c-ui-picked cycle 4): a poster never prints over busy foliage, so the
+            // block may move anywhere between the window's foot and the title (`ceiling`), off
+            // the summit, to the band where its weakest line reads best. Crown-coloured ground
+            // under any line and the size of the move cost a little, so a tie stays low. Away
+            // from the shoreline fit's own range the block drops its gap/tuck (plain spacing).
+            func cost(_ r: Result) -> Double {
+                r.score - 3 * crownMax - 0.0004 * Double(abs(r.dy - fit.dy))
+            }
+            var bestCost = cost(best)
+            for f in [fit, PrintClearance.Fit()] {
+                let top = spans.map { $0.hi + ($0.group == 2 ? f.gap : 0) - ($0.group >= 1 ? f.tuck : 0) }.max() ?? 240
+                let maxDy = w.height - ceiling - top
+                for dy in stride(from: CGFloat(-10), through: maxDy, by: 4) {
+                    // The shoreline fit's spacing only near its own place.
+                    if f.gap != 0 || f.tuck != 0, abs(dy - fit.dy) > 16 { continue }
+                    let blockTop = w.height - (top + dy), blockFoot = w.height - (dy + 20)
+                    if let s = summit, s.x < x + width + 48, s.y > blockTop - 48, s.y < blockFoot + 48 { continue }
+                    let r = eval(dy - f.dy, f), c = cost(r)
+                    if c > bestCost + 0.02 { best = r; bestCost = c }
+                }
+            }
+        } else {
+            // Small moves only: a big lift (88 pt at 1100x720) put the task and readout on the
+            // mountain's flank, which the mountain-first rule forbids.
+            for lift in stride(from: CGFloat(-8), through: 12, by: 4) where lift != 0 {
+                let r = eval(lift)
+                if r.score > best.score + 0.1 { best = r }
+            }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
-            let line = String(format: "printplaced %@ %dx%d dy=%.0f score=%.2f inks=%@", label, Int(w.width), Int(w.height),
-                              best.dy, best.score, best.inks.map { $0 ? "ink" : "cream" }.joined(separator: ","))
+            let line = String(format: "printplaced %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f score=%.2f ceiling=%.0f inks=%@", label, Int(w.width), Int(w.height),
+                              best.dy, best.gap, best.tuck, best.score, ceiling ?? -1, best.inks.map { $0 ? "ink" : "cream" }.joined(separator: ","))
             FileHandle.standardError.write((line + "\n").data(using: .utf8)!)
         }
         return best

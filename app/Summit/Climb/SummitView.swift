@@ -107,9 +107,16 @@ struct SummitView: View {
                                 ? PrintPlacement.place(spans: spans, fit: fit0, window: w, widths: [300, 270, 300, PrintClearance.taskWidth(e.task) + 25], extremes: { r in
                                     BackdropTone.extremes(mountain: mm, library: libs.library, look: look, size: w,
                                                           focusX: Self.focusX, rect: r, progress: 1)
+                                }, ceiling: ClimbTitle.placement(mountain: mm, progress: 1, window: w, look: look,
+                                                                 focusX: Self.focusX, library: libs.library).bottom + PrintPlacement.titleGap,
+                                   summit: BackdropTone.summit(mountain: mm, library: libs.library, look: look, size: w,
+                                                               focusX: Self.focusX, progress: 1),
+                                   crowns: { r in
+                                    BackdropTone.crownShare(mountain: mm, library: libs.library, look: look, size: w,
+                                                            focusX: Self.focusX, rect: r, progress: 1)
                                 }, label: "summit \(mm.id)") : nil
                         }
-                        let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: fit0.gap, tuck: fit0.tuck) } ?? fit0
+                        let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: $0.gap, tuck: $0.tuck) } ?? fit0
                         let lineInk: [Bool] = placed?.inks ?? []
                         printed(e, fg, date, taskGap: fit.gap, tuck: fit.tuck, keyline: day, darkInk: darkInk, lineInk: lineInk)
                             // Snapshot-only: the bare art under the block, for the contrast measures.
