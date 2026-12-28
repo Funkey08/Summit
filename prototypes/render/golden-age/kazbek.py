@@ -19,6 +19,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import galib as g  # noqa: E402
+
+g.species("caucasian-pine", g.conifer, "conifer", w=0.34, tiers=3)
 from poster import smooth_path, blob  # noqa: E402
 
 PEAK = "kazbek"
@@ -142,14 +144,17 @@ def build(mode, W, H):
     s.add("</g>")
     # c3 polish: the plantation's body hangs down the slope below the spire tips (forest_band only closes its foot
     # at the two ends), a ragged lower edge of tongues and clearings
-    fb_top = [(x, cr(x) + 44 + 0.04 * abs(x - 560)) for x in range(380, 861, 10)]
+    # c4 polish: the pine plantation as stands of individual Caucasian pines (lit and shaded halves) stepping down
+    # the slope in a few groups with grass between, instead of one dark slab
     fr = random.Random(31)
-    fb_bot = [(x, cr(x) + 40 + 84 * math.sin(math.pi * (x - 380) / 480.0) ** 0.8 + fr.uniform(-6, 6))
-              for x in range(860, 379, -40)]
-    s.p(smooth_path(fb_top + fb_bot), P.ink("conifer", 2))
-    g.forest_band(s, P, 380, 860, lambda x: cr(x) + 34 + 0.04 * abs(x - 560),
-                  lambda x: cr(x) + 40 + 230 * math.sin(math.pi * max(0.0, min(1.0, (x - 380) / 480.0))) ** 0.7,
-                  seed=7, step=1, light=lt, ramp="conifer", gullies=0, name=None)
+    pines = []
+    for (gx, gy, n) in [(420, 52, 5), (520, 70, 7), (640, 60, 6), (740, 96, 6), (600, 150, 5), (450, 140, 4),
+                        (820, 150, 4)]:
+        for _ in range(n):
+            x = gx + fr.uniform(-46, 46)
+            pines.append((cr(x) + gy + fr.uniform(-14, 14), x, fr.uniform(52, 84)))
+    for (y, x, h) in sorted(pines):
+        g.tree(s, P, "caucasian-pine", x, y, h, step=1 if y < cr(x) + 100 else 0)
     # Gergeti Trinity Church on the crest: grey stone, tall drum with conical roof, the separate bell tower
     cx, cy = 560, cr(560) + 2
     stone, stone_sh, slate = P.ink("stone", 1), P.ink("stone", 2), P.ink("stone", 3)
