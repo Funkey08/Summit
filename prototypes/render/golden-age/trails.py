@@ -9,7 +9,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 NIGHT = "/Users/fmava/overnight-runs/summit/nights/2026-12-28"
 R = f"{NIGHT}/renders/golden-age"
 MEDIA = f"{NIGHT}/media"
-SCR = "/Users/fmava/.hermes/cache/scratch/summit-night/G-1"
+SCR = "/Users/fmava/.hermes/cache/scratch/G-1/trails"
 
 ROUTES = {
     # Yoshida trail up the north face from between the cloud banks to the crater rim
@@ -78,6 +78,7 @@ def overlay(src, pts, m, out):
 
 
 os.makedirs(MEDIA, exist_ok=True)
+os.makedirs(SCR, exist_ok=True)
 for peak, pts in ROUTES.items():
     doc = {"format": "summit-trail/1", "points": with_t(pts),
            "note": "golden-age: hand-fitted along the drawn mountain's visible faces (projection false); "
