@@ -475,7 +475,7 @@ def extras(style, mo):
             lit += far_roofs(img, 0.04 * W, 0.20 * W, ground, far_inks, s, nt)
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
             green = [tuple(c) for c in R["_dem_forest"]]
-            lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=13, sun=SUN, seed=9, tiers=2,
+            lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=16, sun=SUN, seed=9, tiers=1,
                                clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
             lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=15, sun=SUN, seed=10, tiers=1,
                                clusters=1, tree=("broadleaf", green), night=nt, lit=0.7)
