@@ -337,6 +337,16 @@ def rasterise(svg_text, vw, vh, ow, oh, out_png, frame=None):
     return out_png
 
 
+def render_2x(build, peak, modes=("noon", "night"), frame=None):
+    """The @2x app exports (2560x1640) next to the 1280x820 ones."""
+    vw, vh, ow, oh = APP
+    for mode in modes:
+        hh = {"noon": "12.00", "night": "21.00", "dawn": "06.00", "dusk": "18.00"}[mode]
+        out = f"{OUT}/{peak}-h{hh}-app@2x.png"
+        rasterise(build(mode, vw, vh), vw, vh, ow * 2, oh * 2, out, frame)
+        print(out)
+
+
 def render_all(build, peak, wall_mode, frame=None):
     import time
     times = []
