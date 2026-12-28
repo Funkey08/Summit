@@ -292,6 +292,19 @@ class Scene:
                     (196, 126), (220, 132), (250, 140)], 0, 252, 45, (gr[2], gr[3]), 60)
         r3b = ridge([(268, 132), (290, 118), (306, 112), (320, 110)], 262, W, 47, (gr[2], gr[3]), 300)
         self.skyline = np.minimum(self.skyline, np.minimum(r1, r2))
+        # a few pine and birch clumps on the left ridge's folds, so it is not a bare slab
+        rpc = rng(77)
+        for (gx0, gy0, nsp) in ((6, 127, 3), (27, 121, 3), (44, 128, 4), (70, 131, 2)):
+            for j in range(nsp):
+                cx_ = gx0 + j * 6
+                by_ = gy0 + int(rpc.random() * 3) + (j % 2)
+                cen = 1.0 - abs(j - (nsp - 1) / 2.0) / max(1.0, nsp / 2.0)   # domed: the middle trees tallest
+                h_ = 4 + int(cen * 4 + rpc.random() * 2)
+                for i in range(h_ + 1):
+                    hw_ = 0 if i < 2 else 1 if i < 4 else 2
+                    xs_ = range(cx_ - hw_, cx_ + 2 + hw_)
+                    for xx in xs_:
+                        put(land, xx, by_ - h_ + i, pn[0] if xx <= cx_ else pn[1])
 
         # 4. the church ridge: a grassy pyramid, the church alone on its crest, pine plantation below
         cr = profile([(0, 146), (30, 140), (60, 132), (84, 124), (98, 119), (106, 117), (116, 117), (126, 120),
