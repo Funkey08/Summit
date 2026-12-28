@@ -45,7 +45,7 @@ PAL = {
         dzong="#2c2a50", dzong_sh="#201e40", dzong_lit="#44426e", wall="#7a7ea8", wall_sh="#4e5280", win="#ffc860", band="#3a2440",
         parapet="#1a1830", door="#2a1a30", road="#30325a", car="#5a5e8c", car_sh="#3a3e6c", truck="#24305a",
         yak="#0e0e20", yak_hi="#4a4e7e", yak_w="#4a4e78", person="#0e0e20", chuba="#241830",
-        flags=["#2a3a6a", "#6a6e98", "#4a2a50", "#2a4a50", "#5a5430"], pole="#0e0e20", mani="#7a7ea8",
+        flags=["#2a3a6a", "#6a6e98", "#2a3a6a", "#6a6e98", "#2a3a6a"], pole="#0e0e20", mani="#7a7ea8",
         cloud="#8a92c8", cloud_sh="#5a62a0", lamp="#ffcf6a", moon=(700, 120), light="left", smoke="#5a5e8a"),
     "dawn": dict(
         sky=[(0, "#26307e"), (0.45, "#6e5aa4"), (0.8, "#e89c88"), (1, "#f6cc98")],
@@ -555,7 +555,7 @@ def build(mode, W, H):
     if c.get("moon"):  # night foreground: a herders' fire by the wall, seated figures, crisp glow rings (no blur)
         fx, fy = 470, 1000
         mo(s, "fire", "lights")
-        for rr, a in ((70, 0.10), (44, 0.14), (24, 0.2)):
+        for rr, a in ((56, 0.12), (28, 0.2)):
             s.p(f"M{fx - rr * 1.6},{fy} A{rr * 1.6},{rr * 0.55} 0 0 1 {fx + rr * 1.6},{fy} A{rr * 1.6},{rr * 0.3} 0 0 1 {fx - rr * 1.6},{fy} Z",
                 c["lamp"], f'fill-opacity="{a}"')
         s.p(path([(fx - 12, fy), (fx - 7, fy - 16), (fx - 2, fy - 9), (fx + 2, fy - 24), (fx + 6, fy - 10), (fx + 10, fy - 15), (fx + 12, fy)]),
