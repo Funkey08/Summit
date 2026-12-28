@@ -71,7 +71,7 @@ DUSK = dict(
              forest=[(36, 44, 60), (46, 56, 66), (60, 68, 72)],
              grass=[(70, 84, 70), (100, 108, 80), (136, 130, 92)]),
     bank=(30, 32, 46), tuft=(70, 80, 70),
-    cult=dict(beds=[(70, 96, 66), (96, 116, 74), (118, 92, 80), (82, 106, 74)], shelter=(240, 214, 204),
+    cult=dict(beds=[(56, 70, 60), (72, 84, 64), (96, 72, 70), (64, 78, 62)], shelter=(200, 180, 184),
               wall=(226, 200, 192), roofs=[(176, 70, 66), (60, 110, 86), (70, 96, 150), (200, 120, 70)],
               window=None, pine=(30, 32, 46), pine_lit=(50, 48, 60)),
 )
@@ -267,6 +267,19 @@ def repaint(img, sc, lab, ss, style):
     arr[fst & (nt < 2)] = _mix(fi[0], hz, 0.04)
     arr[fst & (nt == 2)] = _mix(fi[1], hz, 0.04)
     out = Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+    # c22: the stands' upper edge as a row of rounded tree crowns (seeded), so they read as forest, not cut-outs
+    top_edge = fst & ~np.roll(fst, 2, axis=0)
+    ys_e, xs_e = np.nonzero(top_edge)
+    if len(ys_e):
+        dr_ = ImageDraw.Draw(out)
+        rng_t = np.random.default_rng(57)
+        step_x = max(3, int(0.006 * W))
+        sel = (xs_e % step_x) == 0
+        for yv, xv in zip(ys_e[sel], xs_e[sel]):
+            if rng_t.random() < 0.7:
+                r_ = (0.003 + 0.004 * (yv / H)) * H * rng_t.uniform(0.7, 1.2)
+                colr = _mix(fi[1], hz, 0.04) if nt[yv, xv] == 2 else _mix(fi[0], hz, 0.04)
+                dr_.ellipse([xv - r_, yv - r_ * 1.1, xv + r_, yv + r_ * 0.6], fill=tuple(int(v) for v in colr))
     sc.paint_base = np.asarray(out).copy()       # trail exporter: the repaint is land, not a motif
     return out, beds, row
 

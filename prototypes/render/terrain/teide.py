@@ -138,7 +138,7 @@ def extras(style):
             # DEM: gullies between flow lobes (local lows, drawn long along the fall line) one step darker, flow
             # crests one step lighter, and a pale pumice band of La Rambleta's shoulder with a ragged lower edge
             from scipy import ndimage as ndi
-            cone_all = (mat == T.ROCK) & (hh > 2300) & ~cap
+            cone_all = cone & ~cap                       # the cone only (a pale box sat on the near flows)
             tm = (mat >= 0).astype(np.float32)
             rel = hh - ndi.gaussian_filter(hh * tm, 0.02 * W) / np.maximum(ndi.gaussian_filter(tm, 0.02 * W), 1e-3)
             k_t, k_w = max(3, int(0.05 * H)), max(3, int(0.008 * W))

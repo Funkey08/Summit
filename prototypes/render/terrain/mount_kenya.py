@@ -78,6 +78,7 @@ DUSK = dict(
              grass=[(74, 62, 72), (110, 88, 82), (150, 116, 94)]),
     bank=(42, 34, 50), tuft=(90, 70, 74),
     cult=dict(trunk=(52, 40, 50), skirt=(86, 66, 70), ros=(60, 74, 62), ros_lit=(120, 120, 84),
+              marsh=(92, 96, 76), stream=(214, 176, 184),
               lob=(104, 100, 112), lob_lit=(170, 150, 140), heli=(200, 180, 176),
               wall=(140, 112, 112), wall_shade=(100, 80, 90), roof=(60, 92, 76), window=(40, 30, 40),
               tents=[(240, 180, 90), (226, 110, 70), (90, 120, 180)]),
@@ -202,8 +203,8 @@ def extras(style):
         moor_d = moor
         # the stream from the valley head down the floor, its marsh of brighter sedge round it (wider near us)
         sky_c = style["sky"]
-        wat_c = style.get("stream", mx(sky_c[3], gp[0], 0.25) if not night else (92, 100, 164))
-        marsh_c = style.get("marsh", mx(gp[1], (70, 120, 60), 0.45) if not night else mx(gp[1], (30, 50, 70), 0.3))
+        wat_c = c.get("stream", mx(sky_c[3], gp[0], 0.25) if not night else (92, 100, 164))
+        marsh_c = c.get("marsh", mx(gp[1], (70, 120, 60), 0.45) if not night else mx(gp[1], (30, 50, 70), 0.3))
         sp = []
         for i in range(60):
             u = i / 59
