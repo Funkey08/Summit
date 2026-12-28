@@ -15,6 +15,7 @@ struct SettingsView: View {
                 Text("Settings").font(Typo.body(24, .semibold)).foregroundStyle(Palette.ink)
                 menuSection
                 LayoutSettingsSection()
+                StartSettingsSection()
                 typeSection
                 lookSection
                 summitSection
