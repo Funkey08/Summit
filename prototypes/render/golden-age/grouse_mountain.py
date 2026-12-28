@@ -293,7 +293,7 @@ def build(mode, W, H):
         for yy in range(int(SHORE - 8 - h + 5), int(SHORE - 12), 6):
             if night:
                 if tr.random() < 0.7:
-                    s.rect(x + w * 0.35, yy, w * 0.58, 2.2, c["win"], f'fill-opacity="{tr.uniform(0.7, 1):.2f}"')
+                    s.rect(x + w * 0.35, yy, w * 0.58, 2.2, c["win"])
             else:
                 pass  # flat facades by day; lit window rows at night only
     if night:
@@ -357,7 +357,7 @@ def build(mode, W, H):
             x = gl.uniform(0, 1500)
             y = SHORE + 4 + gl.random() ** 1.8 * 110
             col = "#ffb060" if x < 480 else c["win"]
-            s.rect(x, y, gl.uniform(3, 9), 1.8, col, f'fill-opacity="{0.6 - 0.4 * (y - SHORE) / 120:.2f}"')
+            s.rect(x, y, gl.uniform(3, 9), 1.8, col, 'fill-opacity="0.5"')
         mk_end(s, "glints")
 
     # a bald eagle soaring and gulls (day)
@@ -436,8 +436,6 @@ def build(mode, W, H):
             # brows: black U-forms; eyes: black ovoids with a pale inner ovoid; then a beak, a nose or a mouth
             for ex_ in (-1, 1):
                 ex = x + ex_ * w * 0.24
-                s.p(f"M{ex - w * 0.22:.1f},{y0 + seg * 0.2:.1f} Q{ex:.1f},{y0 + seg * 0.04:.1f} {ex + w * 0.22:.1f},{y0 + seg * 0.2:.1f} "
-                    f"L{ex + w * 0.22:.1f},{y0 + seg * 0.26:.1f} Q{ex:.1f},{y0 + seg * 0.12:.1f} {ex - w * 0.22:.1f},{y0 + seg * 0.26:.1f} Z", blk)
                 s.p(f"M{ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Q{ex:.1f},{y0 + seg * 0.24:.1f} {ex + w * 0.2:.1f},{y0 + seg * 0.36:.1f} "
                     f"Q{ex:.1f},{y0 + seg * 0.48:.1f} {ex - w * 0.2:.1f},{y0 + seg * 0.36:.1f} Z", blk)
                 pass  # (white eye dots dropped: sub-grain specks)
@@ -450,8 +448,7 @@ def build(mode, W, H):
             else:           # human / frog: a red mouth
                 s.rect(x - w * 0.3, y0 + seg * 0.66, w * 0.6, seg * 0.1, red)
             # the figure's arms/paws on its sides, painted teal
-            s.rect(x - w / 2, y0 + seg * 0.82, w * 0.22, seg * 0.12, teal)
-            s.rect(x + w / 2 - w * 0.22, y0 + seg * 0.82, w * 0.22, seg * 0.12, teal)
+            s.rect(x - w / 2, y0 + seg * 0.82, w, seg * 0.12, teal)   # one teal band of arms (two pads were sub-grain)
         _ = wood
         wing = "#1c1c22" if not night else "#0c0c20"
         s.p(path([(x - w / 2, yb - h + 10), (x - w * 2.2, yb - h - 4), (x - w * 2.0, yb - h + 8), (x - w / 2, yb - h + 22)]), wing)
@@ -461,7 +458,7 @@ def build(mode, W, H):
     # ---------------- framing at the right: a western redcedar, fluted reddish trunk, drooping J-shaped sprays
     cx = 1560
     s.p(path([(cx - 34, H + 10), (cx - 20, 700), (cx - 12, 200), (cx - 6, -10), (cx + 6, -10), (cx + 14, 200), (cx + 26, 700), (cx + 44, H + 10)]), c["bark"])
-    s.p(path([(cx - 8, H + 10), (cx - 4, 400), (cx, -10), (cx + 3, -10), (cx + 4, 400), (cx + 8, H + 10)]), c["cedar"], 'fill-opacity="0.35"')
+    s.p(path([(cx - 8, H + 10), (cx - 4, 400), (cx, -10), (cx + 3, -10), (cx + 4, 400), (cx + 8, H + 10)]), GL.mix(c["bark"], c["cedar"], 0.35))
     sp = random.Random(13)
     y = -40.0
     k = 0
