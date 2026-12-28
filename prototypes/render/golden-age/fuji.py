@@ -352,13 +352,16 @@ def build(mode, W, H):
     # src-3): three rows of small notched spires lit on the sun side ride the tree-line and step down the slope,
     # gaps at the gullies (uneven spacing, so no stamped diagonal rows); far rows smaller and duller
     Lf2 = -1 if c["light"] == "left" else 1
+    import kit_japan as kj
     FR = [galib.mix(c["forest"], c["lit"], 0.38), galib.mix(c["forest"], c["lit"], 0.18), c["forest"], c["forest2"]]
     FRb = [FR[1], FR[2], FR[3], FR[3]]
     flf = lambda x: 628 + 7 * math.sin(x / 37.0) + 5 * math.sin(x / 13.0 + 1)
     for (dy, hr_, sd, gaps, R_) in [(3, (8, 13), 71, [(250, 264), (700, 718), (1120, 1132)], FRb),
                                     (24, (10, 15), 72, [(420, 438), (930, 952)], FR),
                                     (46, (11, 17), 73, [(150, 162), (600, 622), (1300, 1314)], FR)]:
-        kp.stand(s, -20, 1620, lambda x, dy=dy: flf(x) + dy, hr_, R_, R_, sd, Lf2, density=0.75, gaps=gaps)
+        # c4 (audit sev 1: spiky conifer tips read as an evergreen forest ringing the lake): mixed deciduous crowns
+        kj.broadleaf_stand(s, -20, 1620, lambda x, dy=dy: flf(x) + dy, hr_, R_, sd, Lf2, density=0.85, gaps=gaps,
+                           autumn={"noon": ("#c87a44", "#9a4e36"), "night": ("#3a2e5a", "#2c2450"), "dusk": ("#c06a50", "#8a4440")}[mode])
     s.add("</g>")
 
     # ---- far shore of Kodachi / Funatsu: dark wooded strip, small houses, hotels to the east (left)

@@ -135,6 +135,48 @@ def autumn_crown(s, x, y, h, R, T, seed, L=-1, spread=1.3, n_limbs=5, lean=0.0):
         _limb(s, cx - rc * 0.3, cy + rc * 0.5, cx + g.uniform(-0.3, 0.3) * rc, cy - rc * 0.05, h * 0.01, h * 0.004, T[1])
 
 
+def broadleaf_stand(s, x0, x1, base_fn, h_rng, R, seed, L=-1, density=1.0, gaps=(), autumn=None, conifer=0.12):
+    """g-details-a c4 (audit: the skirt's spiky conifer tips ringed the lake as an evergreen forest): a mixed
+    deciduous stand on a dark bench, two rows of rounded crowns (2-4 lobes each, shade body, lit cap on the sun side,
+    dark notch between lobes), uneven sizes and spacing, a few autumn crowns (autumn = [lit, body] inks) and only an
+    occasional dark spire. R = [lit, mid, shade, deep]; gaps left open (gullies)."""
+    g = random.Random(seed)
+    edges = [x0] + [v for ab in gaps for v in ab] + [x1]
+    for a, b in zip(edges[::2], edges[1::2]):
+        if b - a < 8:
+            continue
+        xs_ = [a + (b - a) * i / 12 for i in range(13)]
+        top = [(xx, base_fn(xx) - h_rng[0] * g.uniform(0.3, 0.55)) for xx in xs_]
+        s.p(smooth_path([(a - 2, base_fn(a) + 3)] + top + [(b + 2, base_fn(b) + 3)] +
+                        [(xx, base_fn(xx) + 4) for xx in xs_[::-1]]), R[3])
+    for row in range(2):
+        x = x0 + g.uniform(0, 8)
+        while x < x1:
+            hh = g.uniform(*h_rng) * (0.8 if row == 0 else 1.0)
+            if not any(a <= x <= b for a, b in gaps):
+                yb = base_fn(x) - (7 if row == 0 else 0) + g.uniform(-2, 2)
+                u = g.random()
+                if u < conifer:   # an occasional dark spire among the broadleaves
+                    s.p(path([(x - hh * 0.22, yb), (x, yb - hh * 1.15), (x + hh * 0.22, yb)]), R[3] if row == 0 else R[2])
+                else:
+                    body, lit = (R[2], R[1]) if row == 0 else (R[1], R[0])
+                    if autumn and u > 1 - 0.09:
+                        lit, body = autumn
+                    rw = hh * g.uniform(0.5, 0.7)
+                    nl = g.randint(2, 4)
+                    lobes = [(x + (k - (nl - 1) / 2) * rw * 0.7 + g.uniform(-1, 1), yb - hh * g.uniform(0.42, 0.62), rw * g.uniform(0.6, 0.8))
+                             for k in range(nl)]
+                    for (lx, ly, lr) in lobes:   # shade body of each lobe, down to the bench
+                        s.p(smooth_path([(lx - lr, yb), (lx - lr, ly + lr * 0.2), (lx - lr * 0.55, ly - lr * 0.7), (lx, ly - lr),
+                                         (lx + lr * 0.6, ly - lr * 0.65), (lx + lr, ly + lr * 0.2), (lx + lr, yb)]), body)
+                    for (lx, ly, lr) in lobes:   # lit cap on the sun side of each lobe
+                        cx_ = lx + L * lr * 0.22
+                        s.p(smooth_path([(cx_ - lr * 0.62, ly - lr * 0.05), (cx_ - lr * 0.4, ly - lr * 0.62), (cx_ + lr * 0.05, ly - lr * 0.85),
+                                         (cx_ + lr * 0.4, ly - lr * 0.5), (cx_ + lr * 0.1, ly - lr * 0.2)]), lit)
+            x += hh * g.uniform(0.55, 1.1) / density
+    return g
+
+
 def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
     """Yoshino cherry after Yoshida (src-16): dark branches thick at the trunk tapering to thin drooping strands,
     visible through the blossom; blossom = many small flecks in 2 pinks + a mauve shade, hung along the strands.
