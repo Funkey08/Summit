@@ -574,13 +574,13 @@ def build(mode, W, H):
     for k in range(70):
         x_ = hb.uniform(-10, 1610)
         corner = x_ < 250 or x_ > 1350
-        if not corner and hb.random() < 0.9:
+        if not corner and hb.random() < 1.01:   # (draw kept so corner items stay put; calm foot fully open)
             continue
         y_ = hb.uniform(bank_y(x_) + 6, H - 2)
         kp.tuft(s, x_, y_, 6 + (y_ - 900) * 0.09, [BR[0], BR[1], c["bank3"], c["bank3"]], hb.randint(0, 9999), Lj)
     for k in range(22):
         x_ = hb.uniform(-10, 1610)
-        if 250 < x_ < 1350 and hb.random() < 0.7:
+        if 250 < x_ < 1350 and hb.random() < 1.01:
             continue
         y_ = hb.uniform(bank_y(x_) + 34, H - 6)
         w_ = 4 + (y_ - 920) * 0.08
