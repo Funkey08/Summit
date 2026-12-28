@@ -52,8 +52,15 @@ struct ClimbView: View {
                            crowns: { r in
                             BackdropTone.crownShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
                                                     focusX: Self.focusX, rect: r, progress: p)
-                        }, calmWins: BackdropTone.imageLook != nil, label: "climb \(m.id)") : nil
+                        }, label: "climb \(m.id)") : nil
                     let fit = placed.map { PrintClearance.Fit(dy: $0.dy, gap: $0.gap, tuck: $0.tuck) } ?? fit0
+                    // Image looks by day: on busy ground (palms, rock teeth, roofs under the block; the look's
+                    // busy map) the block prints in one ink with a crisp 1 pt keyline in the opposite ink
+                    // (PrintKeyline), like the day print over autumn trees. Colour Block: busyShare is nil.
+                    let busy = day ? BackdropTone.busyShare(mountain: m, library: libs.library, look: model.climbLook, size: w,
+                                                            focusX: Self.focusX, rect: block.offsetBy(dx: 0, dy: -fit.dy),
+                                                            progress: p) : nil
+                    let keyline = (busy ?? 0) >= BackdropTone.busyKeyline
                     // Span order: readout, trail, facts, footer, task.
                     let inks = placed.map { r in
                         ClimbPrint.Inks(task: r.inks.count > 4 ? r.inks[4] : bottomInk, readout: r.inks[0], trail: r.inks[1],
@@ -91,7 +98,7 @@ struct ClimbView: View {
                         .frame(maxHeight: .infinity, alignment: .top)
 
                         ClimbPrint(session: s, mountain: m, progress: p, darkInk: bottomInk, taskGap: fit.gap, tuck: fit.tuck,
-                                   offsetShadow: day, inks: inks)
+                                   offsetShadow: day, inks: keyline ? nil : inks, edge: keyline ? .keyline : nil)
                             .padding(.leading, Self.printMargin)
                             .padding(.bottom, ExpeditionView.Layout.ticketInset + 4 + fit.dy)
                     }
@@ -459,6 +466,8 @@ struct ClimbPrint: View {
     /// `DayPrint.placed`: each line's own ink (true = print ink, false = cream).
     struct Inks { var task, readout, trail, facts, footer: Bool }
     var inks: Inks? = nil
+    /// Overrides the day print's edge style (image looks on busy ground: `.keyline`); nil = `DayPrint.current`.
+    var edge: DayPrint? = nil
 
     private var fg: Color { darkInk ? PosterTitle.printInk : PosterTitle.cream }
     private func ink(_ k: KeyPath<Inks, Bool>) -> Color {
@@ -467,7 +476,7 @@ struct ClimbPrint: View {
     }
 
     var body: some View {
-        content.modifier(PrintKeyline(on: offsetShadow, darkInk: darkInk))
+        content.modifier(PrintKeyline(on: offsetShadow, darkInk: darkInk, style: edge ?? .current))
             // Snapshot-only: the bare art under the block, for the contrast measures.
             .opacity(ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_NO_PRINT"] == nil ? 1 : 0)
     }
@@ -594,12 +603,10 @@ enum PrintPlacement {
     /// Room kept between the title's foot and the printed block's top when the block rises.
     static let titleGap: CGFloat = 36
 
-    /// `calmWins` (image looks): a move off busy ground (crown/busy share of the worst line down by >= 0.12)
-    /// is kept even when it does not lift the weakest contrast by 0.1; Colour Block passes false (unchanged).
     static func place(spans: [PrintClearance.Span], fit: PrintClearance.Fit, window w: CGSize,
                       bigGroup: Int = 1, widths: [CGFloat] = [], extremes: (CGRect) -> (lo: Double, hi: Double)?,
                       ceiling: CGFloat? = nil, summit: CGPoint? = nil, crowns: ((CGRect) -> Double?)? = nil,
-                      calmWins: Bool = false, label: String) -> Result {
+                      label: String) -> Result {
         let x = ClimbView.printMargin, width = min(500, w.width - 2 * x)
         var crownMax = 0.0
         func eval(_ lift: CGFloat, _ f: PrintClearance.Fit = fit) -> Result {
@@ -651,7 +658,7 @@ enum PrintPlacement {
                     if c > bestCost + 0.02 { best = r; bestCost = c }
                 }
             }
-            if best.score < near.score + 0.1, !(calmWins && near.crown - best.crown >= 0.12) { best = near }
+            if best.score < near.score + 0.1 { best = near }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
             let line = String(format: "printplaced %@ %dx%d dy=%.0f gap=%.0f tuck=%.0f score=%.2f crown=%.2f ceiling=%.0f inks=%@", label, Int(w.width), Int(w.height),

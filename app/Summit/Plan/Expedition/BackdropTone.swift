@@ -381,19 +381,17 @@ enum BackdropTone {
                 let i = row + x * 4
                 let r = Int(s.pixels[i]), g = Int(s.pixels[i + 1]), b = Int(s.pixels[i + 2])
                 let mx = max(r, g, b), mn = min(r, g, b)
-                if mx > 64, Double(mx - mn) > 0.45 * Double(mx) { n += 1; continue }
-                // An image look's picture: also the busy ground, where the colour jumps to the next pixel right
-                // or below (palm fronds, rock teeth, roofs, kites; calm sky, snow, water and lawns stay
-                // under it). Colour Block keeps its saturation-only measure (fromLook is false there).
-                if s.fromLook, isBusy(s, x: x, y: y) { n += 1 }
+                if mx > 64, Double(mx - mn) > 0.45 * Double(mx) { n += 1 }
             }
         }
         return Double(n) / Double((x1 - x0) * (y1 - y0))
     }
 
-    /// The busy test of `crownShare` on an image look (quarter-size sample): an RGB jump >= `busyJump` to the
-    /// right or lower neighbour.
+    /// The busy test of `busyShare` on an image look (quarter-size sample): an RGB jump >= `busyJump` to the
+    /// right or lower neighbour (palm fronds, rock teeth, roofs, kites, people on a beach).
     static let busyJump = 84
+    /// Busy share under the climb print block above which an image look prints the block with a keyline.
+    static let busyKeyline = 0.10
     private static func isBusy(_ s: Sample, x: Int, y: Int) -> Bool {
         let i = (y * s.w + x) * 4
         for j in [x + 1 < s.w ? i + 4 : -1, y + 1 < s.h ? i + s.w * 4 : -1] where j >= 0 {
@@ -404,8 +402,8 @@ enum BackdropTone {
         return false
     }
 
-    /// Share (0...1) of busy pixels under `rect` on an image look's picture (the colour jumps of `crownShare`'s
-    /// busy test), nil for Colour Block / Pixel: the look's "busy map" a printed line should keep off.
+    /// Share (0...1) of busy pixels under `rect` on an image look's picture, nil for Colour Block / Pixel:
+    /// the look's "busy map" (`isBusy`) a printed line should not sit on bare.
     static func busyShare(mountain: Mountain, library: MountainLibrary?, look: SceneLook, size: CGSize,
                           focusX: CGFloat, rect: CGRect, progress: Double = 0) -> Double? {
         guard let s = sample(mountain: mountain, library: library, look: look, size: size, focusX: focusX,
@@ -415,7 +413,12 @@ enum BackdropTone {
         guard x1 > x0, y1 > y0 else { return nil }
         var n = 0
         for y in y0..<y1 { for x in x0..<x1 where isBusy(s, x: x, y: y) { n += 1 } }
-        return Double(n) / Double((x1 - x0) * (y1 - y0))
+        let share = Double(n) / Double((x1 - x0) * (y1 - y0))
+        if ProcessInfo.processInfo.environment["SUMMIT_TITLE_LOG"] != nil {
+            let line = String(format: "busy %@ %dx%d y=%.0f share=%.3f", mountain.id, Int(size.width), Int(size.height), rect.minY, share)
+            if loggedEdges.insert(line).inserted { FileHandle.standardError.write((line + "\n").data(using: .utf8)!) }
+        }
+        return share
     }
 
     /// Mean relative luminance (0...1) of the scene under `rect` (window points), or nil
