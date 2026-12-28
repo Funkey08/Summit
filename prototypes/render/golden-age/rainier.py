@@ -116,7 +116,7 @@ def kit_inks(mode):
     K = KI_NOON
     if mode == "noon":
         return K
-    k, lk, to = (0.74, 0.58, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
+    k, lk, to = (0.74, 0.5, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
     out = {}
     for key, v in K.items():
         if isinstance(v, dict):
