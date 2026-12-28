@@ -202,15 +202,15 @@ def build(p, night):
 
     yy = ytop + 22
     row = 0
-    while yy < ytop + 260:
+    while yy < ytop + 240:
         xl = float(np.interp(yy, my[:it][::-1], mx[:it][::-1]))
         xr = float(np.interp(yy, my[it:], mx[it:]))
         f = (yy - ytop) / 260
-        step = 34 + 24 * f
+        step = 40 + 26 * f
         x = xl + rnd.uniform(2, step * 0.8) + (row % 2) * step * 0.5
         while x < xr - 8:
-            if rnd.random() < 0.8 - 0.55 * f:
-                L = rnd.uniform(18, 40) * (1 - 0.35 * f)
+            if rnd.random() < 0.75 - 0.5 * f:
+                L = rnd.uniform(24, 48) * (1 - 0.35 * f)
                 t = rnd.uniform(3.0, 5.0) * (1 - 0.4 * f)
                 y0 = yy + rnd.uniform(-10, 10)
                 xl0 = float(np.interp(y0, my[:it][::-1], mx[:it][::-1]))
