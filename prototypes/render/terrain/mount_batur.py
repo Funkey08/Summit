@@ -254,6 +254,27 @@ def frangipani(dr, x, base, h, ramp, sun, s, rng, flower=(246, 238, 214)):
         dr.rectangle([cx - 1.5 * s, cy - r * 0.6, cx + 1.5 * s, cy - r * 0.6 + 3 * s], fill=flower)
 
 
+def coconut(dr, x, base, h, ramp, sun, s, rng, trunk=(118, 96, 72)):
+    """Coconut palm: a leaning, slightly curved trunk and 8 drooping fronds (lit toward the sun), a nut cluster."""
+    d, m, l = ramp
+    lean = rng.uniform(-0.12, 0.12) * h
+    pts = [(x + lean * (t ** 1.6), base - h * t) for t in np.linspace(0, 1, 10)]
+    for (a, b), (c, e) in zip(pts[:-1], pts[1:]):
+        dr.line([(a, b), (c, e)], fill=trunk, width=int(max(3 * s, h * 0.035)))
+    cx, cy = pts[-1]
+    L = sun == "left"
+    for k in range(8):
+        ang = -math.pi + k * math.pi / 7 + rng.uniform(-0.12, 0.12)
+        ln = h * rng.uniform(0.28, 0.36)
+        col = l if ((math.cos(ang) < 0) == L) else (m if k % 2 else d)
+        p0 = (cx, cy)
+        p1 = (cx + math.cos(ang) * ln * 0.55, cy + math.sin(ang) * ln * 0.35 - h * 0.04)
+        p2 = (cx + math.cos(ang) * ln, cy + h * 0.10 + abs(math.cos(ang)) * h * 0.05)
+        wdt = h * 0.045
+        dr.polygon([p0, (p1[0], p1[1] - wdt), p2, (p1[0], p1[1] + wdt * 0.4)], fill=col)
+    dr.ellipse([cx - h * 0.03, cy - h * 0.005, cx + h * 0.03, cy + h * 0.04], fill=(96, 84, 40))
+
+
 def jukung(ld, x, yw, L, nt, s, sail=False):
     """Balinese outrigger canoe: slim hull with upturned ends, two curved booms, a float on each side."""
     hull = (236, 236, 228, 255) if not nt else (70, 70, 110, 255)
@@ -472,6 +493,11 @@ def extras(style, mo):
                          rng=rng, s=s)
         # temple compound (left of centre): grey paras wall, candi bentar, 7-tier meru, an orange bale
         tx0, tx1 = 0.10 * W, 0.40 * W
+        # Trunyan's shore terrace behind the compound: a low vegetated bank so nothing stands on the water
+        bk = fr[0] if not nt else (14, 16, 38)
+        bpts = [(float(x), ground(x) - (30 + 8 * math.sin(x / W * 19)) * s) for x in np.arange(0, 0.56 * W, 4)]
+        bpts += [(0.60 * W, ground(0.60 * W)), (0.0, ground(0.0))]
+        dr.polygon(bpts, fill=bk)
         for x in np.arange(tx0 + 30 * s, tx1, 26 * s):                         # frangipani + trees behind the wall
             frangipani(dr, x, ground(x) - 8 * s, rng.uniform(22, 30) * s, fr if not nt else [(18, 20, 44)] * 3, SUN, s,
                        rng, flower=(246, 238, 214) if not nt else (90, 88, 130))
@@ -485,14 +511,7 @@ def extras(style, mo):
         dr.polygon([(tx0, ground(tx0) - 19 * s), (tx1, ground(tx1) - 19 * s), (tx1, ground(tx1) - 16 * s),
                     (tx0, ground(tx0) - 16 * s)], fill=wlit)
         gx = 0.205 * W
-        candi_bentar(dr, gx, ground(gx) + 1 * s, 40 * s, 62 * s, ink, SUN, s)
-        # penjor: a tall bamboo pole arching over the gate with a hanging decoration
-        pj = (196, 170, 96) if not nt else (60, 58, 90)
-        for k in range(14):
-            t0, t1 = k / 14, (k + 1) / 14
-            p0 = (gx - 6 * s + t0 * 10 * s, ground(gx) - t0 * 80 * s + (t0 ** 3) * 10 * s)
-            p1 = (gx - 6 * s + t1 * 10 * s + (t1 ** 2) * 14 * s, ground(gx) - t1 * 80 * s + (t1 ** 3) * 16 * s)
-            dr.line([p0, p1], fill=pj, width=int(2 * s))
+        candi_bentar(dr, gx, ground(gx) + 1 * s, 58 * s, 72 * s, ink, SUN, s)
         # houses on two tiers to the right, among palms and bananas (lanes first, trees behind, houses)
         lane = rmp["lane"][0] if not nt else (24, 24, 48)
         dr.polygon([(0.52 * W, ground(0.52 * W) - 2 * s), (0.98 * W, ground(0.98 * W) - 26 * s),
@@ -514,7 +533,8 @@ def extras(style, mo):
         # coconut palms: tall at the right edge (near, cropped by the frame) and a few among the houses
         palm_r = fr if not nt else [(12, 14, 36), (16, 18, 42), (22, 24, 50)]
         for (fx, hh) in ((0.47, 120), (0.63, 160), (0.76, 140), (0.91, 210), (0.05, 150)):
-            forests.tree(dr, fx * W, ground(fx * W) + 2 * s, hh * s, "palm", palm_r, sun=SUN, rng=rng, s=s)
+            coconut(dr, fx * W, ground(fx * W) + 2 * s, hh * s, palm_r, SUN, s, rng,
+                    trunk=(118, 96, 72) if tod == "noon" else ((110, 84, 82) if dawn else (20, 20, 44)))
         # offerings: women carrying offerings on their heads along the lane, a man at the jetty
         coats = [(214, 174, 60), (230, 230, 224), (180, 60, 60), (230, 230, 224)]
         for i, fx in enumerate((0.43, 0.45, 0.56, 0.24)):
