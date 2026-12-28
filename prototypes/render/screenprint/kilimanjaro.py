@@ -50,7 +50,7 @@ def scene(pr, tod, d):
         pr.ellipse("Y", 330, 455, 46, val=1.0)
         pr.ellipse("R", 330, 455, 46, val=0.45)
         pr.ellipse("B", 330, 455, 46, val=0.0)
-        for (x, y, w) in [(1250, 210, 120), (1330, 235, 80), (560, 330, 90)]:
+        for (x, y, w) in []:  # (the flat dusk wisps read as sticker strips and were dropped)
             wisp = [(x - w, y), (x + w, y - 6), (x + w * 0.8, y + 6), (x - w * 0.7, y + 8)]
             pr.poly("B", wisp, 0.0)
             pr.poly("Y", wisp, 0.3)
@@ -120,6 +120,8 @@ def scene(pr, tod, d):
         x += r * lrng.uniform(0.8, 1.35)
     belt = [(-10, cb_top + 20), (1610, cb_top + 20), (1610, 548), (-10, 548)]
     vals = {"B": 0.0, "R": 0.0, "Y": 0.0} if not night else {"B": 0.6, "R": 0.0, "Y": 0.0}
+    if tod == "dusk":  # the belt catches the low sun: a warm pink-apricot tint, not bare paper
+        vals = {"B": 0.0, "R": 0.22, "Y": 0.3}
     for k, v in vals.items():
         pr.poly(k, belt, v)
         for (lx, ly, r) in lumps:
