@@ -183,6 +183,12 @@ def build(p, night):
                     (x + 2 * s, y + 1 * s), (x - 2 * s, y + 1 * s)], p["bird"], sh=1.2)
     fy2 = 800 + 2 * np.sin(bx / 60.0)
     sc.add(band(bx, fy2, H + 20), p["meadow3"], sh=3)
+    if night:
+        # Camp Muir's huts lit on the snow and a line of climbers' headlamps heading for the summit
+        sc.add([rect(630, 368, 644, 378), rect(647, 366, 658, 377), [(628, 369), (637, 362), (646, 369)],
+                [(645, 367), (652.5, 360), (660, 367)]], p["tahoma"], sh=1)
+        sc.add([rect(634, 371, 637, 374), rect(650, 369, 653, 372)], p["lamp"])
+        sc.add([circle(x, y, 1.9, n=8) for x, y in ((668, 356), (680, 344), (692, 333), (705, 321), (716, 309))], p["lamp"])
     return sc
 
 
