@@ -38,6 +38,9 @@ LAND = dict(
     haze_km=[4.0, 8.0, 14.0], lake_tol=1.5, lake_max_m=12000, mode=7, min_area=500,   # the cone in one haze step
 )
 LAND = dict(LAND, tone_smooth=dict(k=0.012, mats=[T.ROCK]))
+# dusk: the low sun leaves round light/shade blotches on the rim cliffs; vote them into broad faces
+LAND_DUSK = dict(LAND, tone_smooth=dict(k=0.05, mats=[T.ROCK]),
+                 shade_clean=dict(area=0.01, elong=2.5, lit_area=0.01, mats=[T.ROCK]))
 
 DAY = dict(
     sun_az=195, sun_alt=48, tone_edges=[0.5, 0.82],    # December noon sun from the south: rakes across the flank
@@ -547,7 +550,7 @@ def main():
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.cast(3840, 2400)
-        T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/diamond-head.png", extras_for(DUSK_ST))
+        T.render(sc, DUSK, LAND_DUSK, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/diamond-head.png", extras_for(DUSK_ST))
     print(f"total {time.time() - t0:.0f}s")
 
 
