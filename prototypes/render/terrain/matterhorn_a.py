@@ -112,25 +112,30 @@ def land_detail(img, sc, lab, R, tod, s):
     ppr = sc.ppy * 180.0 / np.pi                         # px per radian (ppy is px per degree)
     dist = sc.dist
     d = np.nan_to_num(dist, nan=1e9)
-    rock = (mat == T.ROCK) & (d < 5000)
+    rock = (mat == T.ROCK) & (d < 6500)
+    # exclude the hero peak's own body (it keeps last night's drawing): only the Riffelhorn, moraines, side ridges
+    rock &= ~((np.arange(W)[None, :] > 0.42 * W) & (np.arange(H)[:, None] < 0.62 * H))
+    rock &= ~((np.arange(W)[None, :] > 0.42 * W) & (d > 3000))     # the peak's own foot: no scratches
     if os.environ.get("DA_DEBUG"):
         for mi in range(5):
             mm = mat == mi
             print("  mat", mi, int(mm.sum()), "d<5k", int((mm & (d < 5000)).sum()), "h", np.nanpercentile(sc.h[mm], [5, 50, 95]) if mm.any() else "")
-    img = D.strata(img, rock, sc.h, dist, ppr, None, seed=3, stride_px=(40.0, 22.0),
-                   near_far_m=(250.0, 4500.0), keep=0.55)
+    img = D.strata(img, rock, sc.h, dist, ppr, None, seed=3, stride_px=(40.0, 16.0),
+                   near_far_m=(250.0, 6500.0), keep=0.55, fade=0.6,
+                   strength=0.55 if tod == "night" else 1.0,
+                   lip_rgb=(170, 176, 230) if tod == "night" else (255, 236, 206))
     fo = (mat == T.FOREST) & (d < 15000)
     if fo.any():
         img = D.forest_texture(img, fo, dist, ppr, R["forest_larch"] if tod != "night" else R["forest_spruce"], SUN,
                                seed=5, tree_m=16.0, min_h=5.0, max_h=22.0, fade_km=(2.0, 10.0))
     # near grass (left turf and slopes within 2.5 km): tufts in the shade ink, flowers by day
-    gr = (mat == T.GRASS) & (d < 2500)
+    gr = (mat == T.GRASS) & (d < 1500)
     gr[: int(0.55 * H)] = False
     if gr.any():
         ys = np.nonzero(gr)[0]
-        fl = None if tod == "night" else [((70, 90, 206), 0.45), ((226, 112, 160), 0.3), ((246, 244, 236), 0.25)]
-        img = D.meadow(img, gr, float(ys.min()), float(H * 0.80), [R["meadow_alpine"][0], R["meadow_alpine"][2]], seed=7,
-                       flowers=fl, density=0.3)
+        fl = None if tod == "night" else [((44, 60, 172), 0.45), ((226, 112, 160), 0.3), ((246, 244, 236), 0.25)]
+        img = D.meadow(img, gr, float(H * 0.55), float(H * 0.80), [R["meadow_alpine"][0], R["meadow_alpine"][2]], seed=7,
+                       flowers=fl, density=0.9 if tod != "night" else 0.45, patch=P.mix(R["meadow_alpine"][1], R["meadow_alpine"][0], 0.28))
     return img
 
 
@@ -262,8 +267,8 @@ def extras(style, mo):
         ktop = float(min(b for b in ky)) * H
         alp = (P.mix(R["forest_spruce"][0], (20, 30, 30), 0.2), (222, 96, 140) if not is_night else (70, 60, 110))
         img = D.meadow(img, kmask, ktop, H * 0.95, [P.mix(body, (16, 30, 24), 0.35), R["meadow_alpine"][1]], seed=17,
-                       flowers=None if is_night else [((64, 84, 204), 0.6), ((246, 244, 236), 0.4)], density=1.1,
-                       shrub=alp)
+                       flowers=None if is_night else [((44, 60, 172), 0.6), ((246, 244, 236), 0.4)], density=1.1 if not is_night else 0.6,
+                       shrub=alp, patch=P.mix(body, (16, 30, 24), 0.15))
         dr = ImageDraw.Draw(img)
         # larch stand behind the hamlet (ragged top, groups with gaps)
         forests.edge_spires(img, 0.70 * W, 0.99 * W, lambda x: top(x) + 6 * s, "larch", R["forest_larch"], sun=SUN,

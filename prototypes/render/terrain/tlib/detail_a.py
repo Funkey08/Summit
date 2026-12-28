@@ -140,7 +140,7 @@ def forest_texture(img, mask, dist, ppy, ramp, sun="left", seed=5, tree_m=14.0, 
 
 # ------------------------------------------------------------------------------------------------ rock
 def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near_far_m=(300.0, 3500.0), keep=0.5,
-           tilt=0.22):
+           tilt=0.22, fade=0.55, strength=1.0, lip_rgb=(255, 236, 206)):
     """Lit ledges on rock: contours of the real DEM elevation, broken into segments, a pale lip over a dark band.
     inks = (shadow, lip). stride_px: the screen spacing near/far (canvas px)."""
     H, W = mask.shape
@@ -166,8 +166,8 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
     # segment breaks: per ledge a 1-D noise along x decides which stretches exist
     seg = np.sin(xx / (31 * s) + band * 1.7 + ph[2]) * 0.6 + np.sin(xx / (13 * s) + band * 3.1 + ph[3]) * 0.4
     on = seg > (1 - 2 * keep)
-    sh = mask & on & (fr < 0.25)
-    lip = mask & on & (fr >= 0.25) & (fr < 0.43)
+    sh = mask & on & (fr < 0.22)
+    lip = mask & on & (fr >= 0.22) & (fr < 0.50)
     import os
     if os.environ.get("DA_DEBUG"):
         print("  strata mask", int(mask.sum()), "sh", int(sh.sum()), "lip", int(lip.sum()),
@@ -187,8 +187,11 @@ def strata(img, mask, elev, dist, ppy, inks, seed=3, stride_px=(14.0, 6.0), near
     if inks is None:      # relative inks: the ledge shadow a cool step darker, the lip a warm step lighter
         f = a.astype(np.float32)
         m0, m1 = out[0], out[1] & ~out[0]
-        f[m0] = f[m0] * 0.70 + np.array([30, 30, 60], np.float32) * 0.30 * 0.6
-        f[m1] = f[m1] * 0.78 + np.array([255, 236, 206], np.float32) * 0.22
+        k = (1.0 - fade * t)[..., None] * strength       # contrast fades with distance (Berann: far = fine, low)
+        dark_t = np.array([30, 30, 60], np.float32)
+        lip_t = np.array(lip_rgb, np.float32)
+        f[m0] = f[m0] * (1 - 0.30 * k[m0]) + dark_t * 0.18 * k[m0]
+        f[m1] = f[m1] * (1 - 0.30 * k[m1]) + lip_t * 0.30 * k[m1]
         return Image.fromarray(np.clip(f, 0, 255).astype(np.uint8))
     a[out[0]] = inks[0]
     a[out[1] & ~out[0]] = inks[1]
@@ -268,7 +271,7 @@ def grass_tuft(dr, x, yb, h, ink, rng):
         _poly(dr, [(x - bw + a2 * h * 0.2, yb), (x + a2 * h * 0.55, yb - h * rng.uniform(0.75, 1.0)), (x + bw + a2 * h * 0.2, yb)], ink)
 
 
-def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, shrub=None):
+def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, shrub=None, patch=None):
     """Near-ground grammar: tufts in the shade ink, scaled by nearness, plus flower drifts. inks = [shade, light].
     flowers: [(rgb, share)]; shrub: (dark, pink) for alpenrose cushions."""
     H, W = mask.shape
@@ -279,13 +282,33 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
     if not len(ys):
         return img
     n = int(len(ys) / (180 * s * s) * density)
-    idx = rng.choice(len(ys), size=min(n, len(ys)), replace=False)
+    ncl = max(1, n // 6)
+    idx = rng.choice(len(ys), size=min(ncl, len(ys)), replace=False)
     idx = idx[np.argsort(ys[idx])]
-    for i in idx:
-        y, x = ys[i], xs[i]
-        t = float(np.clip((y - y_far) / max(1.0, y_near - y_far), 0, 1))
-        if rng.random() > 0.25 + 0.75 * t:
+    for i in idx:                     # tussock drifts: a low tone patch with a cluster of tufts along the contour
+        cy, cx = ys[i], xs[i]
+        t = float(np.clip((cy - y_far) / max(1.0, y_near - y_far), 0, 1))
+        if rng.random() > 0.35 + 0.65 * t:
             continue
+        sx = s * (10 + 34 * t)
+        if patch is not None:
+            for k in range(3):
+                ox = rng.normal(0, sx * 0.4)
+                rw, rh = sx * rng.uniform(0.5, 0.9), s * (2.5 + 4 * t) * rng.uniform(0.8, 1.2)
+                if mask[int(np.clip(cy, 0, H - 1)), int(np.clip(cx + ox, 0, W - 1))]:
+                    dr.ellipse([cx + ox - rw, cy - rh, cx + ox + rw, cy + rh], fill=patch)
+        for k in range(int(rng.integers(3, 8))):
+            x = cx + rng.normal(0, sx * 0.5)
+            y = cy + rng.normal(0, s * (1.5 + 3 * t))
+            if not (0 <= int(y) < H and 0 <= int(x) < W and mask[int(y), int(x)]):
+                continue
+            h = s * (4 + 9 * t) * rng.uniform(0.7, 1.2)
+            if h < 3 * s:
+                continue
+            grass_tuft(dr, x, y, h, inks[0] if rng.random() < 0.85 else inks[1], rng)
+    for i in []:
+        y, x = 0, 0
+        t = 0.0
         h = s * (4 + 9 * t) * rng.uniform(0.8, 1.2)
         if h < 6 * s * 0.5:
             continue
@@ -295,14 +318,16 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
             i = rng.integers(len(ys))
             y, x = ys[i], xs[i]
             t = float(np.clip((y - y_far) / max(1.0, y_near - y_far), 0, 1))
-            r = s * (5 + 9 * t)
-            for k in range(3):
-                ox = (k - 1) * r * 0.8 + rng.normal(0, r * 0.15)
-                dr.ellipse([x + ox - r * 0.7, y - r * 0.8, x + ox + r * 0.7, y + r * 0.1], fill=shrub[0])
-            for k in range(int(4 + 4 * t)):
-                fx, fy = x + rng.uniform(-1.6, 1.6) * r, y - rng.uniform(0.1, 0.65) * r
-                q = max(1.6 * s, r * 0.16)
-                dr.rectangle([fx - q, fy - q, fx + q, fy + q], fill=shrub[1])
+            r = s * (4 + 7 * t)
+            for k in range(int(rng.integers(4, 7))):
+                ox = rng.uniform(-1.4, 1.4) * r
+                rr = r * rng.uniform(0.45, 0.8)
+                oy = -abs(ox) * 0.15
+                dr.ellipse([x + ox - rr, y + oy - rr * 0.9, x + ox + rr, y + oy + rr * 0.25], fill=shrub[0])
+            for k in range(int(3 + 4 * t)):
+                fx, fy = x + rng.uniform(-1.4, 1.4) * r, y - rng.uniform(0.2, 0.7) * r
+                q = max(1.6 * s, r * 0.14)
+                dr.ellipse([fx - q, fy - q * 0.8, fx + q, fy + q * 0.8], fill=shrub[1])
     if flowers:
         for _ in range(int(9 * density)):             # drifts: a tight cluster of heads along the slope
             i = rng.integers(len(ys))
@@ -321,7 +346,7 @@ def meadow(img, mask, y_far, y_near, inks, seed=7, flowers=None, density=1.0, sh
                 x = cx + rng.normal(0, spread)
                 y = cy + rng.normal(0, spread * 0.25)
                 if 0 <= int(y) < H and 0 <= int(x) < W and mask[int(y), int(x)]:
-                    q = s * (1.5 + 1.3 * t)
+                    q = s * (1.5 + 0.6 * t)
                     dr.ellipse([x - q, y - q * 0.9, x + q, y + q * 0.9], fill=col)
     return img
 
