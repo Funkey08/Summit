@@ -145,6 +145,10 @@ def build(p, night):
     sc.add(lup, p["lupine"], sh=0.8)
     sc.add(brush, p["brush"], sh=0.8)
     sc.add(lily, p["lily"], sh=0.6)
+    # tree islands framing the meadow
+    for x, h, t in ((36, 190, "fir2"), (92, 130, "fir"), (128, 92, "fir2"), (1196, 120, "fir"), (1246, 176, "fir2")):
+        spruce(sc, x, float(np.interp(x, bx, by)) + 16, h, p, tone=t)
+    sc.add([[(x - 2, y), (x - 1, y - h), (x + 1, y - h), (x + 2, y)] for x, y, h in ((160, 742, 80),)], p["snag"], sh=1.5)
     for x, col, k in ((560, "jacket", 1.8), (590, "jacket2", 1.6)):
         y = float(np.interp(x, bx, by)) + 18
         sc.add([rect(x - 2.6 * k, y - 12 * k, x - 0.6 * k, y), rect(x + 0.6 * k, y - 12 * k, x + 2.6 * k, y),
