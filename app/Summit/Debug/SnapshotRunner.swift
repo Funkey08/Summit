@@ -128,7 +128,12 @@ enum SnapshotRunner {
             }),
             ("01f-expedition-long-name", { m in m.selectPeak("villarrica") }),
             ("03-atlas", { m in m.tab = .atlas }),
-            ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
+            // The closed card shows the same morning plan as its hovered/open captures (the base left the
+            // look on the real clock, which the frozen snapshot clock puts at night in Zermatt).
+            ("04-atlas-peak-selected", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning)
+            }),
             // The Atlas card hovered and opened as the climb sheet, day (morning) and night scene.
             ("04h-atlas-card-hover", { m in
                 m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
