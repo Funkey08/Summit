@@ -247,6 +247,18 @@ def render(mode, out, OW, OH):
         spoly(cv, [(x - w * 0.6, yb - w * 0.5), (x, yb - w * 0.7), (x + w * 0.4, yb - w * 0.5), (x, yb - w * 0.35)], P['manz2'])
     for (x, yb, w, sd) in [(260, 720, 40, 1), (980, 712, 34, 2), (60, 760, 46, 3)]:
         manz(x, yb, w, sd)
+    # (cycle 5) grass tufts and a few wildflowers in the slab cracks so the overlook is not a blank apron
+    # (kept above the bottom ~90 px)
+    tr5 = R(55)
+    for (x0, x1, y) in [(80, 420, 700), (520, 900, 712), (980, 1260, 696), (140, 640, 722)]:
+        for _ in range(7):
+            x = tr5.uniform(x0, x1)
+            yy = y + 4 + tr5.uniform(-3, 3)
+            for j in range(4):
+                blade(cv, x + j * 2.2, yy, tr5.uniform(6, 12), tr5.uniform(-3, 3), 1.6,
+                      mix(P['manz'], P['apron3'], 0.3) if j % 2 else mix(P['manz2'], P['apron3'], 0.3))
+            if tr5.random() < 0.45 and not night:
+                circle(cv, x + 3, yy - 9, 1.8, tr5.choice(['#e9c64f', '#d8544a', '#f2efe6']))
     for (x, y, w) in [(420, 730, 46), (700, 744, 30), (1130, 740, 40)]:
         spoly(cv, [(x - w, y), (x - w * 0.7, y - w * 0.5), (x, y - w * 0.7), (x + w * 0.7, y - w * 0.45), (x + w, y)], P['apron3'])
         spoly(cv, [(x - w * 0.6, y - w * 0.45), (x, y - w * 0.66), (x + w * 0.4, y - w * 0.5), (x - w * 0.1, y - w * 0.35)], P['apron'])
@@ -279,8 +291,12 @@ def render(mode, out, OW, OH):
             spoly(cv, [(x + 11 * sc, yb - 30 * sc), (x + (11 + side * 3) * sc, yb - 35 * sc), (x + (12 + side * 4) * sc, yb - 31 * sc)], c)
         oval(cv, x - 10 * sc, yb - 16 * sc, 1.6 * sc, 2.6 * sc, P['bear'])
         oval(cv, x - 8 * sc, yb - 15 * sc, 2.4 * sc, 2.6 * sc, P['apron'])
-    deer(360, 744, 2.0, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
-    deer(410, 742, 1.4, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
+    deer(360, 726, 2.0, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
+    deer(410, 724, 1.4, mix(P['bark'], P['apron3'], 0.35), P['bark2'])
+    # (cycle 5) a couple of day hikers with packs walking toward the hut
+    for (hx, hb, sc, k) in [(290, 704, 2.3, 1), (316, 706, 2.1, 3)]:
+        person(hx, hb, sc, P['person'][k], P['person'][1], P['skin'])
+        rrect(cv, hx - 6.5 * sc, hb - 19 * sc, 4.2 * sc, 9 * sc, 1.2 * sc, P['person'][2 if k == 1 else 0])
     oval(cv, jx, jy, 8, 5, P['jay'])
     poly(cv, [(jx + 4, jy - 4), (jx + 8, jy - 14), (jx + 10, jy - 4)], P['jay2'])
     circle(cv, jx + 8, jy - 5, 3.4, P['jay2'])
