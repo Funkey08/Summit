@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import terrain as T  # noqa: E402
-from tlib import forests, kit, life, motion, night, palettes as P, sky  # noqa: E402,F401
+from tlib import forests, kit, life, motion, night, palettes as P, rock, sky  # noqa: E402,F401
 
 PEAK = "mount-sinai"
 CULTURE = "middle_eastern"
@@ -32,8 +32,8 @@ LAND = dict(
     snow=dict(line=9000, amp=10, wavelength_m=500, slope_lo=30, slope_max=40, slope_m_per_deg=10,
               sun_az=120, aspect_m=10, seed=3),
     haze_km=[1.2, 3.2, 9.0], lake_tol=0.01, lake_max_m=1, mode=9, min_area=900,
-    tone_smooth=dict(k=0.055, mats=[T.ROCK]),
-    shade_clean=dict(area=0.012, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
+    tone_smooth=dict(k=0.08, mats=[T.ROCK]),
+    shade_clean=dict(area=0.02, elong=3.0, lit_area=0.003, mats=[T.ROCK]),
 )
 
 # named scene ramps (STYLE.md sec. 2: start from a house ramp, hue-shift toward the photos)
@@ -179,6 +179,29 @@ def domes(img, lab, R, u, sx, sy):
     arr[(np.asarray(shd) > 0) & land] = rk[0]
     arr[(np.asarray(crk) > 0) & land] = P.mix(rk[0], R["dyke"], 0.35)
     return Image.fromarray(arr)
+
+
+def sand_gullies(img, lab, R, u, sx):
+    """Pale sand-filled gullies (notes: 'gullies are full of pale sand-coloured scree'): from each skyline saddle
+    between two domes a narrow scree tongue (tlib.rock.apron in the sand ramp) runs down the face."""
+    from scipy import ndimage as ndi
+    W, H = img.size
+    sk = ndi.uniform_filter1d(skyline(lab), max(3, int(8 * u)))
+    win = int(50 * u)
+    xs = []
+    for x in range(win, W - win, int(4 * u)):
+        seg = sk[x - win:x + win]
+        if sk[x] >= seg.max() - 0.5 and sk[x] - min(sk[x - win], sk[x + win]) > 8 * u and sk[x] < 0.62 * H:
+            if not xs or x - xs[-1] > 2 * win:
+                xs.append(x)
+    land = lab < T.SKY0
+    lay = img.copy()
+    for i, x in enumerate(xs[:5]):
+        y0 = sk[x] + 10 * u
+        rock.apron(lay, x, y0, y0 + (90 + 30 * (i % 2)) * u, 2.5 * u, R["sand"], seed=20 + i)
+    arr, la = np.asarray(img).copy(), np.asarray(lay)
+    arr[land] = la[land]
+    return Image.fromarray(arr), xs
 
 
 def camel_path(sx, sy, W, H):
@@ -438,6 +461,7 @@ def extras(style, mo):
         sc.paint_base = np.asarray(img).copy()
         lit = []
         # domes(): tried at 05:00, the caps read as small hats on the bumps; kept out
+        # sand_gullies(): tried 05:03, the aprons read as pale ghost cones; kept out
         img = dykes(img, lab, R["dyke"], sx, sy, u, crack=P.mix(R["rock_sinai"][0], R["dyke"], 0.35))
         # the path, huts, the summit
         pts = camel_path(sx, sy, W, H)
