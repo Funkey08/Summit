@@ -88,10 +88,25 @@ def glyphs():
 
 def bank(img, sc, st, ss, terr, wat):
     """Near-shore bank: one flat strip at the foot (calm for the plan line); at night a moon path."""
-    from PIL import ImageDraw
+    from PIL import Image, ImageDraw
     import math
     import numpy as np
     W, H = img.size
+    if wat.any() and st.get("mirror_amt", 0.32):
+        # c4: a soft, squeezed partial reflection of the slopes (one mirror axis at the median shore row; glyphs are
+        # drawn later, so houses never reflect as boxes)
+        a = np.asarray(img).astype(np.float32)
+        first = np.where(wat.any(0), wat.argmax(0), H)
+        shore = int(np.median(first[first < H]))
+        ys = np.arange(H)
+        src = np.clip(shore - (ys - shore) / st.get("mirror_k", 0.1), 0, H - 1).astype(int)
+        m = a[src]                                    # row-wise mirror, same columns
+        t = st.get("mirror_amt", 0.4) * np.clip(1.0 - (ys - shore) / (0.2 * H), 0.5, 1.0)
+        out = a.copy()
+        w3 = wat & (ys[:, None] >= shore)
+        tt = np.broadcast_to(t[:, None], wat.shape)[w3][:, None]
+        out[w3] = a[w3] * (1 - tt) + m[w3] * tt
+        img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(img)
     if st.get("moon") and wat.any():
         rng = np.random.default_rng(11)

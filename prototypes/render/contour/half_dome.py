@@ -121,7 +121,7 @@ def bank(img, sc, st, ss, terr, wat):
     hw = (0.009 + 0.006 * fx) * H
     d.polygon(list(zip(fx * W, cy - hw - 2 * u)) + list(zip(fx[::-1] * W, (cy + hw + 2 * u)[::-1])), fill=st["river_bank"])
     d.polygon(list(zip(fx * W, cy - hw)) + list(zip(fx[::-1] * W, (cy + hw)[::-1])), fill=st["river"])
-    for k in (-0.35, 0.3):
+    for k in ((-0.35, 0.3) if st.get("bank_line") is not None else ()):   # lite lines (c4): no ripple lines
         d.line(list(zip(fx * W, cy + k * hw)), fill=st["river_line"], width=max(1, int(0.8 * ss)))
     return img
 
