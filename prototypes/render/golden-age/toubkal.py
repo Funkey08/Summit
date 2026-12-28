@@ -16,6 +16,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, dp)
+import galib  # noqa: E402  (c3: motion marks for the summit-looks/2 export)
 from denali import spurs, flutes
 
 PEAK = load_peak("toubkal")
@@ -88,8 +89,9 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 560))
     if c["moon"]:
         moon = c["moon"]
-        stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
+        galib.glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- the massif: dark grey-brown rock, shaded spur by spur (light from the right), snow in couloirs and ledges
@@ -202,6 +204,7 @@ def build(mode, W, H):
         yb = 640 - row * 16
         x0 = 1020 + row * 22
         x = x0 + ra.uniform(0, 10)
+        wins = []
         while x < x0 + 230 - row * 34:
             w = ra.uniform(22, 36)
             h = ra.uniform(14, 21)
@@ -209,8 +212,16 @@ def build(mode, W, H):
             s.rect(x, yb - h, w, h + 6, col)
             s.rect(x, yb - h, w * 0.28, h + 6, c["house_sh"])
             if ra.random() < 0.7:
-                s.rect(x + w * 0.5, yb - h * 0.6, 2.2, 3, c["win"])
+                wins.append((x + w * 0.5, yb - h * 0.6))
             x += w + ra.uniform(-2, 3)
+        # c3: windows as accent dashes (3 x 3.5 units), marked as twinkling lights at night (summit-looks/2)
+        if c["lamp"]:
+            with galib.mark(s, f"aroumd-windows-{row}", "lights"):
+                for wx_, wy_ in wins:
+                    s.rect(wx_, wy_, 3, 3.5, c["win"])
+        else:
+            for wx_, wy_ in wins:
+                s.rect(wx_, wy_, 3, 3.5, c["win"])
 
     # ---- the valley floor: brown winter terraces held by stone walls, then the wide boulder bed of the Mizane
     for k, (y0, col) in enumerate([(700, "terr"), (735, "terr2"), (770, "terr"), (808, "terr2"), (846, "terr")]):
@@ -275,9 +286,13 @@ def build(mode, W, H):
         s.rect(x - 2.5, y - rr_ * 0.35, 5, rr_ * 0.35 + 3, c["trunk"])
 
     if c["lamp"]:
-        # designed night: the Kasbah and Aroumd lit, the massif moonlit from the right
-        __import__("galib").glow(s, kx, ky - 22, 60, c["lamp"], 0.28)
-        __import__("galib").glow(s, 1120, 610, 120, c["lamp"], 0.12)
+        # designed night: the Kasbah and Aroumd lit (windows above), the massif moonlit from the right; c3: the
+        # floodlit haze disc over Aroumd dropped (audit: soft halos), one crisp lamp at the Kasbah gate
+        with galib.mark(s, "kasbah-lamp", "lights"):
+            galib.glow(s, kx, ky - 22, 60, c["lamp"], 0.28)
+    else:
+        galib.birds(s, {"bird": "#3a2e34"}, [(1000, 160), (1036, 146), (1070, 172)], s=8, name="choughs")
+        galib.smoke(s, {"smoke": "#efe6da"}, kx + 18, ky - 46, h=34, seed=5, name="kasbah-smoke")
     return s.text()
 
 
