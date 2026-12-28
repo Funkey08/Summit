@@ -131,18 +131,30 @@ def shore_lane(img, line, R, tod, s, cherry, seed=21):
     lane = (210, 200, 176) if tod == "noon" else ((170, 150, 160) if tod == "dawn" else (70, 74, 120))
     edge = P.mix(lane, (60, 70, 60), 0.35)
     xs = np.arange(0, W, 6)
-    yl = np.array([line[int(x)] - 6 * s + 1.2 * s * np.sin(x / (90 * s)) for x in xs])
-    top = [(float(a), float(b)) for a, b in zip(xs, yl)]
-    dr.polygon(top + [(a, b + 2.5 * s) for a, b in top[::-1]], fill=edge)
-    dr.polygon(top + [(a, b + 1.6 * s) for a, b in top[::-1]], fill=lane)
+    yl = np.array([line[int(x)] - 6 * s + 1.4 * s * np.sin(x / (40 * s)) + 0.8 * s * np.sin(x / (13 * s)) for x in xs])
+    # the lane in broken stretches (never one ruled line across the frame)
+    on = (np.sin(xs / (70 * s) + 1.3) + 0.6 * np.sin(xs / (23 * s))) > -0.35
+    i = 0
+    while i < len(xs):
+        if not on[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(xs) and on[j]:
+            j += 1
+        if j - i >= 3:
+            top = [(float(a), float(b)) for a, b in zip(xs[i:j], yl[i:j])]
+            dr.polygon(top + [(a, b + 3.5 * s) for a, b in top[::-1]], fill=edge)
+            dr.polygon(top + [(a, b + 2.4 * s) for a, b in top[::-1]], fill=lane)
+        i = j
     green = [tuple(c) for c in R["_dem_forest"]]
     x = rng.uniform(0, 10 * s)
     while x < W:
-        cw = rng.uniform(8, 11) * s
+        cw = rng.uniform(15, 19) * s
         yb = float(np.interp(x, xs, yl))
-        if rng.random() < 0.8:
+        if rng.random() < 0.6:
             if rng.random() < 0.55:
-                D.blossom_tree(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=5)
+                D.blossom_tree(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=6)
             else:
                 D.leaf_tree(dr, x, yb, cw, green, sun=SUN, rng=rng, s=s, trunk=green[0])
         x += cw * rng.uniform(1.15, 1.6) * (1 if rng.random() < 0.8 else 3.0)
@@ -163,15 +175,35 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
     green &= yy < (np.median(line) - 28 * s)          # above the far-shore fields
     d = np.nan_to_num(sc.dist, nan=1e9)
     green &= d < 30000
-    nl = T.light(sc, style["sun_az"], style["sun_alt"])
+    nl0 = T.light(sc, style["sun_az"], style["sun_alt"])
+    if green.any():                                      # light by rank: the most sun-facing third lit, the
+        p = np.percentile(nl0[green], [35, 66])          # next third mid, the shade third thinned to shadow ink
+        nl = np.where(nl0 > p[1], 0.5, np.where(nl0 > p[0], 0.15, -0.2)).astype(np.float32)
+    else:
+        nl = nl0
     ppr = sc.ppy * 180.0 / np.pi
     a = np.asarray(img.convert("RGB"))
     nt = tod == "night"
     rf = [tuple(int(v) for v in c) for c in R["_dem_forest"]]
     haze = (170, 196, 206) if tod == "noon" else ((150, 140, 176) if tod == "dawn" else (40, 50, 90))
-    ramp = [D.mix(rf[0], (20, 40, 40), 0.15), rf[1], D.mix(rf[2], (236, 230, 160), 0.18 if not nt else 0.05)]
-    img = D.dab_field(img, green, d, nl, ppr, ramp, sun=SUN, seed=13, tree_m=22.0, min_h=5.0, max_h=12.0,
-                      fade_km=(4.0, 22.0), haze=haze, density=0.85)
+    ramp = [D.mix(rf[0], rf[1], 0.35), rf[1], D.mix(D.mix(rf[2], (236, 230, 160), 0.12 if not nt else 0.03), rf[1], 0.25)]
+    # the shadow ink under the marks: each haze band pressed toward the forest's dark (bands keep their depth)
+    a2 = np.array(img.convert("RGB"))
+    a2[green] = (a2[green].astype(np.float32) * 0.55 + np.array(rf[0], np.float32) * 0.45).astype(np.uint8)
+    img.paste(Image.fromarray(a2))
+    img = D.dab_field(img, green, d, nl, ppr, ramp, sun=SUN, seed=13, tree_m=34.0, min_h=11.0, max_h=18.0,
+                      fade_km=(3.0, 16.0), haze=haze, density=0.75, run=(4, 10), shade_lobe=False)
+    # designed shapes only: a 7x7 mode pass over the field merges the slivers left between overlapping crowns
+    from PIL import ImageFilter
+    rws = np.nonzero(green.any(axis=1))[0]
+    if len(rws):
+        y0_, y1_ = int(rws.min()), int(rws.max()) + 1
+        crop = img.crop((0, y0_, W, y1_)).filter(ImageFilter.ModeFilter(7))
+        a3 = np.array(img.convert("RGB"))
+        cc = np.asarray(crop.convert("RGB"))
+        gm = green[y0_:y1_]
+        a3[y0_:y1_][gm] = cc[gm]
+        img.paste(Image.fromarray(a3))
     # crest trees along every band edge: where the land colour above differs (a farther band), stand small
     # rounded crowns in the nearer band's own colour (Hatsusaburo hill-crest rows)
     edge = green[1:] & green[:-1] & (np.abs(a[1:].astype(int) - a[:-1].astype(int)).sum(axis=2) > 18)
@@ -190,11 +222,11 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
             taken.add(b)
             col = tuple(int(v) for v in a[min(H - 1, y + 2), x])
             lit_c = D.mix(col, (240, 236, 180) if not nt else (150, 160, 210), 0.22)
-            h = s * rng.uniform(3.0, 5.0)
-            r = h * 0.75
+            h = s * rng.uniform(5.0, 8.0)
+            r = h * 0.8
             dr.ellipse([x - r, y - h, x + r, y + 1 * s], fill=col)
-            if not nt:
-                dr.ellipse([x - r, y - h, x, y - h * 0.4], fill=lit_c)
+            if not nt and h > 6.5 * s:
+                dr.ellipse([x - r, y - h, x, y - h * 0.35], fill=lit_c)
     return img
 
 
@@ -260,7 +292,7 @@ def wooded_knoll(img, crest, xa, xb, R, tod, s, seed=3, foot=None):
         y0 = cy + off * s + notch
         for j, x in enumerate(xs):
             if face[j] > -0.15 + 0.1 * k:
-                a[int(y0[j]):int(min(H, y0[j] + th)), x] = bandc
+                a[int(y0[j]):int(min(H, y0[j] + th, foot or H)), x] = bandc
     img2 = Image.fromarray(a)
     img.paste(img2)
     # lighting for the crowns: the flank's facing plus slow 2-D variation
@@ -276,7 +308,22 @@ def wooded_knoll(img, crest, xa, xb, R, tod, s, seed=3, foot=None):
     if foot is not None:
         mm[int(foot):] = False                              # the foot stays calm
     D.dab_field(img, mm, dist, nl, 1.0, rf, sun=SUN, seed=seed + 1, tree_m=1.0, min_h=4.0, max_h=22.0,
-                fade_km=(1.0, 2.0), density=0.95, rows=rows)
+                fade_km=(1.0, 2.0), density=0.95, rows=rows, run=(3, 7))
+    from PIL import ImageFilter                              # merge slivers between overlapping crowns
+    rws = np.nonzero(mm.any(axis=1))[0] if False else []
+    if foot is not None:                                     # below the foot line: the same crowns one quiet value
+        mf = m.copy()                                        # step off the shadow ink (Cardinaux's dark frame)
+        mf[: int(foot) - int(6 * s)] = False
+        qr = [shadow, D.mix(shadow, rf[1], 0.16), D.mix(shadow, rf[1], 0.24)]
+        D.dab_field(img, mf, dist, nl, 1.0, qr, sun=SUN, seed=seed + 2, tree_m=1.0, min_h=4.0, max_h=22.0,
+                    fade_km=(1.0, 2.0), density=0.9, rows=rows, run=(3, 7), shade_lobe=False)
+    if len(rws):
+        y0_, y1_ = int(rws.min()), int(rws.max()) + 1
+        cc = np.asarray(img.crop((0, y0_, W, y1_)).filter(ImageFilter.ModeFilter(5)).convert("RGB"))
+        a3 = np.array(img.convert("RGB"))
+        gm = mm[y0_:y1_]
+        a3[y0_:y1_][gm] = cc[gm]
+        img.paste(Image.fromarray(a3))
     # crest crowns: a row of rounded tree tops standing on the crest (silhouette in small bumps)
     dr = ImageDraw.Draw(img)
     x = xa + rng.uniform(0, 6 * s)
@@ -332,7 +379,7 @@ def extras(style, mo):
         wat = lab == T.WATER_L
         line = far_shore(img, lab, R, tod, s)
         img = middle_ground(img, sc, lab, R, style, tod, s, line)
-        skirt_stands(img, lab, R, tod, s, line)
+        # (fuji.py's library skirt stands are replaced by the middle-ground tree field)
         shore_lane(img, line, R, tod, s, cherry_r)
         # --- cloud belt on the lower flank, under the 5th station (drift)
         sy_ = sc.hy - sc.summit_ang * sc.ppy
@@ -361,7 +408,7 @@ def extras(style, mo):
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
                                clusters=2, tree=("broadleaf", green), night=nt, lit=0.7)
             lit += settle.grow(img, ground, 0.86, 0.97, CULTURE, far_inks, house_w=9, sun=SUN, seed=10, tiers=2,
-                               clusters=1, tree=("cherry", cherry), night=nt, lit=0.7)
+                               clusters=1, tree=("broadleaf", green), night=nt, lit=0.7)
         # --- kites over the lake (cross)
         if not nt:
             lay = mo.layer(img)
@@ -405,7 +452,7 @@ def extras(style, mo):
         # (Oishi Park looks south over the lake: the Chureito pagoda is not in this view)
         top, kx, ky = headland(W, H)
         rng = np.random.default_rng(3)
-        wooded_knoll(img, top, -0.02 * W, 0.40 * W, R, tod, s, seed=3, foot=0.975 * H)
+        wooded_knoll(img, top, -0.02 * W, 0.40 * W, R, tod, s, seed=3, foot=0.925 * H)
         dr = ImageDraw.Draw(img)
         gshadow = D.mix(R["forest_broadleaf"][0], (10, 20, 40), 0.45)
         # path: a pale ribbon slanting down the knoll's sun flank (darker edge), cherries planted along it
@@ -422,17 +469,17 @@ def extras(style, mo):
             else [(58, 26, 52), (96, 40, 66), (126, 62, 88)])
         sh_inks = dict(_inks("japanese", tod), roof=[(54, 70, 72), (82, 104, 104), (120, 146, 140)] if not nt
                        else [(18, 20, 40), (30, 34, 60), (48, 54, 84)])
-        sx_ = 0.165 * W
-        D.shrine(img, sx_, top(sx_) + 8 * s, 46 * s, sh_inks, red, sun=SUN, night=nt)
-        D.torii_a(img, 0.245 * W, top(0.245 * W) + 12 * s, 36 * s, red, sun=SUN, shadow=gshadow)
+        sx_ = 0.19 * W
+        D.shrine(img, sx_, top(sx_) + 8 * s, 50 * s, sh_inks, red, sun=SUN, night=nt)
+        D.torii_a(img, 0.255 * W, top(0.255 * W) + 14 * s, 36 * s, red, sun=SUN, shadow=gshadow)
         stone = [(96, 96, 100), (150, 148, 142), (204, 200, 190)] if not nt else [(30, 32, 58), (52, 54, 90), (80, 84, 124)]
-        for lx in (0.205, 0.285):
-            D.lantern(dr, lx * W, top(lx * W) + 16 * s, 18 * s, stone, s=s)
+        for lx in (0.225, 0.287):
+            D.lantern(dr, lx * W, top(lx * W) + 18 * s, 18 * s, stone, s=s)
         # cherries in a row along the path (spacing ~1.3 crowns), big ones near, a couple behind the shrine
-        for (x, w) in [(0.115, 40), (0.215, 36)]:
+        for (x, w) in [(0.105, 40), (0.325, 38)]:
             D.blossom_tree(dr, x * W, top(x * W) + 6 * s, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
                            branch=(70, 50, 56) if not nt else (24, 20, 44))
-        for (t, w) in [(0.02, 70), (0.14, 64), (0.30, 58), (0.47, 62), (0.66, 54), (0.86, 50)]:
+        for (t, w) in [(0.02, 70), (0.14, 64), (0.30, 58), (0.84, 50), (0.99, 46)]:
             x = p0 + (p1 - p0) * t
             y = top(x) + (16 + 30 * t + 6 * np.sin(t * 7)) * s + 8 * s
             D.blossom_tree(dr, x, y, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
@@ -440,7 +487,7 @@ def extras(style, mo):
         # --- near right bank: wooded bank, lakeside Japanese houses on 2-3 tiers overlapping and stepping up,
         # maples and cherries behind, one tree in front, walkers on the promenade
         rt, rx, ry = bank_right(W, H)
-        wooded_knoll(img, rt, 0.62 * W, 1.02 * W, R, tod, s, seed=12, foot=0.975 * H)
+        wooded_knoll(img, rt, 0.62 * W, 1.02 * W, R, tod, s, seed=12, foot=0.925 * H)
         dr = ImageDraw.Draw(img)
         houses = []
         near_inks = dict(inks)
@@ -467,9 +514,6 @@ def extras(style, mo):
                 houses.append((x, base, w * 0.5))
         D.blossom_tree(dr, 0.675 * W, rt(0.675 * W) + 10 * s, 60 * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
                        branch=(70, 50, 56) if not nt else (24, 20, 44))
-        D.red_pine(dr, 0.70 * W, rt(0.70 * W) + 12 * s, 70 * s,
-                   [tuple(int(v) for v in c) for c in R["forest_broadleaf"]], sun=SUN, rng=rng, s=s, shadow=gshadow,
-                   trunk=(150, 74, 50) if not nt else (52, 34, 56))
         lay = mo.layer(img)
         if not nt:
             for (x, coat, f_) in [(0.635, (200, 60, 40, 255), 1), (0.65, (240, 200, 60, 255), -1)]:

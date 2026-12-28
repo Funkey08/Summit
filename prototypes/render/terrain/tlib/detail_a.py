@@ -627,9 +627,9 @@ def blossom_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, b
     L = 1 if sun == "left" else -1                    # +1: shade to the right
     hc = w * flat * 0.62                              # crown height
     cy = yb - w * 0.42 - hc * 0.5                     # crown centre
-    if shadow is not None:                            # flat streak away from the sun (noon: short)
-        _poly(dr, [(x - w * 0.30, yb + s), (x + L * w * 0.85, yb - s), (x + L * w * 0.95, yb + w * 0.05),
-                   (x - w * 0.20, yb + w * 0.07)], shadow)
+    if shadow is not None:                            # flat shadow pool, a little to the shade side (noon: short)
+        _poly(dr, [(x - w * 0.34 + L * w * 0.08, yb + s), (x - w * 0.1, yb - w * 0.02), (x + L * w * 0.40, yb - w * 0.015),
+                   (x + L * w * 0.52, yb + w * 0.03), (x + w * 0.05, yb + w * 0.06), (x - w * 0.28, yb + w * 0.045)], shadow)
     tw = max(2.0 * s, w * 0.05)
     out = ramp[0]
     # forked trunk: a short stem splitting into 2-3 limbs that run up into the crown
@@ -640,6 +640,10 @@ def blossom_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, b
         _poly(dr, [(x - tw * 0.7, fy + tw), (tx - tw * 0.55, cy + hc * 0.1), (tx + tw * 0.55, cy + hc * 0.1),
                    (x + tw * 0.7, fy + tw)], branch)
     n = lobes or int(np.clip(w / (3.2 * s), 5, 22))
+    if w < 16 * s:                                    # far: two tones only (body + mauve underside), no slivers
+        dr.ellipse([x - w * 0.45, cy - hc * 0.55, x + w * 0.45, cy + hc * 0.5], fill=ramp[1])
+        dr.ellipse([x - w * 0.45, cy - hc * 0.6, x + w * 0.45, cy + hc * 0.2], fill=ramp[2])
+        return
     pts = []
     for k in range(n):                                # lobe centres on an ellipse-ish crown, flat bottom
         a = rng.uniform(0, np.pi)                     # upper half mostly
@@ -659,18 +663,18 @@ def blossom_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, b
         dr.ellipse([px - r - ow, py - r - ow, px + r + ow, py + r * 0.92 + ow], fill=out)
     for (px, py, r) in pts:                           # mauve underside everywhere first
         dr.ellipse([px - r, py - r, px + r, py + r * 0.92], fill=ramp[1])
+    # branch lines in the lower crown: drawn under the blossom so they show only in the mauve gaps
+    for k in range(2):
+        bx = x + (k - 0.5) * w * 0.34 + rng.uniform(-0.05, 0.05) * w
+        by = cy + hc * 0.18
+        _poly(dr, [(bx - tw * 0.5, by + hc * 0.32), (bx + L * w * 0.06 - tw * 0.4, by - hc * 0.05),
+                   (bx + L * w * 0.06 + tw * 0.4, by - hc * 0.05), (bx + tw * 0.5, by + hc * 0.32)], branch)
     for (px, py, r) in pts:                           # body shifted up: the mauve band stays on the lower third
         dr.ellipse([px - r * 0.94, py - r * 1.02, px + r * 0.94, py + r * 0.40], fill=ramp[2])
     for (px, py, r) in pts:                           # lit cap on the sun side of the upper lobes
         if py < cy + hc * 0.05:
             ox = -L * r * 0.22
             dr.ellipse([px + ox - r * 0.62, py - r * 0.98, px + ox + r * 0.52, py - r * 0.05], fill=ramp[3])
-    # branch lines through two gaps in the lower crown (>= 2 app px)
-    for k in range(2):
-        bx = x + (k - 0.5) * w * 0.34 + rng.uniform(-0.05, 0.05) * w
-        by = cy + hc * 0.18
-        _poly(dr, [(bx - tw * 0.5, by + hc * 0.2), (bx + L * w * 0.06 - tw * 0.4, by - hc * 0.05),
-                   (bx + L * w * 0.06 + tw * 0.4, by - hc * 0.05), (bx + tw * 0.5, by + hc * 0.2)], branch)
 
 
 def leaf_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, trunk=(66, 50, 40), tall=1.0):
@@ -685,6 +689,10 @@ def leaf_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, trun
                    (x - w * 0.2, yb + w * 0.07)], shadow)
     tw = max(2.0 * s, w * 0.05)
     _poly(dr, [(x - tw, yb), (x - tw * 0.7, cy), (x + tw * 0.7, cy), (x + tw, yb)], trunk)
+    if w < 16 * s:                                    # far: a shade dome with a lit sun-side half, no slivers
+        dr.ellipse([x - w * 0.45, cy - hc * 0.5, x + w * 0.45, cy + hc * 0.45], fill=ramp[0])
+        dr.ellipse([x - w * 0.45, cy - hc * 0.5, x + w * 0.1 * L, cy + hc * 0.1], fill=ramp[2])
+        return
     n = int(np.clip(w / (2.6 * s), 8, 36))
     cl = []
     for k in range(n):
@@ -786,7 +794,7 @@ def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, sto
             col = (255, 214, 140) if on else inks.get("opening", (52, 46, 50))
             dr.rectangle([cx, wy0, cx + ww, wy1], fill=col)
             if not night and not kura:                 # shoji lattice: one pale bar
-                dr.rectangle([cx, (wy0 + wy1) / 2 - s * 0.8, cx + ww, (wy0 + wy1) / 2 + s * 0.8], fill=wall[1])
+                dr.rectangle([cx, (wy0 + wy1) / 2 - s, cx + ww, (wy0 + wy1) / 2 + s], fill=wall[1])
             if on:
                 lit_rects.append((cx, wy0, cx + ww, wy1))
     dx = xf0 + wf * 0.72
@@ -829,13 +837,13 @@ def minka(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, sto
         _poly(dr, g, wall[1])
         _poly(dr, [g[0], g[1], (g[1][0] - L * pl, g[1][1]), (gx - L * pl * 0.3, gy + pl)], wood[0])
     # tile rows: dark lines down the front plane (every ~2.5 app px), and a lit sun-side strip near the eave
-    nrow = int(np.clip((e_r[0] - e_l[0]) / (6 * s), 3, 22))
+    nrow = int(np.clip((e_r[0] - e_l[0]) / (8 * s), 3, 16))
     for k in range(1, nrow):
         f = k / nrow
         xa = e_l[0] + (e_r[0] - e_l[0]) * f
         xb = ridge_l[0] + (ridge_r[0] - ridge_l[0]) * f
         yb_ = ridge_l[1] + (ridge_r[1] - ridge_l[1]) * f
-        dr.line([(xa, e_l[1] - 0.5), (xb, yb_ + pl)], fill=roof[0], width=max(2, int(round(s * 1.0))))
+        dr.line([(xa, e_l[1] - 0.5), (xb, yb_ + pl)], fill=roof[0], width=max(2, int(round(s * 2.0))))
     _poly(dr, [e_l, e_r, (e_r[0] - ev * 0.15, e_r[1] - max(3 * s, rh * 0.14)), (e_l[0] + ev * 0.15, e_l[1] - max(3 * s, rh * 0.14))],
           roof[2])
     # eave edge (dark fascia) and ridge cap with raised ends (onigawara)
@@ -939,7 +947,7 @@ def lantern(dr, x, base, h, ramp, s=1.0):
 
 
 def dab_field(img, mask, dist, nl, ppr, ramp, sun="left", seed=5, tree_m=14.0, min_h=5.0, max_h=24.0,
-              fade_km=(1.0, 9.0), haze=None, kind="round", density=1.0, rows=None):
+              fade_km=(1.0, 9.0), haze=None, kind="round", density=1.0, rows=None, run=None, shade_lobe=True):
     """Berann/Hatsusaburo forest: on a mask already holding the shadow ink, small tree marks laid along contour
     rows (rows: canvas array of a contour coordinate, e.g. DEM height or distance; None = screen rows), sized by
     distance, LIT where the surface faces the sun (nl > 0.3), mid where 0-0.3, thinned on shade slopes so the
@@ -965,21 +973,65 @@ def dab_field(img, mask, dist, nl, ppr, ramp, sun="left", seed=5, tree_m=14.0, m
             hrow = float(np.median(hpx[y, row]))
             step = hrow * 0.62
             x = row[0] + rng.uniform(0, step)
+            run_left = 0
+            run_lit = 0.0
             while x <= row[-1]:
                 xi = int(x)
                 yy = y
                 if rows is not None:                 # follow the contour: shift the mark to the row's iso-line
                     yy = int(y + rows[y, xi])
+                if run is not None:                  # stands: runs of overlapping crowns along the row, gaps between
+                    if run_left <= 0:
+                        if 0 <= yy < H and mask[yy, xi]:
+                            n_ = nl[yy, xi]
+                            keep = 0.75 if n_ > 0.3 else (0.6 if n_ > 0.0 else 0.3)
+                            if rng.random() < keep * density:
+                                run_left = int(rng.integers(run[0], run[1] + 1))
+                                run_lit = n_
+                        if run_left <= 0:
+                            x += step * rng.uniform(1.0, 2.2)
+                            continue
+                    if 0 <= yy < H and mask[yy, xi]:
+                        marks.append((x, yy + rng.normal(0, hrow * 0.06), hpx[yy, xi], run_lit, y))
+                    run_left -= 1
+                    x += step * rng.uniform(0.45, 0.6)
+                    continue
                 if 0 <= yy < H and mask[yy, xi]:
                     n_ = nl[yy, xi]
                     keep = 0.68 if n_ > 0.3 else (0.55 if n_ > 0.0 else 0.34)
                     if rng.random() < keep * density:
-                        marks.append((x + rng.normal(0, step * 0.15), yy, hpx[yy, xi], n_))
+                        marks.append((x + rng.normal(0, step * 0.15), yy, hpx[yy, xi], n_, y))
                 x += step * rng.uniform(0.75, 1.3)
             y += max(int(2 * s), int(hrow * 0.45))
         else:
             y += int(2 * s)
-    for (x, y, h, n_) in marks:
+    if run is not None:                              # stands: per row, all shade lobes, then bodies, then lit caps,
+        groups = {}                                  # so a run merges into one scalloped strip (no dot carpet)
+        for m_ in marks:
+            groups.setdefault(m_[4], []).append(m_)
+        for key in sorted(groups):
+            g = groups[key]
+            spec = []
+            for (x, y, h, n_, _) in g:
+                dk = d[int(np.clip(y, 0, H - 1)), int(np.clip(x, 0, W - 1))]
+                far = float(np.clip((dk / 1000.0 - fade_km[0]) / (fade_km[1] - fade_km[0]), 0, 1))
+                far = round(far * 2) / 2                     # three depth bands (notes 4.15: tones 4 -> 3 -> 2)
+                top = mix(ramp[2] if n_ > 0.3 else ramp[1], ramp[1], far * 0.5)
+                mid = mix(ramp[1], ramp[0], 0.15 + far * 0.3) if n_ > 0.0 else mix(ramp[1], ramp[0], 0.5)
+                if haze is not None:
+                    top, mid = mix(top, haze, far * 0.3), mix(mid, haze, far * 0.3)
+                r = max(2.0 * s, h * rng.uniform(0.8, 1.2) * 0.42)
+                spec.append((x, y, r, top, mid, n_))
+            for (x, y, r, top, mid, n_) in spec:
+                if shade_lobe:
+                    dr.ellipse([x - r * 1.1 + L * r * 0.3, y - r * 0.5, x + r * 1.1 + L * r * 0.3, y + r * 0.8], fill=ramp[0])
+            for (x, y, r, top, mid, n_) in spec:
+                dr.ellipse([x - r * 1.15, y - r * 1.0, x + r * 1.15, y + r * 0.45], fill=mid if (shade_lobe or n_ <= 0.3) else top)
+            for (x, y, r, top, mid, n_) in spec:
+                if shade_lobe and n_ > 0.0 and r >= 3.2 * s:   # caps overlap along the run into one lit edge
+                    dr.ellipse([x - r * 1.15 - L * r * 0.2, y - r * 1.15, x + r * 0.7 - L * r * 0.2, y - r * 0.2], fill=top)
+        return img
+    for (x, y, h, n_, _) in marks:
         dk = d[int(y), int(np.clip(x, 0, W - 1))]
         far = float(np.clip((dk / 1000.0 - fade_km[0]) / (fade_km[1] - fade_km[0]), 0, 1))
         top = ramp[2] if n_ > 0.3 else ramp[1]
