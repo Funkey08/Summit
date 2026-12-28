@@ -419,7 +419,8 @@ def preview_gif(dir, out, seconds=9.0, fps=11, phase="h12.00", scale=0.5, route=
     arr = [np.asarray(f, dtype=np.int16) for f in frames]
     steps = [int((np.abs(arr[i + 1] - arr[i]).sum(axis=2) > 0).sum()) for i in range(n - 1)]
     seam = int((np.abs(arr[0] - arr[-1]).sum(axis=2) > 0).sum())
-    pal = [f.quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE) for f in frames]
+    pal0 = frames[0].quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE)
+    pal = [pal0] + [f.quantize(palette=pal0, dither=Image.NONE) for f in frames[1:]]   # one palette: small GIFs
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=delay, loop=0, optimize=False, disposal=1)
     return dict(frames=n, delay_ms=delay, steps_median=int(np.median(steps)), steps_max=max(steps), seam=seam)
 
