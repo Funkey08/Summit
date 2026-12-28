@@ -241,7 +241,7 @@ def extras(style):
         base[wall] = two[wall]
         img = Image.fromarray(base.astype(np.uint8))
         dr = ImageDraw.Draw(img)
-        nt = U.stand_wall(dr, wall, height_of, inks, np.random.default_rng(11), LIT, night)
+        nt = U.stand_wall(dr, wall, height_of, inks, np.random.default_rng(11), LIT, night, nrows=3)
         print(f"    rainier_c: {nc} crevasse bands, {nt} stands, {time.time() - t0:.1f}s")
 
         # ---- the lake: mirror of the stands, broken waterline, wind lanes, shimmer ---------------------------
@@ -319,7 +319,7 @@ def near_bank(img, sc, ytop, inks, night, style):
     def size_of(y):
         x = W / 2
         f = float(np.clip((y - ytop[int(W / 2)]) / (H - ytop[int(W / 2)]), 0, 1))
-        return 34 + 90 * f
+        return 46 + 80 * f
 
     def ymin(x):
         return float(ytop[int(np.clip(x, 0, W - 1))])
@@ -412,6 +412,27 @@ def scene():
     return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.56, summit_y=0.27, dmax_km=30, d0=150.0)
 
 
+def fringe_snap(path, passes=4):
+    """Anti-alias fringe clean-up on the app image (not a print pass: no ink mapping, no island folding): a pixel
+    whose colour matches at most one of its 8 neighbours is a 1-px blend between two drawn shapes; it takes its
+    neighbours' most common colour. Items, strokes >= 2 px and every designed mark keep their shapes."""
+    im = np.asarray(Image.open(path).convert("RGB")).astype(np.int32)
+    code = (im[..., 0] << 16) | (im[..., 1] << 8) | im[..., 2]
+    H, W = code.shape
+    for _ in range(passes):
+        p = np.pad(code, 1, mode="edge")
+        nb = np.stack([p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+                       if dy or dx])
+        same = (nb == code[None]).sum(0)
+        cnt = np.stack([(nb == nb[i][None]).sum(0) for i in range(8)])
+        mode = np.take_along_axis(nb, cnt.argmax(0)[None], 0)[0]
+        fix = (same <= 1) & (cnt.max(0) >= 3)
+        fix[: int(H * 0.25)] = False                     # sky clouds/birds keep their anti-aliased edges
+        code = np.where(fix, mode, code)
+    out = np.stack([(code >> 16) & 255, (code >> 8) & 255, code & 255], -1).astype(np.uint8)
+    Image.fromarray(out).save(path)
+
+
 def main():
     t0 = time.time()
     sc = scene()
@@ -420,8 +441,12 @@ def main():
     which = sys.argv[1:] or ["app"]
     if "noon" in which or "app" in which:
         T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/rainier-h12.00-app.png", extras(DAY))
+        if not os.environ.get("TRAIL_CAPTURE"):
+            fringe_snap(f"{T.OUT}/rainier-h12.00-app.png")
     if "night" in which or "app" in which:
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/rainier-h21.00-app.png", extras(NIGHT))
+        if not os.environ.get("TRAIL_CAPTURE"):
+            fringe_snap(f"{T.OUT}/rainier-h21.00-app.png")
     print(f"total {time.time() - t0:.0f}s")
 
 

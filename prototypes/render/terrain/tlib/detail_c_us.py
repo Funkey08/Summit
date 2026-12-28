@@ -306,25 +306,31 @@ def lupine(dr, x, y, s, inks, rng, lit=-1):
         lx, ly = x + rng.normal(0, s * 0.18), y - s * rng.uniform(0.02, 0.18)
         r = max(S_MIN * 0.8, s * rng.uniform(0.1, 0.15))
         poly(dr, blob(lx, ly, r * 1.3, r * 0.6, 8, rng, 0.35), lf[0])
-        poly(dr, blob(lx + lit * r * 0.3, ly - r * 0.2, r * 0.8, r * 0.35, 7, rng, 0.3), lf[1 + (k % 2)])
+        if r >= S_MIN * 1.6:
+            poly(dr, blob(lx + lit * r * 0.3, ly - r * 0.2, r * 0.8, r * 0.35, 7, rng, 0.3), lf[1 + (k % 2)])
     for k in range(int(rng.integers(1, 5))):
         sx = x + rng.normal(0, s * 0.16)
         sh = s * rng.uniform(0.6, 1.0)
-        sw = max(S_MIN, s * rng.uniform(0.13, 0.18))
+        sw = max(S_MIN * 1.2, s * rng.uniform(0.13, 0.18))
         base = y - s * 0.12
-        nf = max(3, int(sh / max(S_MIN * 0.9, sw * 0.55)))
         lean = rng.normal(0, sw * 0.3)
-        for i in range(nf):
-            u = i / (nf - 1)
-            fy = base - sh * (0.15 + 0.85 * u)
+        # one spike silhouette with scalloped floret edges (one ink), one lit strip, a pale bud tip: no flecks
+        nf = max(3, int(sh / max(S_MIN * 1.2, sw * 0.6)))
+        Lp, Rp = [], []
+        for i in range(nf + 1):
+            u = i / nf
+            fy = base - sh * (0.12 + 0.88 * u)
             fx = sx + lean * u
-            ww = sw * (1 - 0.6 * u) * 0.5
-            hh = max(S_MIN * 0.5, sh / nf * 0.8)
-            c0 = lp[0] if u < 0.85 else lp[1]
-            poly(dr, blob(fx, fy, ww * 1.1, hh, 6, rng, 0.2), c0)
-            if ww >= S_MIN * 0.45:
-                poly(dr, blob(fx + lit * ww * 0.35, fy - hh * 0.2, ww * 0.6, hh * 0.65, 5, rng, 0.2),
-                     lp[2] if u < 0.8 else lp[3])
+            ww = sw * (1 - 0.65 * u) * 0.5 * (1.15 if i % 2 else 0.9)
+            Lp.append((fx - ww, fy))
+            Rp.append((fx + ww, fy))
+        poly(dr, Lp + Rp[::-1], lp[0])
+        if sw * 0.45 >= S_MIN:
+            strip = [(p[0] if lit < 0 else q[0] - (q[0] - p[0]) * 0.45, p[1]) for p, q in zip(Lp[1:-1], Rp[1:-1])]
+            strip2 = [((p[0] + (q[0] - p[0]) * 0.45) if lit < 0 else q[0], p[1]) for p, q in zip(Lp[1:-1], Rp[1:-1])]
+            poly(dr, strip + strip2[::-1], lp[2])
+        tx, ty = Lp[-1][0] + (Rp[-1][0] - Lp[-1][0]) / 2, Lp[-1][1]
+        poly(dr, blob(tx, ty + S_MIN * 0.4, max(S_MIN * 0.6, sw * 0.25), max(S_MIN * 0.8, sw * 0.4), 6, rng, 0.15), lp[3])
 
 
 def paintbrush(dr, x, y, s, inks, rng, lit=-1):
@@ -335,8 +341,11 @@ def paintbrush(dr, x, y, s, inks, rng, lit=-1):
         sh = s * rng.uniform(0.45, 0.85)
         top = (sx + rng.normal(0, s * 0.05), y - sh)
         band(dr, (sx, y), top, max(4.0, s * 0.05), lf[0])
-        r = max(S_MIN * 0.7, s * rng.uniform(0.09, 0.13))
+        r = max(S_MIN * 0.9, s * rng.uniform(0.09, 0.13))
         poly(dr, blob(top[0], top[1] + r * 0.3, r, r * 1.4, 7, rng, 0.3), pb[0])
+        if r < S_MIN * 1.4:
+            poly(dr, blob(top[0] + lit * r * 0.25, top[1] - r * 0.1, r * 0.6, r * 1.0, 6, rng, 0.2), pb[2])
+            continue
         for j in range(3):
             a = -math.pi / 2 + (j - 1) * 0.7
             px, py = top[0] + math.cos(a) * r * 0.7, top[1] + math.sin(a) * r * 0.9
@@ -371,7 +380,7 @@ def bistort(dr, x, y, s, inks, rng, lit=-1):
         sx = x + rng.normal(0, s * 0.15)
         top = (sx + rng.normal(0, s * 0.04), y - s * rng.uniform(0.6, 1.0))
         band(dr, (sx, y), top, 4.0, lf[1])
-        r = max(S_MIN * 0.6, s * 0.07)
+        r = max(S_MIN * 0.9, s * 0.07)
         poly(dr, blob(top[0], top[1], r, r * 1.6, 7, rng, 0.15), bi[0])
         poly(dr, blob(top[0] + lit * r * 0.3, top[1] - r * 0.3, r * 0.65, r * 1.1, 6, rng, 0.15), bi[1 if k % 2 else 2])
 
