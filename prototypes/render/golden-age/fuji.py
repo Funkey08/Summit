@@ -401,7 +401,7 @@ def build(mode, W, H):
         x = -10
         j = 0
         while x < 1620:
-            rw = tr_.uniform(8, 16)
+            rw = tr_.uniform(6, 18)  # c2: wider size range and clumped spacing (an even row read as beads)
             col = [c["shore"], FT["shade"], c["shore2"], c["shore"], FT["mid"], c["shore2"], c["shore"]][j % 7]
             j += 1
             s.p(smooth_path([(x - rw, WATER), (x - rw * 0.8, WATER - rw * 0.6), (x, WATER - rw * 0.9),
@@ -409,7 +409,7 @@ def build(mode, W, H):
             if col in (FT["shade"], FT["mid"]):
                 s.p(smooth_path([(x + LT * rw * 0.15 - rw * 0.5, WATER - rw * 0.5), (x + LT * rw * 0.3, WATER - rw * 0.85),
                                  (x + LT * rw * 0.75, WATER - rw * 0.45), (x + LT * rw * 0.3, WATER - rw * 0.55)]), FT["lit"])
-            x += rw * tr_.uniform(1.6, 3.0)
+            x += rw * tr_.choice((0.9, 1.1, 1.3, 2.4, 3.4))
     tree_strip()
 
     # ---- lake with the mirrored mountain
