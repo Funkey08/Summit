@@ -100,8 +100,8 @@ def capture(pid):
 
     T.render = render
     T.squash_land = squash
-    mod = importlib.import_module(MODS[pid])
-    sys.argv = [MODS[pid], "app"]
+    mod = importlib.import_module(MODS.get(pid, pid.replace("-", "_")))
+    sys.argv = [MODS.get(pid, pid.replace("-", "_")), "app"]
     try:
         mod.main()
     finally:
