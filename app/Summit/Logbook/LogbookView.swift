@@ -126,7 +126,7 @@ struct LogbookView: View {
                 if isEditing { Color.clear.frame(width: 34, height: 1) }
             }
             .kickerStyle(size: 10)
-            .padding(.horizontal, 30)
+            .padding(.horizontal, LogbookView.pageInset)
             .padding(.top, 34)
             .padding(.bottom, 8)
             Rectangle().fill(Palette.accent.opacity(0.55)).frame(height: 1.2)
@@ -166,7 +166,7 @@ struct LogbookView: View {
                     .buttonStyle(OutlineButtonStyle(tint: isEditing ? Palette.accentInk : Palette.ink, height: 30))
                     .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
                 }
-                .padding(.horizontal, 30)
+                .padding(.horizontal, LogbookView.pageInset)
                 .padding(.top, 10)
                 .padding(.bottom, 20)
             }
@@ -246,7 +246,7 @@ struct LogRow: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
-        .padding(.horizontal, 30)
+        .padding(.horizontal, LogbookView.pageInset)
         .padding(.top, FontPairing.current.logRowInsets.top)
         .padding(.bottom, FontPairing.current.logRowInsets.bottom)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
