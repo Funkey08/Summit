@@ -60,7 +60,7 @@ NIGHT = T.moonlit(dict(DAY, stars=True, n_stars=60, moon=(0.0, 20.0, 10.0), moon
                   moon_light=False, tod="night")
 
 # Metepec wall colours (painted concrete): ochre, terracotta, pink, cream, blue, unfinished grey
-WALLS = ["#dcb878", "#c88462", "#d49a9c", "#e6dcc4"]
+WALLS = ["#d8b070", "#c07c5c", "#c98e94"]
 JACARANDA = [(96, 70, 128), (132, 100, 170), (168, 136, 204)]
 EUCALYPT = [(52, 74, 70), (78, 104, 94), (112, 136, 118)]
 ASH = [(52, 78, 44), (80, 110, 62), (116, 142, 82)]
@@ -182,7 +182,7 @@ def extras(style, mo):
         y_far = np.nanmedian(row_at(dist, land & (hh < 2750), 3600.0))
         y = float(y_far)
         church_done = False
-        while y < H * 0.90:
+        while y < H * 0.96:
             row_land = land[int(min(H - 1, y))]
             dd_row = dist[int(min(H - 1, y))][row_land]
             d = float(np.median(dd_row)) if len(dd_row) else 1300.0
@@ -203,7 +203,8 @@ def extras(style, mo):
                         forests.tree(dr, xx, y + 1, th, sp, tr(rp), sun=SUN, rng=rng, s=s)
                 else:
                     lit += kit.town_band(img, x, x + seg, lambda _x, _y=y: _y, hpx,
-                                         wall_inks(WALLS[int(rng.integers(len(WALLS)))]), sun=SUN, night=nt, lit=0.7,
+                                         wall_inks(WALLS[int(rng.integers(len(WALLS)))]), sun=SUN, night=nt and y < 0.84 * H,
+                                         lit=0.7,
                                          seed=int(rng.integers(1 << 30)), roofs=False,
                                          blocks=(max(5, hpx / s * 1.2), max(9, hpx / s * 2.6)))
                     # black rooftop water tanks on the nearer rows
@@ -214,7 +215,7 @@ def extras(style, mo):
                             dr.rectangle([xx, top - tw * 0.9, xx + tw, top], fill=(26, 26, 30) if not nt else (14, 14, 30))
                 x += seg
             # the San Juan Bautista convent: twin towers + tiled dome, once, at ~2 km
-            if not church_done and d < 2300:
+            if not church_done and d < 2700:
                 ch = 28.0 * px_m(sc, d) * 1.35
                 ci = wall_inks("#d8a850")
                 ci["roof"] = [c for c in P.ramp("#c0603c", 3, 0.10, 0.10)] if not nt else [nightify(c) for c in P.ramp("#c0603c", 3, 0.1, 0.1)]
@@ -238,7 +239,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         # (d) the Calvario hill's own slope across the foot: dry grass, magueys, nopal, two cypresses (calm foot)
         xs = np.linspace(0, W, 64)
-        top = H * (0.875 - 0.05 * np.clip((xs / W - 0.55) / 0.45, 0, 1) ** 1.3) + 4 * s * np.sin(xs / W * 9)
+        top = H * (0.915 - 0.05 * np.clip((xs / W - 0.55) / 0.45, 0, 1) ** 1.3) + 4 * s * np.sin(xs / W * 9)
         gr = tr(DRYGRASS)
         dr.polygon([(0, H)] + list(zip(xs, top)) + [(W, H)], fill=gr[1])
         dr.polygon([(0, H)] + list(zip(xs, top + 10 * s)) + [(W, H)], fill=gr[0])
@@ -261,12 +262,12 @@ def extras(style, mo):
             lay = mo.layer(img)
             ld = ImageDraw.Draw(lay)
             lr = np.random.default_rng(23)
-            for d in np.geomspace(3800, 12500, 15):
+            for d in np.geomspace(3800, 12500, 11):
                 yr = row_at(dist, land & (hh < 2800), d)
                 x = lr.uniform(0, 10) * s
                 while x < W:
                     yy = yr[int(min(W - 1, x))]
-                    if not np.isnan(yy) and lr.random() < 0.55:
+                    if not np.isnan(yy) and lr.random() < 0.45:
                         c = (255, 190, 104) if lr.random() < 0.7 else (246, 238, 214)
                         yj = yy + lr.integers(0, 3) * s
                         ld.rectangle([x, yj, x + 2 * s, yj + 2 * s - 1], fill=c + (255,))
