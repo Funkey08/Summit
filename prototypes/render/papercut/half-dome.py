@@ -154,17 +154,20 @@ def build(p, night):
     # shade under the crown's right flank
     sel = dx > FACE_X + 380
     sc.add(band(dx[sel], dy[sel] + 6, dy[sel] + 6 + 40 * np.sin(np.linspace(0, math.pi, sel.sum())) ** 0.7), p["dome_sh"])
-    # ledges with dark trees low on the dome
+    # a forested apron at the dome's foot: one dark conifer band with a seeded crown-tip top edge, rising in two
+    # tongues up the ledges (no scattered free triangles: they read as floating)
     rnd = random.Random(77)
-    trees = []
-    for i in range(40):
-        x = rnd.uniform(FACE_X + 40, W)
-        y = rnd.uniform(560, 604)
-        if y < float(np.interp(x, dx, dy)) + 40:
-            continue
-        hh = rnd.uniform(9, 15)
-        trees.append([(x - hh * 0.4, y), (x, y - hh), (x + hh * 0.4, y)])
-    sc.add(trees, p["ledge_tree"])
+    fx_ = np.linspace(FACE_X - 30, W + 20, 260)
+    base_y = 592 - 20 * np.exp(-((fx_ - (FACE_X + 260)) / 60.0) ** 2) - 26 * np.exp(-((fx_ - (FACE_X + 520)) / 70.0) ** 2)
+    tips = []
+    xx = FACE_X - 30
+    while xx < W + 20:
+        w_ = rnd.uniform(7, 11)
+        hh = rnd.uniform(10, 18)
+        yb = float(np.interp(xx, fx_, base_y))
+        tips += [(xx, yb), (xx + w_ / 2, yb - hh), (xx + w_, yb)]
+        xx += w_ * rnd.uniform(0.7, 1.0)
+    sc.add(tips + [(W + 20, 640.0), (FACE_X - 30, 640.0)], p["ledge_tree"], sh=1.2)
     if night:
         # hikers' headlamps on the cables up the shoulder
         lamps = []
