@@ -202,14 +202,14 @@ def build(mode, W, H):
     for (xa, xb, w) in [(SX - 40, 700, 30), (SX - 20, 860, 26), (SX + 60, 1180, 34), (SX + 120, 1330, 30)]:
         ya = top(xa) + 50
         s.p(g.path([(xa, ya), (xb + w, 650), (xb - w, 650)]), P.ink("rock", 2 if xb < SX else 3))
-    # snow lying in the lee gullies: drifts climbing from the apron, wide at the foot, blunt tops (never floating)
-    for (xb, w, yt, k) in [(690, 130, 596, 1), (860, 110, 584, 1), (1160, 150, 570, 2), (1320, 130, 590, 2), (1450, 100, 604, 1)]:
-        xt = xb + (SX - xb) * 0.12
-        s.p(g.path([(xb - w / 2, 660), (xt - 22, yt + 12), (xt - 6, yt), (xt + 14, yt + 4), (xt + 26, yt + 16), (xb + w / 2, 660)]),
-            P.ink("snow", k))
-    # the lower apron: old drift snow lying flat along the foot
-    s.p(g.path([(240, 690)] + [(x, 640 - 18 * math.sin(x / 90.0) + 0.02 * abs(x - 900)) for x in range(300, 1620, 30)]
-               + [(1620, 760), (240, 760)]), P.ink("snow", 1))
+    # the lower apron: old drift snow lying along the foot, rising in low rounded fans into the gully mouths
+    # (drifts drawn as separate tongues read as white arches with rock pillars between them)
+    fans = [(700, 26, 70), (860, 38, 60), (1170, 44, 80), (1330, 28, 70)]
+
+    def apron(x):
+        return (640 - 7 * math.sin(x / 130.0) + 0.02 * abs(x - 900)
+                - sum(hh * math.exp(-((x - c) / w) ** 2) for c, hh, w in fans))
+    s.p(g.path([(240, 690)] + [(x, apron(x)) for x in range(300, 1621, 8)] + [(1620, 760), (240, 760)]), P.ink("snow", 1))
     s.add("</g>")
     # Scott's cross on the summit (jarrah, dark), bigger than true so it reads
     cx = SX - 2
