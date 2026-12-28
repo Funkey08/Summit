@@ -367,7 +367,7 @@ def build(mode, W, H):
                 for q in range(int(fw * fr.uniform(0.2, 0.45) / 5)):
                     rw = fr.uniform(2.2, 3.2)
                     s.p(smooth_path([(hx - rw, y0_ + rw * 0.7), (hx - rw * 0.8, y0_ - rw * 0.2), (hx, y0_ - rw * 0.7),
-                                     (hx + rw * 0.8, y0_ - rw * 0.2), (hx + rw, y0_ + rw * 0.7)]), c["shore"])
+                                     (hx + rw * 0.8, y0_ - rw * 0.2), (hx + rw, y0_ + rw * 0.7)]), c["shore2"])
                     hx += rw * fr.uniform(1.5, 2.1)
             x += fw
         y1_ = y0_
