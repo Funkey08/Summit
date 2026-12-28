@@ -50,7 +50,7 @@ def day_style(tod="noon"):
         sky=[(226, 230, 222)] * 8, haze=(176, 196, 208), haze_amt=[0.0, 0.14, 0.26, 0.45], snow_haze=0.2,
         pal=P.style_pal(tod, **MATS),
         water=P.RAMPS[tod]["water_sea"][1], water_mix=0.86, water_dark=0.95, ripple=(214, 232, 230),
-        ripple_every=110, tod=tod,
+        ripple_every=1e9, tod=tod,      # no 1-px engine ripples; wind lanes drawn in extras
     )
 
 
@@ -209,6 +209,20 @@ def extras(style, mo):
         wl = float(np.median(shore[has])) if has.any() else H * 0.7
         lights = []
         win_lit = []
+        # harbour chop: a few wind lanes of 2-app-px dashes (the engine's 1-px ripples are off), own layer
+        lay = mo.layer(img)
+        ld = ImageDraw.Draw(lay)
+        chop = tuple(int(c) for c in P.RAMPS[tod]["water_sea"][2]) + (255,)
+        rch = np.random.default_rng(21)
+        for lane in range(6):
+            yy = 2 * int((wl + (H * 0.9 - wl) * (lane + 0.5) / 6) / 2)
+            for _ in range(int(5 + lane * 2)):
+                xx = 2 * int(rch.uniform(0, W) / 2)
+                ln = 2 * int(W * rch.uniform(0.01, 0.03) * (0.6 + lane * 0.15) / 2)
+                if wat[min(H - 1, yy), min(W - 1, xx)]:
+                    ld.rectangle([xx, yy, xx + ln - 1, yy + 3], fill=chop)
+        img = mo.mark("harbour-chop", lay, img, dict(kind="shimmer", period_s=3), depth="water")
+        dr = ImageDraw.Draw(img)
         # --- Mid-Levels: white/cream residential slabs climbing the slope to about half its height ---------
         d = np.nan_to_num(sc.dist, nan=1e9)
         h = np.nan_to_num(sc.h, nan=-1)
