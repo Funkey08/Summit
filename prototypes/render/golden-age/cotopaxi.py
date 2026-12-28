@@ -483,7 +483,7 @@ def foreground(s, c, H):
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
             continue
         items.append((y, x, h))
-        if len(items) >= 52:
+        if len(items) >= 46:
             break
     for y, x, h in sorted(items):
         u = r.random()
