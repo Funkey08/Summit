@@ -77,6 +77,105 @@ def far_shore(lab):
     return uniform_filter1d(top.astype(float), size=25, mode="nearest"), med
 
 
+def _vnoise(H, W, cell_y, cell_x, seed):
+    """2-D value noise (grid + bilinear, smoothstep), values 0..1, shape (H, W)."""
+    from scipy.ndimage import zoom
+    rng = np.random.default_rng(seed)
+    gy, gx = int(H / cell_y) + 3, int(W / cell_x) + 3
+    g = rng.random((gy, gx)).astype(np.float32)
+    z = zoom(g, (cell_y, cell_x), order=1)[:H, :W]
+    return z * z * (3 - 2 * z)
+
+
+def mountain_structure(img, sc, lab, tod, s):
+    """Cycle 2 (fault: 'the mid mountain is a broad flat forest, the snow cap one flat band'). Repaint at label
+    level, with inks read from the print (no new inks):
+    - forest: Douglas-fir / western hemlock STANDS (middle band: stands, never single trees): lit stands on the
+      sun side of each fall-line rib, shade stands in the hollows, dark gullies down the fall lines from the
+      summit (fan, converging up), all in the cedar ramp's three tones;
+    - snow: the ski area is snowy forest with white runs between (ref-1/2): frosted stands (the snow's shade ink)
+      in strips down the lower half of the cap, real runs left white (The Cut under the summit, Peak/Blueberry
+      runs on the dome), and a ragged frosted edge where forest spires rise into the snow.
+    Tones are box-voted afterwards so no shape falls under the grain."""
+    W, H = img.size
+    arr = np.asarray(img).copy()
+    terr = (lab >= 1) & (lab < T.WATER_L)
+    v = lab.astype(np.int32) - 1
+    mat = (v // T.NH) // 3
+    tone = (v // T.NH) % 3
+    hz = v % T.NH
+    d = np.nan_to_num(sc.dist, nan=1e12)
+    h = np.nan_to_num(sc.h, nan=0)
+    ink = {}
+    for m_ in (T.SNOW, T.FOREST):
+        for t in range(3):
+            for z in range(T.NH):
+                sel = terr & (mat == m_) & (tone == t) & (hz == z)
+                if sel.sum() > 40:
+                    ys, xs = np.nonzero(sel)
+                    vals, cnt = np.unique(arr[ys, xs, :3].reshape(-1, 3), axis=0, return_counts=True)
+                    ink[(m_, t, z)] = vals[cnt.argmax()]
+    sx = sc.summit_x * W
+    sy = float(np.argmax(terr[:, int(sx)])) if terr[:, int(sx)].any() else 0.25 * H
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dy = np.clip(yy - sy, 1, None)
+    Lf = 260 * s
+    xr = sx + (xx - sx) / (1 + dy / Lf)
+    xq = np.floor(xr / (2 * s)) * 2 * s                               # 2-px quantized: no 1-px combing
+    n1 = _vnoise(H, W, 26 * s, 40 * s, 7)                              # stand patches
+    nf = _vnoise(H, W, 60 * s, 14 * s, 9)                              # fall-line strips (tall cells)
+    # sample the strip noise in fan coordinates so strips follow the fall lines
+    xi = np.clip((xq - xq.min()).astype(np.int32), 0, W - 1)
+    yi = np.clip(yy.astype(np.int32), 0, H - 1)
+    strip = nf[yi, xi]
+    forest = terr & (mat == T.FOREST) & (d > 3000)
+    snow = terr & (mat == T.SNOW)
+    t2 = tone.copy()
+    # forest stands: lit on the ribs, shade in the hollows, dark gullies
+    near = np.abs(xx - sx) < (250 + 220 * n1) * s                    # the Grouse face only; ragged by stand noise
+    f_lit = forest & near & (strip > 0.62) & (n1 > 0.35)
+    f_sh = forest & near & ((strip < 0.30) | (n1 < 0.18))
+    t2[f_lit] = 2
+    t2[f_sh] = 0
+    rng = np.random.default_rng(12)
+    x = sx - 300 * s
+    while x < sx + 300 * s:
+        w = rng.uniform(2.6, 4.4) * s
+        d0 = rng.uniform(60, 140) * s
+        taper = np.clip((dy - d0) / (50 * s), 0, 1)              # gullies start as a point, never a flat bar
+        t2[forest & near & (np.abs(xr - x) < w * taper)] = 0
+        x += rng.uniform(30, 60) * s
+    # snow: frosted stands in the lower part of the cap, white runs between; ragged frosted edge
+    snow_line = 880.0
+    low_cap = snow & (h < snow_line + 260)
+    frost = low_cap & (strip > 0.55) & (n1 > 0.4) & (np.abs(xx - sx) < 380 * s)
+    runs = np.zeros_like(frost)
+    for off, wid, tilt in ((-30, 7, 0.10), (34, 6, -0.05), (95, 6, -0.22)):   # The Cut, Peak, Blueberry
+        runs |= np.abs(xx - (sx + off * s + (yy - sy) * tilt)) < wid * s
+    frost &= ~runs
+    t_snow_frost = np.full((H, W), -1, np.int16)
+    t_snow_frost[frost] = 0
+    # spires: forest pixels poke up into the snow edge in groups (ragged edge)
+    spire = snow & near & (h < snow_line + 70) & (_vnoise(H, W, 9 * s, 5 * s, 21) > 0.55) & ~runs
+    # box-vote the forest tones (grain)
+    from scipy import ndimage as ndi
+    k = max(3, int(5 * s))
+    votes = np.stack([ndi.uniform_filter(((t2 == q) & forest).astype(np.float32), k) for q in range(3)])
+    t2v = np.argmax(votes, axis=0)
+    fr = ndi.uniform_filter(frost.astype(np.float32), k) > 0.5
+    sp = ndi.uniform_filter(spire.astype(np.float32), k) > 0.5
+    for z in range(T.NH):
+        for q in range(3):
+            if (T.FOREST, q, z) in ink:
+                arr[forest & (t2v == q) & (hz == z)] = ink[(T.FOREST, q, z)]
+        if (T.SNOW, 0, z) in ink:
+            arr[snow & fr & (hz == z)] = ink[(T.SNOW, 0, z)]
+        if (T.FOREST, 1, z) in ink:
+            arr[snow & sp & (hz == z)] = ink[(T.FOREST, 1, z)]
+    from PIL import Image as _I
+    return _I.fromarray(arr)
+
+
 def slope_houses(img, sc, lab, tod, rng_seed=4, n=200):
     """The North Shore's lower slopes: two-storey timber houses among the conifers up to ~400 m, as small roofs
     (kit grain: >= 5 app px wide) in clusters along contour streets, thinning upward. Returns window points."""
@@ -110,22 +209,29 @@ def slope_houses(img, sc, lab, tod, rng_seed=4, n=200):
     pick = rng.random(len(ys)) < p * min(1.0, n * 6 / max(1, len(ys)))
     idx = np.nonzero(pick)[0]
     rng.shuffle(idx)
-    taken = np.zeros((H // max(1, int(5 * s)) + 2, W // max(1, int(9 * s)) + 2), bool)
+    cy_, cx_ = max(1, int(9 * s)), max(1, int(30 * s))                # one cluster per cell (grain: groups)
+    taken = np.zeros((H // cy_ + 2, W // cx_ + 2), bool)
     cnt = 0
     for i in idx:
         y, x = ys[i], xs[i]
-        gy, gx = y // max(1, int(5 * s)), x // max(1, int(9 * s))
+        gy, gx = y // cy_, x // cx_
         if taken[gy, gx]:
             continue
         taken[gy, gx] = True
         w = (5.0 + 1.0 * (1 - hh[i] / 420.0)) * s
-        wh = 2.4 * s
-        lit_side = rng.random() < 0.85
-        dr.rectangle([x - w / 2, y - wh, x + w / 2, y], fill=walls[1] if lit_side else walls[0])
-        dr.polygon([(x - w / 2 - 0.6 * s, y - wh), (x, y - wh - 2.6 * s), (x + w / 2 + 0.6 * s, y - wh)],
-                   fill=roofs[int(rng.random() < 0.5)])
-        pts.append((x, y - wh * 0.5))
-        cnt += 1
+        wh = 3.0 * s
+        nh = int(rng.integers(2, 5))                                     # a cluster of 2-4 along one street
+        roof = roofs[int(rng.random() < 0.5)]
+        x0c = x - nh * (w + 1.0 * s) / 2
+        dr.rectangle([x0c - 1 * s, y - 0.5 * s, x0c + nh * (w + 1.0 * s), y + 1.5 * s], fill=walls[0])   # yard/foot
+        for j in range(nh):
+            xc = x0c + j * (w + 1.0 * s) + w / 2
+            yj = y - (j % 2) * 1.0 * s
+            dr.rectangle([xc - w / 2, yj - wh, xc + w / 2, yj], fill=walls[1])
+            dr.polygon([(xc - w / 2 - 0.6 * s, yj - wh), (xc, yj - wh - 2.8 * s), (xc + w / 2 + 0.6 * s, yj - wh)],
+                       fill=roof)
+            pts.append((xc, yj - wh * 0.5))
+        cnt += nh
         if cnt >= n:
             break
     return pts
@@ -417,6 +523,7 @@ def extras(style, mo):
         W, H = img.size
         s = grain.scale_of(img)
         shore, med = far_shore(lab)
+        img = mountain_structure(img, sc, lab, tod, s)
         img = ski_runs(img, sc, lab, tod, s)
         R = P.RAMPS[tod]
         # the lower slopes' Douglas-fir / redcedar stands along the waterfront (middle band: stands, 6-14 px trees),
