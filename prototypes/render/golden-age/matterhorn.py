@@ -146,8 +146,8 @@ def build(mode, W, H):
     gs = random.Random(5)
     for (y0, th) in [(sy + 105, 26), (sy + 170, 40), (sy + 250, 22), (sy + 300, 34)]:
         top, bot = [], []
-        for k in range(0, 9):
-            xx = sx - 360 + k * 85
+        for k in range(0, 14):  # c2: run the strata west over the Theodul shoulder too (it read as a flat tan ridge)
+            xx = sx - 360 - 5 * 85 + k * 85
             yy = y0 - (xx - sx) * 0.17
             top.append((xx, yy + gs.uniform(-3, 3)))
             bot.append((xx + 30, yy + th * gs.uniform(0.6, 1.2) - 30 * 0.17))
