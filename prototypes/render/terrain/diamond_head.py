@@ -35,7 +35,7 @@ LAND = dict(
     treeline=0, forest_slope=0,
     grass_slope=40, grass_below=600,                # green tuff flanks; steeper than 40 deg = rust rim cliffs
     grass_rock_below=135,                           # the rust band only under the rim (ref-2), green below
-    haze_km=[1.5, 3.2, 8.0], lake_tol=1.5, lake_max_m=12000, mode=7, min_area=500,
+    haze_km=[4.0, 8.0, 14.0], lake_tol=1.5, lake_max_m=12000, mode=7, min_area=500,   # the cone in one haze step
 )
 LAND = dict(LAND, tone_smooth=dict(k=0.012, mats=[T.ROCK]))
 
@@ -147,7 +147,9 @@ def still_towers(img, sc, lab, ss, st, shore):
     pal = st["towers"]
     rng = np.random.default_rng(4)
     # (x0 frac, width frac, height px at 1280x820, colour idx): Kuhio towers stepping down toward the cone
-    towers = [(-0.01, 0.075, 470, 0), (0.07, 0.06, 395, 1), (0.135, 0.07, 330, 2), (0.21, 0.055, 262, 0),
+    # Kuhio towers stepping down toward the cone; the tallest kept just under the title box (y < 0.30 H: STYLE
+    # sec. 1), still taller than the cone as from the beach (Marriott ~95 m at 0.75 km)
+    towers = [(-0.01, 0.075, 372, 0), (0.07, 0.06, 336, 1), (0.135, 0.07, 300, 2), (0.21, 0.055, 252, 0),
               (0.27, 0.05, 214, 3), (0.325, 0.04, 160, 1)]
     # Gold Coast condos under the seaward shoulder (2.8 km: 25-45 m -> 20-40 px with the cone ~300 px)
     condos = [(0.80, 0.03, 30, 0), (0.835, 0.025, 40, 1), (0.866, 0.022, 26, 3), (0.894, 0.03, 34, 2),
@@ -167,13 +169,11 @@ def still_towers(img, sc, lab, ss, st, shore):
             dr.rectangle([x1 - sw, yb - hh, x1, yb], fill=sh)             # sun from the right-south: west face lit
             pr = int((x1 - x0) * 0.3)
             dr.rectangle([x0 + pr, yb - hh - 7 * k, x1 - pr, yb - hh], fill=sh)
-            # balcony bands: one darker line per ~3 floors (floor ~3.1 m)
+            # balcony bands: one 2-px band per ~3 floors in the shade face's own ink (no extra inks, no hairlines)
             fl = max(3.0 * k, hp * k / max(6, hp / 10))
             y = yb - hh + fl
-            band = _shade(col, 0.88 if not night else 0.8)
-            while y < yb - 2 * k:
-                dr.rectangle([x0 + 1, y, x1 - sw - 1, y + max(1, 0.9 * k)], fill=band)
-                dr.rectangle([x1 - sw + 1, y, x1 - 1, y + max(1, 0.9 * k)], fill=_shade(sh, 0.9))
+            while y < yb - 3 * k:
+                dr.rectangle([x0 + 1, y, x1 - sw - 1, y + 2 * k], fill=sh)
                 y += fl
             out.append((x0, x1, yb - hh, yb, fl))
     return out
@@ -258,7 +258,7 @@ def surf_lines(img, lab, shore, st, k):
         bot = top + (5 + 3 * i) * k + 1.5 * k * np.sin(xs / (53 * k) + 2 * i)
         dr.polygon([(float(a), float(b)) for a, b in zip(xs, top)] + [(float(a), float(b)) for a, b in zip(xs[::-1], bot[::-1])],
                    fill=col)
-    for row, (dy, n, lw) in enumerate([(6, 5, 1.0), (16, 4, 1.4), (34, 3, 2.0), (64, 3, 2.6)]):
+    for row, (dy, n, lw) in enumerate([(6, 5, 2.0), (16, 4, 2.0), (34, 3, 2.4), (64, 3, 2.8)]):
         for _ in range(n):
             x0 = rng.uniform(0.0, 0.95) * W
             ln = rng.uniform(30, 110) * k * (1 + row * 0.3)
@@ -335,7 +335,7 @@ def near_palm_cluster(img, st, k, ysand):
     W, H = img.size
     dr = ImageDraw.Draw(img)
     # two big leaning coconut palms on the left beach and one on the right edge, crossing the towers' feet
-    palm(dr, 0.06 * W, ysand + 40 * k, 560 * k, 0.32, st["trunk"], st["frond"], st["frond_dark"], k, 1)
+    palm(dr, 0.06 * W, ysand + 40 * k, 470 * k, 0.32, st["trunk"], st["frond"], st["frond_dark"], k, 1)
     palm(dr, 0.155 * W, ysand + 26 * k, 420 * k, 0.22, st["trunk"], st["frond_dark"], st["frond"], k, 2)
     palm(dr, 0.985 * W, ysand + 34 * k, 440 * k, -0.18, st["trunk"], st["frond"], st["frond_dark"], k, 3)
 
@@ -384,7 +384,7 @@ def clouds(img, sc, lab, st, k):
     rng = np.random.default_rng(17)
     lit, shade = st["cloud"]
     sky = lab >= T.SKY0
-    for cx, cy, w in [(0.18, 0.24, 0.13), (0.52, 0.31, 0.1), (0.9, 0.27, 0.12), (0.72, 0.16, 0.07)]:
+    for cx, cy, w in [(0.40, 0.335, 0.09), (0.55, 0.30, 0.1), (0.9, 0.27, 0.12), (0.72, 0.16, 0.07)]:
         x0, yb, ww = cx * W, cy * H, w * W
         lobes = []
         x = x0 - ww / 2
@@ -470,7 +470,7 @@ def extras_for(st, mo=None):
                 for _ in range(60):
                     x = rng.uniform(0.0, 0.36) * W
                     y = med + rng.uniform(2, 80) * k
-                    dr.rectangle([x, y, x + rng.uniform(4, 16) * k, y + max(1, k)], fill=(214, 168, 112))
+                    dr.rectangle([x, y, x + rng.uniform(6, 18) * k, y + 2 * k], fill=(214, 168, 112))
             img = mark("street_glow", glow, img, dict(kind="shimmer", period_s=4), "water")
             img = mark("lighthouse", lambda L: lighthouse(L, shore, st, k), img, dict(kind="blink", period_s=10),
                        "hero")
