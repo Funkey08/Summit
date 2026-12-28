@@ -378,7 +378,7 @@ def build(mode, W, H):
     # a Maasai herder in a red shuka with his cattle beside the boma; at night a fire glows inside the hedge
     if mk == "night":
         with galib.mark(s, "boma-fire", "lights"):  # c2: stepped crisp rings (no soft glow)
-            galib.glow(s, bx - 5, byy - 4, 42, "#ffb85a", 0.4, steps=3)
+            galib.glow(s, bx - 5, byy - 4, 30, "#ffb85a", 0.36, steps=3)
             s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
     else:
         shuka = dict(noon="#c8302a", dawn="#b8403a")[mk]

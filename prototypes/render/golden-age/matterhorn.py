@@ -176,9 +176,8 @@ def build(mode, W, H):
         s.rect(hx - 6, hy - 6, 12, 7, c["hut"])
     if c["hutwin"]:
         with galib.mark(s, "hornli-hut-light", "lights"):
-            galib.glow(s, hx, hy - 3, 15, c["hutwin"], 0.5, steps=2)
-            s.rect(hx - 5, hy - 5, 3, 3, c["hutwin"])
-            s.rect(hx + 1, hy - 5, 3, 3, c["hutwin"])
+            # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
+            s.rect(hx - 4.5, hy - 5, 9, 3, c["hutwin"])
 
     # ---- near ground (layer 3): the Riffelhorn crag (left) and the turf slope (right)
     near = PEAK["layers"][3]["ridge"]
@@ -266,7 +265,8 @@ def build(mode, W, H):
     s.p(f"M{cx_ - 4},{gy + 4} L{cx_ - 4},{gy - 12} Q{cx_},{gy - 17} {cx_ + 4},{gy - 12} L{cx_ + 4},{gy + 4} Z", roof_)
     if lit_win:
         with galib.mark(s, "chapel-light", "lights"):
-            galib.glow(s, cx_, gy - 14, 17, win, 0.36, steps=2)
+            galib.glow(s, cx_, gy - 14, 13, win, 0.3, steps=2)
+            s.rect(cx_ - 2.5, gy - 19, 5, 8, win)   # the lit window the glow belongs to
     # Swiss flag on a pole: a square red flag with the white cross
     fx_ = 420
     fgy = shore_y - 34
