@@ -381,6 +381,11 @@ def build(mode, W, H):
     s.p(smooth_path([(1060, 1000), (1180, 930), (1300, 895), (1610, 880)], close=False) + f" L1610,{H + 10} L1060,{H + 10} Z", Tf[2])
     s.p(smooth_path([(1075, 949), (1140, 907), (1210, 877), (1280, 855), (1360, 844), (1360, 850), (1280, 861), (1210, 883),
                      (1140, 913), (1077, 954)]), Tf[0] if not night else K["alp"][2])
+    # c2: crayon grain and a sedge lip on the knoll (its upper slope read as an empty olive field)
+    _rkp = smooth_path(rk, close=False) + f" L1610,{H + 10} L1010,{H + 10} Z"
+    kp.crayon(s, _rkp, (1010, 836, 1610, H + 10), Tf[0] if not night else K["alp"][2], 852, step=11, ln=(14, 26), slope=-0.28,
+              density=0.6)
+    kp.sedge_row(s, 1030, 1400, lambda x: rshore(x) + 1, Tf, 853, L, step=(12, 22), h=(6, 10))
     lk = [(-10, 838), (50, 844), (110, 858), (170, 876), (230, 892), (300, 905)]
     lshore = lambda x: interp(lk, x) if x < 300 else interp(shore, x)
     s.p(smooth_path(lk, close=False) + f" L300,{H + 10} L-10,{H + 10} Z", Tf[1])
