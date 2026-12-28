@@ -216,6 +216,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(250, 430, 90, n=90), p["sky0"])
+        sc.add(circle(250, 430, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(250, 430, 33, n=60), p["sun"])
     else:
         sc.add(circle(1060, 120, 44), p["sun"], sh=3.5)
         sc.add(circle(1060, 120, 30), p["sun2"], sh=1.5)
@@ -380,7 +384,7 @@ def build(p, night):
 DAWN = dict(NOON, sky0="#f6d2a8", sky1="#e8b3a6", sky2="#a6a3c9", sun="#fff0cf", sun2="#ffd99a",
             cloud="#fde6d2", cloud2="#efcabf", range1="#b9a9c3", range2="#9d95b6",
             fuji="#5b5f8f", fuji_shade="#4a4c7c", snow="#ffe2cc", snow_shade="#e6b9b6",
-            lake="#a99fc4", lake2="#c2b2cf", refl="#8f88b4", refl_snow="#d6bccc", shadow=(40, 26, 56))
+            lake="#a99fc4", lake2="#c2b2cf", refl="#8f88b4", refl_snow="#d6bccc", shadow=(40, 26, 56), dawn=True)
 
 
 def main():

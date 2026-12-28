@@ -40,7 +40,7 @@ DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a", cloud="#ffe6d8", cloud2="#f0cdc4",
     far="#c7b8c8", far_snow="#fbe0cf", rest="#cfb2b0", rest_sh="#b398a0",
     dome="#e2b9a0", dome_lit="#f2cfb4", dome_sh="#bf9a92", face="#a88690", streak="#8a6c7a",
-    canyon="#5c5f5a", granite="#dcc4b2", granite2="#c8ae9e", granite3="#b09888", shadow=(40, 22, 48))
+    canyon="#5c5f5a", granite="#dcc4b2", granite2="#c8ae9e", granite3="#b09888", shadow=(40, 22, 48), dawn=True)
 
 MOON = (1150.0, 92.0)
 FACE_X = 640.0
@@ -118,6 +118,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(120, 470, 90, n=90), p["sky0"])
+        sc.add(circle(120, 470, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(120, 470, 33, n=60), p["sun"])
     else:
         sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
         sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)

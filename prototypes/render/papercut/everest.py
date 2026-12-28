@@ -48,7 +48,7 @@ DAWN = dict(NOON, sky0="#f6d7b8", sky1="#d8b1c0", sky2="#9c9fcc", sun="#fff0cf",
             plume="#fde6d6", yband="#b98d6e",
             nup="#f8dccd", nup_shade="#e2bcb8", nup_snow="#ffe9d9", nup2="#e4c4c4", nup2_sh="#c9a6b1",
             nup3="#b9a3b6", nup3_sh="#9a87a0", glacier="#9a8a86", moraine="#80706c", hill="#8a7064", rock="#584a4a",
-            rock2="#463b3d", lodge="#e0cbb8", shadow=(40, 22, 48))
+            rock2="#463b3d", lodge="#e0cbb8", shadow=(40, 22, 48), dawn=True)
 
 
 def snow_on(sc, xs, top, depth, col, sh=2.0):
@@ -174,6 +174,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(90, 500, 90, n=90), p["sky0"])
+        sc.add(circle(90, 500, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(90, 500, 33, n=60), p["sun"])
     else:
         sc.add(circle(1196, 84, 34), p["sun"], sh=3.5)
         sc.add(circle(1196, 84, 23), p["sun2"], sh=1.5)

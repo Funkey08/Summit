@@ -45,7 +45,7 @@ DAWN = dict(NOON,
     cliff="#b39a9e", cliff_lit="#c9aea8", cliff_sh="#957f8c", slope="#7a6f5c", slope2="#685e50", lion="#8a7a66",
     lion_rock="#b8a29c", lion_sh="#76675a", pine="#4f5444",
     cloud="#ffe9db", cloud_sh="#ecc9c6", sea_far="#6f78a8", sea_mid="#8a8fb8", sea_near="#a7a5c4", cap="#fbe6dc",
-    city="#f2dccc", sand="#f0d6b6", sand2="#e6c8a6", wet="#c9a690", shadow=(40, 22, 48))
+    city="#f2dccc", sand="#f0d6b6", sand2="#e6c8a6", wet="#c9a690", shadow=(40, 22, 48), dawn=True)
 
 SEA = 586.0     # horizon / waterline under the city
 PLAT = 318.0    # the table's level skyline
@@ -130,6 +130,10 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        sc.add(circle(1150, 380, 90, n=90), p["sky0"])
+        sc.add(circle(1150, 380, 46, n=72), p["sun2"], sh=2)
+        sc.add(circle(1150, 380, 33, n=60), p["sun"])
     else:
         sc.add(circle(1180, 96, 32), p["sun"], sh=3.5)
         sc.add(circle(1180, 96, 21), p["sun2"], sh=1.5)
