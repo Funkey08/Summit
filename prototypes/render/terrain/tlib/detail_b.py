@@ -59,7 +59,7 @@ def larch(dr, x, yb, h, ramp, sun="left", rng=None, s=1.0, trunk=(70, 52, 40)):
             pts = [(x, yc - th * 0.55), (x + side * ww * 0.55, yc - th * 0.2), (x + side * ww, yc + droop * 0.6),
                    (x + side * ww * 0.7, yc + droop * 0.35), (x + side * ww * 0.35, yc + droop * 0.55), (x, yc + th * 0.2)]
             _poly(dr, pts, col)
-            if side == -L and t > 0.15:                  # lit upper edge of the sun-side branch mass
+            if side == -L and t > 0.15 and h > 30 * s:   # lit upper edge of the sun-side branch mass
                 _poly(dr, [(x + side * tw, yc - th * 0.5), (x + side * ww * 0.55, yc - th * 0.18),
                            (x + side * ww * 0.8, yc + droop * 0.25), (x + side * ww * 0.45, yc - th * 0.02)], lit)
     # ragged leader
@@ -282,7 +282,7 @@ def chalet(img, x, base, w, inks, sun="left", night=False, lit=0.7, rng=None, fl
         rows = storeys
         for r in range(rows):
             cy = yt + h_wood * (r + 0.55) / (rows + 0.25)
-            for face, (a, b), n in ((0, (xf0, xf1), 2), (1, (xs0, xs1), 1)):
+            for face, (a, b), n in ((0, (xf0, xf1), 2 if w > 36 * s else 1), (1, (xs0, xs1), 1 if w > 36 * s else 0)):
                 for i in range(n):
                     cx = a + (b - a) * (i + 0.5) / n
                     if face == 1:
@@ -337,7 +337,10 @@ def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shr
         p = 3 * s / sp
         for xx in row[rng.random(len(row)) < p]:
             nz = noise[y, xx]
-            if nz < 0.66:                                # clumps only: bare runs between patches
+            mid_row = th < 12 * s
+            if nz < 0.66:                                # clumps with bare runs between them
+                continue
+            if mid_row and rng.random() < 0.5:           # middle rows: half as many (check.py carpet)
                 continue
             g = tuple(int(c) for c in src[y, xx])
             far = th < 7 * s
@@ -345,6 +348,15 @@ def turf_texture(img, mask, ramp, y0, y1, seed=3, density=1.0, flowers=None, shr
             rp = [_mix(g, ramp[0], kd), _mix(g, ramp[1], 0.35), _mix(g, ramp[2], kl)]
             if th < 7 * s:                               # far: no marks (tiny lenses read as carpet, check.py)
                 continue
+            if False:                                    # (tried: middle terraces/hummocks read as brush streaks)
+                hw = th * rng.uniform(3.0, 5.5)
+                hh = th * rng.uniform(0.22, 0.32)
+                dr.ellipse([xx - hw, y - hh, xx + hw, y + hh * 0.5], fill=rp[0])
+                o = -hw * 0.25 if sun == "left" else hw * 0.25
+                dr.ellipse([xx + o - hw * 0.7, y - hh * 1.05, xx + o + hw * 0.6, y - hh * 0.1], fill=rp[2])
+                out += 1
+                continue
+            if False:
                 hw = th * rng.uniform(0.9, 1.4)
                 dr.ellipse([xx - hw, y - th * 0.45, xx + hw, y + th * 0.1], fill=rp[0])
                 dr.ellipse([xx - hw * 0.8, y - th * 0.5, xx + hw * 0.3, y - th * 0.15], fill=rp[2])

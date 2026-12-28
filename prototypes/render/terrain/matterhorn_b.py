@@ -170,6 +170,8 @@ def turf_life(img, lab, R, tod, s, seed=31):
     turf_all = (lab >= g0) & (lab < g0 + 3 * T.NH)
     tm = ndi.binary_erosion(turf_all, iterations=int(2 * s))
     tm[: int(0.63 * H)] = False
+    if pmask.any():                                       # keep the walkers' path clear of tufts
+        tm &= ~ndi.binary_dilation(pmask, iterations=int(4 * s))
     D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.6, flowers=B["flowers"] or None,
                    shrubs=B["shrub"], sun=SUN)
     dr = ImageDraw.Draw(img)
@@ -258,10 +260,11 @@ def extras(style, mo):
         # knoll turf: tufts + alpenrose growing with nearness (photo: Riffelalp meadows), below the crest
         from PIL import Image as _I
         km = _I.new("L", (W, H), 0)
-        ImageDraw.Draw(km).polygon([(p[0], p[1] + 10 * s) for p in pts], fill=255)
+        ImageDraw.Draw(km).polygon([(p[0], p[1] + 40 * s) for p in pts], fill=255)
         kmask = np.asarray(km) > 0
+        kmask[int(0.915 * H):] = False                 # the foot stays calm (check.py foot_edge)
         kturf = [P.mix(c, body, 0.45) for c in B["turf"]]
-        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.5,
+        D.turf_texture(img, kmask, kturf, top(0.8 * W), H, seed=17, density=0.38,
                        flowers=B["flowers"][1:2] or None, shrubs=[P.mix(c, body, 0.3) for c in B["shrub"]], sun=SUN)
         # trees from the photos: a ragged stand of larch (light, drooping tiers) and Arolla (dark clump crowns)
         # behind the hamlet, sized by nearness (lower foot = nearer = taller), one larch in front
@@ -380,14 +383,10 @@ def extras(style, mo):
         img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], tufts=False)
         rk = R["rock_granite"]
         dr = ImageDraw.Draw(img)
-        for i, (x, w) in enumerate([(0.07, 54), (0.125, 26), (0.30, 18), (0.505, 30)]):
+        for i, (x, w) in enumerate([(0.07, 54), (0.125, 26)]):
             D.boulder(dr, x * W, H * 0.99, w * s, B["boulder"], SUN, rng=np.random.default_rng(40 + i), s=s,
-                      lichen=B["lichen"], seat=B["seat"], grass=[P.mix(c, style["bank"], 0.5) for c in B["turf"]])
-        # bank tufts: dark sedge with a lit blade or two (near = biggest marks in the picture, quiet inks)
-        bmask = np.zeros((H, W), bool)
-        bmask[int(0.965 * H):, :] = True
-        bramp = [P.mix(c, style["bank"], 0.62) for c in B["turf"]]
-        D.turf_texture(img, bmask, bramp, 0.94 * H, 1.06 * H, seed=23, density=0.12)
+                      lichen=B["lichen"], seat=B["seat"], grass=None)
+        # (bank tufts dropped: the foot under the plan line stays calm, check.py foot_edge <= 0.08)
         lay = mo.layer(img)
         lay = MH.cottongrass(lay, dict(tuft=tuple(style["tuft"]) + (255,), heads=tuple(style["heads"]) + (255,)), seed=21)
         img = mo.mark("cottongrass", lay, img, dict(kind="sway", period_s=3, amp_px=1), depth="foreground")
