@@ -227,6 +227,8 @@ def render(mode, out, OW, OH):
     pb = [hz - 14, hz + 18, hz + 58, hz + 110]
     for i, c in enumerate(P['plain']):
         a1, p1, a2, p2 = 2 + 3 * i, 150 + 70 * i, 1.5 + i, 47 + 9 * i
+        if i == 0:  # (cycle 5) a wandering near edge so the far blue savanna strip is not a ruled band
+            a1, p1, a2, p2 = 6, 97, 3, 41
         edge = [(x, pb[i] + a1 * math.sin(x / p1 + i * 1.7) + a2 * math.sin(x / p2 + i)) for x in range(-20, 1340, 20)]
         spoly(cv, [(-20, H + 10)] + edge + [(1320, H + 10)], c)
     # break the bands: darker grass swales and pale dry pans as soft patches of different sizes, a few per band
