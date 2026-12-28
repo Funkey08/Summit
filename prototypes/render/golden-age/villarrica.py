@@ -62,6 +62,9 @@ OVER = {
     "night": dict(light="right", sand=["#2c2c54", "#222248", "#1a1a3c"]),
     "dawn": dict(sand=["#6a5a6a", "#4e4258", "#383046"]),
 }
+# dawn: the land keeps its own hues pushed toward the rose light (one value step apart from the purple sky)
+for _k in ("meadow", "conifer", "hill", "rock"):
+    OVER["dawn"][_k] = [g.mix(c, "#8a5a8a", 0.38) for c in OVER["noon"][_k]]
 
 
 def crown_edge(x0, x1, base, seed, r=(16, 30), hump=(0.5, 0.9)):
@@ -284,8 +287,7 @@ def build(mode, W, H):
                 lights.append((wx + 4, wy + 4))
             elif not night and k % 2 == 0:
                 s.rect(wx, wy, 8, 8, P.ink("wall", 3))
-    for (x, h, sd) in [(1222, 70, 4), (560, 76, 5), (640, 64, 6), (1090, 70, 7)]:
-        g.tree(s, P, "coigue", x, SHORE + 4, h, seed=sd, step=1)
+    # (c4 polish: single coigüe crowns on the shore read as bitten lollipops; the canopy band carries the coigüe)
 
     # ---- the bay: mirror of the cone and sky, a broken waterline, glints by day
     g.lake(s, P, SHORE + 4, H=NEAR + 20, mirror_from=mk, tint_alpha=0.62 if not night else 0.5)
@@ -310,7 +312,7 @@ def build(mode, W, H):
     stripe = "#2a5aa0" if not night else g.mix("#2a5aa0", "#1a1e52", 0.6)
     for k, (bx, by, bw, sail) in enumerate([(690, 800, 64, False), (770, 798, 56, True), (880, 790, 70, False),
                                             (980, 780, 58, True), (1080, 772, 66, False), (1190, 764, 54, True),
-                                            (460, 836, 60, False)]):
+                                            (480, 886, 56, False)]):
         with g.mark(s, f"boat-{k}", "boats"):
             s.p(g.path([(bx - bw / 2, by - bw * 0.16), (bx + bw / 2, by - bw * 0.2), (bx + bw * 0.4, by), (bx - bw * 0.42, by)]), hull_w)
             s.rect(bx - bw * 0.44, by - bw * 0.08, bw * 0.86, 3.2, stripe)
@@ -349,21 +351,35 @@ def build(mode, W, H):
                  pack=False, light=lt)
     # a pair of black-necked swans (marked: they glide)
     with g.mark(s, "swans", "animals"):
-        for (wx, wy, sc) in [(1290, 858, 1.0), (1350, 866, 0.9)]:
+        for (wx, wy, sc) in [(1290, 858, 1.1), (1356, 868, 0.95)]:
             body = P.ink("wall", 0) if not night else P.ink("wall", 1)
-            s.p(g.smooth_path([(wx - 22 * sc, wy), (wx - 18 * sc, wy - 10 * sc), (wx + 4 * sc, wy - 13 * sc),
-                               (wx + 18 * sc, wy - 6 * sc), (wx + 16 * sc, wy)]), body)
             neck = P.ink("rock", 3)
-            s.p(g.path([(wx + 8 * sc, wy - 9 * sc), (wx + 13 * sc, wy - 9 * sc), (wx + 15 * sc, wy - 32 * sc),
-                        (wx + 22 * sc, wy - 31 * sc), (wx + 22 * sc, wy - 27 * sc), (wx + 18 * sc, wy - 28 * sc), (wx + 15 * sc, wy - 9 * sc)]), neck)
-            s.p(g.path([(wx + 22 * sc, wy - 31 * sc), (wx + 28 * sc, wy - 29 * sc), (wx + 22 * sc, wy - 27 * sc)]), "#d04a3a" if not night else neck)
+            # the white body with a raised tail, the long black neck in one S-curved stroke, a red knob on the bill
+            s.p(g.smooth_path([(wx - 24 * sc, wy), (wx - 26 * sc, wy - 12 * sc), (wx - 12 * sc, wy - 10 * sc),
+                               (wx + 4 * sc, wy - 14 * sc), (wx + 16 * sc, wy - 8 * sc), (wx + 18 * sc, wy)]), body)
+            s.add(f'<path d="M{wx + 10 * sc:.1f},{wy - 10 * sc:.1f} C{wx + 20 * sc:.1f},{wy - 20 * sc:.1f} '
+                  f'{wx + 8 * sc:.1f},{wy - 34 * sc:.1f} {wx + 16 * sc:.1f},{wy - 40 * sc:.1f}" stroke="{neck}" '
+                  f'stroke-width="{6.4 * sc:.1f}" stroke-linecap="round" fill="none"/>')
+            s.p(g.path([(wx + 16 * sc, wy - 43 * sc), (wx + 26 * sc, wy - 39 * sc), (wx + 16 * sc, wy - 37 * sc)]), neck)
+            if not night:
+                s.circle(wx + 19 * sc, wy - 42 * sc, 2.6 * sc, "#d04a3a")
 
     # ---- the near shore: black volcanic sand, grass above it, rushes at the waterline
     beach = [(x, NEAR + 6 * math.sin(x / 80.0) - 0.02 * x) for x in range(-20, 1641, 20)]
     s.p(g.path(beach + [(1640, 1040), (-20, 1040)]), P.ink("sand", 1))
     s.p(g.path([(x, y + 10) for x, y in beach] + [(1640, 1040), (-20, 1040)]), P.ink("sand", 2))
-    grass = [(x, 958 + 14 * math.sin(x / 130.0)) for x in range(-20, 1641, 20)]
-    s.p(g.smooth_path(grass + [(1640, 1040), (-20, 1040)]), P.ink("meadow", 2))
+    grass = [(x, 934 + 12 * math.sin(x / 130.0) + 0.012 * x) for x in range(-20, 1641, 20)]
+    s.p(g.smooth_path(grass + [(1640, 1040), (-20, 1040)]), P.ink("meadow", 1))
+    s.p(g.smooth_path([(x, y + 22 + 6 * math.sin(x / 61.0)) for x, y in grass] + [(1640, 1040), (-20, 1040)]),
+        P.ink("meadow", 2))
+    # a sunbather under a blue beach umbrella on the grass (ref-1)
+    if mode == "noon":
+        ux, uy = 520, 990
+        s.rect(ux - 1.8, uy - 64, 3.6, 64, P.ink("stone", 2))
+        s.p(f"M{ux - 44},{uy - 56} Q{ux},{uy - 92} {ux + 44},{uy - 56} Z", P["flag_blue"])
+        s.p(f"M{ux},{uy - 74} Q{ux + 26},{uy - 70} {ux + 44},{uy - 56} L{ux},{uy - 56} Z", P.ink("water", 2))
+        s.p(g.path([(ux - 30, uy), (ux - 26, uy - 12), (ux + 6, uy - 12), (ux + 10, uy)]), "#c8302a")
+        s.circle(ux - 32, uy - 10, 6, P.ink("wall", 1))
     rr = random.Random(12)
     for cx in (520, 600, 900, 980, 1060):
         n = 6
@@ -375,7 +391,7 @@ def build(mode, W, H):
     # beached rowing boat
     with g.mark(s, "rowboat", "boats"):
         rx, ry = 760, 930
-        s.p(g.path([(rx - 50, ry - 14), (rx + 50, ry - 16), (rx + 38, ry), (rx - 40, ry)]), "#2a7a8a" if not night else P.ink("water", 1))
+        s.p(g.path([(rx - 50, ry - 14), (rx + 50, ry - 16), (rx + 38, ry), (rx - 40, ry)]), P.ink("water", 2) if not night else P.ink("water", 1))
         s.p(g.path([(rx - 46, ry - 14), (rx + 46, ry - 16), (rx + 44, ry - 10), (rx - 44, ry - 9)]), P.ink("wood", 1))
     # the Chilote boathouse at the left
     chilote_house(s, P, 20, 920, 150, 92, lt, night, "#d8a838", lights)
