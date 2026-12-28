@@ -255,8 +255,8 @@ def boulder(dr, x, y, s, inks, rng, lit=-1, ground=None, kind="rock", tufts=None
         taper(dr, (x0, y0), (x1, y1), max(4.0, w * 0.025), 4.0, ramp[0])
     # lichen / moss accents
     if lichen and w > 36:
-        li = inks.ramp("lichen")
-        for _ in range(int(rng.integers(2, 5))):
+        li = [mix(c, ramp[1], 0.45) for c in inks.ramp("lichen")]     # lichen sits IN the stone, not on it
+        for _ in range(int(rng.integers(2, 4))):
             lx = cx + rng.uniform(-0.3, 0.3) * w
             ly = cy + rng.uniform(-0.25, 0.1) * h
             r = max(S_MIN / 2, w * rng.uniform(0.02, 0.04))

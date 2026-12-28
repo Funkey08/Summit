@@ -198,7 +198,7 @@ def extras(style):
         flat = terr & (mat == T.GRASS) & ~under_bank & (slope < 14) & (dist > 70) & (dist < 500)
         ys, xs = np.nonzero(flat)
         if len(ys):
-            pick = rng.choice(len(ys), min(3, len(ys)), replace=False)
+            pick = rng.choice(len(ys), min(2, len(ys)), replace=False)
             for j in pick:
                 cy, cx = ys[j], xs[j]
                 near = np.nonzero((np.abs(xs - cx) < 150) & (np.abs(ys - cy) < 50))[0]
