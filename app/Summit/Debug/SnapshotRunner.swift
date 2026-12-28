@@ -100,6 +100,14 @@ enum SnapshotRunner {
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)
             }),
+            // The plan sheet with a word's slip of choices open (minutes at night, set off by day).
+            ("01g-plan-sheet-minutes", { m in m.snapshotTicketOpen = true; m.snapshotExpeditionMenu = "length" }),
+            ("01h-plan-sheet-setoff-day", { m in
+                m.snapshotTicketOpen = true
+                m.snapshotExpeditionMenu = "time"
+                m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning, season: .summer)
+            }),
             ("01e-expedition-day", { m in
                 m.selectPeak("matterhorn")
                 m.look = SceneLook(timeOfDay: .morning, season: .summer)

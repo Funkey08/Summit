@@ -49,6 +49,8 @@ struct ExpeditionView: View {
                                    startPoint: .top, endPoint: .bottom)
                         .frame(height: ticketOpen ? 190 : 110)
                         .frame(maxWidth: .infinity)
+                        // The open plan is a sheet of paper: no wash under it.
+                        .opacity(ticketOpen ? 0 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     PlanTicket(darkInk: darkInk, open: $ticketOpen)
@@ -381,6 +383,8 @@ struct PlanTicket: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: Field?
+    /// The word of the open sentence whose slip of choices is showing.
+    @State private var word: PlanWord?
 
     enum Field: Hashable { case toggle, task }
 
@@ -406,7 +410,12 @@ struct PlanTicket: View {
         .onChange(of: focus) { _, f in
             if f != nil, !open { setOpen(true) }
         }
-        .onExitCommand { if open { setOpen(false); focus = nil } }
+        .onExitCommand {
+            // Esc closes the open slip first, then folds the page.
+            if word != nil {
+                withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = nil }
+            } else if open { setOpen(false); focus = nil }
+        }
         .onAppear { if model.snapshotTicketOpen { open = true } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Climb ticket")
@@ -521,6 +530,33 @@ struct PlanTicket: View {
         .accessibilityLabel("Begin the climb")
     }
 
+    /// Begin on the open page: print ink on the paper, the accent arrow and rule.
+    private func beginButton(onPaper: Bool) -> some View {
+        Button {
+            model.openPermitForPlan()
+        } label: {
+            HStack(spacing: 7) {
+                Text("Begin")
+                    .font(Typo.body(15, .bold))
+                    .foregroundStyle(PlanSentenceSheet.ink)
+                Image(systemName: "arrow.right").font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(Palette.accent)
+            }
+            .padding(.vertical, 3)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Palette.accent).frame(height: 2)
+            }
+            .frame(height: Self.lineHeight)
+            .contentShape(Rectangle())
+            .fixedSize()
+        }
+        .buttonStyle(PressableStyle())
+        .keyboardShortcut(.defaultAction)
+        .disabled(model.planMountain == nil)
+        .help("Begin the climb (Return)")
+        .accessibilityLabel("Begin the climb")
+    }
+
     private func setOffText(_ m: Mountain?, _ f: PeakFacts?) -> String {
         guard let m, let f else { return "" }
         var parts = [f.setOff]
@@ -540,65 +576,227 @@ struct PlanTicket: View {
             .frame(width: Self.labelWidth, alignment: .leading)
     }
 
-    // Everything the plan holds in three printed rows on one label column: TASK (a ruled line)
-    // with Fold; FOR (printed numbers) and SEASON; SET OFF, the peak pager and Begin.
+    // Open: one sheet of paper laid on the poster's foot, holding the plan as ONE written
+    // sentence. No fields, no labels: the sentence's words are the controls (the task, the
+    // minutes, the peak, the set-off time, the season); clicking one opens a small slip of
+    // choices under the sentence. Begin and Fold close the page.
     private var settings: some View {
+        PlanSentenceSheet(word: $word, focus: $focus, fold: { setOpen(false) }, begin: AnyView(beginButton(onPaper: true)))
+            .onAppear {
+                if model.snapshotTicketOpen, let w = model.snapshotExpeditionMenu { word = PlanWord(rawValue: w) }
+            }
+    }
+}
+
+/// The words of the plan sentence that open a slip of choices.
+enum PlanWord: String { case length, peak, time, season }
+
+/// The plan as a sheet of paper with one written sentence on it ("Finish the problem set -
+/// 45 minutes on Mt. Fuji, setting off on the real schedule, in summer."). Clean paper, print
+/// ink, one accent; an offset shadow with no blur.
+struct PlanSentenceSheet: View {
+    @Binding var word: PlanWord?
+    var focus: FocusState<PlanTicket.Field?>.Binding
+    var fold: () -> Void
+    var begin: AnyView
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static var paper: Color { PosterTitle.cream }
+    static var ink: Color { PosterTitle.printInk }
+    /// Pencil grey for the quiet words (5.3:1 on the paper).
+    static let pencil = Color(hex: 0x6A645C)
+    static let width: CGFloat = 520
+    static let inset: CGFloat = 34
+    static let sentenceSize: CGFloat = 21
+    static let lineGap: CGFloat = 9
+
+    private var textWidth: CGFloat { Self.width - Self.inset * 2 }
+
+    var body: some View {
         @Bindable var model = model
         let m = model.planMountain
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 12) {
-                label("Task")
+        let facts = m.map { PeakFacts(mountain: $0, look: model.look) }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(kicker(m))
+                .kickerStyle(Self.pencil, size: 10)
+                .padding(.bottom, 14)
+                .accessibilityHidden(true)
+            // Line 1: the task, written on the page (a plain line, no box), held to its own
+            // width so the dash follows the last word.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 TextField("", text: $model.task,
-                          prompt: Text("Write the task you want to finish").foregroundStyle(dim))
+                          prompt: Text("Write the task you want to finish").foregroundStyle(Self.pencil))
                     .textFieldStyle(.plain)
-                    .font(Typo.body(14.5, .semibold))
-                    .foregroundStyle(fg)
-                    .focused($focus, equals: .task)
-                    .padding(.vertical, 3)
+                    .font(Typo.body(Self.sentenceSize, .semibold))
+                    .foregroundStyle(Self.ink)
+                    .focused(focus, equals: .task)
+                    .frame(width: taskWidth(model.task))
                     .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(focus == .task ? Palette.accent : fg.opacity(0.4))
-                            .frame(height: focus == .task ? 2 : 1)
-                            .animation(Motion.quick, value: focus == .task)
+                        // Only while writing: a quiet accent line under the words being typed.
+                        Rectangle().fill(Palette.accent)
+                            .frame(height: 2)
+                            .offset(y: 4)
+                            .opacity(focus.wrappedValue == .task ? 1 : 0)
                     }
-                    .frame(width: Self.taskWidth)
                     .accessibilityLabel("Today I'm working on")
-                Spacer(minLength: 12)
-                Button {
-                    setOpen(false)
-                } label: {
-                    toggleLabel.contentShape(Rectangle())
+                plain("\u{2014}")
+            }
+            .frame(width: textWidth, alignment: .leading)
+            .padding(.bottom, Self.lineGap)
+            // Line 2: "45 minutes on Mt. Fuji,"
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                wordButton(.length, "\(model.plan.minutes) minutes", label: "Length",
+                           value: "\(model.plan.minutes) minutes")
+                plain(" on ")
+                wordButton(.peak, m?.name ?? "a peak", label: "Peak", value: m?.name ?? "none")
+                plain(",")
+            }
+            .padding(.bottom, Self.lineGap)
+            // Line 3: "setting off on the real schedule, in summer."
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                plain("setting off ")
+                wordButton(.time, setOffPhrase(facts), label: "Set off", value: setOffPhrase(facts))
+                if let m, SeasonRule.applies(to: m) {
+                    plain(", in ")
+                    let s = model.look.shownSeason(for: m).lookLabel.lowercased()
+                    wordButton(.season, s, label: "Season", value: s)
+                }
+                plain(".")
+            }
+            if let word, let m {
+                slip(word, m)
+                    .padding(.top, 18)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
+            }
+            HStack(alignment: .center) {
+                Button(action: fold) {
+                    HStack(spacing: 5) {
+                        Text("Fold").font(Typo.body(12.5, .semibold))
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(Self.pencil)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
-                .focused($focus, equals: .toggle)
+                .focused(focus, equals: .toggle)
                 .accessibilityLabel("Climb settings")
                 .accessibilityHint("Hides the settings")
-                .help("Fold the settings")
+                .help("Fold the page (Esc)")
+                Spacer(minLength: 12)
+                begin
             }
-            HStack(alignment: .center, spacing: 12) {
-                label("For")
-                PrintedDurations(options: Durations.all, selection: Binding(
-                    get: { model.plan.minutes },
-                    set: { model.selectDuration($0) }
-                ), ink: fg, muted: dim)
-                if let m, SeasonRule.applies(to: m) {
-                    label("Season")
-                        .padding(.leading, 14)
-                    LookControls(mountain: m, look: $model.look, only: .season, printed: true,
-                                 printedInk: fg, printedMuted: dim)
+            .padding(.top, 22)
+        }
+        .padding(.horizontal, Self.inset)
+        .padding(.top, 26)
+        .padding(.bottom, 18)
+        .frame(width: Self.width, alignment: .leading)
+        .background {
+            // The sheet: flat paper with an offset print shadow (no blur).
+            ZStack {
+                Rectangle().fill(Color.black.opacity(0.24)).offset(x: 6, y: 6)
+                Rectangle().fill(Self.paper)
+            }
+        }
+        .animation(Motion.respecting(reduceMotion, Motion.quick), value: word)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Plan of the climb")
+    }
+
+    private func kicker(_ m: Mountain?) -> String {
+        // The page's date line, like a note's header.
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "EEEE d MMMM"
+        return "The plan  ·  \(f.string(from: Date()))"
+    }
+
+    /// The task's printed width (Avenir Next Demi Bold at the sentence size), held between the
+    /// prompt's width when empty and the line's room less the dash.
+    private func taskWidth(_ task: String) -> CGFloat {
+        let s = task.isEmpty ? "Write the task you want to finish" : task
+        guard let font = NSFont(name: "AvenirNext-DemiBold", size: Self.sentenceSize) else { return textWidth - 30 }
+        let w = (s as NSString).size(withAttributes: [.font: font]).width + 4
+        return min(max(w, 60), textWidth - 30)
+    }
+
+    private func setOffPhrase(_ f: PeakFacts?) -> String {
+        if model.look.timeOfDay == .real { return "on the real schedule" }
+        return "at \(f?.setOff ?? "")"
+    }
+
+    private func plain(_ s: String) -> some View {
+        Text(s)
+            .font(Typo.body(Self.sentenceSize, .regular))
+            .foregroundStyle(Self.ink)
+            .accessibilityHidden(true)
+    }
+
+    /// A word of the sentence that is also a control: set in print ink with a fine pencil rule
+    /// under it; the open word's rule turns accent.
+    private func wordButton(_ w: PlanWord, _ text: String, label: String, value: String) -> some View {
+        let on = word == w
+        return Button {
+            withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { word = on ? nil : w }
+        } label: {
+            Text(text)
+                .font(Typo.body(Self.sentenceSize, .semibold))
+                .foregroundStyle(Self.ink)
+                .lineLimit(1)
+                .padding(.bottom, 2)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(on ? Palette.accent : Self.pencil.opacity(0.55))
+                        .frame(height: on ? 2 : 1)
                 }
-            }
-            HStack(alignment: .center, spacing: 12) {
-                label("Set off")
-                if let m {
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .help("Change the \(label.lowercased())")
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityHint(on ? "Hides the choices" : "Shows the choices")
+    }
+
+    /// The slip of choices for the open word: a hairline, a pencil caption, then the choices
+    /// printed in ink (the chosen one ruled in accent).
+    @ViewBuilder
+    private func slip(_ w: PlanWord, _ m: Mountain) -> some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 10) {
+            Rectangle().fill(Self.pencil.opacity(0.28)).frame(width: textWidth, height: 1)
+            HStack(alignment: .center, spacing: 14) {
+                Text(slipCaption(w)).kickerStyle(Self.pencil, size: 9.5)
+                    .frame(width: 66, alignment: .leading)
+                switch w {
+                case .length:
+                    PrintedDurations(options: Durations.all, selection: Binding(
+                        get: { model.plan.minutes },
+                        set: { model.selectDuration($0) }
+                    ), ink: Self.ink, muted: Self.pencil)
+                case .peak:
+                    PeakStepper(onPaper: true, cream: false)
+                    Text("peaks of \(model.plan.minutes) minutes").font(Typo.body(12.5, .medium))
+                        .foregroundStyle(Self.pencil)
+                case .time:
                     LookControls(mountain: m, look: $model.look, only: .setOff, printed: true,
-                                 printedInk: fg, printedMuted: dim)
+                                 printedInk: Self.ink, printedMuted: Self.pencil)
+                case .season:
+                    LookControls(mountain: m, look: $model.look, only: .season, printed: true,
+                                 printedInk: Self.ink, printedMuted: Self.pencil)
                 }
-                Spacer(minLength: 14)
-                PeakStepper(onPaper: true, cream: !darkInk)
-                beginButton
-                    .padding(.leading, 8)
             }
+        }
+    }
+
+    private func slipCaption(_ w: PlanWord) -> String {
+        switch w {
+        case .length: "Minutes"
+        case .peak: "Peak"
+        case .time: "Set off"
+        case .season: "Season"
         }
     }
 }
