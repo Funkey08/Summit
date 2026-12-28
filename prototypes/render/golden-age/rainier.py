@@ -435,14 +435,14 @@ def build(mode, W, H):
     for y, kind, a_ in sorted(items, key=lambda q: q[0]):
         if kind == "rock":
             bx, bw, sd = a_
-            kp.rock(s, bx, y, bw, bw * 0.55, KP, sd, L, tufts=True, cracks=2 if bw > 40 else 1, shadow_ink=M[3])
+            kr.boulder(s, bx, y, bw, bw * 0.55, KP, sd, L, shadow_ink=M[3])
         elif kind == "flower":
             x, r, sd = a_
             sz = 22 + 26 * (y - 760) / 260
             if r < 0.45:
                 kr.lupine(s, x, y, sz, K["lupine"], M, sd, L)
             elif r < 0.75:
-                kr.paintbrush(s, x, y, sz * 0.9, K["brush"], M, sd, L)
+                kr.paintbrush(s, x, y, sz * 1.25, K["brush"], M, sd, L)
             else:
                 kr.lily_drift(s, x, y, 40 + sz, 8 + sz * 0.3, K["lily"], sd, n=6)
         elif kind == "lily":

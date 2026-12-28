@@ -208,6 +208,33 @@ def lily_drift(s, cx, cy, w, h, cols, seed, n=10):
 
 
 # ---------------------------------------------------------------- ground and life
+def boulder(s, x, y, w, h, K, seed, L=1, shadow_ink=None):
+    """kit_posters.rock without its one repeated crack slash (reviewers: 'same slash on every boulder'): each
+    boulder gets its own crack set: a forked crack, a bedding ledge with a lit lip, or a notch at the top edge."""
+    kp.rock(s, x, y, w, h, K, seed, L, tufts=True, cracks=0, shadow_ink=shadow_ink)
+    g = random.Random(seed * 7 + 3)
+    R = K["rock"]
+    kinds = g.sample(["fork", "ledge", "notch"], g.randint(1, 2))
+    for kind in kinds:
+        if kind == "fork":
+            cx, cy = x + g.uniform(-0.25, 0.2) * w, y - h * g.uniform(0.25, 0.4)
+            for ex, ey in ((cx + g.uniform(-0.18, -0.05) * w, y - h * g.uniform(0.72, 0.85)),
+                           (cx + g.uniform(0.05, 0.2) * w, y - h * g.uniform(0.65, 0.8)),
+                           (cx + g.uniform(-0.05, 0.08) * w, y - 2)):
+                s.p(path([(cx - 1.2, cy), (ex, ey), (cx + 1.4, cy + 0.6)]), R[3])
+        elif kind == "ledge":
+            ly = y - h * g.uniform(0.35, 0.5)
+            x0_, x1_ = x - w * g.uniform(0.3, 0.42), x + w * g.uniform(0.1, 0.3)
+            tl = g.uniform(-0.12, 0.05)
+            s.p(path([(x0_, ly), (x1_, ly + (x1_ - x0_) * tl), (x1_ - 3, ly + (x1_ - x0_) * tl + 2.4), (x0_ + 4, ly + 2.8)]), R[3])
+            s.p(path([(x0_ + 3, ly - 0.2), (x1_ - 2, ly + (x1_ - x0_) * tl - 0.2), (x1_ - 5, ly + (x1_ - x0_) * tl - 2.2),
+                      (x0_ + 6, ly - 2.0)]), R[0])
+        else:
+            nx = x + g.uniform(-0.15, 0.15) * w
+            ny = y - h * g.uniform(0.8, 0.92)
+            s.p(path([(nx - 4, ny), (nx + 1, ny + h * 0.22), (nx + 4, ny + 0.5)]), R[3])
+
+
 def bank_band(s, x0, x1, top_fn, y_bot, M, seed, L=1, calm=None):
     """Meadow bank: flat meadow ink, rolling swells with lit sun-side caps and a crayon grain along the slope.
     `calm(x, y)` -> True keeps a region plain (the poster's calm foot under the plan line)."""
