@@ -462,6 +462,11 @@ def build(mode, W, H):
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return BK[-1][1]
 
+    # a faint crayon grain on the park bank (low-contrast texture only: it lies under the calm foot)
+    import kit_posters as kp
+    _bk = smooth_path(BK, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z"
+    kp.crayon(s, _bk, (-10, 890, 1610, H + 10), {"noon": "#bb9552", "night": "#19173a", "dusk": "#96584a"}[mode], 451,
+              step=12, ln=(18, 34), wd=3.0, slope=-0.035, density=0.32)
     # reeds in the shallows (fine dark strokes), mostly at the two ends of the bank; a low stand mid-way
     kj.reeds(s, 1130, 1260, bank_y, J["reed"], J["reed2"], 31, h=(18, 40), step=(7, 15))
     kj.reeds(s, 560, 700, bank_y, J["reed"], J["reed2"], 32, h=(10, 20), step=(12, 26))
@@ -489,7 +494,7 @@ def build(mode, W, H):
         kj.rowboat(s, bx_, by_, bw, J["wood"], J["deep"], bx_, flip, rower=(J["coat"], J["hat"]), refl=c["lake_tint"])
         mclose(s)
     # the torii in the shallows with a broken reflection under each pillar
-    kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl=c["lake_tint"])
+    kj.torii(s, 730, 902, 92, J["verm"], J["deep"], Lj, refl={"noon": "#6a3a52", "night": "#24183a", "dusk": "#6a3a50"}[mode])
 
     # ---- lake-shore houses on the right bank (behind the maple): white plaster, dark timber, grey tile roofs
     HK = dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"])
@@ -497,7 +502,7 @@ def build(mode, W, H):
     kj.minka(s, 1290, bank_y(1290) + 20, 62, HK, 622, Lj, light=win)
 
     # ---- stone lantern on the bank's left corner (night: lit), seated with stones and grass
-    lx, ly = 186, 984
+    lx, ly = 262, 982
     if night:
         with galib.mark(s, "lantern-glow", "lights"):  # c2: stepped crisp rings (no soft glow)
             galib.glow(s, lx - 2, ly - 70, 50, "#ffc56a", 0.34, steps=3)

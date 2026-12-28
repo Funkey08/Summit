@@ -113,19 +113,24 @@ def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
         strands.append((top[0] + (ex - top[0]) * 0.5, top[1] + (ey - top[1]) * 0.5, ex, ey))
     shade, mid, light = [], [], []
     for (ax, ay, bx, by) in strands:
-        for q in range(40):
+        # blossom hangs in tight clusters along each strand (Yoshida's curtains), each cluster a mauve underside,
+        # mid-pink body and a light-pink sun-side top; sky between the clusters
+        for q in range(g.randint(5, 7)):
             t = g.random()
-            px = ax + (bx - ax) * t + g.gauss(0, h * 0.035)
-            py = ay + (by - ay) * t + g.gauss(0, h * 0.03)
-            r = h * g.uniform(0.012, 0.022)
-            d = _patch(px, py, r, g, n=g.randint(4, 6), flat=0.85)
-            u = g.random()
-            if py > ay + (by - ay) * t + h * 0.015 and u < 0.45:
-                shade.append(d)
-            elif (px - x) * L > 0 and py < ay + (by - ay) * t and u < 0.6:
-                light.append(d)
-            else:
-                mid.append(d)
+            cx_ = ax + (bx - ax) * t + g.gauss(0, h * 0.012)
+            cy_ = ay + (by - ay) * t + g.gauss(0, h * 0.01)
+            cr = h * g.uniform(0.022, 0.04)
+            for j in range(g.randint(9, 15)):
+                px = cx_ + g.gauss(0, cr * 0.55)
+                py = cy_ + g.gauss(0, cr * 0.42)
+                r = h * g.uniform(0.0075, 0.013)
+                d = _patch(px, py, r, g, n=g.randint(4, 6), flat=0.85)
+                if py > cy_ + cr * 0.18:
+                    shade.append(d)
+                elif (px - cx_) * L > -cr * 0.1 and py < cy_:
+                    light.append(d)
+                else:
+                    mid.append(d)
     s.p(" ".join(shade), P[2])
     s.p(" ".join(mid), P[1])
     s.p(" ".join(light), P[0])
@@ -147,9 +152,9 @@ def susuki(s, x, y, h, grass, plume, dark, seed, n=9):
         if q % 2 == 0:   # plume
             side = 1 if a >= 0 else -1
             k = h / 100.0
-            for j in range(3):
-                s.p(smooth_path([(tx, ty), (tx + side * (4 + 3 * j) * k, ty + (2 + j) * k), (tx + side * (7 + 4 * j) * k, ty + (14 + 5 * j) * k),
-                                 (tx + side * (3 + 2 * j) * k, ty + (6 + 2 * j) * k)]), plume)
+            for j in range(3):   # three slim strands fanning down from the tip (a fat wedge read as a petal)
+                s.p(smooth_path([(tx, ty), (tx + side * (2.5 + 2 * j) * k, ty + (2 + j) * k), (tx + side * (4 + 3.2 * j) * k, ty + (15 + 4 * j) * k),
+                                 (tx + side * (2 + 1.6 * j) * k, ty + (5 + 2 * j) * k)]), plume)
 
 
 def reeds(s, x0, x1, y_fn, ink, ink2, seed, h=(14, 30), step=(8, 20)):
