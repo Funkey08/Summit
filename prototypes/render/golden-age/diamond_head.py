@@ -464,7 +464,7 @@ def build(mode, W, H):
     hp = random.Random(9)
     royal_hawaiian(s, c, -14, SHORE + 2, night, hr)
     moana(s, c, 148, SHORE + 2, night, hr)
-    for (x, h) in [(122, 62), (306, 58)]:   # palms between the two old hotels and past the Moana
+    for (x, h) in [(130, 62), (306, 58)]:   # palms between the two old hotels and past the Moana
         palm(s, x, SHORE + 2, h, hp.uniform(-8, 8), c, hp, n=7)
 
     # ---------------- the bay: deep blue far out, aquamarine over sand near; reef patches; surf on the reefs
