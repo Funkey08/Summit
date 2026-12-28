@@ -270,6 +270,17 @@ visual work.
   hinges at the tear front (`TagPose`, an animatable GeometryEffect, so the hinge stays exact in
   animations) and is masked at the seam while attached. Once free it follows the pointer and falls
   with the throw. Space and the accessibility action play the same rip from the top.
+  The tear is now an option: Settings > "Start a climb by" (`StartGesture`, optional settings key
+  `startGesture`, absent = `carabiner`; `SUMMIT_SNAPSHOT_START=tear|carabiner` overrides a run).
+- **Carabiner start (default)** (`Permit/CarabinerPermitView.swift`): the same permit card with a
+  webbing sling under its right edge and a flat-block carabiner (`CarabinerMark`: offset-D accent
+  body, darker spine face, nose notch, alloy gate hinged at the bottom, drawn in a 64x120 space).
+  Dragging it toward the sling opens the gate (fully inside the 40 pt snap radius); let go there and it
+  snaps over (0.14 s) and the gate shuts with a spring settle (~0.26 s), then `issue()` runs the tear's
+  follow-up (stamp, "Ready to go" -> `startClimb`). Released short it springs back. Space/Return and the
+  accessibility action "Clip in" play it; Reduce Motion jumps to clipped. Once clipped the sling's
+  lower strand is redrawn in front. Snapshots 07c-07f; 06/07/07b force the tear (byte-identical);
+  `SUMMIT_SNAPSHOT_CLIPGIF=1` renders `clip-NN` motion frames instead of the normal set.
 - **Durations:** 6 categories (`Durations.all`). Clicking a peak never changes
   the time: in the Atlas a peak of another length is only inspected (route
   panel; the map never zooms) and the panel offers "Choose N min" as an explicit action.

@@ -34,9 +34,15 @@ struct RootView: View {
                 }
             }
             if let pending = model.pending {
-                PermitView(pending: pending, initiallyTorn: model.snapshotPermitTorn, initialTear: model.snapshotPermitTear)
-                    .transition(.opacity)
-                    .zIndex(10)
+                if model.startGesture == .tear {
+                    PermitView(pending: pending, initiallyTorn: model.snapshotPermitTorn, initialTear: model.snapshotPermitTear)
+                        .transition(.opacity)
+                        .zIndex(10)
+                } else {
+                    CarabinerPermitView(pending: pending, initiallyClipped: model.snapshotClipped, initialClip: model.snapshotClip)
+                        .transition(.opacity)
+                        .zIndex(10)
+                }
             }
         }
         .animation(Motion.respecting(reduceMotion, Motion.page), value: route)

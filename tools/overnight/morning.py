@@ -9,6 +9,7 @@ base renders in renders/base/. Writes <night-dir>/morning.html.
 The page leads with each record's `summary` (one plain sentence) and its `decisions`
 ([{id, question, options, recommended}]; an older plain-string `decision` is shown as an open question).
 `display`: compare (default: before/after against the night base), gallery (a grid of the record's peaks), solo.
+`before`: optional renders/<dir> name to compare against instead of renders/base (e.g. last night's art images).
 Other fields (problem, idea, costs, measures, evidence, review, tests, media, app, commits) sit in a details fold.
 """
 import html, json, os, re, sys
@@ -65,8 +66,12 @@ def decisions_of(r):
     out = []
     for i, d in enumerate(r.get("decisions") or []):
         if isinstance(d, dict) and d.get("question"):
+            opts = [str(o) for o in (d.get("options") or [])]
+            rec = d.get("recommended")
+            if isinstance(rec, str):  # a recommendation given as option text: match it to its index
+                rec = next((k for k, o in enumerate(opts) if o == rec or o.startswith(rec)), None)
             out.append({"id": d.get("id") or f"{slug_of(r)}-{i}", "question": d["question"],
-                        "options": [str(o) for o in (d.get("options") or [])], "recommended": d.get("recommended")})
+                        "options": opts, "recommended": rec, "first": bool(d.get("first"))})
         elif isinstance(d, str):
             out.append({"id": f"{slug_of(r)}-{i}", "question": d, "options": [], "recommended": None})
     old = r.get("decision")
@@ -100,7 +105,7 @@ def compare_figs(r):
         new = img_rel(slug, p, hours[0])
         if not new:
             continue
-        base = img_rel("base", p, hours[0])
+        base = img_rel(r.get("before") or "base", p, hours[0])  # `before`: another renders/<dir> to compare against
         if not base:
             figs.append(f"<figure class='solo'><img class='timed zoom' src='{E(new)}' alt='{E(pretty(p))}' data-title='{E(pretty(p))}'>"
                         f"<figcaption>{E(pretty(p))}</figcaption></figure>")
@@ -119,7 +124,7 @@ def gallery_figs(r):
         new = img_rel(slug, p, hours[0])
         if not new:
             continue
-        base = img_rel("base", p, hours[0]) or ""
+        base = img_rel(r.get("before") or "base", p, hours[0]) or ""
         figs.append(f"<figure class='g'><img class='timed zoom' src='{E(new)}' alt='{E(pretty(p))}' data-title='{E(pretty(p))}' "
                     f"data-base='{E(base)}' loading='lazy'><figcaption>{E(pretty(p))}</figcaption></figure>")
     return f"<div class='gallery'>{''.join(figs)}</div>" if figs else ""
@@ -194,7 +199,8 @@ def track_of(r):
     return str(r.get("track") or "?")
 
 
-tracks = sorted({track_of(r) for r in records})
+ORDER = [str(t) for t in (state.get("track_order") or [])]  # optional: tracks listed first, in this order
+tracks = sorted({track_of(r) for r in records}, key=lambda t: (ORDER.index(t) if t in ORDER else len(ORDER), t))
 by_track = {t: [r for r in records if track_of(r) == t] for t in tracks}
 for t in tracks:
     by_track[t].sort(key=lambda r: (r.get("kind") == "audit", str(r.get("group") or ""), slug_of(r)))
@@ -225,6 +231,7 @@ for t in tracks:
         for d in decisions_of(r):
             decisions.append((r, d))
 
+decisions.sort(key=lambda rd: not rd[1].get("first"))  # stable: decisions marked "first" lead
 dec_html = []
 for r, d in decisions:
     opts = "".join(
