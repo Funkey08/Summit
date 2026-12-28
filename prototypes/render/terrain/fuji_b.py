@@ -115,19 +115,30 @@ def skirt_stands(img, lab, R, tod, s, line):
     dr = ImageDraw.Draw(img)
     rng = np.random.default_rng(31)
     lit_c, mid_c, sh_c = (P.mix(ramp[1], ramp[2], 0.45), ramp[1], P.mix(ramp[0], ramp[1], 0.4)) if tod != "night" else (ramp[2], ramp[1], ramp[0])
-    for (ca, cb, rise) in [(-0.05, 0.22, 50), (0.14, 0.42, 38), (0.62, 0.86, 30), (0.80, 1.05, 44), (0.30, 0.56, 26)]:
+    for (ca, cb, rise) in [(-0.06, 0.24, 80), (0.16, 0.44, 64), (0.64, 0.88, 58), (0.82, 1.06, 76), (0.32, 0.58, 52)]:
         xa, xb = ca * W, cb * W
-        xs = np.linspace(xa, xb, 40)
+        xs = np.linspace(xa, xb, 48)
         u = (xs - xa) / (xb - xa)
-        prof = np.sin(np.pi * u) ** 0.8 * (1 + 0.12 * np.sin(u * 9 + rng.uniform(0, 6)))
-        ys = [base(x) - 10 * s - rise * s * p for x, p in zip(xs, prof)]
+        # domed, asymmetric (long gentle sun-side rise, shorter drop), a shoulder bump: never a tent
+        uu = np.where(u < 0.58, u / 0.58 * 0.5, 0.5 + (u - 0.58) / 0.42 * 0.5)
+        prof = np.sin(np.pi * uu) ** 0.55 * (1 + 0.08 * np.sin(u * 11 + rng.uniform(0, 6)))
+        ys = np.array([base(x) - 10 * s - rise * s * p for x, p in zip(xs, prof)])
         foot = [(x, base(x) + 2 * s) for x in xs[::-1]]
-        dr.polygon(list(zip(xs, ys)) + foot, fill=mid_c)
-        k = int(np.argmax(prof))                         # summit of the spur: lit left face, shaded right face
-        dr.polygon(list(zip(xs[:k + 1], ys[:k + 1])) + [(xs[k] - (xs[k] - xa) * 0.3, base(xs[k]) + 2 * s),
-                                                        (xa, base(xa) + 2 * s)], fill=lit_c)
-        dr.polygon(list(zip(xs[k:], ys[k:])) + [(xb, base(xb) + 2 * s), (xs[k] + (xb - xs[k]) * 0.2, base(xs[k]) + 2 * s)],
-                   fill=sh_c)
+        from PIL import Image as _I
+        mk = _I.new("L", img.size, 0)
+        ImageDraw.Draw(mk).polygon(list(zip(xs, ys)) + foot, fill=255)
+        lay = img.copy()
+        ld = ImageDraw.Draw(lay)
+        ld.polygon(list(zip(xs, ys)) + foot, fill=sh_c)          # whole spur in shade ...
+        sh = (xb - xa) * 0.16                                  # ... the mid body shifted toward the sun leaves a
+        ld.polygon(list(zip(xs - sh, ys + 3 * s)) + [(x - sh, base(x) + 2 * s) for x in xs[::-1]], fill=mid_c)  # crescent
+        sl = (xb - xa) * 0.30                                  # lit cap on the sun side of the crown
+        cap = (ys < (ys.min() + rise * s * 0.45))
+        if cap.sum() > 3:
+            cx_, cy_ = xs[cap] - sl, ys[cap] + 6 * s
+            ld.polygon(list(zip(cx_, cy_)) + [(cx_[-1] - sl * 0.4, cy_.max() + rise * s * 0.35), (cx_[0], cy_[0] + rise * s * 0.25)],
+                       fill=lit_c)
+        img.paste(lay, mask=mk)                                # clipped to the spur's own outline
     forests.stand(img, 0, W, top, base, "broadleaf", ramp, sun=SUN, tree_h=22 if tod != "night" else 24, seed=17,
                   clearings=0.32 if tod != "night" else 0.35, gullies=5)
 
@@ -334,7 +345,7 @@ def extras(style, mo):
             dn = [(x, rt(x) + (d1 + wob * np.sin(x / W * 17 + 1)) * s) for x in xs_b[::-1]]
             dr.polygon(up + dn, fill=col)
         detail_b.wood_crowns(img, 0.70 * W, 1.02 * W, lambda x: rt(x) - 26 * s, lambda x: rt(x) - 4 * s, green, sun=SUN,
-                             seed=23, h0=24, h1=26, density=0.8, extra=crown_extra)
+                             seed=23, h0=26, h1=28, density=0.7, extra=crown_extra)
         houses = []
         hin = dict(inks, wall=plaster, roof=tiles, wood=timber, opening=(44, 40, 44) if not nt else (18, 16, 30))
         rng_h = np.random.default_rng(12)
