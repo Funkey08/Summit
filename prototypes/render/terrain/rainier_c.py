@@ -78,19 +78,35 @@ def crevasses(dr, arr, terr, mat, hgt, slope, rng, night):
             c = tuple(int(v) for v in arr[y, x])
             shade = D.mix(c, (40, 44, 120) if night else (110, 130, 184), 0.24)
             lip = D.mix(c, (255, 255, 255), 0.3)
-            L = rng.uniform(30, 60)
-            bow = rng.uniform(3, 6)
-            tilt = rng.uniform(-0.08, 0.08)
-            pieces = 2
-            seg = L / pieces
-            for k in range(pieces):
-                x0 = x - L / 2 + k * seg + rng.uniform(0, 3)
-                x1 = x0 + seg * rng.uniform(0.55, 0.8)
-                def yy(xx):
-                    u = (xx - x) / (L / 2)
-                    return y + tilt * (xx - x) + bow * (1 - u * u)
-                D.band(dr, (x0, yy(x0) - 3), (x1, yy(x1) - 3), 4.0, lip)
-                D.band(dr, (x0, yy(x0) + 1), (x1, yy(x1) + 1), 5.0, shade)
+            L = rng.uniform(50, 110)
+            # follow the DEM contour through the seed (crevasses open across the flow = along the contour)
+            h0 = hh
+            pts = []
+            yc = y
+            for xx in np.arange(x - L / 2, x + L / 2 + 1, 4.0):
+                xi = int(xx)
+                if not (0 <= xi < W):
+                    break
+                lo_, hi_ = max(0, yc - 10), min(H, yc + 11)
+                col = np.abs(hgt[lo_:hi_, xi] - h0)
+                yc = lo_ + int(np.argmin(col))
+                if not snow[yc, xi] or col.min() > 25:
+                    break
+                pts.append((float(xx), float(yc)))
+            if len(pts) < 8:
+                continue
+            # 2-3 broken pieces along the traced arc: a pale lip above a cool shade lens
+            k0 = 0
+            while k0 < len(pts) - 3:
+                k1 = min(len(pts), k0 + int(rng.integers(4, 9)))
+                seg = pts[k0:k1]
+                if len(seg) >= 3:
+                    D.poly(dr, [(p[0], p[1] - 4) for p in seg] + [(p[0], p[1] - 1) for p in seg[::-1]], lip)
+                    mid = len(seg) // 2
+                    D.poly(dr, [(p[0], p[1] - 1) for p in seg] +
+                           [(p[0], p[1] + 2 + 3 * math.sin(math.pi * (i + 0.5) / len(seg)))
+                            for i, p in reversed(list(enumerate(seg)))], shade)
+                k0 = k1 + int(rng.integers(1, 3))
             n += 1
     return n
 
