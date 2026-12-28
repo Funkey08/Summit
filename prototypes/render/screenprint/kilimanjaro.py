@@ -257,6 +257,30 @@ def scene(pr, tod, d):
     elephant(450, 676, 0.9, -1)
 
     # ---- giraffes by the acacia on the right -------------------------------------------------
+    # a few plains zebras grazing below the elephants (paper bodies with key-plate stripes; moonlit at night)
+    def zebra(x, base, s, face=1, graze=False):
+        def Z(u, v):
+            return (x + face * u * s, base - v * s)
+        body = [Z(-15, 14), Z(-14, 22), Z(-4, 24), Z(8, 23.5), Z(13, 20), Z(13, 14), Z(-13, 12.5)]
+        hy = 10 if graze else 30
+        neck = [Z(8, 23), Z(12, 23.5), Z(20, hy + 2), Z(17, hy - 1), Z(10, 17)]
+        head = [Z(17, hy + 2), Z(22, hy + 1), Z(25, hy - 5), Z(22, hy - 6), Z(17, hy - 2)]
+        for part in (body, neck, head):
+            for k in ("B", "R", "Y", "K"):
+                pr.poly(k, part, 0.0)
+            if tod == "dusk":
+                pr.poly("Y", part, 0.35)
+        for i, u in enumerate((-12, -8, -4, 0, 4, 8)):  # body stripes, slightly bent
+            pr.line("K", [Z(u, 23.5), Z(u + 1.5, 18), Z(u, 13)], 1.3 * s, 0.9)
+        pr.line("K", [Z(12, 22), Z(17, hy + 1)], 1.1 * s, 0.9)  # mane
+        pr.ellipse("K", *Z(24, hy - 5), 1.4 * s, 1.4 * s, 0.9)  # muzzle
+        for lu in (-11, -8, 8, 11):
+            pr.line("K", [Z(lu, 13), Z(lu, 0)], 1.3 * s, 0.9)
+        pr.line("K", [Z(-14.5, 21), Z(-17, 12)], 0.9 * s, 0.9)  # tail
+        pr.ellipse("K", x, base + 1, 16 * s, 1.6, 0.25)
+    zebra(636, 758, 1.6, 1, graze=True)
+    zebra(712, 750, 1.5, -1)
+    zebra(778, 762, 1.65, 1)
     def giraffe(x, base, s, face=-1):
         f = face
         ink = {"Y": 1.0, "R": 0.45, "B": 0.0} if not night else {"K": 1.0}
