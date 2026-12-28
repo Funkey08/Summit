@@ -25,7 +25,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3f93"), (0.55, "#3f7cc8"), (1, "#b9d4ea")],
         snow="#fbfaf5", snow_mid="#dfe6f2", snow_sh="#a9b6d8",
-        rock="#8a6a62", rock_mid="#74585a", rock_sh="#5a4a5e", rib="#4c3e54",
+        rock_hi="#a8826c", rock="#8a6a62", rock_mid="#74585a", rock_sh="#5a4a5e", rib="#4c3e54",
         haze="#9c8ea8", haze2="#b4a9b8",
         plain_far="#a7ab7a", plain="#8f9a52", field=["#b9a85a", "#7d8c46", "#a89850", "#6f8040"],
         poplar="#3e5a32", poplar_sh="#2c4228",
@@ -41,7 +41,7 @@ PAL = {
     "night": dict(
         sky=[(0, "#060a26"), (0.6, "#16205a"), (1, "#34407e")],
         snow="#dfe4fa", snow_mid="#aeb6e2", snow_sh="#7a82bc",
-        rock="#3a3660", rock_mid="#2e2c54", rock_sh="#23224a", rib="#1c1c40",
+        rock_hi="#565686", rock="#3a3660", rock_mid="#2e2c54", rock_sh="#23224a", rib="#1c1c40",
         haze="#2a2c5a", haze2="#303466",
         plain_far="#1e2450", plain="#1a2048", field=["#20264e", "#181e44", "#1e2450", "#161c40"],
         poplar="#0e1230", poplar_sh="#0a0d26",
@@ -57,7 +57,7 @@ PAL = {
     "dusk": dict(
         sky=[(0, "#26306e"), (0.45, "#6a5a9e"), (0.8, "#e09a96"), (1, "#f6c896")],
         snow="#ffe0c8", snow_mid="#f4c0b0", snow_sh="#b496c4",
-        rock="#b0705e", rock_mid="#8e5a5a", rock_sh="#6a4a62", rib="#563c58",
+        rock_hi="#d08a6c", rock="#b0705e", rock_mid="#8e5a5a", rock_sh="#6a4a62", rib="#563c58",
         haze="#8a6a8e", haze2="#a8849e",
         plain_far="#9a7a6e", plain="#7a6a52", field=["#a8804e", "#6e6a42", "#98724a", "#62603e"],
         poplar="#3a3a3a", poplar_sh="#2a2a30",
@@ -181,21 +181,20 @@ def build(mode, W, H):
     md = path(gp + [(1640, 660), (560, 660)])
     s.p(md, c["rock"])
     mc = s.clip(md)
-    ribs = [(905, 360, 840, 600, 18), (960, 330, 930, 610, 22), (1010, 340, 1010, 620, 16),
-            (1080, 330, 1120, 610, 20), (1150, 320, 1220, 600, 24), (1250, 330, 1330, 600, 18),
-            (1340, 340, 1440, 600, 22), (1440, 380, 1540, 600, 16), (820, 430, 760, 600, 14)]
-    ribs = [(x0, GY(y0), x1, y1, w) for (x0, y0, x1, y1, w) in ribs]
+    ribs = [(960, 330, 948, 470, 14), (1150, 320, 1176, 450, 18), (1290, 330, 1318, 480, 15),
+            (1420, 370, 1446, 470, 14), (1066, 320, 1074, 440, 12)]
+    ribs = [(x0, GY(y0), x1, GY(y1), w) for (x0, y0, x1, y1, w) in ribs]  # c-6: gullies continue below the tongues, then end
 
     def rib_d(r):
         x0, y0, x1, y1, w = r
-        return path([(x0 - 2, y0), (x0 + 2, y0), (x1 + w, y1), (x1 - w * 0.4, y1 + 6)])
+        return path([(x0 - 2, y0), (x0 + 2, y0), (x1 + w * 0.6, y1 - 6), (x1 + w * 0.15, y1), (x1 - w * 0.5, y1 - 4)])
 
     # summer ice cap draped over the dome: deepest under the summit, thinning along both ridges, its lower edge a
     # lace of blunt gully fingers (angular trapezoids, >= 30 px of rock between)
     def depth(x):
         d = x - SUMMIT[0]
         k = 150.0 if d < 0 else 300.0  # the west ridge sheds its snow sooner (steeper, sunlit)
-        base = 150 * math.exp(-(abs(d) / k) ** 1.6)
+        base = max(0.0, 156 * math.exp(-(abs(d) / k) ** 1.6) - 12)  # c-6: no thin rim down the ridges
         # lace: blunt tongues in the gullies (flat-bottomed bumps >= 30 px apart), only where the cap is deep
         lace = 0.0
         if base > 40:
@@ -203,27 +202,36 @@ def build(mode, W, H):
                 u = abs(x - tc) / (tw / 2)
                 if u < 1:
                     lace = max(lace, tl * min(1.0, (1 - u) / 0.45) * min(1.0, (base - 40) / 50))
-        return max(0.0, base + lace + 5 * math.sin(x / 13.0))
+        return max(0.0, base + lace + 5 * math.sin(x / 13.0) * min(1.0, base / 30.0))
     edge = []
-    xs = list(range(820, 1600, 4))
+    xs = list(range(560, 1600, 4))
     for x in xs:
         dd = depth(x)
-        if dd > 6:
+        if dd > 1.5:
             edge.append((x, sky_y(gp, x) + dd))
-    snow_d = path(edge + [(x, sky_y(gp, x) - 4) for x in xs[::-1] if depth(x) > 6])
+    snow_d = path(edge + [(x, sky_y(gp, x) - 4) for x in xs[::-1] if depth(x) > 1.5])
     fd = []
     snow_all = snow_d + " " + " ".join(fd)
     haze_d = "M0,0 Z"
 
-    def face(rock, rib, snow):
+    def hi_d():
+        """c-6: one paler lit plane along the lit ridge (the dome turns toward the light; adds the lit rock step)."""
+        xr = list(range(566, int(SUMMIT[0]) - 40, 6)) if lit_left else list(range(int(SUMMIT[0]) + 150, 1600, 6))
+        top = [(x, sky_y(gp, x) - 4) for x in xr]
+        bot = [(x, sky_y(gp, x) + 4 + 64 * math.sin(math.pi * (x - xr[0]) / (xr[-1] - xr[0])) ** 0.7) for x in xr[::-1]]
+        return path(top + bot)
+
+    def face(rock, rib, snow, hi=None):
         s.p(md, c[rock])
+        if hi:
+            s.p(hi_d(), c[hi])
         for r in ribs:
             s.p(rib_d(r), c[rib])
         s.p(snow_all, c[snow])
         s.p(haze_d, c["haze"]) if False else None
 
     s.add(f'<g clip-path="url(#{mc})">')
-    face("rock", "rock_mid", "snow")
+    face("rock", "rock_mid", "snow", hi="rock_hi")
     s.add("</g>")
     # the shaded side (away from the light) drawn again in shade inks, clipped to the face; a mid facet on the
     # broad shoulder toward the light so the dome turns in three planes
@@ -240,7 +248,7 @@ def build(mode, W, H):
         shade = path(term + [(500, 700), (500, 100)])
         mid = path([(SX + 20, SY + 6), (SX + 60, SY + 50), (SX + 110, SY + 120), (SX + 150, SY + 260),
                     (SX + 150, SY + 400), (SX + 100, SY + 400), (SX + 90, SY + 260), (SX + 60, SY + 140), (SX + 26, SY + 60)])
-    for fill_d, inks in [(shade, ("rock_sh", "rib", "snow_sh")), (mid, ("rock_mid", "rib", "snow_mid"))]:
+    for fill_d, inks in [(shade, ("rock_sh", "rib", "snow_sh"))]:  # c-6: the mid facet read as a pillar
         cid = s.clip(fill_d)
         s.add(f'<g clip-path="url(#{mc})"><g clip-path="url(#{cid})">')
         face(*inks)
@@ -330,7 +338,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
     # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
-    for k in range(-7, 12):
+    for k in range(-7, 10):  # (a0 + width must stay under pi/2 or the wedge flips and floods the field)
         a0 = k * 0.14
         ax = vp[0] + math.tan(a0) * 600
         ax2 = vp[0] + math.tan(a0 + 0.07) * 600
@@ -399,7 +407,7 @@ def build(mode, W, H):
         s.p(path([(tx_ - sz * 1.4, ty_), (tx_ - sz * 0.6, ty_ - sz * 1.4), (tx_, ty_ - sz * 0.5), (tx_ + sz * 0.5, ty_ - sz * 1.6),
                   (tx_ + sz * 1.4, ty_)]), c["vine2"] if mode != "night" else c["hill_dk"])
     # the calm foot: a broad shaded slope at the bottom
-    s.p(smooth_path([(-40, 952), (300, 940), (700, 950), (1100, 944)], close=False) + " L1100,1040 L-40,1040 Z",
+    s.p(smooth_path([(-40, 952), (300, 940), (700, 950), (1000, 946), (1300, 944)], close=False) + " L1300,1040 L-40,1040 Z",
         c["foot"])
     s.add("</g>")
 
