@@ -529,11 +529,21 @@ class Scene:
                     lv = (dx * 0.6 + dy * 0.8)
                     q = n(((x // 3) * 3 + (y // 2) * 11) * 0.37)
                     k = 0 if lv < -0.35 else 1 if lv < 0.15 else 2 if lv < 0.55 else 3
-                    if q > 0.75 and k > 0:
-                        k -= 1
-                    elif q < 0.2 and k < 3:
-                        k += 1
                     img[y, x] = B[k]
+        # leaf clumps: small domes with a lit cap and a shaded foot, inside the crown only
+        inv = {c: i for i, c in enumerate(B)}
+        dr = rng(int(cx * 13 + cy * 7))
+        for _ in range(int(rx * ry / 5)):
+            x = int(cx + (dr.random() * 2 - 1) * rx * 0.95)
+            y = int(cy + (dr.random() * 2 - 1) * ry * 0.95)
+            if not (0 <= x < W and 0 <= y < H) or img[y, x] not in inv:
+                continue
+            k = inv[int(img[y, x])]
+            for j, (a, b, kk) in enumerate(((1, 4, max(0, k - 1)), (0, 5, k), (1, 4, min(3, k + 1)))):
+                yy = y + j - 1
+                for xx in range(x + a - 2, x + b - 2):
+                    if 0 <= xx < W and 0 <= yy < H and img[yy, xx] in inv:
+                        img[yy, xx] = B[kk]
 
     # ---- harbour ------------------------------------------------------------------------------------
     def _water(self, img, fi):
