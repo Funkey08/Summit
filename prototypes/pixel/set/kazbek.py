@@ -361,6 +361,15 @@ class Scene:
         ub = [-2.6, -1.35, -0.7, -0.1, 0.45, 1.05, 1.8, 3.0]            # irregular parcel bounds
         kinds = [1, 0, 2, 1, 3, 0, 2, 1]
         mfn = vnoise2(57)
+        import bisect
+        UB, s_ = [], 300.0
+        for wdt in [13, 19, 11, 23, 15, 18, 12, 21, 14, 25, 16, 11, 20, 17, 13, 22, 15, 19, 12, 24] * 3:
+            UB.append(s_)
+            s_ += wdt
+        VB, s_ = [], 0.0
+        for hgt in [7, 11, 8, 13, 6, 10, 9, 12, 7, 14, 8, 11] * 4:
+            VB.append(s_)
+            s_ += hgt
         for x in range(74, 152):
             for y in range(int(cr[x]) + 14, 178):
                 c0 = land[y, x]
@@ -368,13 +377,15 @@ class Scene:
                     continue
                 if y < cr[x] + 17 + sv(x / 6.0 + 33) * 5:
                     continue
-                # a patchwork: diagonal parcel bounds down the slope, contour-wise splits across it
+                # a patchwork: diagonal parcel bounds down the slope, contour-wise splits across it, both at
+                # irregular spacing so the hedges never form a lattice
                 wv = (mfn(x / 9.0, y / 9.0) - 0.5) * 3.0
-                a = x + (y - 140) * 1.1 + wv
-                cu = int((a + 400) // 17)
-                b = y - 0.42 * (x - 74) + wv * 0.6 + (cu % 3) * 2.5
-                cv = int((b + 100) // 9)
-                pi_ = cu * 7 + cv * 3
+                a = x + (y - 140) * 1.1 + wv + 400
+                cu = bisect.bisect(UB, a)
+                da = a - UB[cu - 1]
+                b = y - 0.42 * (x - 74) + wv * 0.6 + (cu % 3) * 2.5 + 100
+                cv = bisect.bisect(VB, b)
+                db = b - VB[cv - 1]
                 k = (cu * 5 + cv * 3 + (cu * cv) % 4) % 5
                 lit = c0 in (gr[0], gr[1])
                 if k == 0:
@@ -385,9 +396,9 @@ class Scene:
                     c = hyr[0] if lit else hyr[1]
                 else:
                     c = gr[2] if lit else gr[3]
-                if (a + 400) % 17 < 2 and cu % 2 == 0:
+                if da < 2 and cu % 2 == 0:
                     c = gr[3]                                            # hedgerows down the slope
-                elif (b + 100) % 9 < 1.6 and cv % 2 == 1 and k != 2:
+                elif db < 1.6 and cv % 2 == 1 and k != 2:
                     c = gr[3] if lit else gr[2]                          # field edges along the contour
                 land[y, x] = c
         for k in range(40):                                             # a path climbing to the jeep road
