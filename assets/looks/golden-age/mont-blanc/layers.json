@@ -15,12 +15,20 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "near",
+     "file": "h12.00/near.png",
+     "x": 1431,
+     "y": 295,
+     "w": 25,
+     "h": 11
     }
    ],
    "sprites": [
     {
      "name": "cloud-gouter",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/cloud-gouter.png"
      ],
@@ -38,7 +46,7 @@
     },
     {
      "name": "chimney-smoke",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/chimney-smoke.png"
      ],
@@ -59,7 +67,7 @@
     },
     {
      "name": "sun-glints",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/sun-glints.png"
      ],
@@ -113,7 +121,7 @@
     },
     {
      "name": "hikers",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/hikers.png"
      ],
@@ -131,7 +139,7 @@
     },
     {
      "name": "ibex",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/ibex.png"
      ],
@@ -145,7 +153,7 @@
     },
     {
      "name": "tricolour",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/tricolour.png"
      ],
@@ -163,7 +171,7 @@
     },
     {
      "name": "choughs",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h12.00/choughs.png"
      ],
@@ -191,12 +199,20 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "near",
+     "file": "h21.00/near.png",
+     "x": 1431,
+     "y": 295,
+     "w": 25,
+     "h": 11
     }
    ],
    "sprites": [
     {
      "name": "stars",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/stars.png"
      ],
@@ -516,7 +532,7 @@
     },
     {
      "name": "midi-light",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/midi-light.png"
      ],
@@ -542,7 +558,7 @@
     },
     {
      "name": "town-lamps",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/town-lamps.png"
      ],
@@ -617,7 +633,7 @@
     },
     {
      "name": "moon-glints",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/moon-glints.png"
      ],
@@ -678,7 +694,7 @@
     },
     {
      "name": "hikers",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/hikers.png"
      ],
@@ -696,7 +712,7 @@
     },
     {
      "name": "ibex",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/ibex.png"
      ],
@@ -710,7 +726,7 @@
     },
     {
      "name": "tricolour",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/tricolour.png"
      ],
@@ -728,7 +744,7 @@
     },
     {
      "name": "gouter-headlamps",
-     "z": "back",
+     "z": "near",
      "frames": [
       "h21.00/gouter-headlamps.png"
      ],
@@ -810,48 +826,53 @@
   "slot": "back",
   "points": [
    [
-    2020.0,
-    860.0,
+    1950.0,
+    884.0,
     0.0
    ],
    [
-    1980.0,
-    760.0,
-    0.1316
+    1932.0,
+    784.0,
+    0.121
    ],
    [
-    1920.0,
-    660.0,
-    0.274
+    1902.0,
+    684.0,
+    0.2453
    ],
    [
-    1840.0,
+    1860.0,
     584.0,
-    0.4089
+    0.3744
    ],
    [
-    1760.0,
-    528.0,
-    0.5282
+    1810.0,
+    504.0,
+    0.4867
    ],
    [
-    1680.0,
-    476.0,
-    0.6447
+    1740.0,
+    458.0,
+    0.5864
    ],
    [
-    1600.0,
-    410.0,
-    0.7714
+    1660.0,
+    426.0,
+    0.689
    ],
    [
-    1520.0,
-    364.0,
-    0.8842
+    1580.0,
+    394.0,
+    0.7915
    ],
    [
-    1436.0,
-    320.0,
+    1508.0,
+    346.0,
+    0.8946
+   ],
+   [
+    1428.0,
+    308.0,
     1.0
    ]
   ]
