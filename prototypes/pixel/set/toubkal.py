@@ -276,6 +276,27 @@ class Scene:
             if t_ < 999:
                 slope[int(t_) + 2:, x] = True
         drop_small(land, slope, set(oc), 18)
+        # a stony mule track zigzagging up the big left slope, and a herd of black Berber goats grazing on it
+        for (xa, ya, xb, yb_) in ((150, 138, 112, 128), (112, 128, 136, 118), (136, 118, 98, 108),
+                                  (98, 108, 118, 99)):
+            n_ = max(abs(xb - xa), abs(yb_ - ya))
+            for i in range(n_ + 1):
+                xx = int(round(xa + (xb - xa) * i / float(n_)))
+                yy = int(round(ya + (yb_ - ya) * i / float(n_)))
+                if land[yy, xx] in oc:
+                    put(land, xx, yy, oc[0])
+                    put(land, xx, yy + 1, oc[2])
+        for gi, (gx_, gy_) in enumerate(((62, 116), (67, 118), (71, 115), (76, 119), (80, 116), (70, 122),
+                                         (85, 121))):
+            if land[gy_, gx_] not in oc:
+                continue
+            f_ = 1 if gi % 3 else -1
+            for (dx, dy) in ((0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1)):
+                put(land, gx_ + dx, gy_ + dy, P('trunk'))
+            hx_ = gx_ + (4 if f_ > 0 else -1)
+            put(land, hx_, gy_ + 1, P('trunk'))                       # head down to the scrub
+            put(land, hx_, gy_ + 2, P('trunk'))
+            put(land, gx_ + (0 if f_ > 0 else 3), gy_ - 1, P('trunk'))       # a short upturned tail
 
         # 4. the irrigated valley floor: a green ribbon of terraces, walnuts and poplars under the ochre slopes
         vf = profile([(20, 150), (60, 144), (110, 140), (150, 138), (190, 140), (230, 146), (270, 150),
