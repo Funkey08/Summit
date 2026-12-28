@@ -266,8 +266,9 @@ def build(mode, W, H):
                         (xx - 1.6 + (xx - hx) * 0.1, hy - hh + 1)]), P.ink("thatch", 3))
     pass  # (the yard wall bar read as a floating black rule)
     with g.mark(s, "smoke-a", "smoke"):  # c5: one opaque flat plume, leaning with the wind (no translucent circles)
-        s.p(g.smooth_path([(318, 762), (314, 742), (320, 722), (316, 702), (326, 684), (346, 676), (352, 688),
-                           (342, 704), (346, 724), (338, 744), (340, 762)]), P["smoke"])
+        s.p(g.smooth_path([(330, 758), (326, 746), (318, 738), (320, 727), (330, 722), (327, 712), (337, 702), (351, 700),
+                           (361, 692), (375, 694), (381, 704), (371, 712), (358, 716), (350, 726), (342, 732), (340, 744),
+                           (336, 758)]), P["smoke"])  # c5c: a lobed, widening plume drifting right (a smooth tube read as a horn)
     if night:
         with g.mark(s, "farm-lamps", "lights"):
             g.lamp(s, P, 470, 790, glow=False)
