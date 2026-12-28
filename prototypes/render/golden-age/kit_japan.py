@@ -63,7 +63,7 @@ def momiji(s, x, y, h, R, T, seed, L=-1, tiers=5, spread=1.5):
             ex = cx + side * wk * g.uniform(0.18, 0.34)
             _limb(s, fork[0], fork[1], ex, ty + h * 0.03, h * 0.032, h * 0.008, T[1], 0.08 * side)
     for (cx, ty, wk) in tips:
-        th = h * g.uniform(0.07, 0.1)
+        th = max(5.0, h * g.uniform(0.07, 0.1))
         cells = []
         n = int(wk / (h * 0.005)) + 24
         nc = g.randint(3, 5)
@@ -72,7 +72,7 @@ def momiji(s, x, y, h, R, T, seed, L=-1, tiers=5, spread=1.5):
             u0 = cents[q % nc]
             u = max(-1.0, min(1.0, u0 + g.gauss(0, 0.13)))
             v = g.uniform(-1, 1) * (1 - 0.6 * u * u) ** 0.5
-            r = h * g.uniform(0.011, 0.02)
+            r = max(1.5, h * g.uniform(0.011, 0.02))
             cells.append((cx + u * wk / 2, ty + v * th * 0.5 - th * 0.15 * (1 - u * u), r, g.randint(0, 99999)))
         s.p(" ".join(_patch(px, py + th * 0.28, r, random.Random(sd), flat=0.55) for px, py, r, sd in cells), R[3])
         s.p(" ".join(_patch(px, py, r, random.Random(sd), flat=0.55) for px, py, r, sd in cells), R[2])
@@ -123,7 +123,7 @@ def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
             for j in range(g.randint(9, 15)):
                 px = cx_ + g.gauss(0, cr * 0.55)
                 py = cy_ + g.gauss(0, cr * 0.42)
-                r = h * g.uniform(0.0075, 0.013)
+                r = max(1.2, h * g.uniform(0.0075, 0.013))
                 d = _patch(px, py, r, g, n=g.randint(4, 6), flat=0.85)
                 if py > cy_ + cr * 0.18:
                     shade.append(d)

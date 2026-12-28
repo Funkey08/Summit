@@ -477,7 +477,7 @@ def build(mode, W, H):
 
     # ---- the far-shore temple: the five-storey pagoda in its grove (cherries and maples, deciduous), two halls
     px0, pyb = 268, 690
-    for (dx, hh_, kind, sd) in [(-38, 30, "c", 1), (34, 26, "m", 2), (-16, 20, "m", 3), (54, 22, "c", 4)]:
+    for (dx, hh_, kind, sd) in [(-64, 34, "m", 5), (-38, 44, "c", 1), (36, 40, "m", 2), (-16, 30, "m", 3), (62, 36, "c", 4), (84, 28, "m", 6)]:
         if kind == "c":
             kj.cherry(s, px0 + dx, pyb + 4, hh_, J["cherry"], J["ctrunk"], 600 + sd, Lj, spread=1.4, n_limbs=4)
         else:
