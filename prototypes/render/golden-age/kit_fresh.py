@@ -127,7 +127,8 @@ def stand(s, x0, x1, ground, K, lt, seed, h=(26, 44), rows=4, kinds=("arolla", "
     pts = []
     x = x0
     while x <= x1:
-        top_ = ground(x) - h[0] * (rows - 0.6) * 0.42 - rng.uniform(0, h[0] * 0.25)
+        edge = min(1.0, max(0.15, (x1 - x) / 70.0)) ** 0.6     # the stand thins out at its far end (no cut wall)
+        top_ = ground(x) - (h[0] * (rows - 0.6) * 0.42 + rng.uniform(0, h[0] * 0.25)) * edge
         if in_gully(x):
             top_ += h[0] * 0.25
         # spire teeth, not a smooth dome: the under-mass top reads as more crowns in the dark
@@ -146,7 +147,7 @@ def stand(s, x0, x1, ground, K, lt, seed, h=(26, 44), rows=4, kinds=("arolla", "
                 KK = K
                 if Kl and rng.random() < larch_share:
                     kind, KK = "larch", Kl
-                hh = rng.uniform(*h) * sc
+                hh = rng.uniform(*h) * sc * min(1.0, max(0.45, (x1 - x) / 70.0)) ** 0.6
                 if depth > 0.5:     # back rows: a step darker (aerial depth in shade)
                     # back rows: two inks only (mid light side, shade body): their small lit crests made specks,
                     # one ink made a dark dome
