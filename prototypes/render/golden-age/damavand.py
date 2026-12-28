@@ -48,7 +48,7 @@ def cone(x):
 FOOT = [(-40, 520), (160, 500), (330, 478), (480, 488), (600, 470), (720, 492), (860, 480), (1000, 500), (1130, 486),
         (1260, 470), (1400, 482), (1520, 466), (1660, 480)]
 VALLEY = [(-40, 640), (200, 616), (420, 600), (620, 612), (820, 600), (1000, 620), (1200, 604), (1420, 590), (1660, 600)]
-NEAR = [(-40, 760), (180, 742), (380, 724), (560, 736), (760, 760), (980, 786), (1200, 770), (1420, 744), (1660, 736)]
+NEAR = [(-40, 806), (180, 800), (380, 792), (560, 786), (760, 780), (980, 790), (1200, 774), (1420, 750), (1660, 740)]
 
 
 def lerp_pts(pts, x):
@@ -163,7 +163,7 @@ def build(mode, W, H):
             w = wmax * math.sin(math.pi * t) ** 0.7
             pts_l.append((cx_ - math.cos(a) * w, cy_ + math.sin(a) * w * 0.3))
             pts_r.append((cx_ + math.cos(a) * w, cy_ - math.sin(a) * w * 0.3))
-        s.p(path(pts_l + pts_r[::-1]), P.ink("rock", 0) if lit_side else g.mix(P.ink("rock", 2), P.ink("rock", 3), 0.45))
+        s.p(path(pts_l + pts_r[::-1]), g.mix(P.ink("rock", 0), P.ink("rock", 1), 0.4) if lit_side else g.mix(P.ink("rock", 2), P.ink("rock", 3), 0.45))
     # snow: a calm mantle on the upper cone with long radial tongues down the gullies (spring), blunt ends
     snow_poly = [(x, cone(x) - 1) for x in range(int(SX - 300), int(SX + 301), 6)]
     edge = []
@@ -174,15 +174,16 @@ def build(mode, W, H):
         tongue = 70 if i % 5 == 1 or i % 5 == 2 else 0
         r = base_r + tongue * (0.9 if i % 2 else 1.0)
         edge.append((SX + math.sin(a) * r * 1.25, SY + math.cos(a) * r))
-    snow = snow_poly + edge
+    snow = [(x, cone(x) - 1) for x in range(int(edge[-1][0]) + 1, int(edge[0][0]), 6)] + edge
     s.p(path(snow), P.ink("snow", 0))
     sc = s.clip(path(term + ([(1700, 720), (1700, SY - 20)] if lt < 0 else [(260, 720), (260, SY - 20)])))
     s.add(f'<g clip-path="url(#{sc})">')
     s.p(path(snow), P.ink("snow", 2))
     s.add("</g>")
     # sulphur-yellow staining at the crater rim (lit side)
-    s.p(path([(SX - RIM, cone(SX - RIM) + 2), (SX - 6, cone(SX - 6) + 1), (SX - 10, SY + 12), (SX - RIM - 4, cone(SX - RIM - 4) + 9)]),
-        "#e8d27a" if not P.night else P.ink("snow", 1))
+    if False:  # (a sulphur patch at the rim read as a pasted yellow sticker)
+        s.p(path([(SX - RIM, cone(SX - RIM) + 2), (SX - 6, cone(SX - 6) + 1), (SX - 10, SY + 12), (SX - RIM - 4, cone(SX - RIM - 4) + 9)]),
+            "#e8d27a" if not P.night else P.ink("snow", 1))
     s.add("</g>")
 
     # ---- the foothills hiding the cone's base: brown-green steppe, a lit and a shaded fold
@@ -206,10 +207,10 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{vc})">')
     s.p(smooth_path([(-40, 700), (300, 680), (700, 690), (1100, 676), (1660, 660), (1660, 900), (-40, 900)]), P.ink("meadow", 1))
     road = [(-40, 668), (200, 650), (420, 640), (640, 652), (900, 646), (1150, 632), (1400, 626), (1660, 618)]
+    s.add(f'<path d="{smooth_path([(x, y + 9) for x, y in road], close=False)}" stroke="{P.ink("earth", 3)}" '
+          f'stroke-width="10" fill="none"/>')   # the road's shaded embankment (>= grain, one shape)
     s.add(f'<path d="{smooth_path(road, close=False)}" stroke="{P.ink("stone", 1) if not P.night else P.ink("stone", 2)}" '
-          f'stroke-width="9" fill="none" stroke-linecap="round"/>')
-    s.add(f'<path d="{smooth_path([(x, y + 6) for x, y in road], close=False)}" stroke="{P.ink("earth", 3)}" '
-          f'stroke-width="2.6" fill="none"/>')
+          f'stroke-width="10" fill="none" stroke-linecap="round"/>')
     s.add("</g>")
     lights = []
     with g.mark(s, "haraz-traffic", "trains"):
@@ -260,7 +261,7 @@ def build(mode, W, H):
     for (cx, cy, r) in [(700, 800, 22), (840, 830, 28), (1320, 800, 24), (1480, 820, 30), (220, 820, 26), (1100, 900, 34),
                         (420, 930, 30)]:
         top = [(cx - r, cy), (cx - r * 0.7, cy - r * 0.55), (cx, cy - r * 0.72), (cx + r * 0.7, cy - r * 0.5), (cx + r, cy)]
-        s.p(smooth_path(top), P.ink("meadow", 3))
+        s.p(smooth_path(top), g.mix(P.ink("meadow", 3), P.ink("earth", 3), 0.5))
         s.p(smooth_path([(cx - r * 0.9 * (-lt), cy - 2), (cx - r * 0.6 * (-lt), cy - r * 0.5), (cx, cy - r * 0.68), (cx, cy - 2)]),
             P.ink("meadow", 1))
     if not P.night:
