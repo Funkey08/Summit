@@ -55,7 +55,8 @@ LOOP = 7.2
 SIZE = layers.SIZE
 HOURS = {"noon": "12.00", "night": "21.00", "dawn": "06.00", "dusk": "18.00"}
 # frames the eve scenes render with (render_all(..., frame=...)); galib scenes carry FRAME themselves
-EVE_FRAMES = {"fuji": (1.15, 750), "matterhorn": (1.25, 700), "everest": (1.2, 0), "kilimanjaro": None}
+EVE_FRAMES = {"fuji": (1.15, 750), "matterhorn": (1.25, 700), "everest": (1.2, 0), "kilimanjaro": None,
+              "elbrus": (1.15, 700)}
 
 
 def raster(svg_text, frame, ss=2, alpha=False):
@@ -198,6 +199,16 @@ def export(mod, out_root=None, gif_dir=None, hours=None, renders=None):
             ex.set_route(route_pts, slot="back")
         ex.set_loop(LOOP)
         ex.write(d)
+        # guard: the flattened t=0 still must match the scene's own render (a wrong FRAME shifts everything)
+        rp = f"{renders}/{peak}-h{HOURS[mode]}-app.png"
+        if os.path.exists(rp):
+            a = np.asarray(Image.open(os.path.join(d, f"h{HOURS[mode]}.jpg")).convert("RGB"), dtype=np.int16)
+            b = np.asarray(Image.open(rp).convert("RGB"), dtype=np.int16)
+            mad = float(np.abs(a - b).mean()) if a.shape == b.shape else 999.0
+            report.setdefault("still_vs_render_mad", {})[mode] = round(mad, 2)
+            if mad > 4:
+                print(f"WARNING {peak} {mode}: exported still differs from {rp} (mean abs diff {mad:.1f}); "
+                      f"set FRAME/LOOK_FRAME in the scene to the frame it renders with, or re-render it")
         report["phases"][mode] = names
         print(peak, mode, len(names), "sprites", "near" if z == "near" else "")
     v = layers.validate(d, seam=True)
