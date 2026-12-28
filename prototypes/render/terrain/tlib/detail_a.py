@@ -630,6 +630,59 @@ def stadel(img, x, base, w, inks, sun="left"):
 # outline, forked trunk lines, planted in rows along roads), Hasui's Narusawa no Fuji (broadleaf crowns of many
 # clumps, house roofs heavier than walls) and the WPA prints (flat cast shadows, 4 tones per building).
 
+def blossom_cloud(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, branch=(70, 52, 58), lobes=None,
+                  flat=0.62):
+    """Cycle 3 cherry (lead: 'the cherries still read as pink lollipops'): an IRREGULAR cloud of separate blossom
+    clusters held out on dark spreading limbs, with gaps where the limbs show; each cluster a mauve underside,
+    a pink body and a pale lit cap on the sun side; a flat shadow at the foot. No outline ring, no round crown.
+    ramp = [outline/branch shade, mauve, body, lit] (same as blossom_tree)."""
+    rng = rng or np.random.default_rng(int(x * 7 + yb * 3) % 2**31)
+    L = 1 if sun == "left" else -1
+    hc = w * flat * 0.62
+    cy = yb - w * 0.40 - hc * 0.45
+    if shadow is not None:
+        _poly(dr, [(x - w * 0.46, yb + s), (x - w * 0.12, yb - w * 0.03), (x + L * w * 0.5, yb - w * 0.02),
+                   (x + L * w * 0.62, yb + w * 0.035), (x + w * 0.05, yb + w * 0.07), (x - w * 0.4, yb + w * 0.05)], shadow)
+    tw = max(2.0 * s, w * 0.05)
+    if w < 16 * s:                                    # far: 2-3 small clusters side by side, a trunk stub
+        _poly(dr, [(x - tw * 0.8, yb), (x - tw * 0.6, cy), (x + tw * 0.6, cy), (x + tw * 0.8, yb)], branch)
+        k = int(rng.integers(2, 4))
+        for i in range(k):
+            px = x + (i - (k - 1) / 2) * w * 0.32 + rng.uniform(-0.05, 0.05) * w
+            py = cy + rng.uniform(-0.15, 0.12) * hc
+            r = w * rng.uniform(0.22, 0.3)
+            dr.ellipse([px - r * 1.15, py - r * 0.7, px + r * 1.15, py + r * 0.75], fill=ramp[1])
+            dr.ellipse([px - r * 1.1, py - r * 0.85, px + r * 1.05, py + r * 0.2], fill=ramp[2])
+        return
+    # trunk and 3-5 limbs fanning out and up to the cluster centres
+    fy = yb - w * 0.2
+    _poly(dr, [(x - tw, yb), (x - tw * 0.75, fy), (x + tw * 0.75, fy), (x + tw, yb)], branch)
+    nc = int(rng.integers(5, 8))
+    cs = []
+    for i in range(nc):
+        u = (i + rng.uniform(0.2, 0.8)) / nc * 2 - 1           # -1..1 across the crown
+        px = x + u * w * 0.44
+        py = cy - (1 - u * u) ** 0.7 * hc * rng.uniform(0.25, 0.55) + rng.uniform(-0.1, 0.25) * hc
+        r = w * rng.uniform(0.12, 0.2) * (1.15 - 0.35 * abs(u))
+        cs.append((px, py, r))
+    for (px, py, r) in cs:                                   # limbs (tapering) from the fork to each cluster
+        lw = tw * 0.55
+        _poly(dr, [(x - lw, fy + tw), (px - lw * 0.5, py + r * 0.4), (px + lw * 0.5, py + r * 0.4), (x + lw, fy + tw)],
+              branch)
+    cs.sort(key=lambda c: c[1])
+    for (px, py, r) in cs:
+        sub = [(px + rng.uniform(-0.7, 0.7) * r, py + rng.uniform(-0.35, 0.35) * r, r * rng.uniform(0.5, 0.75))
+               for _ in range(int(rng.integers(3, 6)))]
+        for (qx, qy, qr) in sub:                             # mauve underside (shade side + below)
+            dr.ellipse([qx - qr + L * qr * 0.15, qy - qr * 0.6, qx + qr + L * qr * 0.15, qy + qr * 0.9], fill=ramp[1])
+        for (qx, qy, qr) in sub:                             # pink body
+            dr.ellipse([qx - qr * 0.95, qy - qr * 0.95, qx + qr * 0.95, qy + qr * 0.35], fill=ramp[2])
+        top = min(sub, key=lambda q: q[1])
+        qx, qy, qr = top                                     # one pale cap per cluster, sun side
+        dr.ellipse([qx - qr * 0.9 - L * qr * 0.25, qy - qr * 1.0, qx + qr * 0.55 - L * qr * 0.25, qy - qr * 0.1],
+                   fill=ramp[3])
+
+
 def blossom_tree(dr, x, yb, w, ramp, sun="left", rng=None, s=1.0, shadow=None, branch=(70, 52, 58), lobes=None,
                  flat=0.62):
     """A cherry (or any cloud-crowned tree) after Hatsusaburo: a crown of scalloped bumps with a flat-ish bottom,

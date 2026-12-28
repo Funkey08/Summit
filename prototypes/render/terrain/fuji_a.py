@@ -120,6 +120,35 @@ def far_shore(img, lab, R, tod, s, seed=5):
     return line
 
 
+def far_roofs(img, x0, x1, ground, inks, s, nt, seed=8):
+    """A far lakeside town as joined roofs in two values: back row first (higher, smaller), then the front row;
+    each roof a hip trapezoid split into a lit plane and a shade plane, neighbours overlapping (no gaps, no boxes);
+    a thin shaded wall strip under the front eaves. Returns [] (night windows are drawn as short lit rows)."""
+    dr = ImageDraw.Draw(img)
+    rng = np.random.default_rng(seed)
+    roof = inks["roof"]
+    lit_c, sh_c = roof[2] if len(roof) > 2 else roof[1], roof[0]
+    wall = inks["wall"][0] if isinstance(inks["wall"], list) else inks["wall"]
+    wall = D.mix(wall, sh_c, 0.45)
+    for row, (dy, hh) in enumerate([(-5.5, 4.5), (0.0, 5.0)]):
+        x = x0 + rng.uniform(0, 6) * s
+        while x < x1:
+            w = rng.uniform(12, 22) * s
+            yb = ground(x + w / 2) + dy * s
+            h = hh * s * rng.uniform(0.85, 1.15)
+            if row == 1:
+                dr.rectangle([x, yb - 3.0 * s, x + w, yb], fill=wall)
+                yb -= 3.0 * s
+            pk = w * rng.uniform(0.3, 0.42)
+            dr.polygon([(x - 1.0 * s, yb), (x + w + 1.0 * s, yb), (x + w - pk * 0.6, yb - h), (x + pk * 0.6, yb - h)],
+                       fill=lit_c)
+            dr.polygon([(x + w * 0.55, yb), (x + w + 1.0 * s, yb), (x + w - pk * 0.6, yb - h)], fill=sh_c)
+            if nt and row == 1 and rng.random() < 0.6:
+                dr.rectangle([x + w * 0.2, yb + 0.6 * s, x + w * 0.2 + 4 * s, yb + 2.6 * s], fill=(255, 206, 130))
+            x += w * rng.uniform(0.82, 0.95)
+    return []
+
+
 def shore_lane(img, line, R, tod, s, cherry, seed=21):
     """Hatsusaburo: a pale lane along the far shore lined with a row of small blossom / broadleaf trees
     (spacing ~1.3 crown widths), breaking the flat shore band into a living edge."""
@@ -155,7 +184,7 @@ def shore_lane(img, line, R, tod, s, cherry, seed=21):
         groves = ((0.21, 0.29), (0.49, 0.57), (0.66, 0.72), (0.79, 0.85))      # Hatsusaburo groups, calm between
         if rng.random() < 0.85 and any(a * W <= x <= b * W for a, b in groves):
             if rng.random() < 0.55 or True:          # blossom only: the far leaf domes left slivers (specks)
-                D.blossom_tree(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=6)
+                D.blossom_cloud(dr, x, yb, cw, cherry, sun=SUN, rng=rng, s=s, branch=cherry[0], lobes=6)
             else:
                 D.leaf_tree(dr, x, yb, cw, green, sun=SUN, rng=rng, s=s, trunk=green[0])
         x += cw * rng.uniform(1.15, 1.6) * (1 if rng.random() < 0.8 else 3.0)
@@ -174,6 +203,10 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
     green = ((mat == T.FOREST) | (mat == T.GRASS))
     yy = np.arange(H)[:, None]
     green &= yy < (np.median(line) - 28 * s)          # above the far-shore fields
+    # cycle 3 (check.py specks/carpet at the far shore): the last ~30 app px above the shore get a separate,
+    # sparser field of larger crowns (fewer, larger marks), the fine field stays above them
+    near_band = green & (yy >= (np.median(line) - 60 * s))
+    green &= ~near_band
     d = np.nan_to_num(sc.dist, nan=1e9)
     green &= d < 30000
     nl0 = T.light(sc, style["sun_az"], style["sun_alt"])
@@ -196,12 +229,31 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
     img.paste(Image.fromarray(a2))
     img = D.dab_field(img, green, d, nl, ppr, ramp, sun=SUN, seed=13, tree_m=34.0, min_h=11.0, max_h=18.0,
                       fade_km=(3.0, 16.0), haze=haze, density=0.75, run=(4, 10), shade_lobe=False)
+    if near_band.any():
+        d_ = np.nan_to_num(sc.dist, nan=1e9)
+        nb = near_band & (d_ < 30000)
+        a2 = np.array(img.convert("RGB"))
+        a2[nb] = (a2[nb].astype(np.float32) * 0.55 + np.array(rf[0], np.float32) * 0.45).astype(np.uint8)
+        img = Image.fromarray(a2)
+        img = D.dab_field(img, nb, d, nl, ppr, ramp, sun=SUN, seed=17, tree_m=80.0, min_h=26.0, max_h=32.0,
+                          fade_km=(3.0, 16.0), haze=haze, density=0.3, run=(2, 4), shade_lobe=False)
+        green = green | nb
     # designed shapes only: a 7x7 mode pass over the field merges the slivers left between overlapping crowns
     from PIL import ImageFilter
     rws = np.nonzero(green.any(axis=1))[0]
     if len(rws):
         y0_, y1_ = int(rws.min()), int(rws.max()) + 1
-        crop = img.crop((0, y0_, W, y1_)).filter(ImageFilter.ModeFilter(7))
+        crop = img.crop((0, y0_, W, y1_))
+        if False and tod != "night":                 # (tried: quantizing the field to 7 inks: specks 3557 -> 3755)
+            gm0 = green[y0_:y1_]
+            q = Image.fromarray(np.asarray(crop.convert("RGB"))[gm0][None, :, :]).quantize(colors=7, method=Image.Quantize.MEDIANCUT)
+            pal = np.array(q.getpalette()[:21], np.int32).reshape(-1, 3)
+            ca = np.array(crop.convert("RGB"))
+            px_ = ca[gm0].astype(np.int32)
+            idx = ((px_[:, None, :] - pal[None, :, :]) ** 2).sum(axis=2).argmin(axis=1)
+            ca[gm0] = pal[idx].astype(np.uint8)
+            crop = Image.fromarray(ca)
+        crop = crop.filter(ImageFilter.ModeFilter(7))
         a3 = np.array(img.convert("RGB"))
         cc = np.asarray(crop.convert("RGB"))
         gm = green[y0_:y1_]
@@ -219,13 +271,13 @@ def middle_ground(img, sc, lab, R, style, tod, s, line):
         taken = set()
         for i in order:
             y, x = ys[i] + 1, xs[i]
-            b = (x // int(4 * s), y // int(16 * s))
+            b = (x // int((4 if nt else 11) * s), y // int(16 * s))
             if b in taken:
                 continue
             taken.add(b)
             col = tuple(int(v) for v in a[min(H - 1, y + 2), x])
             lit_c = D.mix(col, (240, 236, 180) if not nt else (150, 160, 210), 0.22)
-            h = s * rng.uniform(5.0, 8.0)
+            h = s * (rng.uniform(5.0, 8.0) if nt else rng.uniform(8.0, 11.0))
             r = h * 0.8
             dr.ellipse([x - r, y - h, x + r, y + 1 * s], fill=col)
             if not nt and h > 6.5 * s:
@@ -403,9 +455,10 @@ def extras(style, mo):
                         for k, v in _inks("japanese", tod).items()}
             if not nt:
                 far_inks["wall"] = [P.mix(c, haze, 0.45) for c in P.ramp("#c8bca8", 3, 0.10, 0.06)]
-            # onsen town (east = left): one calm band of joined facades, hotels 4-8 storeys
-            lit += kit.town_band(img, 0.04 * W, 0.20 * W, ground, 12 * s, far_inks, sun=SUN, night=nt,
-                                 lit=0.7 if not nt else 0.4, seed=8, blocks=(10, 24))
+            # onsen town (east = left), cycle 3 (lead: 'the white box strip reads as a flat blocky band'): a far
+            # town of joined roofs in two values (lit plane / shade plane), two staggered rows stepping up, walls
+            # only as a thin shaded strip under the eaves
+            lit += far_roofs(img, 0.04 * W, 0.20 * W, ground, far_inks, s, nt)
             # Kodachi village: irimoya houses grown on tiers among (spring-green) broadleaf trees
             green = [tuple(c) for c in R["_dem_forest"]]
             lit += settle.grow(img, ground, 0.30, 0.47, CULTURE, far_inks, house_w=10, sun=SUN, seed=9, tiers=2,
@@ -480,12 +533,12 @@ def extras(style, mo):
             D.lantern(dr, lx * W, top(lx * W) + 18 * s, 18 * s, stone, s=s)
         # cherries in a row along the path (spacing ~1.3 crowns), big ones near, a couple behind the shrine
         for (x, w) in [(0.105, 40), (0.325, 38)]:
-            D.blossom_tree(dr, x * W, top(x * W) + 6 * s, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
+            D.blossom_cloud(dr, x * W, top(x * W) + 6 * s, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
                            branch=(70, 50, 56) if not nt else (24, 20, 44))
         for (t, w) in [(0.02, 70), (0.14, 64), (0.30, 58), (0.84, 50), (0.99, 46)]:
             x = p0 + (p1 - p0) * t
             y = top(x) + (16 + 30 * t + 6 * np.sin(t * 7)) * s + 8 * s
-            D.blossom_tree(dr, x, y, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
+            D.blossom_cloud(dr, x, y, w * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
                            branch=(70, 50, 56) if not nt else (24, 20, 44))
         # --- near right bank: wooded bank, lakeside Japanese houses on 2-3 tiers overlapping and stepping up,
         # maples and cherries behind, one tree in front, walkers on the promenade
@@ -502,7 +555,7 @@ def extras(style, mo):
         for (x, w) in [(0.76, 46), (0.84, 52), (0.93, 48), (0.995, 44)]:
             D.leaf_tree(dr, x * W, rt(x * W) - 6 * s, w * s, mp, sun=SUN, rng=rng, s=s)
         for (x, w) in [(0.80, 44), (0.885, 48), (0.965, 42)]:
-            D.blossom_tree(dr, x * W, rt(x * W) - 4 * s, w * s, cherry_r, sun=SUN, rng=rng, s=s,
+            D.blossom_cloud(dr, x * W, rt(x * W) - 4 * s, w * s, cherry_r, sun=SUN, rng=rng, s=s,
                            branch=(70, 50, 56) if not nt else (24, 20, 44))
         # houses: back tier first (higher, smaller), then the front tier; each overlaps its neighbour 20-40 %
         tiers = [(-14, 0.80, [(0.745, 44), (0.795, 40, 1), (0.858, 46), (0.915, 40), (0.968, 44)]),
@@ -515,7 +568,7 @@ def extras(style, mo):
                 lit += D.minka(img, x, base, w, near_inks, sun=SUN, night=nt, lit=0.72,
                                rng=np.random.default_rng(int(x)), kura=kura)
                 houses.append((x, base, w * 0.5))
-        D.blossom_tree(dr, 0.675 * W, rt(0.675 * W) + 10 * s, 60 * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
+        D.blossom_cloud(dr, 0.675 * W, rt(0.675 * W) + 10 * s, 60 * s, cherry_r, sun=SUN, rng=rng, s=s, shadow=gshadow,
                        branch=(70, 50, 56) if not nt else (24, 20, 44))
         lay = mo.layer(img)
         if not nt:
