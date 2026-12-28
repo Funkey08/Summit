@@ -214,15 +214,15 @@ def render(mode, out, OW, OH):
             y = lip_y - (x - 600) * 0.2 + orr.uniform(5, 40)
             poly(cv, [(x - 6, y + 3), (x - 2, y - 4), (x + 5, y - 3), (x + 8, y + 3)], P['boulder2'])
     # rail line and train
-    def rail_y(x):
-        return lip_y - (x - 600) * 0.19 + 4
+    def rail_y(x):  # laid on the slope, a little below its crest (it floated above the crest on the left)
+        return lip_y + 20 - (x - 760) * 0.25
     line(cv, [(760, rail_y(760)), (1300, rail_y(1300))], P['rail'], 2.2)
     for x in range(770, 1300, 9):
         line(cv, [(x, rail_y(x) + 1), (x + 2, rail_y(x) - 2)], P['rail'], 0.8)
     for car in range(2):
         cx = 930 + car * 34
         cy = rail_y(cx)
-        ang = math.atan(-0.19)
+        ang = math.atan(-0.25)
         cv.save()
         cv.translate(cx, cy)
         cv.rotate(math.degrees(ang))
