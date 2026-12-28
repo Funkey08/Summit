@@ -65,6 +65,17 @@ CREST = [(330, 470), (400, 420), (452, 380), (498, 350), (530, 318), (556, 326),
          (1180, 168), (1214, 160), (1250, 184), (1290, 178), (1330, 202), (1370, 196), (1410, 222), (1460, 218),
          (1510, 244), (1560, 240), (1610, 262)]
 FOOT = 560
+# the title box (upper-left 40 % x 35 % = x < 640, y < 359) stays sky: the crest's east end is lowered there
+CREST = [(x, y if x >= 700 else min(FOOT - 40, y + (700 - x) * 1.1)) for (x, y) in CREST]
+
+
+def mo(s, name, group):
+    """Open a motion mark (galib.mark's comment format, so galib.split_layers() cuts it out as a layer)."""
+    s.add(f'<!--mark:{name}:{group}--><g id="m-{name}" data-motion="{group}">')
+
+
+def mc(s, name):
+    s.add(f'</g><!--/mark:{name}-->')
 
 
 def mix(a, b, t):
@@ -88,10 +99,10 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 620))
     if c["moon"]:
         mx, my = c["moon"]
-        s.add('<g id="motion-stars">')
+        mo(s, "stars", "stars")
         stars(s, random.Random(11), 230, 430,
               avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest_y(x) - 8)
-        s.add("</g>")
+        mc(s, "stars")
         s.circle(mx, my, 110, s.rgrad([(0, "#cfc9f0", 0.30), (1, "#cfc9f0", 0)], mx, my, 110))
         s.circle(mx, my, 38, "#fbf3d6")
 
@@ -115,28 +126,28 @@ def build(mode, W, H):
     while x < 1600:
         top = crest_y(x) + g.uniform(18, 60)
         ln = g.uniform(140, 420)
-        w = g.uniform(5, 13)
+        w = g.uniform(8, 16)
         s.p(path([(x, top), (x + w, top + 10), (x + w * 0.7, min(FOOT + 60, top + ln)), (x + w * 0.2, min(FOOT + 60, top + ln * 0.9))]),
             c["wall_sh"])
-        x += g.uniform(26, 58)
+        x += g.uniform(90, 160)
     # lit rib crests: thin pale planes on the light side of the ribs, broad near the summit block
     x = 380.0
     while x < 1600:
         top = crest_y(x) + g.uniform(4, 26)
         ln = g.uniform(120, 360)
-        w = g.uniform(6, 16) * (1.5 if 880 < x < 1060 else 1.0)
+        w = g.uniform(9, 18) * (1.5 if 880 < x < 1060 else 1.0)
         s.p(path([(x, top), (x + w, top - 4), (x + w * 0.8, min(FOOT + 60, top + ln)), (x + w * 0.1, min(FOOT + 60, top + ln * 0.85))]),
             c["wall_lit"])
-        x += g.uniform(40, 80)
+        x += g.uniform(100, 160)
     # black water streaks: long thin dark stripes hanging from ledges, a few rust stains (ref-2)
-    for k in range(26):
+    for k in range(10):
         x = g.uniform(380, 1580)
         top = crest_y(x) + g.uniform(60, 220)
         ln = g.uniform(90, 300)
-        w = g.uniform(3, 7)
+        w = g.uniform(5, 9)
         col = c["rust"] if k % 6 == 0 else c["streak"]
         s.p(path([(x, top), (x + w, top), (x + w * 0.6 + 2, min(FOOT, top + ln)), (x + 2, min(FOOT, top + ln * 0.95))]),
-            col, 'fill-opacity="0.85"')
+            col)
     # a few short broken ledges: lit steps only (a shaded underside read as floating shelves)
     for (x0, y0, x1, y1) in []:  # ledges dropped: at poster scale they read as stray white dashes
         segs = 9
@@ -149,18 +160,19 @@ def build(mode, W, H):
             s.p(path([(ax, ay), (bx, by), (bx - 4, by + 3), (ax + 3, ay + 3.5)]), c["ledge"])
     s.add("</g>")
 
-    # ---- the scree apron at the foot: broad, low talus cones with rounded crowns that run up into the gullies
-    s.p(smooth_path([(300, 610), (420, 566), (560, 548), (720, 546), (900, 540), (1080, 546), (1260, 540), (1440, 548),
-                     (1610, 544), (1610, 660), (300, 660)]), c["scree"])
-    for (ax, ay, half) in [(560, 526, 190), (846, 516, 240), (1112, 520, 220), (1392, 530, 190)]:
-        fan = [(ax - half, 604), (ax - half * 0.6, 584), (ax - half * 0.3, 556), (ax - 24, ay + 6), (ax, ay),
-               (ax + 24, ay + 6), (ax + half * 0.3, 556), (ax + half * 0.6, 584), (ax + half, 604)]
-        s.p(smooth_path(fan, close=False) + " Z", c["scree"])
-        sh = [(ax + 4, ay + 1), (ax + 24, ay + 6), (ax + half * 0.3, 556), (ax + half * 0.6, 584), (ax + half, 604),
-              (ax + half * 0.3, 606), (ax + 10, ay + 40)] if lt < 0 else \
-             [(ax - 4, ay + 1), (ax - 24, ay + 6), (ax - half * 0.3, 556), (ax - half * 0.6, 584), (ax - half, 604),
-              (ax - half * 0.3, 606), (ax - 10, ay + 40)]
-        s.p(smooth_path(sh), c["scree_sh"])
+    # ---- the scree apron at the foot (STYLE 10: one pale apron, never cones): a single sheet whose top edge
+    # swells gently up under each big gully, a shaded lower band, both with soft wavy edges
+    ap = []
+    for x in range(300, 1621, 20):
+        y = 556
+        for (ax, half) in [(560, 200), (846, 250), (1112, 230), (1392, 200)]:
+            u = abs(x - ax) / half
+            if u < 1:
+                y -= 30 * (1 - u * u) ** 2
+        ap.append((x, y + 3 * math.sin(x * 0.05)))
+    s.p(smooth_path(ap, close=False) + " L1620,664 L300,664 Z", c["scree"])
+    sh = [(x, 584 + 6 * math.sin(x * 0.021) + 4 * math.sin(x * 0.07)) for x in range(300, 1621, 30)]
+    s.p(smooth_path(sh, close=False) + " L1620,664 L300,664 Z", c["scree_sh"])
     # dark moraine and fallen blocks closing the valley head
     s.p(smooth_path([(300, 616), (520, 600), (760, 606), (1000, 596), (1240, 604), (1610, 590)], close=False)
         + " L1610,664 L300,664 Z", c["moraine"])
@@ -188,21 +200,21 @@ def build(mode, W, H):
             t = gk.uniform(5, 12)
             s.p(path([(x, y), (x + ln, y + ln * dip), (x + ln - 8, y + ln * dip + t), (x + 10, y + t * 0.8)]),
                 c["karst_lit"] if gk.random() < 0.55 else c["karst2"])
-            y += gk.uniform(10, 26)
+            y += gk.uniform(18, 40)
         s.add("</g>")
-    karst([(-10, 336), (40, 322), (90, 330), (150, 352), (200, 346), (260, 376), (330, 418), (380, 446), (430, 490),
+    karst([(-10, 372), (40, 362), (90, 368), (150, 380), (200, 376), (260, 392), (330, 424), (380, 446), (430, 490),
            (480, 540), (560, 612), (620, 664), (-10, 664)], 8, 0.22)
     karst([(1610, 430), (1566, 438), (1520, 468), (1470, 480), (1420, 516), (1370, 550), (1320, 590), (1270, 640),
            (1250, 664), (1610, 664)], 12, -0.2)
     mirror_src = s.since(m0)
 
     # ---- mist wrapping the crest at the right (ref-4, ref-6): late-morning cloud against the face
-    s.add('<g id="motion-mist">')
+    mo(s, "mist", "clouds")
     # one mass lying ON the crest at the wall's west end (it hides the crest, so it never floats free)
     # (the noon/night mist mass read as a floating flat-bottomed lens: dropped; the mornings are clear)
     if mode == "dawn":
         cloud_mass(s, 1500, 252, 360, 64, 23, c["mist"], c["mist_sh"], light=lt)
-    s.add("</g>")
+    mc(s, "mist")
 
     # ---- the valley floor: olive tussock, straw tips, gravel flats
     fl = smooth_path([(-10, 640), (300, 646), (620, 652), (900, 648), (1200, 652), (1610, 640)], close=False) \
@@ -212,14 +224,14 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{fcl})">')
     g2 = random.Random(9)
     # patches of straw-tipped tussock and darker wet moss: irregular lenses, wider and taller nearer
-    for k in range(60):
+    for k in range(34):
         y = 650 + (g2.random() ** 1.3) * 380
         x = g2.uniform(-60, 1620)
         sc = 0.5 + (y - 650) / 200
         w, h = g2.uniform(30, 90) * sc, g2.uniform(3, 6) * sc
         col = c["straw"] if g2.random() < 0.45 else c["floor2"]
         s.p(smooth_path([(x - w, y), (x - w * 0.4, y - h), (x + w * 0.3, y - h * 0.8), (x + w, y), (x + w * 0.2, y + h * 0.5),
-                         (x - w * 0.5, y + h * 0.4)]), col, 'fill-opacity="0.6"')
+                         (x - w * 0.5, y + h * 0.4)]), mix(c["floor"], col, 0.6))
     # a stream on gravel leaving the tarn toward the left (notes: streams on gravel flats)
     s.p(smooth_path([(300, 736), (240, 770), (150, 790), (60, 830), (-10, 850), (-10, 864), (70, 846), (166, 804), (258, 782), (316, 744)]),
         c["gravel"])
@@ -237,7 +249,7 @@ def build(mode, W, H):
     wy, K = 686, 0.16
     s.add(f'<g clip-path="url(#{tc})"><g transform="translate(0,{wy + K * 600:.1f}) scale(1,{-K})">{mirror_src}</g>'
           f'<rect x="0" y="{wy}" width="{W}" height="100" fill="{c["tarn_tint"]}" fill-opacity="0.45"/></g>')
-    s.add('<g id="motion-glints">')
+    mo(s, "tarn-glints", "glints")
     gg = random.Random(3)
     for k in range(14):
         x = gg.uniform(320, 960)
@@ -245,7 +257,7 @@ def build(mode, W, H):
         ln = gg.uniform(8, 22)
         s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - 1.2:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + 0.9:.1f} {x - ln / 2:.1f},{y:.1f} Z",
             c["glint"], 'fill-opacity="0.7"')
-    s.add("</g>")
+    mc(s, "tarn-glints")
 
     # ---- gravel path from the foot of the frame to the camp
     s.p(smooth_path([(600, H + 10), (640, 940), (760, 860), (900, 800), (1040, 770), (1110, 752), (1124, 756),
@@ -259,29 +271,31 @@ def build(mode, W, H):
         s.p(f"M{x - w / 2:.1f},{y:.1f} C{x - w / 2:.1f},{y - h * 1.2:.1f} {x + w / 2:.1f},{y - h * 1.2:.1f} {x + w / 2:.1f},{y:.1f} Z", col)
         sx = x + (w * 0.05 if lt < 0 else -w * 0.45)
         s.p(f"M{x:.1f},{y - h * 0.9:.1f} C{x + w * 0.4 * -lt:.1f},{y - h * 0.8:.1f} {x + w / 2 * -lt:.1f},{y - h * 0.3:.1f} {x + w / 2 * -lt:.1f},{y:.1f} L{x:.1f},{y:.1f} Z",
-            "#000000", 'fill-opacity="0.18"')
-        s.p(f"M{x - w * 0.12:.1f},{y:.1f} Q{x:.1f},{y - h * 0.7:.1f} {x + w * 0.12:.1f},{y:.1f} Z", "#000000", 'fill-opacity="0.35"')
+            mix(col, "#000000", 0.18))
+        s.p(f"M{x - w * 0.12:.1f},{y:.1f} Q{x:.1f},{y - h * 0.7:.1f} {x + w * 0.12:.1f},{y:.1f} Z", mix(col, "#000000", 0.4))
         if c["lamp"]:
-            s.circle(x, y - h * 0.4, w * 0.9, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], x, y - h * 0.4, w * 0.9))
+            glows.append((x, y - h * 0.4, w * 0.9))
+    glows = []
     # mess tent: a long ridge tent, pale yellow
     mx0, my0 = 1150, 752
     s.p(path([(mx0, my0), (mx0 + 6, my0 - 18), (mx0 + 56, my0 - 20), (mx0 + 64, my0)]), c["tents"][1])
-    s.p(path([(mx0 + 30, my0 - 19), (mx0 + 56, my0 - 20), (mx0 + 64, my0), (mx0 + 34, my0)]), "#000000", 'fill-opacity="0.16"')
-    s.rect(mx0 + 12, my0 - 10, 10, 10, "#000000", 'fill-opacity="0.35"')
+    s.p(path([(mx0 + 30, my0 - 19), (mx0 + 56, my0 - 20), (mx0 + 64, my0), (mx0 + 34, my0)]), mix(c["tents"][1], "#000000", 0.16))
+    s.rect(mx0 + 12, my0 - 10, 10, 10, mix(c["tents"][1], "#000000", 0.45))
     tents = [(1100, 760, 24, 0), (1240, 748, 20, 2), (1268, 754, 22, 0), (1300, 746, 18, 3), (1334, 758, 24, 1), (1372, 752, 20, 2)]
-    if c["lamp"]:
-        s.add('<g id="motion-lights">')
     for (tx, ty, tw, ci) in tents:
         dome(tx, ty, tw, c["tents"][ci])
-    if c["lamp"]:
+    if c["lamp"]:  # the lit tents glow (a moving mark: they flicker), the mess-tent door is lit
+        mo(s, "camp-lights", "lights")
+        for (gx, gy, gr_) in glows:
+            s.circle(gx, gy, gr_, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], gx, gy, gr_))
         s.rect(mx0 + 12, my0 - 10, 10, 10, c["lamp"])
-        s.add("</g>")
+        mc(s, "camp-lights")
     # the flag on its pole by the mess tent (Indonesian red over white)
     s.rect(1226, 690, 2.2, 60, c["pole"])
-    s.add('<g id="motion-flag">')
+    mo(s, "camp-flag", "flags")
     s.p("M1228,691 Q1240,688 1254,692 L1254,700 Q1240,697 1228,700 Z", c["flag"][0])
     s.p("M1228,700 Q1240,697 1254,700 L1254,708 Q1240,705 1228,708 Z", c["flag"][1])
-    s.add("</g>")
+    mc(s, "camp-flag")
     # helicopter (a light single-rotor machine, 13 m = ~60 px here) on the pad
     hx, hy = 1440, 762
     s.p(smooth_path([(hx - 30, hy - 6), (hx - 22, hy - 22), (hx + 2, hy - 26), (hx + 18, hy - 20), (hx + 20, hy - 8),
@@ -292,9 +306,9 @@ def build(mode, W, H):
     s.p(smooth_path([(hx - 26, hy - 9), (hx - 20, hy - 20), (hx - 6, hy - 22), (hx - 8, hy - 9)]), c["glass"])
     s.rect(hx - 26, hy - 1, 44, 2, c["heli_sh"])
     s.rect(hx - 1, hy - 30, 2, 5, c["heli_sh"])
-    s.add('<g id="motion-rotor">')
+    mo(s, "rotor", "trains")
     s.rect(hx - 44, hy - 31, 88, 2, c["heli_sh"])
-    s.add("</g>")
+    mc(s, "rotor")
 
     # ---- Dani porters with bilum string bags walking the path to camp (_culture: Dani/Moni porters, bilum)
     def person(x, y, h, bag):
@@ -309,7 +323,7 @@ def build(mode, W, H):
     # ---- foreground: big tussock clumps (Deschampsia klossii) and an angular fluted limestone block at the right
     def tussock(x, y, r, seed):
         gt = random.Random(seed)
-        n = 26
+        n = 14
         for layer, col in ((0, c["floor2"]), (1, c["floor"]), (2, c["straw"])):
             pts = [(x - r, y)]
             for k in range(n + 1):
@@ -319,7 +333,7 @@ def build(mode, W, H):
             pts.append((x + r, y))
             s.p(path(pts), col)
     rt = random.Random(77)
-    for k in range(18):  # mid tussocks across the floor, sized by depth
+    for k in range(8):  # mid tussocks across the floor, sized by depth
         x = rt.uniform(0, 1600)
         y = rt.uniform(780, 900)
         if 560 < x < 1000 or (1040 < x < 1520 and y < 800):
@@ -340,8 +354,8 @@ def build(mode, W, H):
         w = gk.uniform(4, 9)
         top = 852 - (x - 1410) * 0.24 + gk.uniform(4, 14)
         s.p(path([(x, top), (x + w, top + 2), (x + w * 1.4, top + gk.uniform(90, 200)), (x + w * 0.4, top + gk.uniform(80, 180))]),
-            c["wall_sh"] if gk.random() < 0.6 else c["streak"], 'fill-opacity="0.75"')
-        x += gk.uniform(14, 30)
+            c["wall_sh"] if gk.random() < 0.6 else c["streak"])
+        x += gk.uniform(24, 40)
     s.p(path([(1410, 852), (1452, 846), (1500, 822), (1556, 818), (1610, 806), (1610, 813), (1556, 826), (1502, 830),
               (1454, 854), (1414, 860)]), c["wall_lit"])
     s.add("</g>")
@@ -349,11 +363,11 @@ def build(mode, W, H):
 
     # ---- birds: a few alpine pipits crossing below the wall (noon/dawn)
     if c["bird"]:
-        s.add('<g id="motion-birds">')
+        mo(s, "pipits", "birds")
         for (bx, by, b) in [(660, 470, 7), (690, 458, 6), (720, 476, 5)]:
             s.p(f"M{bx - b},{by - b * 0.3} Q{bx - b * 0.4},{by - b * 0.6} {bx},{by} Q{bx + b * 0.4},{by - b * 0.6} {bx + b},{by - b * 0.3} "
                 f"Q{bx + b * 0.4},{by - b * 0.2} {bx},{by + b * 0.25} Q{bx - b * 0.4},{by - b * 0.2} {bx - b},{by - b * 0.3} Z", c["bird"])
-        s.add("</g>")
+        mc(s, "pipits")
     return s.text()
 
 
@@ -376,4 +390,5 @@ def render(peak, build_fn, wall_mode):
 
 
 if __name__ == "__main__":
-    render("carstensz", build, "dawn")
+    import galib
+    galib.render_set(build, "carstensz", hours=("noon", "night", "dawn"), wall_mode="dawn", layers=True)
