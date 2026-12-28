@@ -128,6 +128,24 @@ def bank(img, sc, st, ss, terr, wat):
         out[w3] = a[w3] * (1 - tt) + m[w3] * tt
         img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(img)
+    if st is NIGHT and wat.any():
+        # c5: the lakeside town's lights fall on the water as a few short, tapering warm streaks (one per lit house
+        # near the shore), so the night lake is not a plain band
+        first = np.where(wat.any(0), wat.argmax(0), H)
+        rl = np.random.default_rng(5)
+        for gl in glyphs():
+            if gl["kind"] != "house_jp" or gl["fy"] < 0.835:
+                continue
+            x = gl["fx"] * W
+            ix = int(min(W - 1, max(0, x)))
+            y = first[ix] + 3 * ss
+            if y >= H:
+                continue
+            # one thin, tapering vertical streak per light (reflections stretch down, not across)
+            L = rl.uniform(7, 13) * ss
+            w = rl.uniform(1.6, 2.4) * ss
+            d.polygon([(x - w / 2, y), (x + w / 2, y), (x + w * 0.15, y + L), (x - w * 0.15, y + L)],
+                      fill=(196, 156, 92))
     if st.get("moon") and wat.any():
         rng = np.random.default_rng(11)
         mx = st["moon"][0] * W
