@@ -668,8 +668,8 @@ class Scene:
         F = P.ramp('ferry')
         # Star Ferry (double-ended, green hull, white upper works)
         fx, fy = 40, 166
-        rect(img, fx, fy, fx + 32, fy + 4, F[1])
-        rect(img, fx + 1, fy + 3, fx + 31, fy + 4, F[2])
+        rect(img, fx, fy, fx + 32, fy + 3, F[1])                   # double-ended hull, tapering below
+        rect(img, fx + 2, fy + 3, fx + 30, fy + 4, F[2])
         rect(img, fx + 3, fy - 4, fx + 29, fy, F[0])
         rect(img, fx + 5, fy - 7, fx + 27, fy - 4, F[1])
         rect(img, fx + 4, fy - 8, fx + 28, fy - 7, F[2])
