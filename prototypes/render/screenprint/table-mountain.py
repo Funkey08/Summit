@@ -46,9 +46,9 @@ def scene(pr, tod, d):
         for y0, y1, inks in [(0, 170, dict(B=0.7)), (170, 320, dict(B=0.28, R=0.38)), (320, 480, dict(R=0.36, Y=0.5)), (480, 900, dict(Y=0.7, R=0.22))]:
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
-        pr.ellipse("B", 1250, 520, 54, val=0.0)
-        pr.ellipse("R", 1250, 520, 54, val=0.55)
-        pr.ellipse("Y", 1250, 520, 54, val=1.0)
+        pr.ellipse("B", 1300, 330, 54, val=0.0)  # low sun clear of the massif (it set behind it, unseen)
+        pr.ellipse("R", 1300, 330, 54, val=0.55)
+        pr.ellipse("Y", 1300, 330, 54, val=1.0)
     else:
         pr.rect("B", 0, 0, 1600, 900, 0.6)
         pr.ellipse("B", 1230, 120, 44, val=0.0)
