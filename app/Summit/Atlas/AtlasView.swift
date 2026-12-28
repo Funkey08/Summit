@@ -446,7 +446,7 @@ struct RoutePanel: View {
                         FlagView(code: m.countryCode, height: 10)
                         Text("\(m.country) · \(m.trail.name) · \(m.minutes) min")
                             .font(Typo.body(12))
-                            .foregroundStyle(Palette.muted)
+                            .foregroundStyle(Self.detailInk)
                             .lineLimit(1)
                     }
                     .padding(.top, 2)
@@ -481,7 +481,7 @@ struct RoutePanel: View {
                         HStack(spacing: 10) {
                             Text("A \(m.minutes)-minute climb.")
                                 .font(Typo.body(12.5))
-                                .foregroundStyle(Palette.muted)
+                                .foregroundStyle(Self.detailInk)
                             Spacer()
                             Button("Choose \(m.minutes) min to climb it") {
                                 withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
@@ -507,42 +507,43 @@ struct RoutePanel: View {
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: id)
     }
 
-    /// The card's printed affordance: a small paper tab in the corner, "Open" with an
-    /// expand mark, inked in on hover.
+    /// The card's printed affordance: a paper tab that names what a click gives ("Poster &
+    /// settings" with an expand mark). Hovered, the tab inverts to ink with paper type (and a
+    /// paper keyline so it still reads on dark night art) while the whole card lifts.
     private func openTab(lifted: Bool) -> some View {
-        HStack(spacing: 5) {
-            Text("Open")
-                .font(.custom(PlanForm.labelFace, size: 11))
+        HStack(spacing: 6) {
+            Text("Poster & settings")
+                .font(.custom(PlanForm.labelFace, size: 11.5))
                 .textCase(.uppercase)
-                .tracking(1.6)
+                .tracking(1.3)
             Image(systemName: "arrow.up.left.and.arrow.down.right")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 9.5, weight: .bold))
         }
-        .foregroundStyle(PlanForm.ink)
-        .padding(.horizontal, 8)
-        .frame(height: 22)
+        .foregroundStyle(lifted ? PlanForm.paper : PlanForm.ink)
+        .padding(.horizontal, 9)
+        .frame(height: 24)
         .background {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(Color.black.opacity(0.22))
                 .offset(x: 1.5, y: lifted ? 2.5 : 1.5)
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(PlanForm.paper)
+                .fill(lifted ? PlanForm.ink : PlanForm.paper)
         }
-        // Hovered: an accent rule under the word (the plan sheet's mark for the chosen item); the
-        // tab stays paper so it reads on dark night art too.
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Palette.accent)
-                .frame(height: 2)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 3)
+        .overlay {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .strokeBorder(PlanForm.paper, lineWidth: 1.5)
                 .opacity(lifted ? 1 : 0)
         }
         .padding(8)
         .accessibilityHidden(true)
     }
 
+    /// The card's small grey details (meta line and row labels): darker than `Palette.muted`
+    /// so 12 pt text keeps >= 4.5:1 on the panel after anti-aliasing (muted measured ~3.7-4.0:1).
+    private static let detailInk = Color(hex: 0x4E525A)
+
     private func rowLabel(_ s: String) -> some View {
-        Text(s).font(Typo.body(12.5)).foregroundStyle(Palette.muted)
+        Text(s).font(Typo.body(12.5)).foregroundStyle(Self.detailInk)
     }
 
     private func rowValue(_ s: String) -> some View {

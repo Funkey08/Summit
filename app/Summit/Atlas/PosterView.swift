@@ -23,9 +23,10 @@ struct PosterView: View {
         let lead: CGFloat = 24, trail: CGFloat = 24, bottom: CGFloat = 24
         let pad: CGFloat = 16
         let width = size.width - lead - trail
-        // The art takes about 56% of the panel (52% in the minimum window, so the six set-off
-        // choices fit on one ruled line), 16:9, and never more than half the window's height.
-        var artW = ((width - pad * 2) * (compact ? 0.52 : 0.56)).rounded()
+        // The art takes about 56% of the panel (47% in the minimum window, so the six set-off
+        // choices fit whole, with air between the rings, on one ruled line), 16:9, and never
+        // more than half the window's height.
+        var artW = ((width - pad * 2) * (compact ? 0.47 : 0.56)).rounded()
         let maxH = (size.height * 0.5).rounded()
         if artW * 9 / 16 > maxH { artW = (maxH * 16 / 9).rounded() }
         let art = CGSize(width: artW, height: (artW * 9 / 16).rounded())
@@ -40,8 +41,9 @@ struct PosterView: View {
         GeometryReader { geo in
             let l = Self.layout(in: geo.size)
             ZStack(alignment: .topLeading) {
-                // The map above stays readable under a light ink veil; a click there closes.
-                Palette.ink.opacity(0.24 * g)
+                // The map above stays readable under an ink veil, dim enough that markers the
+                // panel's edge crosses read as background, not as cut; a click there closes.
+                Palette.ink.opacity(0.36 * g)
                     .contentShape(Rectangle())
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
@@ -110,14 +112,18 @@ struct PosterView: View {
         .accessibilityLabel("\(m.name), climb settings")
     }
 
+    /// The way back: a printed "Esc" beside the close mark (Esc and a click on the map work too).
     private var closeMark: some View {
         Button { close() } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 11.5, weight: .bold))
-                .foregroundStyle(PlanForm.pencil)
-                .frame(width: 28, height: 28)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .circular).stroke(PlanForm.rule, lineWidth: 1))
-                .contentShape(Rectangle())
+            HStack(spacing: 7) {
+                Text("Esc").formLabel(size: 10.5)
+                Image(systemName: "xmark")
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundStyle(PlanForm.pencil)
+                    .frame(width: 28, height: 28)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .circular).stroke(PlanForm.rule, lineWidth: 1))
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .keyboardShortcut(.cancelAction)
@@ -137,7 +143,7 @@ struct PosterView: View {
                     .formLabel(size: 10.5)
                     .lineLimit(1)
             }
-            .padding(.trailing, 36)
+            .padding(.trailing, 76)
             Text(m.name)
                 .font(Typo.poster(titleSize))
                 .tracking(Typo.posterTracking(titleSize))
@@ -145,14 +151,17 @@ struct PosterView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.top, compact ? 2 : 4)
-                .padding(.trailing, 30)
-            Text("\(f.summit) summit · \(f.gain) climb · set off \(f.setOff) · top \(f.top)")
-                .font(Typo.body(compact ? 11.5 : 12.5, .medium))
-                .monospacedDigit()
-                .foregroundStyle(PlanForm.pencil)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.top, 2)
+                .padding(.trailing, 64)
+            if compact {
+                Text("\(f.summit) summit · \(f.gain) climb · set off \(f.setOff) · top \(f.top)")
+                    .font(Typo.body(11.5, .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(PlanForm.pencil)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 2)
+            }
+            if !compact { Spacer(minLength: 12) }
             VStack(spacing: 0) {
                 FormRow(label: "Task", firm: taskFocused, compact: compact) {
                     TextField("", text: $model.task,
@@ -164,43 +173,45 @@ struct PosterView: View {
                         .accessibilityLabel("Task")
                 }
                 FormRow(label: "Minutes", compact: compact) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(m.minutes)")
-                            .font(Typo.body(13.5, .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(PlanForm.ink)
-                        Text(fits ? "fits your \(model.plan.minutes)-minute plan" : "your plan is \(model.plan.minutes) min")
-                            .font(Typo.body(12))
-                            .foregroundStyle(PlanForm.pencil)
-                            .lineLimit(1)
+                    // The plan's length, circled as on the Expedition's sheet. Choosing a length
+                    // follows the Expedition's rule (the plan may move to a peak of that length);
+                    // the panel keeps this peak, and Begin plans its own length.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            minuteChoices
+                            if !fits { minutesNote(m) }
+                        }
+                        minuteChoices
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Minutes: \(m.minutes)")
                 }
                 FormRow(label: "Set off", compact: compact) {
-                    // If the six words do not fit the line, the first one shortens to "Real".
+                    // The six words stay whole; the rings' air narrows before anything is cut.
                     ViewThatFits(in: .horizontal) {
-                        setOffChoices(m, LookControls.timeChoices(m))
-                        setOffChoices(m, LookControls.timeChoices(m).map { i in
-                            var i = i
-                            if i.id == .real { i.label = "Real" }
-                            return i
-                        })
+                        setOffChoices(m, spacing: 5)
+                        setOffChoices(m, spacing: 2)
+                        setOffChoices(m, spacing: 0)
                     }
                 }
                 if SeasonRule.applies(to: m) {
                     FormRow(label: "Season", compact: compact) {
                         CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m),
-                                       spacing: 0, title: "Season") { s in
+                                       spacing: 6, title: "Season") { s in
                             var look = model.look
                             look.season = s == SeasonRule.typical(for: m) ? nil : s
                             model.look = look
                         }
+                        .padding(.leading, -7)
                     }
                 }
             }
-            .padding(.top, compact ? 8 : 22)
-            Spacer(minLength: 10)
+            .padding(.top, compact ? 8 : 0)
+            if compact {
+                Spacer(minLength: 10)
+            } else {
+                Spacer(minLength: 12)
+                readout(f)
+                Spacer(minLength: 12)
+            }
             HStack(alignment: .center, spacing: 14) {
                 Text(PlanForm.coordinates(m))
                     .font(Typo.body(10.5, .medium))
@@ -231,12 +242,59 @@ struct PosterView: View {
         }
     }
 
-    private func setOffChoices(_ m: Mountain, _ items: [CircledChoices<TimeOfDay>.Item]) -> some View {
-        CircledChoices(items: items, selection: model.look.timeOfDay, spacing: 0, title: "Set off") { t in
+    private func setOffChoices(_ m: Mountain, spacing: CGFloat) -> some View {
+        CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay, spacing: spacing,
+                       title: "Set off") { t in
             var look = model.look
             look.timeOfDay = t
             model.look = look
         }
+        .padding(.leading, -7)
+    }
+
+    /// The six lengths, the plan's circled; choosing one is the Expedition's `selectDuration`.
+    private var minuteChoices: some View {
+        CircledChoices(items: Durations.all.map { .init(id: $0, label: "\($0)", help: "\($0) minutes", spoken: "\($0) minutes") },
+                       selection: model.plan.minutes, spacing: 6, title: "Minutes") { model.selectDuration($0) }
+            .padding(.leading, -7)
+    }
+
+    /// When the plan's length is not this peak's: a pencil note naming the peak's own length.
+    private func minutesNote(_ m: Mountain) -> some View {
+        Text("this climb takes \(m.minutes)")
+            .font(Typo.body(12))
+            .foregroundStyle(PlanForm.pencil)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    /// The peak's numbers as a printed readout above Begin: four small labels over figures.
+    /// Set off and top follow the circled set-off time.
+    private func readout(_ f: PeakFacts) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            readoutCell("Summit", f.summit)
+            readoutCell("Climb", f.gain)
+            readoutCell("Set off", f.setOff)
+            readoutCell("Top", f.top)
+        }
+        .padding(.top, 9)
+        .overlay(alignment: .top) {
+            Rectangle().fill(PlanForm.rule).frame(height: 1).accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func readoutCell(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).formLabel()
+            Text(value)
+                .font(Typo.body(17, .semibold))
+                .monospacedDigit()
+                .foregroundStyle(PlanForm.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Begin: plan this peak (its length too) and open the same permit as the Expedition's Begin.
