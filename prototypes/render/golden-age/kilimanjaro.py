@@ -632,8 +632,10 @@ def build(mode, W, H):
                               (gx0 - 40, gy0 + 9, 118, 7)]:
         ka.banana(s, x_, y_, h_ * 1.05, A["banana"], A["dead"], sd_, LX, shadow=A["grass"][3])
     # coffee in front of the garden and a woman carrying bananas home on her head (bigger than true)
-    ka.coffee_row(s, (1330, 930), (1440, 944), 18, 22, A["coffee"], 8, LX, shadow=A["grass"][3],
-                  berries="#b8302a" if mk == "noon" else None, gap=0.75)
+    for (a_, b_, h0_, h1_, sd_) in [((1352, 922), (1452, 916), 13, 15, 8), ((1346, 944), (1462, 938), 16, 18, 9),
+                                    ((1340, 970), (1474, 962), 19, 22, 10)]:   # a small coffee plot, rows receding
+        ka.coffee_row(s, a_, b_, h0_, h1_, A["coffee"], sd_, LX, shadow=A["grass"][3],
+                      berries="#b8302a" if mk == "noon" else None, gap=1.2)
     if mk != "night":
         with galib.mark(s, "road-walkers", "people"):
             ka.person(s, 600, 893, 34, A, 5, LX, kind="kanga", facing=1, load=(A["banana"][1], A["banana"][2]))
