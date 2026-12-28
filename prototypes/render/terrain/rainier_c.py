@@ -358,7 +358,7 @@ def near_bank(img, sc, ytop, inks, night, style):
                                     ("lily", 0.58), ("lupine", 0.66), ("paintbrush", 0.78), ("bistort", 0.88),
                                     ("lupine", 0.45), ("paintbrush", 0.12))):
         fy = 0.905 if i < 8 else 0.935
-        U.drift(items, fx * W, fy * H, 150 * 2, kind, 30, np.random.default_rng(500 + i), 7, size_of, ymin)
+        U.drift(items, fx * W, fy * H, 150 * 2, kind, 30, np.random.default_rng(500 + i), 7 if not night else 4, size_of, ymin)
     # the foot (bottom 8 %) stays calm: thin the drifts there
     items[:] = [it for it in items if it[0] < H * 0.915 or rng.random() < 0.3]
     for fx in (0.12, 0.38, 0.56, 0.8):
@@ -432,7 +432,7 @@ def scene():
     return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.56, summit_y=0.27, dmax_km=30, d0=150.0)
 
 
-def fringe_snap(path, passes=4):
+def fringe_snap(path, passes=4, keep_lum=330):
     """Anti-alias fringe clean-up on the app image (not a print pass: no ink mapping, no island folding): a pixel
     whose colour matches at most one of its 8 neighbours is a 1-px blend between two drawn shapes; it takes its
     neighbours' most common colour. Items, strokes >= 2 px and every designed mark keep their shapes."""
@@ -449,7 +449,7 @@ def fringe_snap(path, passes=4):
         fix = (same <= 1) & (cnt.max(0) >= 3)
         fix[: int(H * 0.25)] = False                     # sky clouds/birds keep their anti-aliased edges
         lum = ((code >> 16) & 255) + ((code >> 8) & 255) + (code & 255)
-        fix[: int(H * 0.58)] &= lum[: int(H * 0.58)] < 330   # the snowy mountain keeps its fine drawing
+        fix[: int(H * 0.58)] &= lum[: int(H * 0.58)] < keep_lum   # the snowy mountain keeps its fine drawing
         code = np.where(fix, mode, code)
     out = np.stack([(code >> 16) & 255, (code >> 8) & 255, code & 255], -1).astype(np.uint8)
     Image.fromarray(out).save(path)
@@ -468,7 +468,7 @@ def main():
     if "night" in which or "app" in which:
         T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/rainier-h21.00-app.png", extras(NIGHT))
         if not os.environ.get("TRAIL_CAPTURE"):
-            fringe_snap(f"{T.OUT}/rainier-h21.00-app.png")
+            fringe_snap(f"{T.OUT}/rainier-h21.00-app.png", keep_lum=999)
     print(f"total {time.time() - t0:.0f}s")
 
 
