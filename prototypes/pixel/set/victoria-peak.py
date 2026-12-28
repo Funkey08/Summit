@@ -648,7 +648,7 @@ class Scene:
             sp = 2 + (y - WL) // 6
             x = int(ox + (rr.random() - 0.5) * 2 * sp)
             ln = 2 + int(rr.random() * 3)
-            rect(img, x, y, x + ln, y + 2 if k % 3 == 0 else y + 1, P('sun') if not night else P('crest'))
+            rect(img, x, y, x + ln, y + 2 if k % 3 == 0 else y + 1, P('sun') if not night else P('ifc', 1))
 
     def _busy(self, x, y):
         return False
