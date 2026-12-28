@@ -467,6 +467,9 @@ def build(mode, W, H):
         return track[-1][1] if x > track[-1][0] else track[0][1]
     for (h0, h1, hy, hh) in [(232, 366, 1, 19), (396, 562, 1, 17), (588, 776, 1, 18), (790, 846, 1, 13),
                              (934, 1008, 1, 8)]:
+        # g-details-b c3: thorn/euphorbia hedges of small twiggy clusters with gaps and lit tops (not dome bumps)
+        KA.thorn_bush(s, h0, h1, lambda xx: ty_at(xx) + 5, hh * 1.1, KI_["thorn"], int(h0), light=fsun)
+        continue
         x_ = h0
         while x_ < h1:
             w_ = hz.uniform(10, 22) * hh / 10
@@ -477,6 +480,12 @@ def build(mode, W, H):
             x_ += w_ * hz.uniform(0.55, 0.85)
     # a mid-distance umbrella thorn on the plain (one metre scale: ~60% of the near tree)
     mx, my = 1190, 870
+    # g-details-b c3 (lead: the savanna is a large empty flat plane): a crayon texture of dry-grass lenses following
+    # the plain's perspective (small and tight far, longer near), and a few far umbrella thorns at their depth
+    import kit_photos as kp_
+    kp_.turf_texture(s, 230, 1400, 760, 900, c["plain2"], 211, slope=-0.01, n=46, ln=(18, 60), th=(2.2, 3.6), grow=1.8)
+    for (tx_, ty_, th_, sd_) in [(712, 782, 44, 81), (402, 768, 36, 82), (1012, 774, 40, 83), (1408, 790, 48, 84)]:
+        KA.umbrella_thorn(s, tx_, ty_, th_, KI_["thorn"], sd_, light=fsun, spread=1.15)
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
     # g-details-b c3: Vachellia tortilis from photographs: forked zig-zag trunk, flat tiers of many leaf clusters
     KA.umbrella_thorn(s, mx, my, 118, KI_["thorn"], 71, light=fsun, spread=1.25)
@@ -525,17 +534,20 @@ def build(mode, W, H):
             galib.glow(s, bx - 5, byy - 4, 30, "#ffb85a", 0.36, steps=3)
             s.rect(bx - 7, byy - 8, 4, 4, "#ffcf6a")
     else:
-        shuka = dict(noon="#c8302a", dawn="#b8403a")[mk]
-        skin = "#3a2620"
+        # g-details-b c3: the herder and his zebu from photographs (humped, lyre horns, dewlap), not blocks
         hx_, hy_ = bx + 150, byy + 18
-        s.rect(hx_ - 3.5, hy_ - 19, 7, 15, shuka)
-        s.p(path([(hx_ - 3.5, hy_ - 19), (hx_ + 3.5, hy_ - 19), (hx_ + 5, hy_ - 4), (hx_ - 5, hy_ - 4)]), shuka)
-        s.rect(hx_ - 3, hy_ - 4, 2, 4, skin)
-        s.rect(hx_ + 1, hy_ - 4, 2, 4, skin)
-        s.circle(hx_, hy_ - 22, 3, skin)
-        s.add(f'<path d="M{hx_ + 6},{hy_} L{hx_ + 8},{hy_ - 28}" stroke="{skin}" stroke-width="1.4"/>')
+        KA.person(s, hx_, hy_, 26, dict(skin="#3a2620", cloth="#c8302a", wrap="#a82424", load="#c8302a",
+                                        ground_sh=c["plain2"]), 5, facing=1)
+        s.p(path([(hx_ + 5.5, hy_), (hx_ + 7.2, hy_ - 30), (hx_ + 8.4, hy_ - 30), (hx_ + 6.7, hy_)]), "#3a2620")
+        herd = dict(noon=[("#e8dcc4", "#b8a68a"), ("#8a5a36", "#5e3a22"), ("#3a2a22", "#241a16"), ("#d8c8a8", "#a8957a")],
+                    dawn=[("#d8b8a0", "#a8887a"), ("#7a4a38", "#4e2e26"), ("#3a2228", "#24161a"), ("#c8a890", "#98786a")])[mk]
+        for i, (dx, dy, fc) in enumerate([(178, 14, 1), (204, 19, 1), (232, 12, -1), (196, 26, 1)]):
+            cc_, cs_ = herd[i]
+            KA.zebu(s, bx + dx, byy + dy, 24, dict(coat=cc_, coat_sh=cs_, horn="#e8e0cc", hoof="#2a1e18",
+                                                   ground_sh=c["plain2"]), 60 + i, facing=fc)
+    if False:
         cows = dict(noon=("#e8dcc4", "#6a4a32", "#3a2a22"), dawn=("#d8b8a0", "#6a4238", "#3a2228"))[mk]
-        for i, (dx, dy, col) in enumerate([(178, 14, 0), (204, 19, 1), (232, 12, 2), (196, 26, 0)]):
+        for i, (dx, dy, col) in enumerate([]):
             cx2, cy2 = bx + dx, byy + dy
             cc_ = cows[col]
             s.p(path([(cx2 - 11, cy2 - 13), (cx2 + 9, cy2 - 14), (cx2 + 11, cy2 - 7), (cx2 - 11, cy2 - 6)]), cc_)

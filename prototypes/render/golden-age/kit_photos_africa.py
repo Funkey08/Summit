@@ -476,6 +476,50 @@ def giraffe(svg, x, y, h, I, seed, facing=1, browse=False):
     svg.p(path([P(-26, -54), P(-30, -40), P(-29, -36), P(-27.5, -40), P(-25, -52)]), I["mane"])
 
 
+def zebu(svg, x, y, L, I, seed, facing=1):
+    """East African zebu (Maasai cattle, Commons photos): humped back, deep dewlap, lyre horns, thin legs, coat in
+    one of several colours with a shaded belly and far legs, a contact shadow. I: coat, coat_sh, horn, hoof, ground_sh."""
+    g = _rng(seed)
+    f = facing
+    s = L / 40.0
+    def P(px, py):
+        return (x + f * px * s, y + py * s)
+    svg.p(smooth_path([P(-20, 0.8), P(0, -1), P(20, 0.8), P(0, 2)]), I["ground_sh"])
+    for (lx, far) in [(-12, True), (11, True), (-15, False), (8, False)]:
+        col = I["coat_sh"] if far else I["coat"]
+        dx = 1.2 if far else 0
+        svg.p(path([P(lx - 1.3 + dx, -12), P(lx + 1.3 + dx, -12), P(lx + 1.0 + dx, -1), P(lx - 0.9 + dx, -1)]), col)
+        svg.p(path([P(lx - 1.0 + dx, -1.2), P(lx + 1.1 + dx, -1.2), P(lx + 1.2 + dx, 0), P(lx - 1.1 + dx, 0)]), I["hoof"])
+    body = [P(-18, -13), P(-18, -20), P(-10, -22), P(4, -22), P(8, -26), P(12, -25), P(14, -21), P(17, -19), P(16, -11),
+            P(12, -9), P(0, -10), P(-12, -10)]
+    svg.p(smooth_path(body), I["coat"])
+    svg.p(path([P(-17, -13), P(14, -12), P(12, -9), P(0, -10), P(-12, -10)]), I["coat_sh"])
+    # head and dewlap
+    svg.p(smooth_path([P(15, -20), P(21, -21), P(25, -16), P(23, -13), P(18, -14), P(16, -11)]), I["coat"])
+    svg.p(path([P(15, -14), P(17, -8), P(14, -9)]), I["coat_sh"])
+    # lyre horns
+    svg.p(f"M{P(20, -21)[0]:.1f},{P(20, -21)[1]:.1f} Q{P(17, -27)[0]:.1f},{P(17, -27)[1]:.1f} {P(20, -29)[0]:.1f},{P(20, -29)[1]:.1f} "
+          f"L{P(21, -28.5)[0]:.1f},{P(21, -28.5)[1]:.1f} Q{P(19, -26)[0]:.1f},{P(19, -26)[1]:.1f} {P(21.5, -21)[0]:.1f},{P(21.5, -21)[1]:.1f} Z", I["horn"])
+    # tail
+    svg.p(path([P(-18, -19), P(-20, -10), P(-19, -8), P(-18.5, -11), P(-17, -18)]), I["coat_sh"])
+
+
+def thorn_bush(svg, x0, x1, ybase, h, I, seed, light=-1):
+    """A low thorn/euphorbia hedge along a field edge: a ragged shade mass of small twiggy clusters with dark gaps,
+    lit clusters on top toward the sun. I: shade, mid, lit."""
+    g = _rng(seed)
+    x = x0
+    while x < x1:
+        r = h * g.uniform(0.3, 0.55)
+        yy = ybase(x) - r * g.uniform(0.4, 0.9)
+        svg.p(_lobe(x, yy + r * 0.3, r * 1.25, r * 0.75, g, n=8, jit=0.35), I["shade"])
+        if g.random() < 0.8:
+            svg.p(_lobe(x - light * r * 0.1, yy, r * 0.85, r * 0.5, g, n=7, jit=0.35), I["mid"])
+        if g.random() < 0.5:
+            svg.p(_lobe(x + light * r * 0.35, yy - r * 0.3, r * 0.4, r * 0.25, g, n=6), I["lit"])
+        x += r * g.uniform(1.0, 1.7)
+
+
 def grass_tuft(svg, x, y, h, I, seed, light=-1, n=7):
     """Dry savanna tuft: arching filled blades in two tones over a small shadow. I: blade, blade_sh, ground_sh."""
     g = _rng(seed)
