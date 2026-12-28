@@ -469,11 +469,15 @@ class Scene:
                  (170, 230, lambda x: 163.0 - (x - 170) * 0.07 + math.sin(x / 8.0)),
                  (214, 262, lambda x: 137.5 + (x - 214) * 0.06 + 1.2 * math.sin((x - 214) / 9.0)),
                  (236, 280, lambda x: 155.0 - (x - 236) * 0.12)]
-        for (xa, xb, f) in lanes:                                     # 2-row pale lanes
+        trim = [(4, 4), (0, 0), (4, 12), (0, 0), (0, 0)]
+        for (xa, xb, f), (ta, tb) in zip(lanes, trim):                # 2-row dirt lanes, ends fading out
+            xa, xb = xa + ta, xb - tb
             for x in range(xa, xb):
-                yy = int(round(f(x)))
+                yy = int(round(f(x) + math.sin(x / 5.0 + xa) * 0.6))
+                if (x - xa < 4 or xb - x < 4) and (x % 2):
+                    continue
                 put(land, x, yy, hy[1] if not night else gr[2])
-                put(land, x, yy + 1, hy[2] if not night else gr[3])
+                put(land, x, yy + 1, gr[2] if not night else gr[3])
         for k in range(12):                                           # a lane dropping between the two
             x, y = 206 - k * 0.9, 150 + k
             put(land, int(x), int(y), hy[1] if not night else gr[2])
@@ -535,7 +539,7 @@ class Scene:
             tw = 2
             for y in range(int(cb) - 1, int(cb) + 2 if stub else int(cb) - 1):
                 for k in range(tw):
-                    put(img, cx + k, y, P('bark', 1))
+                    put(img, cx + k, y, rk[3] if k == 0 else P('bark', 1))
 
         rw = rng(9)
         for (gx, gy) in ([(t[0], t[1]) for t in trees] + [(282, 150), (158, 165), (270, 146)]):
