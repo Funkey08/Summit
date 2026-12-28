@@ -16,6 +16,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, render_all, render_2x, cloud_mass
+from s3marks import mopen, mclose
+import galib
 from ararat import catmull, sky_y
 
 PAL = {
@@ -32,13 +34,13 @@ PAL = {
         person=["#2a3a6a", "#8a2a2a", "#3a5a3a"], skin="#d8a888", light="left"),
     "night": dict(
         sky=[(0, "#070b26"), (0.6, "#18224e"), (1, "#2e3a6a")],
-        grass="#3c4474", grass_mid="#30386a", grass_sh="#262c5a", far="#1a1e42",
-        rock="#242248", rock_lit="#4a4a7c", rock_sh="#16163a", scree="#3a3e6c", road="#4a4e7a",
-        gorse="#3a4070", gorse_sh="#2a3060",
-        stone="#3a3a5a", stone_sh="#2a2a4a", stone_dk="#1e1e3a", slate="#1a1c38", slate_sh="#141630",
-        chimney="#26264a", win="#2a2c4a", lit="#ffcf6a", white="#8a90b8", white_sh="#5a6090",
-        tree="#141838", tree_sh="#0e1230", tree2="#1a1e40", trunk="#0e1028",
-        parapet="#4a4a6c", parapet_sh="#34345a", rail="#0a0a1a",
+        grass="#4a5488", grass_mid="#3a4276", grass_sh="#2a3062", far="#1a1e42",
+        rock="#262650", rock_lit="#5a5a8c", rock_sh="#16163a", scree="#46507e", road="#5a608c",
+        gorse="#46508a", gorse_sh="#343c72",
+        stone="#5c5a7e", stone_sh="#3c3a60", stone_dk="#24243e", slate="#262a50", slate_sh="#1a1c3c",
+        chimney="#33335a", win="#2a2c4a", lit="#ffcf6a", white="#9aa0c8", white_sh="#5a6090",
+        tree="#1e2448", tree_sh="#11142e", tree2="#272e58", trunk="#0e1028",
+        parapet="#62628a", parapet_sh="#40406a", rail="#0a0a1a",
         cloud=("#4a5288", "#2a3062"), gull="#8a90b8", gull_dk="#1a1a30", flag=("#1a2a5a", "#8a90b8"),
         person=["#141430", "#1a1430", "#141a30"], skin="#4a4060", light="right"),
     "dusk": dict(
@@ -77,19 +79,19 @@ def build(mode, W, H):
     s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 620))
     if mode == "night":
         moon = (1380, 120)
-        s.open_group('id="motion-stars"')
+        mopen(s, "stars", "stars")
         stars(s, random.Random(17), 220, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
               or y > sky_y(HILL_D, x) - 8)
-        s.close_group()
+        mclose(s)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.3), (1, "#c9c3ef", 0)], *moon, 120))
         s.circle(*moon, 38, "#fbf3d6")
     else:
         if mode == "dusk":
             s.circle(1560, 420, 280, s.rgrad([(0, "#ffe2b0", 0.4), (1, "#ffe2b0", 0)], 1560, 420, 280))
-        s.open_group('id="motion-clouds"')
+        mopen(s, "clouds", "clouds")
         cloud_mass(s, 1360, 110, 240, 50, 4, *c["cloud"], light=-1 if lit_left else 1)
         cloud_mass(s, 1530, 210, 150, 34, 9, *c["cloud"], light=-1 if lit_left else 1)
-        s.close_group()
+        mclose(s)
 
     # ---------------------------------------------------------------- the hill (Holyrood Park)
     hd = path(HILL_D + [(1650, 700), (-30, 700)])
@@ -206,11 +208,11 @@ def build(mode, W, H):
         s.rect(px0 + 60 + k * 16, py0 - 16, 5, 8, c["lit"] if (c["lit"] and k % 2) else c["win"])
     # the Saltire on the palace's flagpole (moving)
     s.rect(px0 + 18, py0 - 118, 2, 40, c["rail"])
-    s.open_group('id="motion-flag"')
+    mopen(s, "saltire", "flags")
     fx, fy = px0 + 20, py0 - 118
     s.rect(fx, fy, 30, 19, c["flag"][0])
     s.add(f'<path d="M{fx},{fy} L{fx + 30},{fy + 19} M{fx + 30},{fy} L{fx},{fy + 19}" stroke="{c["flag"][1]}" stroke-width="3.6"/>')
-    s.close_group()
+    mclose(s)
     # Our Dynamic Earth: the white tent roof on its masts, and the Parliament's low leaf roofs
     dx0, dy0 = 860, 584
     s.p(path([(dx0 - 90, dy0), (dx0 - 70, dy0 - 18), (dx0 - 45, dy0 - 10), (dx0 - 20, dy0 - 26), (dx0 + 5, dy0 - 12),
@@ -223,7 +225,7 @@ def build(mode, W, H):
         s.p(path([(lx, 590), (lx + 6, 576), (lx + lw, 572), (lx + lw + 4, 590)]), c["stone_sh"] if k % 2 else c["stone_dk"])
 
     # ---------------------------------------------------------------- the Canongate / Calton Road tenements
-    def tenement_row(y0, x0, x1, hmin, hmax, wmin, wmax, seed, k_win):
+    def tenement_row(y0, x0, x1, hmin, hmax, wmin, wmax, seed, k_win, wins=True):
         gg = random.Random(seed)
         x = x0
         while x < x1:
@@ -244,20 +246,18 @@ def build(mode, W, H):
                     path([(x - 1, top), (x + w / 2, top - rh * 1.3), (x + w / 2, top)]), c["slate_sh"])
             for cx_ in ((x + 4, x + w - 10) if w > 30 else (x + w - 9,)):
                 s.rect(cx_, top - rh - 9, 7, 12, c["chimney"])
-                s.rect(cx_ + 1, top - rh - 12, 2, 3, c["stone_dk"])
-                s.rect(cx_ + 4, top - rh - 12, 2, 3, c["stone_dk"])
             # windows: rows of small dark (or warm at night) panes
-            rows = int((h - 4) / (17 * k_win))
-            cols = max(1, int(w / (17 * k_win)))
+            rows = int((h - 4) / (21 * k_win)) if (wins or c["lit"]) else 0
+            cols = max(1, int(w / (24 * k_win)))
             for r in range(rows):
                 for q in range(cols):
                     wx = x + (q + 0.35) * w / cols
-                    wy = top + 7 * k_win + r * 17 * k_win
+                    wy = top + 8 * k_win + r * 21 * k_win
                     col = c["lit"] if (c["lit"] and gg.random() < 0.7) else c["win"]
-                    s.rect(wx, wy, 4.6 * k_win, 7 * k_win, col)
+                    s.rect(wx, wy, 6 * k_win, 9 * k_win, col)
             x += w + gg.uniform(0, 2)
 
-    tenement_row(640, 430, 1480, 34, 60, 30, 56, 7, 0.8)
+    tenement_row(640, 430, 1480, 34, 60, 30, 56, 7, 0.8, wins=False)
     crowns(660, 200, 1500, 16, 2, c["tree2"], c["tree_sh"])
     tenement_row(720, -20, 470, 50, 86, 44, 80, 8, 1.1)
     tenement_row(724, 820, 1340, 44, 80, 44, 80, 9, 1.1)
@@ -275,10 +275,10 @@ def build(mode, W, H):
     for k in range(0, 1700, 90):
         s.rect(k - 30, 868, 3, 36, c["parapet_sh"])
     if c["lit"]:
-        s.open_group('id="motion-lights"')
+        mopen(s, "lights", "lights")
         for lx in (160, 620, 1080, 1460):
             s.circle(lx, 820, 60, s.rgrad([(0, c["lit"], 0.35), (1, c["lit"], 0)], lx, 820, 60))
-        s.close_group()
+        mclose(s)
     for lx in (160, 620, 1080, 1460):  # cast-iron street lamps
         s.rect(lx - 2, 820, 4, 50, c["rail"])
         s.p(path([(lx - 7, 820), (lx + 7, 820), (lx + 4, 806), (lx - 4, 806)]), c["lit"] or c["rail"])
@@ -313,14 +313,14 @@ def build(mode, W, H):
         s.p(path([(hx - 8 * sc, hy), (hx - 6 * sc, hy - 40 * sc), (hx + 6 * sc, hy - 40 * sc), (hx + 8 * sc, hy)]), col)
         s.circle(hx, hy - 46 * sc, 6 * sc, c["skin"])
     # gulls (moving)
-    s.open_group('id="motion-birds"')
+    mopen(s, "birds", "birds")
     if mode != "night":
         for (gx, gy, sc) in [(620, 300, 1.4), (680, 330, 1.0), (1240, 470, 1.2)]:
             s.p(f"M{gx - 16 * sc},{gy - 4 * sc} Q{gx - 7 * sc},{gy - 8 * sc} {gx},{gy} Q{gx + 7 * sc},{gy - 8 * sc} "
                 f"{gx + 16 * sc},{gy - 4 * sc} Q{gx + 7 * sc},{gy - 3 * sc} {gx},{gy + 3 * sc} Q{gx - 7 * sc},{gy - 3 * sc} "
                 f"{gx - 16 * sc},{gy - 4 * sc} Z", c["gull"])
             s.p(f"M{gx + 12 * sc},{gy - 4.6 * sc} L{gx + 16 * sc},{gy - 4 * sc} L{gx + 12 * sc},{gy - 3 * sc} Z", c["gull_dk"])
-    s.close_group()
+    mclose(s)
     return s.text()
 
 
@@ -331,6 +331,4 @@ if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
         sys.exit("export GA_OUT=<night>/renders/golden-age first")
     os.makedirs("/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age", exist_ok=True)
-    t = render_all(build, "arthurs-seat", "dusk")
-    render_2x(build, "arthurs-seat")
-    print("mean s", sum(t) / len(t))
+    galib.render_set(build, "arthurs-seat", hours=("noon", "night"), wall_mode="dusk", layers=True)

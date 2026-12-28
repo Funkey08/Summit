@@ -18,6 +18,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, render_all, render_2x, cloud_mass
+from s3marks import mopen, mclose
+import galib
 
 PAL = {
     "noon": dict(
@@ -33,6 +35,7 @@ PAL = {
         house=["#e0cfae", "#c9b48e"], roof=["#9aa2a8", "#a8503a", "#5e7a6a"],
         sheep="#f2ecdc", sheep_sh="#cbbfa8", dark="#2a2224", skin="#b98a68",
         apricot="#5c7a34", apricot_sh="#3e5a2a", fruit="#e8902a", trunk="#5a4030",
+        foot="#6e5a3e",
         cloud=("#ffffff", "#d3dcee"), bird="#f4f2ec", bird_dk="#1e1a1c", win=None, car="#c8c2b4",
         light="left"),
     "night": dict(
@@ -48,6 +51,7 @@ PAL = {
         house=["#3a3a62", "#2c2c52"], roof=["#22264a", "#2a2040", "#1e2a40"],
         sheep="#6a6c98", sheep_sh="#4a4c7a", dark="#0c0c20", skin="#4a4060",
         apricot="#141a3a", apricot_sh="#0e1230", fruit="#2a2a50", trunk="#121430",
+        foot="#1a1a3a",
         cloud=("#4a5290", "#2a3068"), bird="#8a90c0", bird_dk="#0c0c20", win="#ffcf6a", car="#2a2c50",
         light="right"),
     "dusk": dict(
@@ -63,6 +67,7 @@ PAL = {
         house=["#e0b898", "#b89480"], roof=["#8a8898", "#a04a3a", "#56706a"],
         sheep="#f4dcc8", sheep_sh="#c4a498", dark="#2a1e24", skin="#a87060",
         apricot="#4a5a30", apricot_sh="#36442a", fruit="#e0802a", trunk="#4a3030",
+        foot="#5a3c3a",
         cloud=("#ffd8c0", "#b48ab0"), bird="#ffe8d8", bird_dk="#2a1e24", win="#ffd27a", car="#b0a090",
         light="right"),
 }
@@ -132,21 +137,21 @@ def build(mode, W, H):
     # ---------------------------------------------------------------- sky
     if mode == "night":
         moon = (1400, 150)
-        s.open_group('id="motion-stars"')
+        mopen(s, "stars", "stars")
         stars(s, random.Random(31), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
               or (x > 600 and y > sky_y(GREATER_D, x) - 8))
-        s.close_group()
+        mclose(s)
         s.circle(*moon, 130, s.rgrad([(0, "#c9c3ef", 0.32), (1, "#c9c3ef", 0)], *moon, 130))
         s.circle(*moon, 40, "#fbf3d6")
     elif mode == "noon":
-        s.open_group('id="motion-clouds"')
+        mopen(s, "clouds", "clouds")
         cloud_mass(s, 1390, 176, 190, 46, 11, *c["cloud"], light=-1)
-        s.close_group()
+        mclose(s)
     else:
         s.circle(1560, 470, 260, s.rgrad([(0, "#ffe2b0", 0.45), (1, "#ffe2b0", 0)], 1560, 470, 260))
-        s.open_group('id="motion-clouds"')
+        mopen(s, "clouds", "clouds")
         cloud_mass(s, 1330, 160, 220, 30, 3, *c["cloud"], light=1)
-        s.close_group()
+        mclose(s)
 
     # ---------------------------------------------------------------- Little Ararat (bare cone)
     lp = LITTLE_D
@@ -242,10 +247,10 @@ def build(mode, W, H):
         s.add("</g></g>")
     # (no haze veil at the foot: a flat violet strip read as a ruled band; the poplar rows meet the rock instead)
     if mode == "night":
-        s.open_group('id="motion-lights"')
+        mopen(s, "lights", "lights")
         for (hx, hy) in [(SX - 30, SY + 92), (SX - 36, SY + 120)]:  # headlamps of a summit party above high camp
             s.circle(hx, hy, 1.8, "#fff2c0")
-        s.close_group()
+        mclose(s)
 
     # ---------------------------------------------------------------- the Ararat plain
     s.rect(-30, HORIZON, 1700, 460, c["plain_far"])
@@ -254,10 +259,10 @@ def build(mode, W, H):
     y = HORIZON + 4
     row = 0
     while y < 760:
-        h = 4 + (y - HORIZON) * 0.12
+        h = 9 + (y - HORIZON) * 0.3
         x = -30 - fr.uniform(0, 80)
         while x < 1650:
-            w = fr.uniform(90, 260) * (1 + (y - HORIZON) / 120)
+            w = fr.uniform(220, 480) * (1 + (y - HORIZON) / 120)
             s.rect(x, y, w - 2, h, c["field"][(row + int(x / 97)) % 4])
             x += w
         y += h + 1.2
@@ -298,7 +303,7 @@ def build(mode, W, H):
         for k in range(max(2, n // 2)):
             poplar(cx + g.uniform(-n * 8 * sc, n * 8 * sc), yb - g.uniform(1, 4) * sc, g.uniform(22, 34) * sc)
 
-    for (yb, x0, x1, gap, hk) in [(612, 0, 1600, 26, 0.09), (636, 700, 1600, 22, 0.12), (668, 760, 1600, 24, 0.16)]:
+    for (yb, x0, x1, gap, hk) in [(612, 0, 1600, 40, 0.09), (640, 700, 1600, 34, 0.12), (672, 760, 1600, 38, 0.16)]:
         x = x0 + fr.uniform(0, gap)
         while x < x1:
             if fr.random() < 0.8:
@@ -309,14 +314,14 @@ def build(mode, W, H):
     village(1520, 652, 5, 1.2, 3)
     # the road across the plain with a car (moving)
     s.p(path([(700, 690), (1650, 662), (1650, 668), (700, 697)]), c["hill_sh"] if mode != "night" else c["plain"])
-    s.open_group('id="motion-car"')
+    mopen(s, "car", "trains")
     cx_, cy_ = 1180, 676
     s.p(path([(cx_ - 12, cy_), (cx_ + 12, cy_), (cx_ + 11, cy_ - 5), (cx_ + 5, cy_ - 6), (cx_ + 2, cy_ - 10),
               (cx_ - 8, cy_ - 10), (cx_ - 11, cy_ - 5)]), c["car"])
     if mode == "night":
         s.p(path([(cx_ + 12, cy_ - 4), (cx_ + 60, cy_ - 9), (cx_ + 60, cy_ + 2), (cx_ + 12, cy_ - 1)]), "#ffe8a8",
             'fill-opacity="0.35"')
-    s.close_group()
+    mclose(s)
 
     # ---------------------------------------------------------------- vineyard (right foreground)
     field = path([(760, 700), (1650, 680), (1650, 1030), (900, 1030)])
@@ -324,25 +329,18 @@ def build(mode, W, H):
     vc = s.clip(field)
     s.add(f'<g clip-path="url(#{vc})">')
     vp = (1320, 610)
-    for k in range(-14, 22):
-        a0 = k * 0.075
+    # c-2 (check.py: edge 0.063, foot 0.070): fewer, broader rows, no trellis posts, and a calm near headland
+    for k in range(-7, 12):
+        a0 = k * 0.14
         ax = vp[0] + math.tan(a0) * 600
-        ax2 = vp[0] + math.tan(a0 + 0.034) * 600
+        ax2 = vp[0] + math.tan(a0 + 0.07) * 600
         s.p(path([vp, (ax, vp[1] + 600), (ax2, vp[1] + 600)]), c["vine"])
-        # shaded underside of each row (leaf mass in shade on the far side from the light)
-        ax3 = vp[0] + math.tan(a0 + (0.034 if lit_left else 0.0)) * 600
-        ax4 = vp[0] + math.tan(a0 + (0.024 if lit_left else 0.010)) * 600
+        # the shaded side of each row (leaf mass away from the light)
+        ax3 = vp[0] + math.tan(a0 + (0.07 if lit_left else 0.0)) * 600
+        ax4 = vp[0] + math.tan(a0 + (0.045 if lit_left else 0.025)) * 600
         s.p(path([vp, (ax4, vp[1] + 600), (ax3, vp[1] + 600)]), c["vine2"])
-    # trellis posts on the nearest rows
-    for k in range(-14, 22, 1):
-        for d in (0.55, 0.75, 0.95):
-            a0 = k * 0.075 + 0.017
-            px = vp[0] + math.tan(a0) * 600 * d
-            py = vp[1] + 600 * d
-            if py < 720:
-                continue
-            ph = 6 + 18 * d
-            s.rect(px - 0.9 * d - 0.5, py - ph, 1.8 * d + 1, ph, c["trunk"])
+    s.p(smooth_path([(700, 948), (1000, 936), (1300, 944), (1660, 932)], close=False) + " L1660,1040 L700,1040 Z",
+        c["foot"])
     s.add("</g>")
     # apricot tree at the vineyard's edge (fruit as warm dashes), grounded with a shadow
     tx, ty = 1490, 862
@@ -401,8 +399,8 @@ def build(mode, W, H):
         s.p(path([(tx_ - sz * 1.4, ty_), (tx_ - sz * 0.6, ty_ - sz * 1.4), (tx_, ty_ - sz * 0.5), (tx_ + sz * 0.5, ty_ - sz * 1.6),
                   (tx_ + sz * 1.4, ty_)]), c["vine2"] if mode != "night" else c["hill_dk"])
     # the calm foot: a broad shaded slope at the bottom
-    s.p(smooth_path([(-40, 985), (400, 972), (800, 990), (1100, 1000)], close=False) + " L1100,1040 L-40,1040 Z",
-        c["hill_sh"])
+    s.p(smooth_path([(-40, 952), (300, 940), (700, 950), (1100, 944)], close=False) + " L1100,1040 L-40,1040 Z",
+        c["foot"])
     s.add("</g>")
 
     # the monastery: fortified walls with round towers, the church of Surb Astvatsatsin (drum and conical dome),
@@ -488,7 +486,7 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- birds (moving): white storks over the plain,
     # the doves released at Khor Virap above the church
-    s.open_group('id="motion-birds"')
+    mopen(s, "birds", "birds")
     for (bx, by, sc) in ([(820, 520, 1.5), (880, 548, 1.1)] if mode != "night" else []):
         s.p(f"M{bx - 22 * sc},{by - 3 * sc} Q{bx - 10 * sc},{by - 6 * sc} {bx},{by} Q{bx + 10 * sc},{by - 6 * sc} "
             f"{bx + 22 * sc},{by - 4 * sc} Q{bx + 10 * sc},{by - 1 * sc} {bx},{by + 3 * sc} Q{bx - 10 * sc},{by - 1 * sc} "
@@ -501,7 +499,7 @@ def build(mode, W, H):
         for (bx, by) in [(560, 470), (590, 456), (606, 480), (540, 450)]:
             s.p(f"M{bx - 7},{by} Q{bx - 3},{by - 4} {bx},{by} Q{bx + 3},{by - 4} {bx + 7},{by} Q{bx},{by + 2.4} {bx - 7},{by} Z",
                 c["bird"])
-    s.close_group()
+    mclose(s)
     return s.text()
 
 
@@ -518,6 +516,4 @@ if __name__ == "__main__":
     if "GA_OUT" not in os.environ:
         sys.exit("export GA_OUT=<night>/renders/golden-age first")
     os.makedirs("/Users/fmava/.hermes/cache/scratch/summit-night/F-golden-age", exist_ok=True)
-    t = render_all(build, "ararat", "dusk")
-    render_2x(build, "ararat")
-    print("mean s", sum(t) / len(t))
+    galib.render_set(build, "ararat", hours=("noon", "night"), wall_mode="dusk", layers=True)
