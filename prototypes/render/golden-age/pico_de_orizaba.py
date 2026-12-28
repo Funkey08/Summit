@@ -84,7 +84,10 @@ def tod_over(mode):
     if mode == "dawn":
         out = {k: ([g.mix(c, "#d8907a", 0.2) for c in v] if isinstance(v, list) else v) for k, v in DAY.items()
                if k != "sky"}
-        out["snow"] = ["#ffe2d0", "#f4bcb0", "#a896c8", "#7a72a8"]   # alpenglow on the cap
+        out["snow"] = ["#ffe2d0", "#f4bcb0", "#a896c8", "#a896c8"]   # alpenglow on the cap (c5: 3 snow inks)
+        # c5 (dawn inks 30 > 26): in the low pink light the Talavera tiles share the turquoise house's ramp
+        out["tin"] = [out["palm"][1], out["palm"][1], out["palm"][2], out["palm"][3]]
+        out["wood"] = [out["wood"][0], out["wood"][1], out["wood"][2], out["wood"][2]]
         return out
     return dict(DAY)
 
@@ -120,8 +123,15 @@ def cone(s, P, lt):
            for x in range(int(xb_), int(xa_) - 1, -6)]
     tcid = s.clip(path(tpl))
     s.add(f'<g clip-path="url(#{tcid})">')
-    cap = g.snow_edge(s, top, SX - 420, SX + 560, lambda x: max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6),
-                      P.ink("snow", 0), seed=9, lobe=(60, 130), amp=(0.12, 0.22), maxamp=24)
+    # c5 (audit-c4 #85: an even row of equal scallops all round, a ruffle): broader, flatter lobes of mixed width
+    # and three blunt (flat-ended) tongues down the north-flank gullies (ref-4), one short one on the right
+    tongues = [(SX - 250, 80, 46), (SX - 110, 60, 24)]
+
+    def cap_depth(x):
+        d = max(4.0, 172 * math.exp(-((x - SX) / 240.0) ** 2) - 6)
+        return d + sum(a * math.exp(-((x - c) / w) ** 2) for c, w, a in tongues)
+    cap = g.snow_edge(s, top, SX - 420, SX + 560, cap_depth,
+                      P.ink("snow", 0), seed=9, lobe=(90, 210), amp=(0.05, 0.14), maxamp=20)
     s.add("</g>")
     kid = s.clip(path(cap))
     s.add(f'<g clip-path="url(#{kid})">')
@@ -135,8 +145,8 @@ def sierra_negra(s, P, lt):
     s.p(path(pts + [(1660, 660), (1180, 660)]), P.ink("conifer", 1))
     s.p(path([(1440, 440), (1480, 443), (1560, 470), (1660, 520), (1660, 660), (1500, 660)]), P.ink("conifer", 2))
     # the Large Millimeter Telescope: a white dish on a block on the summit (a landmark, poster scale)
-    s.rect(1432, 424, 16, 16, P.ink("stone", 2))
-    s.p(path([(1418, 418), (1462, 418), (1456, 408), (1424, 408)]), P.ink("stone", 0))
+    s.rect(1432, 424, 16, 16, P.ink("rock", 2))
+    s.p(path([(1418, 418), (1462, 418), (1456, 408), (1424, 408)]), P.ink("snow", 0))
 
 
 def foothills(s, P, lt):
@@ -146,11 +156,23 @@ def foothills(s, P, lt):
     r = random.Random(7)
     pts = [(-20, 600)]
     x = -20.0
+    # c5 (audit-c4 #84: one even row of identical tips edge to edge, a comb): stands of unequal width with
+    # clearings between them, crowns of mixed size, and a few stands climbing the lower cone as tongues
+    def B(x):
+        return 556 + 22 * math.sin(x / 170.0) + 12 * math.sin(x / 61.0 + 1)
     while x < 1660:
-        w = r.uniform(18, 34)
-        base = 556 + 22 * math.sin(x / 170.0) + 12 * math.sin(x / 61.0 + 1)
-        pts += [(x, base + 4), (x + w * 0.5, base - r.uniform(6, 14)), (x + w, base + 4)]
-        x += w
+        sw = r.uniform(90, 280)
+        xs, tongue = x, r.random() < 0.35
+        th = r.uniform(30, 60)
+        while x < xs + sw:
+            w = r.uniform(16, 42)
+            lift = th * math.sin(math.pi * min(1.0, (x + w * 0.5 - xs) / sw)) ** 1.6 if tongue else 0.0
+            base = B(x)
+            pts += [(x, base + 4 - lift), (x + w * 0.5, base - lift - r.uniform(4, 18)), (x + w, base + 4 - lift)]
+            x += w
+        gw = r.uniform(20, 64)
+        pts += [(x + 6, B(x) + 18), (x + gw - 6, B(x) + 20)]
+        x += gw
     pts += [(1660, 650), (-20, 650)]
     s.p(smooth_path(pts), P.ink("conifer", 1))
     fc = s.clip(smooth_path(pts))
@@ -183,11 +205,14 @@ def eucalyptus(s, P, x, y, h, seed, lt=-1):
                                                                (cx + cw * 0.5, cy - ch * 0.5)]), P.ink("conifer", 1))
 
 
-def poplar(s, P, x, y, h):
-    s.p(smooth_path([(x - h * 0.09, y), (x - h * 0.11, y - h * 0.5), (x, y - h), (x + h * 0.11, y - h * 0.5),
-                     (x + h * 0.09, y)]), P.ink("conifer", 1))
-    s.p(smooth_path([(x - h * 0.09, y), (x - h * 0.11, y - h * 0.5), (x, y - h), (x - h * 0.02, y - h * 0.4)]),
-        P.ink("broadleaf", 1))
+def poplar(s, P, x, y, h, seed=0):
+    # c5 (audit-c4 #86: one poplar stamp): each tree its own width, lean and shoulder height
+    r = random.Random(seed * 13 + 5)
+    wk, ln, sh = r.uniform(0.08, 0.14), r.uniform(-0.06, 0.06) * h, r.uniform(0.4, 0.6)
+    s.p(smooth_path([(x - h * wk * 0.8, y), (x - h * wk + ln * sh, y - h * sh), (x + ln, y - h),
+                     (x + h * wk + ln * sh, y - h * sh), (x + h * wk * 0.8, y)]), P.ink("conifer", 1))
+    s.p(smooth_path([(x - h * wk * 0.8, y), (x - h * wk + ln * sh, y - h * sh), (x + ln, y - h),
+                     (x - h * 0.02 + ln * 0.4, y - h * 0.4)]), P.ink("broadleaf", 1))
 
 
 def fields(s, P):
@@ -278,7 +303,7 @@ def casa(s, P, x, y, w, h, ramp, seed, tank=True, lights=None):
     for k in range(nwin):
         wx = x + w * 0.45 + k * w * 0.5 / max(1, nwin)
         lit = P.night and r.random() < 0.7
-        s.rect(wx, y - h * 0.7, w * 0.14, h * 0.28, P["lamp"] if lit else P["win"])
+        s.rect(wx, y - h * 0.7, min(w * 0.14, w * 0.3 / nwin), h * 0.28, P["lamp"] if lit else P["win"])  # c5: gaps between windows
         if lit and lights is not None:
             lights.append((wx + w * 0.07, y - h * 0.56))
 
@@ -368,7 +393,8 @@ def build(mode, W, H):
         g.night_sky(s, P, seed=17, n=210, ymax=540, moon_xy=(700, 120),
                     avoid=lambda x, y: math.hypot(x - 700, y - 120) < 90 or y > top(x) - 8)
     else:
-        g.cloud(s, P, 1360, 250, 260, 54, seed=41, name="cumulus-right", light=lt)
+        if mode != "dawn":  # c5: no cloud at dawn (its shade ink pushed dawn to 30 inks; clear dawn skies)
+            g.cloud(s, P, 1360, 250, 260, 54, seed=41, name="cumulus-right", light=lt)
         g.birds(s, P, [(640, 300), (668, 290)], s=8, name="hawks")
     cone(s, P, lt)
     sierra_negra(s, P, lt)
@@ -381,7 +407,7 @@ def build(mode, W, H):
     # a farm line across the plain: poplars and eucalyptus, a hamlet with a chimney
     # c4 calm: the mid poplar pair, one eucalyptus and the right hamlet removed (whole minor elements)
     for k, x in enumerate((120, 150, 180, 1290, 1320, 1350)):
-        poplar(s, P, x, 640, 60 + 8 * (k % 3))
+        poplar(s, P, x + (k % 2) * 6, 640 + (k % 3) * 3, 52 + 9 * ((k * 7) % 4), seed=k)
     for k, x in enumerate((420, 1080, 1500)):
         eucalyptus(s, P, x, 646, 110 + 20 * (k % 2), seed=k)
     for k, (x, ramp) in enumerate([(600, "granite"), (628, "wall")]):
@@ -403,14 +429,21 @@ def build(mode, W, H):
     # Tlachichuca's edge (left): the church and painted houses in clusters, eucalyptus behind, a flag
     eucalyptus(s, P, 70, 900, 330, seed=21)
     eucalyptus(s, P, 470, 880, 250, seed=22)
-    church(s, P, 250, 900, lights)
-    for k, (x, y, w, h, ramp) in enumerate([(20, 930, 70, 46, "wall"), (96, 936, 60, 40, "ice"),
-                                            (400, 924, 66, 54, "ice"), (472, 932, 56, 40, "granite"),
-                                            (534, 940, 74, 46, "wall")]):
+    # c5 (audit-c4 #83/#97: a row of toy boxes on one ground line, a donkey as tall as a house): two clusters at
+    # different depths -- one behind and left of the church, one stepping forward right of it -- houses at the
+    # church's scale (a storey ~1.6 people), the burro and its man drawn at 0.8 about their feet
+    back = [(-6, 890, 92, 60, "wall"), (78, 882, 76, 54, "ice"), (150, 896, 70, 50, "granite")]
+    front = [(404, 930, 96, 66, "ice"), (520, 944, 84, 58, "wall"), (452, 972, 104, 70, "granite")]
+    for k, (x, y, w, h, ramp) in enumerate(back):
         casa(s, P, x, y, w, h, ramp, seed=10 + k, lights=lights)
+    church(s, P, 250, 900, lights)
+    for k, (x, y, w, h, ramp) in enumerate(sorted(front, key=lambda c: c[1])):
+        casa(s, P, x, y, w, h, ramp, seed=20 + k, lights=lights)
     g.flag(s, P, 380, 900, 150, [P["flag_green"], P["flag_white"], P["flag_red"]], vertical=True, w=54,
-           name="mexican-flag")
+           name="mexican-flag", pole=DARK(P))
+    s.add('<g transform="translate(700,906) scale(0.8) translate(-600,-890)">')
     burro_and_man(s, P, 600, 890, lt)
+    s.add("</g>")
     # the near right: a big flowering maguey and its neighbours, a nopal
     maguey(s, P, 1380, 1000, 120, seed=5, quiote=True)
     maguey(s, P, 1530, 1010, 90, seed=6)

@@ -121,14 +121,21 @@ def rim(s, P, lt):
     # the tawny slopes below the cliffs
     gl = [(x, gline(x)) for x in range(-20, 1641, 10)]
     s.p(smooth_path(gl, close=False) + f" L1640,{WY + 14} L-20,{WY + 14} Z", P.ink("hill", 1))
-    # broad spur shadows down the slope (light from the left: each spur's right face), uneven
-    for (x0, w0, dx) in [(120, 70, 60), (470, 110, 90), (720, 60, 40), (1120, 120, 80), (1420, 80, 70)]:
+    # c5 (audit-c4 sev 2: five equal diagonal spur shadows combed the wall): three broad facets of unequal width
+    # with leaning, notched boundaries -- a wide shaded bay left, a narrow one under the Fraile, a broad one right
+    rf = random.Random(17)
+    for (x0, w0, lean, notch) in [(40, 300, 150, 0.45), (690, 120, 40, 0.6), (1090, 360, 210, 0.35)]:
         y0 = gline(x0) - 4
-        s.p(path([(x0, y0), (x0 + w0 * 0.4, gline(x0 + w0 * 0.4) - 2), (x0 + w0 + dx, WY + 14), (x0 + dx * 0.5, WY + 14)]),
-            P.ink("hill", 2))
-    # scree aprons under the main gullies, already wide where they leave the rock (never cones)
-    # c3 drafts: scree fans (bulging, then straight) read as waterfalls and pale pyramids; the spur shadows carry
-    # the slope
+        xa, xb = x0, x0 + w0
+        mid = (gline(xa + w0 * notch) + WY) / 2
+        pts = [(xa, y0), (xa + w0 * 0.35, gline(xa + w0 * 0.35) - 3), (xb, gline(xb) - 3),
+               (xb + lean * 0.5, mid + rf.uniform(-10, 10)), (xb + lean * 0.4 + 30, mid + 24),
+               (xb + lean, WY + 14), (xa + lean * 0.5, WY + 14), (xa + w0 * notch * 0.6, mid + rf.uniform(-6, 12)),
+               (xa + w0 * notch * 0.4, mid - 20)]
+        s.p(path(pts), P.ink("hill", 2))
+    # one pale scree apron per main gully: a long low drift along the slope's foot (fans read as waterfalls)
+    for k, (x0, x1) in enumerate([(380, 640), (1260, 1460)]):
+        g.scree_apron(s, x0, x1, WY - 34, WY + 14, P.ink("stone", 1), P.ink("stone", 1), seed=40 + k, light=lt)
     s.add("</g>")
     # winter dusting: one calm mantle on the Fraile (c3 draft: couloir streaks read as hanging white posts)
     g.snow_cap(s, top, 900, 1090, lambda x: 10 + 22 * math.exp(-((x - SX) / 60.0) ** 2), P.ink("snow", 0), seed=4,
@@ -266,14 +273,22 @@ def build(mode, W, H):
     rim(s, P, lt)
     luna_and_ombligo(s, P, lt)
     # Laguna del Sol: water gradient, then a squeezed mirror of the rim and sky (partial: the near shore cuts it)
+    # c5 (audit-c4 sev 3: the squeezed full mirror shattered into hard facet triangles; night: the moon's disc and a
+    # ladder): one smooth gradient, and a partial mirror of only the big silhouettes -- the rim, the tawny slope,
+    # the Fraile's snow and El Ombligo -- each one flat water-tinted shape; the moon only as glints
     s.rect(-10, WY, W + 20, H - WY + 10, s.vgrad([(0, P.ink("water", 0)), (1, P.ink("water", 2))], WY, H))
-    content = s.since(m0)
-    cid = s.clip(f"M-10,{WY} H{W + 10} V{H} H-10 Z")
-    s.add(f'<g clip-path="url(#{cid})"><g transform="translate(0,{WY}) scale(1,{-KQ}) translate(0,{-WY})">{content}'
-          f'</g><rect x="-10" y="{WY}" width="{W + 20}" height="{H - WY}" fill="{P.ink("water", 1)}" '
-          f'fill-opacity="{0.74 if not P.night else 0.66}"/></g>')
+
+    def refl(pts):
+        return [(x, WY + (WY - y) * KQ) for x, y in pts]
+    w1 = P.ink("water", 1)
+    xs = list(range(-20, 1641, 8))
+    s.p(path(refl([(x, top(x)) for x in xs]) + [(1640, WY), (-20, WY)]), P.ink("water", 2))
+    s.p(smooth_path(refl([(x, gline(x)) for x in xs[::2]]) + [(1640, WY), (-20, WY)]), w1)
+    # (c5 draft: a mixed snow/rock/slope tint per shape cost 3 inks, 28 > 26; the water ramp carries them)
+    s.p(smooth_path(refl([(1020, 646), (1050, 618), (1100, 586), (1160, 562), (1230, 550), (1290, 556), (1340, 576),
+                          (1380, 606), (1410, 646)])), P.ink("water", 2))
     if P.night:
-        g.glints(s, P, 700, WY + 8, 780, 30, 120, seed=5, name="moon-glints", n=16)
+        g.moon_glitter(s, P, 700, WY + 6, 800, seed=5, n=16, spread=50)
     else:
         g.glints(s, P, 560, WY + 8, 770, 60, 240, seed=5, name="sun-glints", n=12)
     # the near slope: bunchgrass ground on the notch, a darker nearer band, the trail down to the shore
@@ -298,10 +313,33 @@ def build(mode, W, H):
         g.person(s, P, 726, 922, 56, coat=P.ink("ice", 0) if not P.night else P.ink("ice", 1), pack=True, light=lt)
         g.person(s, P, 712, 936, 32, coat=P.ink("wall", 0), pack=False, light=lt)
     # zacaton clumps: few and big at the sides (calm foot in the middle)
-    clumps = [(40, 760, 44), (170, 800, 36), (90, 900, 70), (230, 980, 86), (1380, 790, 40), (1240, 820, 34),
-              (1500, 900, 74), (1330, 980, 90), (980, 830, 30)]
+    # c5 (audit-c4 sev 2/3: one fan stamp x10 on a bare tan field): a zacaton grassland -- many dense hummocks
+    # (galib.tussock 'heath' habit, each its own seed and lean), smaller and more crowded far, bigger near, thinning
+    # around the trail and the calm middle of the foot; a few grey dacite stones between them
+    rz = random.Random(77)
+    clumps = []
+    for _ in range(260):
+        x = rz.uniform(-20, 1640)
+        y = rz.uniform(800, H + 20)
+        yn = NEAR[0][1]
+        if y < 0:
+            continue
+        # keep the near shore band above NEAR, the trail and a calm middle-foot window free
+        tx = 700 + (y - 900) * -1.0 if y > 790 else 800
+        if abs(x - tx) < 60 + (y - 790) * 0.25:
+            continue
+        if 520 < x < 1000 and y > 950:
+            continue
+        if any(abs(x - cx) < ch * 1.3 and abs(y - cy) < ch * 0.45 for cx, cy, ch in clumps):
+            continue
+        h = 20 + (y - 790) * 0.42 * rz.uniform(0.75, 1.25)
+        clumps.append((x, y, h))
+        if len(clumps) >= 40:
+            break
     for k, (x, y, h) in enumerate(sorted(clumps, key=lambda c: c[1])):
-        zacaton(s, P, x, y, h, seed=k, lt=lt)
+        g.tussock(s, x, y, h, P.ink("thatch", 0 if not P.night else 1), P.ink("thatch", 2), seed=300 + k, light=lt, culture="heath")
+    for k, (x, y, r) in enumerate([(160, 860, 12), (1180, 880, 14), (420, 1000, 18), (1440, 960, 16)]):
+        g.boulder(s, x, y, r, P.ink("stone", 1), P.ink("rock", 2), seed=60 + k, light=lt)
     # Hartweg's pines framing the right, at the notch where the last trees reach the rim
     hartweg_pine(s, P, 1560, 860, 420, seed=3, lt=lt)
     hartweg_pine(s, P, 1470, 790, 250, seed=7, lt=lt)
