@@ -167,8 +167,9 @@ def build(mode, W, H):
             rgt.append((x + w / 2 * (1 + g.uniform(-jit, jit)), y))
         s.p(smooth_path(lft + rgt[::-1]), col)
 
-    for (x0, y0, xb, wb, bend, sd) in [(936, 662, 150, 190, -110, 1), (975, 664, 700, 120, 30, 2),
-                                       (1000, 672, 1520, 200, 90, 3)]:
+    # (the outer belts join from the side glaciers below the pyramid's foot, so the three never meet in one point)
+    for (x0, y0, xb, wb, bend, sd) in [(862, 694, 150, 190, -90, 1), (975, 664, 700, 120, 30, 2),
+                                       (1080, 700, 1520, 200, 70, 3)]:
         yb = 990
         n = 22
         cen, wd, core, cw = [], [], [], []
