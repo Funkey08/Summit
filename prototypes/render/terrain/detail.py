@@ -38,6 +38,8 @@ Measures per region (hero, far, middle, near)
                primitive: solidity (area / convex hull area) > 0.93 and a bbox fill of a rectangle (>= 0.90),
                ellipse (pi/4 +- 0.05) or triangle (0.5 +- 0.05): box walls, bar roofs, lollipop crowns, domes
   blocky       0.5 * straight + 0.5 * flat_prims
+  ink_max      the largest single ink's share of the region's land; fill_max the largest one-ink patch's share
+               (STYLE 17.2: <= 0.35 near/middle, <= 0.45 far; lakes count unless a depth PNG marks them water)
 Ratios
   grain_ratio  near med_area / hero med_area (1 = same grain; > 1 = the foreground is coarser); also middle/hero
   edge_near_hero, edge_middle_hero  edge density ratios (< 1 = the foreground is plainer than the mountain)
@@ -45,6 +47,22 @@ Ratios
   blocky_tiles the 3 blockiest non-overlapping 96x96 tiles of the far/middle/near land [x, y, score]: where to look
   coarse_tiles the 3 coarsest such tiles [x, y, median px of the 9-6000 px marks there] (tiles >= 80 % foreground,
                >= 30 % covered by marks, so open water/fills are skipped)
+  carpet       per band: share of 96x96 tiles (step 48, >= 70 % in the band) that are an even field of tiny alike
+               marks: >= 150 one-ink marks of 4-400 px, median area <= 24 px, nearest-neighbour spacing IQR/median
+               < 0.55 (an even crown carpet is noise even when the grain looks fine; STYLE 17.5). Target <= 0.10.
+               Rows in `at`: [x, y, marks, median area, spacing spread, cover (marks' area / tile)]. It also flags
+               dense fields of tiny FRAGMENTS of bigger items (t-details Kilimanjaro noon middle 0.28: banana fans on
+               a slope, varied at 2x): always look at the tiles (`detail_crops.py --carpets`); cover does not
+               separate the two (0.5-0.67 both).
+  hero2        the hero bounded by the mountain, not by rows (STYLE 17.3): `--hero-box x,y,w,h` (app px), else
+               `hero_auto` = the bright (top 20 % luma) land connected to the skyline within 0.25 W of the summit,
+               down by 0.35 x its own height, within the columns where the skyline stands above it. A non-noon image
+               with a `<peak>-h12.00-app.png` sibling uses the noon's box (`noon-box`: moonlit land is bright
+               everywhere). Reported next to
+               the row hero (both kept): grain_ratio_hero2, edge_near_hero2, edge_middle_hero2, shapes_near_hero2
+               (hero2 shapes_10k counts components cut at the box, so compare it only with itself before/after).
+               On Fuji the row hero ran down into the foothill forest, so finer forest detail LOWERED the hero grain
+               and raised grain_ratio; hero2 stops at the snow cone's flanks.
 Calibration (2026-12-28 pm, 4 peaks x noon/night): terrain-1228 grain_ratio 0.58-4.99, blocky_fg 0.16-0.55;
   pixel set grain_ratio 0.24-0.74, blocky_fg 0.07-0.19; terrain > pixel on both for every peak and hour.
   Validation on Denali and Everest (noon + night): blocky_fg still separates (terrain 0.22-0.38, pixel
@@ -336,7 +354,161 @@ def objects(idx, reg, k=1):
     return float(np.mean(tones)), prim_px / obj_px, len(tones)
 
 
-def measure(path, label=None):
+def mark_table(idx, lab, amin=9, amax=400):
+    """All one-ink marks of amin..amax px on the land: arrays (area, cy, cx, region of centroid)."""
+    H, W = idx.shape
+    yy = np.arange(H)[:, None].repeat(W, 1).ravel()
+    xx = np.arange(W)[None, :].repeat(H, 0).ravel()
+    A, Y, X = [], [], []
+    for v in np.unique(idx):
+        if v == 0:
+            continue
+        comp, n = ndi.label(idx == v)
+        if not n:
+            continue
+        c = comp.ravel()
+        cnt = np.bincount(c, minlength=n + 1)[1:]
+        sy = np.bincount(c, weights=yy, minlength=n + 1)[1:]
+        sx = np.bincount(c, weights=xx, minlength=n + 1)[1:]
+        k = (cnt >= amin) & (cnt <= amax)
+        A.append(cnt[k])
+        Y.append(sy[k] / cnt[k])
+        X.append(sx[k] / cnt[k])
+    A, Y, X = (np.concatenate(v) if v else np.zeros(0) for v in (A, Y, X))
+    R = lab[np.clip(Y.astype(int), 0, H - 1), np.clip(X.astype(int), 0, W - 1)]
+    return A, Y, X, R
+
+
+CARPET = dict(T=96, step=48, nmin=150, med_area=24, cv_nn=0.55, band=0.7, amin=4, amax=400, cover=0.0)
+
+
+def carpet_bands(idx, lab, marks=None):
+    """Even fields of same-size tiny marks per band (STYLE 17.5). A 96x96 tile (step 48) with >= 70 % of its px in
+    one band is a CARPET tile when it holds >= 150 one-ink marks of 4-400 px (centroids inside; ~1 mark per 60 px2),
+    their median area is <= 24 px (tiny, alike) and their nearest-neighbour spacing is even (IQR / median < 0.55).
+    Calibrated 2026-12-28 pm: C's Fuji crown carpet 250-300 marks/tile (median 8 px, spacing spread 0.38-0.49);
+    the pixel set's densest tiles <= 102 marks; terrain-1228 Rainier's near meadow <= 120. Marks' AREA spread does
+    not separate (every crown's lit/shade fragments widen it), so size is read from the median.
+    Returns {band: dict(share, tiles, carpet, at=[[x, y, n, med_area, nn_spread]...], densest)}."""
+    from scipy.spatial import cKDTree
+    A, Y, X, R = marks if marks is not None else mark_table(idx, lab, CARPET["amin"], CARPET["amax"])
+    H, W = idx.shape
+    T, S = CARPET["T"], CARPET["step"]
+    out = {}
+    for i, name in enumerate(REGIONS):
+        rid = i + 1
+        tiles, hits, worst = 0, [], None
+        for y in range(0, H - T + 1, S):
+            for x in range(0, W - T + 1, S):
+                if (lab[y:y + T, x:x + T] == rid).mean() < CARPET["band"]:
+                    continue
+                tiles += 1
+                k = (Y >= y) & (Y < y + T) & (X >= x) & (X < x + T) & (R > 0)
+                n = int(k.sum())
+                if n < 3:
+                    continue
+                a = A[k].astype(float)
+                pts = np.stack([X[k], Y[k]], 1)
+                d, _ = cKDTree(pts).query(pts, k=2)
+                nn = d[:, 1]
+                qn = np.percentile(nn, [25, 50, 75])
+                cvn = float((qn[2] - qn[0]) / max(1e-6, qn[1]))
+                row = [x, y, n, float(np.median(a)), round(cvn, 2), round(float(a.sum()) / (T * T), 2)]
+                if (n >= CARPET["nmin"] and row[3] <= CARPET["med_area"] and cvn < CARPET["cv_nn"]
+                        and row[5] >= CARPET["cover"]):
+                    hits.append(row)
+                if worst is None or n > worst[2]:
+                    worst = row
+        out[name] = dict(share=round(len(hits) / tiles, 3) if tiles else None, tiles=tiles, carpet=len(hits),
+                         at=hits[:6], densest=worst)
+    return out
+
+
+def hero_auto(L, land, sk, foot, H, W):
+    """The hero bounded by the mountain itself, not by rows: the bright (snow/lit rock) land connected to the
+    skyline near the summit, then down by 0.35 x its own height (the flanks under the snow), within the columns
+    where the skyline stands above the bright region's foot. Returns (mask, box [x, y, w, h])."""
+    from scipy.ndimage import median_filter
+    e = int(0.04 * W)
+    skm = median_filter(sk.astype(float), 9, mode="nearest")
+    sx = e + int(np.argmin(skm[e:W - e]))
+    srow = int(skm[sx])
+    upper = land & (np.arange(H)[:, None] < max(foot, srow + 40))
+    if upper.sum() < 500:
+        return None, None
+    thr = np.percentile(L[upper], 80)
+    br = ndi.binary_closing(upper & (L >= thr), np.ones((5, 5)))
+    comp, n = ndi.label(br)
+    if not n:
+        return None, None
+    # components that reach within 25 px of the skyline within 0.25 W of the summit column
+    near_sk = np.zeros((H, W), bool)
+    for x in range(max(0, sx - W // 4), min(W, sx + W // 4)):
+        near_sk[int(sk[x]):int(sk[x]) + 25, x] = True
+    ids = np.unique(comp[near_sk & br])
+    ids = ids[ids > 0]
+    if not len(ids):
+        return None, None
+    sz = np.bincount(comp.ravel())
+    ids = ids[sz[ids] >= 0.15 * sz[ids].max()]
+    m = np.isin(comp, ids)
+    ys, xs = np.nonzero(m)
+    bb = int(np.percentile(ys, 97))
+    bottom = min(foot, int(bb + 0.35 * (bb - srow)))
+    cols = sk < bb
+    xs_ok = np.nonzero(cols)[0]
+    x0, x1 = int(max(xs.min() - 0.05 * W, xs_ok.min())), int(min(xs.max() + 0.05 * W, xs_ok.max() + 1))
+    mask = land & (np.arange(H)[:, None] < bottom)
+    mask[:, :x0] = False
+    mask[:, x1:] = False
+    return mask, [x0, srow, x1 - x0, bottom - srow]
+
+
+def region_stats(idx, L, reg, areas_reg, k):
+    n = int(reg.sum())
+    ys = np.nonzero(reg.any(1))[0]
+    st, blen = straight_share(idx, reg, k)
+    tones, _, nobj = objects(idx, reg, k)
+    prims = primitives(idx, reg, k)
+    ra = region_components(idx, reg)
+    r9 = ra[ra >= 9]
+    rc = r9[r9 <= 0.02 * n]
+    r = dict(rows=[int(ys.min()), int(ys.max()) + 1], land_px=n,
+             shapes_10k=round(len(areas_reg) / n * 1e4, 2) if areas_reg is not None else round(len(r9) / n * 1e4, 2),
+             med_area=wmedian(rc),
+             med_area_plain=float(np.median(r9)) if len(r9) else None,
+             edge=round(edge_density(L, reg), 4),
+             tones=None if tones is None else round(tones, 2),
+             objects=nobj,
+             straight=round(st, 3),
+             flat_prims=None if prims is None else round(prims, 3))
+    r["blocky"] = round(0.5 * st + 0.5 * (prims or 0.0), 3)
+    return r
+
+
+def noon_box(path):
+    """For a non-noon image (<peak>-hHH.MM-app.png, HH != 12) whose noon sibling sits next to it: the noon's
+    hero_auto box (moonlit land is bright everywhere, so a night's own bright region over-reaches)."""
+    m = re.match(r"(.+)-h(\d\d)\.(\d\d)-app(@2x)?\.png$", os.path.basename(path))
+    if not m or m.group(2) == "12":
+        return None
+    sib = os.path.join(os.path.dirname(path), f"{m.group(1)}-h12.00-app.png")
+    if not os.path.exists(sib):
+        return None
+    im = Image.open(sib).convert("RGB")
+    if im.size != (1280, 820):
+        im = im.resize((1280, 820), Image.LANCZOS)
+    a = np.asarray(im)
+    H, W, _ = a.shape
+    L = check.luma(a.astype(np.float32))
+    sk = check.skyline(a)
+    land = np.arange(H)[:, None] >= sk[None, :]
+    _, foot, _ = region_map(sib, sk, H, W)
+    _, box = hero_auto(L, land, sk, foot, H, W)
+    return box
+
+
+def measure(path, label=None, hero_box=None):
     t0 = time.time()
     im = Image.open(path).convert("RGB")
     if im.size != (1280, 820):
@@ -376,6 +548,10 @@ def measure(path, label=None):
                  straight=round(st, 3),
                  flat_prims=None if prims is None else round(prims, 3))
         r["blocky"] = round(0.5 * st + 0.5 * (prims or 0.0), 3)
+        # flat ink (STYLE 17.2): the largest single ink's share of the band, and the largest one-ink patch's share
+        vals, cnts = np.unique(idx[reg], return_counts=True)
+        r["ink_max"] = round(float(cnts.max() / n), 3)
+        r["fill_max"] = round(float(ra.max() / n), 3) if len(ra) else None
         out["regions"][name] = r
     R = out["regions"]
 
@@ -391,6 +567,40 @@ def measure(path, label=None):
     fg = [R[b]["blocky"] for b in ("middle", "near") if R.get(b)]
     out["blocky_fg"] = round(float(np.mean(fg)), 3) if fg else None
     out["blocky_tiles"], out["coarse_tiles"] = blocky_tiles(idx, lab, k)
+    # carpets per band (STYLE 17.5)
+    out["carpet"] = carpet_bands(idx, lab)
+    # the hero bounded by the mountain itself (STYLE 17.3): --hero-box x,y,w,h, else (a night/dawn image with a noon
+    # sibling) the noon's bright hero box, else the bright/skyline hero of this image
+    hsrc = "box"
+    if not hero_box:
+        nb = noon_box(path)
+        if nb:
+            hero_box, hsrc = nb, "noon-box"
+    if hero_box:
+        x, y, w, h = hero_box
+        hm = land.copy()
+        hm[:y] = False
+        hm[y + h:] = False
+        hm[:, :x] = False
+        hm[:, x + w:] = False
+        box = list(hero_box)
+    else:
+        hm, box = hero_auto(L, land, sk, foot, H, W)
+        hsrc = "auto"
+    out["hero2"] = None
+    if hm is not None and hm.sum() >= 6000:
+        h2 = region_stats(idx, L, hm, None, k)
+        h2.update(source=hsrc, box=box)
+        out["hero2"] = h2
+
+        def ratio2(b, key):
+            if not R.get(b) or R[b].get(key) is None or not h2.get(key):
+                return None
+            return round(R[b][key] / h2[key], 3)
+        out["grain_ratio_hero2"] = ratio2("near", "med_area")
+        out["edge_near_hero2"] = ratio2("near", "edge")
+        out["edge_middle_hero2"] = ratio2("middle", "edge")
+        out["shapes_near_hero2"] = ratio2("near", "shapes_10k")
     out["seconds"] = round(time.time() - t0, 1)
     return out
 
@@ -415,12 +625,24 @@ def table(rows):
                      f"(block {r['block']}, foot {r['foot']} {r['regions_from']}, {r['seconds']} s)")
         lines.append(f"{'':32s} -> blockiest foreground tiles (x, y, score; 96x96): {r['blocky_tiles']}")
         lines.append(f"{'':32s} -> coarsest foreground tiles (x, y, median mark px): {r['coarse_tiles']}")
+        cp = r.get("carpet") or {}
+        lines.append(f"{'':32s} -> carpet share per band (96x96 tiles of even same-size marks): " + "  ".join(
+            f"{b} {v['share']} ({v['carpet']}/{v['tiles']})" for b, v in cp.items() if v and v["tiles"]))
+        h2 = r.get("hero2")
+        if h2:
+            lines.append(f"{'':32s} -> hero2 ({h2['source']} box {h2['box']}): medA {h2['med_area']} edge {h2['edge']} "
+                         f"sh/10k {h2['shapes_10k']}  grain_ratio {r['grain_ratio_hero2']}  edge near/hero2 "
+                         f"{r['edge_near_hero2']}  middle/hero2 {r['edge_middle_hero2']}")
     return "\n".join(lines)
 
 
 def main():
     args = sys.argv[1:]
-    jout, label = None, None
+    jout, label, hbox = None, None, None
+    if "--hero-box" in args:
+        i = args.index("--hero-box")
+        hbox = [int(v) for v in args[i + 1].split(",")]
+        args = args[:i] + args[i + 2:]
     if "--json" in args:
         i = args.index("--json")
         jout = args[i + 1]
@@ -429,7 +651,7 @@ def main():
         i = args.index("--label")
         label = args[i + 1]
         args = args[:i] + args[i + 2:]
-    rows = [measure(p, label) for p in args]
+    rows = [measure(p, label, hbox) for p in args]
     print(table(rows))
     if jout:
         with open(jout, "w") as f:
