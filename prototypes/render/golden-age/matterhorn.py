@@ -219,11 +219,11 @@ def build(mode, W, H):
     # alp clearings: pale meadow lenses between the stands
     for (ax, ay, aw, ah) in [(150, 600, 120, 22), (330, 655, 90, 16), (60, 540, 70, 14)]:
         s.p(smooth_path([(ax - aw / 2, ay), (ax - aw * 0.2, ay - ah * 0.7), (ax + aw * 0.3, ay - ah * 0.6), (ax + aw / 2, ay + ah * 0.2), (ax, ay + ah * 0.4)]), K["alp"][1])
-    kp.crayon(s, hd, (0, 420, 770, 770), H_[3] if not night else H_[2], 801, step=10, ln=(10, 20), slope=0.32, density=0.55)
+    kp.crayon(s, hd, (0, 420, 770, 770), H_[3] if not night else H_[2], 801, step=10, ln=(14, 26), slope=0.32, density=0.5)
     s.add("</g>")
-    # rock outcrops on the crest (faceted, seated)
-    for k, (rx, rw, rh) in enumerate([(26, 56, 30), (96, 40, 22), (176, 46, 20)]):
-        kp.rock(s, rx, htop(rx) + rh * 0.75, rw, rh, K, 900 + k, L, tufts=False, cracks=2, shadow=False)
+    # one rock outcrop breaking through the hill's lower face, in the hill's own dark inks (grey read as a tent)
+    Kh = dict(K, rock=[H_[0], H_[2], H_[3], "#262e20" if not night else "#0c0e26"])
+    kp.rock(s, 96, htop(96) + 150, 46, 18, Kh, 901, L, tufts=False, cracks=2, shadow=False)
     # forest stands of spruce and larch in bands along the hill, gullies left open
     kp.stand(s, 0, 300, lambda x: htop(x) + 70 + 0.05 * x, (16, 26), K["spruce"], K["trunk"], 811, L, gaps=[(110, 140), (220, 236)])
     kp.stand(s, 230, 560, lambda x: htop(x) + 46, (13, 22), K["spruce"], K["trunk"], 812, L, gaps=[(330, 352), (450, 470)])
@@ -253,18 +253,6 @@ def build(mode, W, H):
               + "</g>")
     mclose(s)
 
-    # ---- the village shelf on the left shore (land mirrored; houses drawn after the mirror, STYLE pitfall)
-    A = K["alp"]
-    shelf_pts = [(118, WATER + 16), (150, 752), (192, 737), (262, 727), (392, 723), (472, 729), (522, 746), (548, WATER + 16)]
-    shelf = smooth_path(shelf_pts)
-    s.p(shelf, A[1])
-    shc = s.clip(shelf)
-    s.add(f'<g clip-path="url(#{shc})">')
-    s.p(smooth_path([(140, 744), (192, 734), (262, 724), (392, 720), (472, 726), (520, 742), (470, 744), (360, 740), (250, 744)]), A[0] if not night else A[1])
-    s.p(smooth_path([(400, 770), (470, 742), (520, 745), (560, 770)]), A[2])
-    kp.crayon(s, shelf, (110, 715, 560, 770), A[2], 841, step=8, ln=(7, 13), slope=0.05, density=0.5)
-    s.add("</g>")
-
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
@@ -274,19 +262,33 @@ def build(mode, W, H):
                   f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.85"/></linearGradient>')
     s.rect(0, WATER + 30, W, H - WATER, f"url(#{gid})")
 
+    # ---- the village shelf on the left shore, drawn after the mirror (its mirrored lens read as a flat green band);
+    # a short dark ragged reflection of its bank seats it on the water
+    A = K["alp"]
+    s.p(path([(124, WATER + 1)] + [(x, WATER + 5 + 3 * abs(math.sin(x / 17.0)) + 2 * (math.sin(x / 7.0) > 0.4)) for x in range(130, 545, 9)] + [(546, WATER + 1)]), A[3])
+    shelf_pts = [(118, WATER + 3), (150, 752), (192, 737), (262, 727), (392, 723), (472, 729), (522, 746), (548, WATER + 3)]
+    shelf = smooth_path(shelf_pts)
+    s.p(shelf, A[1])
+    shc = s.clip(shelf)
+    s.add(f'<g clip-path="url(#{shc})">')
+    s.p(smooth_path([(140, 744), (192, 734), (262, 724), (392, 720), (472, 726), (520, 742), (470, 744), (360, 740), (250, 744)]), A[0] if not night else A[1])
+    s.p(smooth_path([(400, 770), (470, 742), (520, 745), (560, 770)]), A[2])
+    kp.crayon(s, shelf, (110, 715, 560, 770), A[2], 841, step=8, ln=(10, 18), slope=0.05, density=0.5)
+    s.add("</g>")
+
     # ---- village: trees behind, two stepped rows of chalets, the church, a granary, walls, fences, a path
     S_, T_ = K["larch"], K["trunk"]
     for k, (tx, tb, th) in enumerate([(200, 736, 46), (226, 733, 34), (292, 729, 40), (384, 727, 52), (412, 728, 36), (470, 732, 44)]):
         kp.tiered_conifer(s, tx, tb, th, K["spruce"] if k % 3 == 1 else S_, T_, 860 + k, L, w=0.3)
     kp.stone_wall(s, 150, 520, lambda x: interp([(150, 754), (192, 742), (262, 738), (392, 736), (472, 740), (520, 750)], x) + 2, 4.5, K, 870)
-    kp.chalet(s, 214, 733, 22, K, 871, L, night, 2, lights, smokes)
+    kp.chalet(s, 214, 733, 22, K, 871, L, night, 2, lights)
     kp.church_z(s, 300, 729, 28, K, 872, L, night, lights)
     kp.chalet(s, 420, 733, 21, K, 873, L, night, 2, lights)
-    kp.path_ribbon(s, [(352, WATER + 2), (346, 756), (338, 745), (330, 734)], 9, 4, K["earth"][1], K["earth"][0])
+    kp.path_ribbon(s, [(364, WATER + 1), (356, 754), (344, 744), (334, 735)], 5, 3, K["earth"][1], K["earth"][0])
     kp.chalet(s, 170, 758, 28, K, 874, L, night, 2, lights, smokes)
     kp.chalet(s, 258, 759, 25, K, 875, L, night, 2, lights)
     kp.stadel(s, 372, 757, 15, K, 876, L)
-    kp.chalet(s, 448, 760, 24, K, 877, L, night, 2, lights, smokes)
+    kp.chalet(s, 448, 760, 24, K, 877, L, night, 2, lights)
     kp.rail_fence(s, [(404, 763), (416, 762), (428, 761.5), (440, 761)], K, L, h=9)
     kp.tiered_conifer(s, 528, 762, 58, S_, T_, 879, L, w=0.32)  # one larch in front, at the shelf's end
     for k, (cx_, cy_) in enumerate(smokes):
@@ -320,7 +322,7 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 912), (400, 942), (900, 975), (1610, 1000)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[2])
     s.p(smooth_path([(-10, 960), (500, 990), (1610, 1015)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[3])
     s.p(smooth_path([(-10, 866), (220, 884), (520, 906), (520, 911), (220, 891), (-10, 874)]), Tf[0] if not night else K["alp"][2])
-    kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0] if not night else Tf[0], 851, step=12, ln=(12, 22), slope=0.07,
+    kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0], 851, step=12, ln=(16, 30), slope=0.07,
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
     # the stone pine framing the left corner
     kp.stone_pine(s, 64, 952, 290, K, 861, L, lean=0.05)
@@ -348,13 +350,12 @@ def build(mode, W, H):
             tx, ty = x0 + math.sin(a) * h, y0 - h
             sw = 1.4 * scale
             s.p(path([(x0 - sw, y0), (tx - sw * 0.6, ty), (tx + sw * 0.6, ty), (x0 + sw, y0)]), c["stem"])
-            r = 5.2 * scale * g.uniform(0.85, 1.15)
+            r = 4.6 * scale * g.uniform(0.85, 1.15)
             d = 1 if a > 0 else -1
-            # a tousled head: lit body + cool underside lobe on the shade side (two tones, not a ball)
-            s.p(smooth_path([(tx - r, ty + r * 0.2), (tx - r * 0.5, ty - r * 0.9), (tx + r * 0.4, ty - r * 0.8),
-                             (tx + r * 1.05, ty + r * 0.1), (tx + r * 0.6 * d, ty + r * 1.5), (tx - r * 0.3 * d, ty + r * 1.1)]), c["tuft"])
-            s.p(smooth_path([(tx - L * r * 0.1, ty + r * 0.4), (tx - L * r * 1.0, ty + r * 0.1), (tx - L * r * 0.8, ty + r * 1.1),
-                             (tx - L * r * 0.1, ty + r * 1.4)]), K["mason"][2] if not night else K["mason"][1])
+            # a tousled head: two overlapping lit tufts + a cool underside on the shade side (not a ball, not a flag)
+            s.circle(tx, ty, r, c["tuft"])
+            s.circle(tx + d * r * 0.5, ty + r * 0.7, r * 0.8, c["tuft"])
+            s.circle(tx - L * r * 0.55, ty + r * 0.9, r * 0.55, K["mason"][2] if not night else K["mason"][1])
     cotton(330, 916, 5, 70, 1, 1.0)
     cotton(1240, 925, 4, 60, 3, 0.9)
     return s.text()

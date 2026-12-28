@@ -29,8 +29,8 @@ INKS = {
         spruce=["#5f7a48", "#3f5a3e", "#2a4038", "#1b2a2a"],
         arve=["#6f8a4c", "#47663f", "#2d4a3e", "#1c3030"],
         trunk=["#a06e44", "#6e4630", "#47302a", "#2e2020"],
-        hill=["#7e8a44", "#66733a", "#4d5a34", "#3a4630"],
-        alp=["#93a04c", "#7c8a40", "#64723a", "#4e5c32"],
+        hill=["#6a7838", "#55622f", "#434f2c", "#323c26"],
+        alp=["#8c9846", "#77843c", "#606d36", "#4b5830"],
         turf=["#7f8a40", "#6a7636", "#525d2c", "#3c4622"],
         rock=["#cfc6b4", "#a39b8e", "#757685", "#4c4c5c"],
         lichen=["#b8b070", "#9a9258"],
@@ -72,7 +72,7 @@ def _lens(x0, y0, x1, y1, wd):
             f"Q{mx - 2 * nx:.1f},{my - 2 * ny:.1f} {x0:.1f},{y0:.1f} Z")
 
 
-def crayon(s, d, box, ink, seed, step=11.0, ln=(10, 22), wd=2.6, slope=-0.18, density=0.7, fade=None):
+def crayon(s, d, box, ink, seed, step=11.0, ln=(16, 30), wd=2.3, slope=-0.18, density=0.7, fade=None):
     """Lithographic crayon grain: short slanted strokes of a second ink (designed, on a jittered grid, never noise)
     clipped to the area `d`. `slope` = dy/dx of the strokes (follow the land), `fade(x, y)` -> 0..1 keeps a share."""
     g = random.Random(seed)
@@ -101,8 +101,8 @@ def crayon(s, d, box, ink, seed, step=11.0, ln=(10, 22), wd=2.6, slope=-0.18, de
 
 
 # ---------------------------------------------------------------- trees
-def _clump(s, cx, cy, w, hgt, R, g, L, lit_share=0.45):
-    """One flat drooping foliage clump of a stone pine: deep belly, shade body, mid top, lit sun-side lobes."""
+def _clump_flat(s, cx, cy, w, hgt, R, g, L, lit_share=0.45):
+    """(first pass, read as umbrellas) One flat drooping foliage clump of a stone pine: deep belly, shade body, mid top, lit sun-side lobes."""
     n = 14
     k = g.randint(3, 5)
     ph = g.uniform(0, 3)
@@ -125,6 +125,30 @@ def _clump(s, cx, cy, w, hgt, R, g, L, lit_share=0.45):
     sel.sort()
     lit = [(top[i][0], top[i][1] + 0.6) for i in sel] + [(xs[i], top[i][1] + hgt * 0.2) for i in sel[::-1]]
     s.p(smooth_path(lit), R[0])
+
+
+def _clump(s, cx, cy, w, hgt, R, g, L, lit_share=0.45):
+    """One drooping foliage clump of a stone pine (Cardinaux, Grisons 1909): a cluster of 4-6 needle-tuft lobes
+    along a drooping arc; dark belly, shade body, mid upper lobes, lit lobes on the sun side (4 tones)."""
+    from poster import blob
+    n = g.randint(6, 8)
+    lobes = []
+    for i in range(n):
+        t = (i + 0.5) / n
+        lx = cx - w / 2 + w * t + g.uniform(-2, 2)
+        ly = cy - hgt * 0.3 * math.sin(math.pi * t) + hgt * 0.45 * abs(2 * t - 1) ** 2 + g.uniform(-1.5, 1.5)
+        rx = w / n * g.uniform(0.95, 1.25) * (1.05 - 0.3 * abs(2 * t - 1))
+        ry = hgt * 0.42 * g.uniform(0.8, 1.05) * (1.0 - 0.4 * abs(2 * t - 1))
+        lobes.append((lx, ly, rx, ry))
+    seeds = [g.randint(0, 999999) for _ in lobes]
+    J = 0.26
+    s.p(" ".join(blob(lx, ly + 3.2, rx, ry, random.Random(sd), n=12, jitter=J) for (lx, ly, rx, ry), sd in zip(lobes, seeds)), R[3])
+    s.p(" ".join(blob(lx, ly, rx, ry, random.Random(sd), n=12, jitter=J) for (lx, ly, rx, ry), sd in zip(lobes, seeds)), R[2])
+    s.p(" ".join(blob(lx + L * rx * 0.1, ly - ry * 0.3, rx * 0.85, ry * 0.55, random.Random(sd + 1), n=11, jitter=J)
+                 for (lx, ly, rx, ry), sd in zip(lobes, seeds)), R[1])
+    sun = sorted(lobes, key=lambda q: q[0] * (1 if L < 0 else -1))[: max(2, int(n * lit_share + 0.5))]
+    s.p(" ".join(blob(lx + L * rx * 0.2, ly - ry * 0.5, rx * 0.75, ry * 0.32, random.Random(int(lx * 7)), n=10, jitter=J)
+                 for (lx, ly, rx, ry) in sun), R[0])
 
 
 def stone_pine(s, x, y, h, K, seed, L=-1, lean=0.0):
@@ -152,7 +176,7 @@ def stone_pine(s, x, y, h, K, seed, L=-1, lean=0.0):
         ax = x + lean * h * (0.36 + 0.6 * t) / 0.86
         cx = ax + side * reach * g.uniform(0.35, 0.75) if i < n - 1 else ax
         w = h * (0.34 - 0.18 * t) * g.uniform(0.85, 1.2)
-        clumps.append((cx, cy, w, h * (0.1 - 0.025 * t) * g.uniform(0.85, 1.15), ax))
+        clumps.append((cx, cy, w, h * (0.15 - 0.045 * t) * g.uniform(0.85, 1.15), ax))
     for cx, cy, w, hh, ax in clumps:  # arms first (dark, >= 2.5 wide)
         aw = max(2.6, tw * 0.45)
         s.p(path([(ax, cy + hh * 0.9 + aw), (ax, cy + hh * 0.9 - aw * 0.2), (cx, cy + hh * 0.1), (cx, cy + hh * 0.1 + aw)]), T[3])
@@ -189,6 +213,15 @@ def tiered_conifer(s, x, y, h, R, T, seed, L=-1, w=0.36, tiers=None, trunk=True)
 def stand(s, x0, x1, base_fn, h_rng, R, T, seed, L=-1, density=1.0, gaps=(), kinds=None):
     """A mid-distance stand: back row darker and smaller, front row lit; gullies (gaps) left open."""
     g = random.Random(seed)
+    # the stand's body: a dark bench mass under the crowns, broken at the gullies (never a slab: crowns ride on it)
+    edges = [x0] + [v for ab in gaps for v in ab] + [x1]
+    for a, b in zip(edges[::2], edges[1::2]):
+        if b - a < 8:
+            continue
+        xs_ = [a + (b - a) * i / 10 for i in range(11)]
+        top = [(xx, base_fn(xx) - h_rng[0] * g.uniform(0.35, 0.6)) for xx in xs_]
+        s.p(smooth_path([(a - 2, base_fn(a) + 3)] + top + [(b + 2, base_fn(b) + 3)] +
+                        [(xx, base_fn(xx) + 4) for xx in xs_[::-1]]), R[3])
     for row in range(2):
         x = x0 + g.uniform(0, 6)
         while x < x1:
@@ -198,7 +231,7 @@ def stand(s, x0, x1, base_fn, h_rng, R, T, seed, L=-1, density=1.0, gaps=(), kin
                 Rr = R if row else [R[1], R[2], R[3], R[3]]
                 tiered_conifer(s, x, yb, hh, Rr, T, g.randint(0, 99999), L, w=g.uniform(0.28, 0.36),
                                tiers=max(3, int(hh / 8)), trunk=hh > 26)
-            x += g.uniform(7, 15) / density
+            x += g.uniform(5, 10) / density
     return g
 
 
@@ -330,8 +363,7 @@ def chalet(s, x, y, w, K, seed, L=-1, night=False, storeys=2, lights=None, smoke
     fM, sM = (M[0], M[2]) if front_lit else (M[1], M[0])
     fT, sT = (Tm[1], Tm[2]) if front_lit else (Tm[2], Tm[0])
     # cast shadow / contact on the ground
-    s.p(path([(x - 3, y + 1.5), (x + w + sw + 6, y + 1.5 - rise), (x + w + sw + 2, y + 5), (x - 1, y + 5)]), K["turf"][3])
-    # side wall: masonry + timber (parallelograms)
+    s.p(path([(x + w * 0.5, y + 0.5), (x + w + sw + 5, y + 0.5 - rise), (x + w + sw + 1, y + 3.2 - rise * 0.5), (x + w * 0.5, y + 3.2)]), K["turf"][3])
     s.p(path([(x + w, y), (x + w + sw, y - rise), (x + w + sw, y - rise - hb), (x + w, y - hb)]), sM)
     s.p(path([(x + w, y - hb), (x + w + sw, y - rise - hb), (x + w + sw, y - rise - H), (x + w, y - H)]), sT)
     # front: masonry base and timber gable
