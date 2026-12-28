@@ -72,6 +72,9 @@ DIV = [(-10, 282), (100, 272), (200, 262), (300, 252), (380, 240), (430, 222), (
        (812, 200), (846, 176), (876, 152), (900, 140), (928, 146), (958, 126), (982, 130), (1010, 112), (1034, 136),
        (1060, 162), (1100, 196), (1140, 210), (1176, 202), (1206, 196), (1236, 214), (1280, 226), (1340, 232),
        (1400, 248), (1480, 256), (1610, 266)]
+# G-s1 c4 (balance-c3 sev 2: "the peaks are a thin strip in the top quarter"): the traced Divide 1.15x taller
+# about its foot (same proportions vertically, the summits rise; the foothill V is unchanged)
+DIV = [(x, 470 - (470 - y) * (1.0 + 0.15 * min(1.0, max(0.0, (x - 300) / 260)))) for x, y in DIV]  # full 1.15 from Tasman right; the title-box end unchanged
 
 
 def div_y(x):
