@@ -30,7 +30,7 @@ LAND = dict(
     snow=dict(line=4750, amp=140, wavelength_m=700, slope_lo=40, slope_max=70, slope_m_per_deg=30,
               sun_az=110, aspect_m=150, seed=23),
     haze_km=[3.0, 10.0, 20.0], lake_tol=0.5, lake_max_m=1, mode=9, min_area=2400,
-    forest_smooth=dict(k=0.05, thr=0.45),
+    forest_smooth=dict(k=0.09, thr=0.40),
     shade_clean=dict(area=0.006, lit_area=0.002),
     tone_smooth=dict(k=0.03, mats=[T.ROCK]),
 )
@@ -45,7 +45,7 @@ def day_style(tod="noon"):
         pal["forest"] = P.ramp("#2c4a3a", 3, 0.09, 0.12)      # Hartweg pine / oyamel foothills
         pal["grass"] = P.ramp("#8a7a5a", 3, 0.10, 0.10)       # dry plain: stubble and soil
     return dict(
-        sun_az=158, sun_alt=42, tone_edges=[0.50, 0.80],
+        sun_az=245, sun_alt=44, tone_edges=[0.50, 0.80],
         sky_grad=[(234, 232, 222), (180, 206, 230), (96, 150, 212), (46, 96, 180)], sky_stops=[0, 0.12, 0.45, 1],
         sky=[(234, 232, 222)] * 8, haze=(184, 196, 214), haze_amt=[0.0, 0.16, 0.30, 0.44], snow_haze=0.05,
         pal=pal, water=(60, 120, 140), water_mix=0.4, water_dark=0.94, ripple=(240, 240, 230), tod=tod,
@@ -53,7 +53,8 @@ def day_style(tod="noon"):
 
 
 DAY = day_style("noon")
-NIGHT = T.moonlit(dict(DAY, stars=True, moon=(0.0, 22.0, 11.0), moon_xy=(0.86, 0.13)), moon_light=False, tod="night")
+NIGHT = T.moonlit(dict(DAY, sun_az=158, stars=True, moon=(0.0, 22.0, 11.0), moon_xy=(0.86, 0.13)), moon_light=False,
+                  tod="night")   # night keeps the c4 first light (az 158): more moonlit snow on the right flank
 
 INK = {
     "noon": dict(soil=[(74, 62, 54), (96, 82, 70), (122, 106, 88)], stub=(176, 156, 106), stook=[(196, 170, 104), (150, 126, 74)],
