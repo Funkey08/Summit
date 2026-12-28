@@ -105,7 +105,7 @@ def build(mode, W, H):
         mk(s, "stars", "stars")
         stars(s, random.Random(17), 280, 380, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or GL.in_title(x, y))
         mk_end(s, "stars")
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 38, "#fbf3d6")
     mk(s, "clouds", "clouds")
     cloud_mass(s, 1360, 262, 300, 64, 4, c["cloud"][0], c["cloud"][1], light=1)
@@ -298,7 +298,7 @@ def build(mode, W, H):
                 pass  # flat facades by day; lit window rows at night only
     if night:
         # floodlit terminal: an amber glow over the wharves
-        s.circle(330, SHORE - 30, 140, s.rgrad([(0, "#ffb060", 0.45), (1, "#ffb060", 0)], 330, SHORE - 30, 140))
+        __import__("galib").glow(s, 330, SHORE - 30, 140, "#ffb060", 0.45)
         lr = random.Random(9)
         for k in range(26):
             s.circle(lr.uniform(110, 480), SHORE - lr.uniform(10, 80), 1.6, "#ffd890")

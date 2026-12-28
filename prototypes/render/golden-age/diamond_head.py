@@ -338,10 +338,10 @@ def build(mode, W, H):
         mk(s, "stars", "stars")
         stars(s, random.Random(31), 300, 470, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80 or GL.in_title(x, y))
         mk_end(s, "stars")
-        s.circle(*moon, 130, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 130))
+        __import__("galib").glow(s, *moon, 130, "#c9c3ef", 0.35)
         s.circle(*moon, 40, "#fbf3d6")
     if mode == "dusk":
-        s.circle(1500, 470, 200, s.rgrad([(0, "#fff2c8", 0.6), (1, "#fff2c8", 0)], 1500, 470, 200))
+        __import__("galib").glow(s, 1500, 470, 200, "#fff2c8", 0.6)
 
     # trade-wind cumulus low over the sea at the right, behind the seaward shoulder (calm sky upper left)
     mk(s, "clouds", "clouds")
@@ -580,7 +580,7 @@ def build(mode, W, H):
         mk(s, "lights", "lights")
         for (x, y) in [(120, 905), (360, 912), (620, 906), (880, 910), (1140, 900)]:
             s.rect(x - 1.5, y - 50, 3, 50, c["ink"])
-            s.circle(x, y - 56, 16, s.rgrad([(0, "#ffd27a", 0.7), (1, "#ffd27a", 0)], x, y - 56, 16))
+            __import__("galib").glow(s, x, y - 56, 16, "#ffd27a", 0.7)
             s.p(path([(x - 3, y - 50), (x, y - 62), (x + 3, y - 50)]), "#ffcf6a")
         mk_end(s, "lights")
 

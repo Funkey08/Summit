@@ -240,6 +240,23 @@ def mirror(svg, mark, water_y, tint, alpha, clip_top=None):
 
 
 def moon_path(svg, cx, y0, y1, w0, w1, col, alpha, rng, row=5.0):
+    """c3 golden-age (audit-c2: long tapering moon columns on Diamond Head/Grouse read as a stray pillar): the moon on
+    the water as SPARSE THIN GLINTS only (STYLE.md 9, same look as galib.moon_glitter): ~14-20 flat dashes in a
+    narrow cone, shorter far, many gaps, no body. The old tapering version is `moon_path_c13`."""
+    n = max(10, min(20, int((y1 - y0) / 9)))
+    for _ in range(n):
+        t = rng.random() ** 0.8
+        y = y0 + 3 + (y1 - y0 - 6) * t
+        hw = (w0 + (w1 - w0) * t) * 0.5
+        x = cx + rng.uniform(-1, 1) * hw * (0.35 + 0.65 * rng.random())
+        ln = max(6.0, (6 + 24 * t) * rng.uniform(0.5, 1.2))
+        th = 2.2 + 0.9 * t
+        a = min(1.0, alpha * rng.uniform(0.8, 1.4))
+        svg.p(f"M{x - ln / 2:.1f},{y:.1f} L{x + ln / 2:.1f},{y:.1f} L{x + ln / 2 - 1.5:.1f},{y + th:.1f} "
+              f"L{x - ln / 2 + 1.5:.1f},{y + th:.1f} Z", col, f'fill-opacity="{a:.2f}"')
+
+
+def moon_path_c13(svg, cx, y0, y1, w0, w1, col, alpha, rng, row=5.0):
     """c13 (audit: the c10 single stepped shape still read as a stack of bricks/ladder): the moon's path as a
     faint continuous tapering body plus many small pointed glints, scattered (not in rows), packed close and
     small at the far shore, sparser, longer and dimmer toward the viewer; more glints near the axis."""

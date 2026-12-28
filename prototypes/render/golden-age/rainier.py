@@ -92,7 +92,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1330, 130)
         stars(s, random.Random(29), 240, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
     lt = c["light"]
     mark = s.mark()
@@ -232,7 +232,7 @@ def build(mode, W, H):
         # Camp Muir's huts lit high on the snowfield left of Gibraltar Rock (~3,100 m)
         mx, my = gx - 35, gy + 132
         for dx in (0, 7, 15):
-            s.circle(mx + dx, my, 8, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], mx + dx, my, 8))
+            __import__("galib").glow(s, mx + dx, my, 8, c["lamp"], 0.4)
             s.rect(mx + dx - 1.5, my - 1.5, 3, 3, c["lamp"])
     s.add("</g>")
     # no flank cloud: a thin cloud_mass across the rock read as a floating white lens (cycle 11 review)

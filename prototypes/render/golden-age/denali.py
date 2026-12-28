@@ -220,7 +220,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1250, 130)
         stars(s, random.Random(23), 260, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 44, "#fbf3d6")
     lt = c["light"]
     mark = s.mark()
@@ -302,7 +302,7 @@ def build(mode, W, H):
     if c["lamp"]:
         # a lit tent at the Wonder Lake campground shore (designed night light)
         tx, ty = 470, WATER - 3
-        s.circle(tx, ty - 8, 34, s.rgrad([(0, c["lamp"], 0.35), (1, c["lamp"], 0)], tx, ty - 8, 34))
+        __import__("galib").glow(s, tx, ty - 8, 34, c["lamp"], 0.35)
     tx, ty = 470, WATER - 3
     s.p(path([(tx - 13, ty), (tx, ty - 15), (tx + 13, ty)]), c["tent"])
     s.p(path([(tx - 3, ty), (tx, ty - 7), (tx + 3, ty)]), c["tundra2"] if not c["lamp"] else "#fff0c0")
