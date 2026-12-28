@@ -186,9 +186,9 @@ def extras(style, mo):
         gaps = np.sin(xx * 9 + band_i * 1.7 + ph[2]) > 0.75
         ledge = hero & (frac < wv) & (lum < 225) & ~gaps
         from scipy import ndimage as _ndi
-        ledge = _ndi.binary_opening(ledge, structure=np.ones((3, 3), bool))   # no sub-2-px slivers (specks)
+        ledge = _ndi.binary_opening(ledge, structure=np.ones((5, 5), bool))   # no sub-3-px slivers (specks)
         band = hero & (frac > 0.6) & (frac < 0.68) & (lum < 200)
-        band = _ndi.binary_opening(band, structure=np.ones((3, 3), bool))
+        band = _ndi.binary_opening(band, structure=np.ones((5, 5), bool))   # only broad dark band tops
         thin = np.zeros_like(ledge)
         arr[ledge & ~thin] = np.array(ik["ledge"], np.uint8)
         arr[band] = np.array(ik["band"], np.uint8)
@@ -199,11 +199,11 @@ def extras(style, mo):
         # thinning up the wall; plus a few pale avalanche chutes
         dr0 = ImageDraw.Draw(img)
         fr = P.RAMPS[tod]["forest_spruce"]
-        wall = terr & (d > 500) & ((d < 6500) | (hh < 2150))
+        wall = terr & (d > 500) & (d < 6500)
         wy, wx = np.nonzero(wall[::10, ::10])
         wy, wx = wy * 10, wx * 10
         rr = np.random.default_rng(9)
-        pick = rr.random(len(wy)) < 0.06
+        pick = rr.random(len(wy)) < 0.04
         for y0, x0 in zip(wy[pick], wx[pick]):
             if y0 < 2 or not wall[y0 - 2, x0]:
                 continue
@@ -329,7 +329,7 @@ def main():
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
             # snap off-ink AA slivers (spires, aspens, fireweed) below the face to neighbouring inks
             from arthurs_seat import settle_aa, _inks_of
-            settle_aa(f"{T.OUT}/{PEAK}-{hour}-app.png", y0=0.45, share=0.0004,
+            settle_aa(f"{T.OUT}/{PEAK}-{hour}-app.png", y0=0.15, share=0.0004 if hour == "h21.00" else 0.0015,
                       extra=_inks_of(inks("night" if hour == "h21.00" else "noon")) +
                       [(214, 170, 140), (50, 46, 60), (60, 110, 170), (214, 80, 52), (230, 190, 60), (70, 60, 50),
                        (50, 52, 84), tuple(night.WINDOW[:3]), (60, 56, 62), (40, 36, 40), (50, 40, 34)])
