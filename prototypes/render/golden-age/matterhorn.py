@@ -24,8 +24,8 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
-        east="#a8978a", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
-        block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
+        east="#a49c96", east_dark="#7f7772", east_snow="#fbf8f2", north="#3e4f8c", north_snow="#a8bce0",
+        block="#5f5754", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
         crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
         slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
         lake=[(0, "#2e6a78"), (1, "#173f4c")], lake_tint="#174150", lake_a=0.42, streak="#c6e0ea",
@@ -219,8 +219,21 @@ def build(mode, W, H):
         w = lg.uniform(30, 60) + 70 * lg.random() ** 2 * (0.4 + fy)
         _bt = sy + 330 + (sy + 262 - (sy + 330)) * (x - 300) / max(1.0, (sx + 160) - 300)
         step = c["block"] if y > _bt - 4 else c["east_dark"]
-        _kp.snow_ledge(s, x, y, w, lg.uniform(-0.22, -0.08), lg.uniform(4, 5.5) + 3 * fy, c["east_snow"], c["block"], lip,
-                       7310 + k)
+        # g-details-a c4 (audit: ~10 identical white bars stacked like shelves): each ledge line breaks into 1-3
+        # pieces of different length along its stratum with rock gaps, tilts differ, some pieces thin to streaks
+        tl = lg.uniform(-0.3, -0.02)
+        npc = lg.choice((1, 2, 2, 3))
+        cuts = sorted(lg.uniform(0.15, 0.85) for _ in range(npc - 1))
+        edges = [0.0] + cuts + [1.0]
+        for q in range(npc):
+            u0, u1 = edges[q] + (0.04 if q else 0.0), edges[q + 1] - (0.04 if q < npc - 1 else 0.0)
+            wq = w * (u1 - u0) * lg.uniform(0.75, 1.0)
+            if wq < 9:
+                continue
+            xq = x + w * u0
+            yq = y + w * u0 * tl + lg.uniform(-3, 3)
+            tq = (lg.uniform(2.6, 5.5) + 3 * fy) * (0.6 if q else 1.0)
+            _kp.snow_ledge(s, xq, yq, wq, tl + lg.uniform(-0.05, 0.05), tq, c["east_snow"], c["block"], lip, 7310 + 10 * k + q)
     pass  # (no long gully wedge: it read as a sliver)
     s.add("</g>")
     nc = s.clip(north)
@@ -395,7 +408,15 @@ def build(mode, W, H):
 
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
-    mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
+    # g-details-a c4 (audit: the reflection was pale hard-edged triangles of the lower flanks, not the peak under its
+    # summit x~715; ref-1 shows the whole mirrored peak): squeeze the mirror so the reflected summit lands on the water
+    # above the near bank, straight under the real one
+    MK = (888.0 - WATER) / max(1.0, WATER - sy)
+    _content = s.since(mark)
+    _cid = s.clip(f"M0,{WATER} H{s.w} V{s.h} H0 Z")
+    s.add(f'<g clip-path="url(#{_cid})"><g transform="translate(0,{WATER:.1f}) scale(1,{-MK:.4f}) translate(0,{-WATER:.1f})">'
+          f'{_content}</g><rect x="0" y="{WATER}" width="{s.w}" height="{s.h - WATER}" fill="{c["lake_tint"]}" '
+          f'fill-opacity="{c["lake_a"]}"/></g>')
     gid = s.uid("lg")
     s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 30}" x2="0" '
                   f'y2="{WATER + 150}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
@@ -437,14 +458,39 @@ def build(mode, W, H):
     for k, (tx, tb, th) in enumerate([(200, 736, 46), (226, 733, 34), (292, 729, 40), (384, 727, 52), (412, 728, 36), (470, 732, 44)]):
         kp.tiered_conifer(s, tx, tb, th, K["spruce"] if k % 3 == 1 else S_, T_, 860 + k, L, w=0.3)
     kp.stone_wall(s, 150, 520, lambda x: interp([(150, 754), (192, 742), (262, 738), (392, 736), (472, 740), (520, 750)], x) + 2, 4.5, K, 870)
-    kp.chalet(s, 214, 733, 22, K, 871, L, night, 2, lights)
+    # g-details-a c4 (audit: five identical chalets): every house differs: a one-storey hut seen from the other side,
+    # an old chalet under a darker weathered slab roof, a tall three-storey house with the smoke, a whitewashed stone
+    # house turned the other way, a broad chalet with a lean-to woodshed; paths reach the doors
+    def chalet_v(x, y, w, seed, storeys=2, flip=False, Kx=None, smoke=None):
+        lt, sm = [], []
+        if flip:
+            s.add(f'<g transform="translate({2 * x + w:.1f},0) scale(-1,1)">')
+        kp.chalet(s, x, y, w, Kx or K, seed, -L if flip else L, night, storeys, lt, sm)
+        if flip:
+            s.add("</g>")
+        f_ = (lambda q: 2 * x + w - q) if flip else (lambda q: q)
+        lights.extend((f_(a), b) for a, b in lt)
+        if smoke is not None:
+            smoke.extend((f_(a), b) for a, b in sm)
+    K_old = dict(K, slab=[galib.mix(q, "#33302e", 0.3) for q in K["slab"]])
+    K_stone = dict(K, timber=[K["mason"][0], K["mason"][1], K["mason"][2], K["mason"][3]])
+    _pe = K["earth"][2] if not night else K["earth"][1]
+    kp.path_ribbon(s, [(206, 757), (214, 746), (222, 736)], 5, 2.5, _pe)
+    kp.path_ribbon(s, [(436, 761), (430, 748), (428, 736)], 5, 2.5, _pe)
+    chalet_v(214, 733, 17, 871, storeys=1, flip=True)
     kp.church_z(s, 300, 729, 28, K, 872, L, night, lights)
-    kp.chalet(s, 420, 733, 21, K, 873, L, night, 2, lights)
+    chalet_v(420, 733, 22, 873, storeys=2, Kx=K_old)
     kp.path_ribbon(s, [(352, WATER + 2), (343, 755), (332, 744), (318, 736), (314, 731)], 11, 3, K["earth"][2] if not night else K["earth"][1])
-    kp.chalet(s, 170, 758, 28, K, 874, L, night, 2, lights, smokes)
-    kp.chalet(s, 258, 759, 25, K, 875, L, night, 2, lights)
+    chalet_v(170, 758, 27, 874, storeys=3, smoke=smokes)
+    chalet_v(258, 759, 24, 875, storeys=2, flip=True, Kx=K_stone)
     kp.stadel(s, 372, 757, 15, K, 876, L)
-    kp.chalet(s, 448, 760, 24, K, 877, L, night, 2, lights)
+    # the broad chalet's lean-to woodshed (slab roof sloping off its gable wall, stacked logs under it)
+    _T, _S = K["timber"], K["slab"]
+    s.p(path([(436, 761), (449, 761), (449, 748), (434, 752)]), _T[2])
+    s.p(path([(431, 752.5), (450, 746), (450, 748.6), (432, 755)]), _S[1])
+    for _k in range(4):
+        s.circle(438.5 + (_k % 2) * 4.2, 758.6 - (_k // 2) * 3.6, 1.7, _T[0] if not night else _T[1])
+    chalet_v(448, 760, 31, 877, storeys=2)
     kp.rail_fence(s, [(404, 763), (416, 762), (428, 761.5), (440, 761)], K, L, h=9)
     kp.tiered_conifer(s, 528, 762, 58, S_, T_, 879, L, w=0.32)  # one larch in front, at the shelf's end
     for k, (cx_, cy_) in enumerate(smokes):
@@ -523,7 +569,8 @@ def build(mode, W, H):
             s.rect(427.6, 898.5, 1.6, 3.0, "#14142e")
             s.p(path([(425.6, 901.5), (431.4, 901.5), (430.8, 907.5), (426.2, 907.5)]), K["winlit"])
     # the stone pine framing the left corner
-    kp.stone_pine(s, 64, 952, 290, K, 861, L, lean=0.05)
+    # g-details-a c4 (audit: the padded clumps read as a Japanese/umbrella pine): a Zermatt larch in drooping tiers
+    kp.tiered_conifer(s, 70, 956, 300, K["larch"], K["trunk"], 861, L, w=0.27)
     kp.rock(s, 168, 906, 74, 40, K, 862, L, cracks=3)
     kp.rock(s, 248, 902, 34, 18, K, 863, L, cracks=1)
     kp.rock(s, 1196, 962, 150, 50, K, 864, L, tufts=False, cracks=3)
