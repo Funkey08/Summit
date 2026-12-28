@@ -38,6 +38,8 @@ Measures per region (hero, far, middle, near)
                primitive: solidity (area / convex hull area) > 0.93 and a bbox fill of a rectangle (>= 0.90),
                ellipse (pi/4 +- 0.05) or triangle (0.5 +- 0.05): box walls, bar roofs, lollipop crowns, domes
   blocky       0.5 * straight + 0.5 * flat_prims
+  ink_max      the largest single ink's share of the region's land; fill_max the largest one-ink patch's share
+               (STYLE 17.2: <= 0.35 near/middle, <= 0.45 far; lakes count unless a depth PNG marks them water)
 Ratios
   grain_ratio  near med_area / hero med_area (1 = same grain; > 1 = the foreground is coarser); also middle/hero
   edge_near_hero, edge_middle_hero  edge density ratios (< 1 = the foreground is plainer than the mountain)
@@ -541,6 +543,10 @@ def measure(path, label=None, hero_box=None):
                  straight=round(st, 3),
                  flat_prims=None if prims is None else round(prims, 3))
         r["blocky"] = round(0.5 * st + 0.5 * (prims or 0.0), 3)
+        # flat ink (STYLE 17.2): the largest single ink's share of the band, and the largest one-ink patch's share
+        vals, cnts = np.unique(idx[reg], return_counts=True)
+        r["ink_max"] = round(float(cnts.max() / n), 3)
+        r["fill_max"] = round(float(ra.max() / n), 3) if len(ra) else None
         out["regions"][name] = r
     R = out["regions"]
 

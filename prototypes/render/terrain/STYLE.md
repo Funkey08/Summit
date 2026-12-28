@@ -352,12 +352,17 @@ on the ss=2 canvas, so canvas px = 2 x app px. Measures: `detail.py` (sec. 16; `
   / 4000, 0, 0.35)` (shrubs/trees); keep a far mark's luma step to its ground at 8-24, never more than the hero's.
 
 ### 17.2 Targets per depth band (app px; check at full size and with detail.py)
-| band (detail.py) | typical camera distance | item size | smallest designed mark | tones per object (`tones`) | max share of ONE flat ink in the band | what is drawn |
+| band (detail.py) | typical camera distance | item size | smallest designed mark | tones per object (`tones`) | max one flat patch (`fill_max`) | what is drawn |
 |---|---|---|---|---|---|---|
-| near | < ~300 m | 12-140 px tall | 3 x 3, typical 4-12 | 3-5 (>= 3.0) | 0.35 | single tufts, boulders, shrubs, people, animals, houses with every part |
-| middle | ~300 m - 2 km | 6-40 px | 3 x 3, typical 6-16 patches | 2-4 (>= 2.5) | 0.35 (check FAIL > 0.45) | stands of crowns with gaps, hamlets of 3-7 roofs, scree aprons, cushions, field strips |
-| far | > 2 km below the hero | 3-12 px | tone patches 6-20 px across | 2-3, low contrast | 0.45 | turf/forest texture as 2-tone patches, rock ledges as short lit/dark lens pairs |
+| near | < ~300 m | 12-140 px tall | 3 x 3, typical 4-12 | 3-5 (>= 3.0) | 0.30 | single tufts, boulders, shrubs, people, animals, houses with every part |
+| middle | ~300 m - 2 km | 6-40 px | 3 x 3, typical 6-16 patches | 2-4 (>= 2.5) | 0.30 (check `mid_slab` FAIL > 0.45) | stands of crowns with gaps, hamlets of 3-7 roofs, scree aprons, cushions, field strips |
+| far | > 2 km below the hero | 3-12 px | tone patches 6-20 px across | 2-3, low contrast | 0.40 | turf/forest texture as 2-tone patches, rock ledges as short lit/dark lens pairs |
 | hero | the mountain | - | - | keeps the most contrast | - | faces, aretes, snow; see 17.3 |
+
+`fill_max` = the largest one-ink patch's share of the band's land (`ink_max` = the largest single ink's share, for
+reference). Lakes count unless a depth PNG marks them water (label 5), so read it on land bands. Noon calibration:
+pixel set near 0.19-0.38, middle 0.07-0.26 (Rainier's lake 0.48); C Matterhorn near 0.15 / middle 0.18;
+A and B Matterhorn near 0.39-0.40 (one flat bank patch).
 
 Image measures (detail.py), with the targets I suggest from the pixel set the user called balanced:
 - `blocky_fg` <= **0.15** (pixel set 0.07-0.19, terrain-1228 0.16-0.55, C Matterhorn noon 0.165, C Fuji 0.25).
