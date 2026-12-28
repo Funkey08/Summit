@@ -75,8 +75,8 @@ def extras(style):
     def fn(img, sc, lab, ss):
         t0 = time.time()
         P.set_land(lab, ss)
-        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=420, step=0.12, tones_min=0, snow_clear=14.0,
-                           slope_min=16.0, L_range=(16, 54), lip=0.11, width=(8.0, 6.0), shade_k=0.95)
+        img = D.hero_grain(img, sc, lab, style, HERO_DMIN, np.random.default_rng(5), n_strata=540, step=0.14, tones_min=0, snow_clear=14.0,
+                           slope_min=16.0, L_range=(16, 54), lip=0.13, width=(8.0, 6.0), shade_k=0.94)
         H, W = lab.shape
         rng = np.random.default_rng(1228)
         inks = D.Inks(night=night, haze=tuple(style["haze"]))
