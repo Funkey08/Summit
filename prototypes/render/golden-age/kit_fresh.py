@@ -128,7 +128,8 @@ def stand(s, x0, x1, ground, K, lt, seed, h=(26, 44), rows=4, kinds=("arolla", "
         top_ = ground(x) - h[0] * (rows - 0.6) * 0.42 - rng.uniform(0, h[0] * 0.25)
         if in_gully(x):
             top_ += h[0] * 0.25
-        pts.append((x, top_))
+        # spire teeth, not a smooth dome: the under-mass top reads as more crowns in the dark
+        pts += [(x - 3.5, top_ + h[0] * 0.12), (x, top_ - h[0] * rng.uniform(0.15, 0.4)), (x + 3.5, top_ + h[0] * 0.12)]
         x += 7
     s.p(path(pts + [(x1, ground(x1) + 2), (x0, ground(x0) + 2)]), K["deep"])
     for r in range(rows):           # back row first
@@ -145,9 +146,9 @@ def stand(s, x0, x1, ground, K, lt, seed, h=(26, 44), rows=4, kinds=("arolla", "
                     kind, KK = "larch", Kl
                 hh = rng.uniform(*h) * sc
                 if depth > 0.5:     # back rows: a step darker (aerial depth in shade)
-                    # back rows: one-ink spires on the dark under-mass (only their silhouettes read at this depth;
-                    # lit facets this small turned into specks)
-                    KK = dict(KK, lit=KK["shade"], mid=KK["shade"], shade=KK["shade"])
+                    # back rows: two inks only (mid light side, shade body): their small lit crests made specks,
+                    # one ink made a dark dome
+                    KK = dict(KK, lit=KK["mid"], mid=KK["mid"], shade=KK["shade"])
                 conifer(s, x, ground(x) + dy + rng.uniform(-2, 3) + (front_drop if r == rows - 1 else 0) * 0.3, hh, KK, lt, rng,
                         kind=kind, lean=rng.uniform(-0.03, 0.03))
             x += step * rng.uniform(0.7, 1.25)

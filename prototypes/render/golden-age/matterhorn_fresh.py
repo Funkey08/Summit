@@ -207,32 +207,35 @@ def build(mode, W, H):
     s.p(hd, I["crag"])
     hc = s.clip(hd)
     s.add(f'<g clip-path="url(#{hc})">')
-    # big lit planes on the light side of each crag step, shade planes on the far side
+    # the crag as fall-line rock slabs of uneven width hung from the skyline (Riffelhorn ref-4/ref-6): each slab
+    # leans down-slope, ends at its own depth in a stepped foot (the steps read as ledges), and takes one of three
+    # values (sunlit, body, shade) so neighbours never repeat; a few broad cliff bands cross the lower face
     hr = random.Random(41)
-    buttress = [(30, 522), (88, 492), (138, 486), (205, 520), (282, 566), (372, 616), (470, 676)]
-    for k, (bx, by) in enumerate(buttress):
-        bw = hr.uniform(60, 90)
-        sg = -lt          # +1: lit planes face left (noon); mirrored at night
-        hs = hr.uniform(0.6, 1.15)       # buttresses of different heights and widths (no stamped row)
-        tilt = hr.uniform(-0.12, 0.12)
-
-        def X(u):
-            return bx - sg * bw * u
-        # a broad buttress plane with a blunt, stepped top and notched sides (no spikes)
-        lit = [(X(-0.05), by + 6), (X(0.28 + tilt), by + 16 * hs), (X(0.36), by + 44 * hs), (X(0.30), by + 58 * hs),
-               (X(0.40 - tilt), by + 96 * hs), (X(0.32), by + 150 * hs), (X(-0.30), by + 150 * hs), (X(-0.22), by + 104 * hs),
-               (X(-0.34 + tilt), by + 70 * hs), (X(-0.24), by + 30 * hs)]
-        s.p(path(lit), I["crag_lit"])
-        # its sunlit top facet and two short rock steps (lit shelf over a shadow notch)
-        s.p(path([(X(-0.05), by + 6), (X(0.28), by + 16), (X(0.20), by + 30), (X(-0.18), by + 28)]), I["crag_ledge"])
-        for yy in [by + (58 + hr.uniform(-10, 10)) * hs] + ([by + (104 + hr.uniform(-8, 8)) * hs] if hr.random() < 0.5 else []):
-            s.p(path([(X(0.34), yy), (X(-0.26), yy + 6), (X(-0.22), yy + 12), (X(0.30), yy + 7)]), I["crag_sh"])
-            s.p(path([(X(0.34), yy), (X(-0.26), yy + 6), (X(-0.24), yy + 2.6), (X(0.32), yy - 3)]), I["crag_ledge"])
-        # gully (shade) beside the buttress: short, widening down, a blunt top
-        gx = X(-0.42)
-        s.p(path([(gx - 4, by + 40), (gx + 4, by + 38), (gx + 10, by + 120), (gx + 16, by + 170), (gx - 14, by + 170),
-                  (gx - 8, by + 110)]), I["crag_sh"])
-    # a rust-stained band (iron) high on the face, broad
+    sg = -lt
+    x = -10.0
+    prev = None
+    while x < 640:
+        w = hr.uniform(26, 74)
+        xa, xb = x, x + w
+        D = hr.uniform(70, 200) * (1.0 if xa < 420 else 0.6)
+        lean = 0.22 * sg
+        tone = hr.choice(["crag_lit", "crag_lit", "crag", "crag_sh"])
+        if tone == prev:
+            tone = "crag_sh" if tone == "crag_lit" else "crag_lit"
+        prev = tone
+        if tone != "crag":
+            top = [(xx, hill_top(xx) - 2) for xx in (xa, (xa + xb) / 2, xb)]
+            st1 = hr.uniform(0.45, 0.8)
+            foot_ = [(xb - lean * D * 0.5 * st1 + hr.uniform(-4, 4), hill_top(xb) + D * st1),
+                     (xb - w * 0.3 - lean * D * 0.6, hill_top(xb) + D * st1 + 2),
+                     ((xa + xb) / 2 - lean * D, hill_top(xa) + D),
+                     (xa - lean * D, hill_top(xa) + D * hr.uniform(0.85, 1.05))]
+            s.p(path(top + foot_), I[tone])
+            if tone == "crag_lit" and hr.random() < 0.6:
+                # the slab's sunlit top facet
+                s.p(path([top[0], top[1], top[2], (xb - 4, hill_top(xb) + 14), (xa + 2, hill_top(xa) + 22)]), I["crag_ledge"])
+        x = xb + hr.uniform(-6, 10)
+    # (cliff bands across the slabs read as planks: none)
     s.add("</g>")
     # scree aprons at the foot of the gullies (pale, graded stones)
     for k, (ax, ay) in enumerate([(160, 640), (330, 680), (450, 712)]):
