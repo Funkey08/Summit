@@ -35,9 +35,13 @@ Per band
   straight_share  share of edge px lying in axis-aligned straight runs >= 16 px (horizontal steps along a row or
                   vertical steps down a column): ruled bands, box walls, flat-topped plates. Nearest-neighbour pixel
                   art (pixel_scale k > 1 detected) needs runs >= 16 x k/2 px, since all its edges are axis-aligned.
-  primitive_share EXPERIMENTAL (do not judge by it yet): share of objects that are one ink (>= 90 %) with a
-                  near-convex filled outline (solidity > 0.95). The ground-ink object split merges golden-age items
-                  with stems and neighbours, so it under-counts (last night's golden-age near = 0.0, pixel = 0.2).
+  primitive_share EXPERIMENTAL: share of one-ink components (>= 80 px, centred in the band) that are a single flat
+                  primitive: filled outline near-convex (solidity > 0.95), at most a window or two inside (filled
+                  <= 1.15 x area), and a standalone silhouette (mean colour differs from a 2-px ring around it by
+                  > 60 in some channel). `primitives` = their count. It catches planted crude items (the reviewer
+                  canary's box house, lollipop tree and grey ellipse rock: near 0 -> 7) but pixel-art flower heads
+                  and stones count too (pixel Matterhorn near 10), so it does not rank styles: use it on
+                  before/after pairs of one scene.
   blockiness      = straight_share (0 = organic, 1 = all ruled edges).
 Grain ratios: near/hero and middle/hero of shapes_per_10k and edge_density (target >= ~1: the near and middle
 ground not coarser than the hero), plus blockiness near - hero.
@@ -202,6 +206,41 @@ def objects(lab, band, a):
     return out
 
 
+def flat_primitives(comps, R, a, H, W):
+    """Single flat primitives among one-ink components centred in band R: >= OBJ_MIN px, at most 5 % of the frame,
+    filled outline near-convex (solidity > 0.95), little inside it (filled <= 1.15 x area: a window or two), and a
+    standalone silhouette: its mean colour differs from the mean of a 2-px ring around it by > 60 in some channel
+    (a facet beside its own lit/shade tones does not count). Returns (count, total, px of primitives, px total)."""
+    n = t = pn = pt = 0
+    for (i, s, cy, cx, sl, cc, j) in comps:
+        if s < OBJ_MIN or s > H * W * 0.05 or not R[int(cy), int(cx)]:
+            continue
+        t += 1
+        pt += s
+        y0, y1 = max(0, sl[0].start - 3), min(H, sl[0].stop + 3)
+        x0, x1 = max(0, sl[1].start - 3), min(W, sl[1].stop + 3)
+        m = cc[y0:y1, x0:x1] == j
+        filled = ndi.binary_fill_holes(m)
+        if filled.sum() > 1.15 * s:
+            continue
+        er = filled & ~ndi.binary_erosion(filled, structure=ST8)
+        yy, xx = np.nonzero(er)
+        pts = np.concatenate([np.stack([yy + dy, xx + dx], 1) for dy in (0, 1) for dx in (0, 1)])
+        try:
+            sol = filled.sum() / ConvexHull(pts).volume
+        except Exception:
+            sol = 1.0
+        if sol <= 0.95:
+            continue
+        ring = ndi.binary_dilation(filled, structure=ST8, iterations=2) & ~filled
+        sub = a[y0:y1, x0:x1]
+        if not ring.any() or np.abs(sub[m].mean(0) - sub[ring].mean(0)).max() <= 60:
+            continue
+        n += 1
+        pn += s
+    return n, t, pn, pt
+
+
 def straight_edges(a, run=RUN):
     """Edge maps split by direction, and the share of each lying in axis-aligned runs >= `run` px."""
     eh = np.zeros(a.shape[:2], bool)   # step between row y and y+1 -> a horizontal edge running along x
@@ -315,11 +354,10 @@ def measure(path, foot=None, split=0.4, masks=None, debug=None, geo_ref=None):
         inb = R[cy, cx] if len(comps) else np.zeros(0, bool)
         n = int(inb.sum())
         obj = objects(lab, R, a)
-        pa = sum(o["px"] for o in obj if o["primitive"])
-        ta = sum(o["px"] for o in obj)
+        pn, ptot, ppx, pall = flat_primitives(comps, R, a, H, W)
         etot = int((eh & R).sum() + (ev & R).sum())
         straight = (int((sh & R).sum() + (sv & R).sum()) / etot) if etot else 0.0
-        ps = (sum(o["primitive"] for o in obj) / len(obj)) if obj else 0.0
+        ps = pn / ptot if ptot else 0.0
         tones = tile_tones(lab, R)
         res["bands"][k] = {
             "area": area, "shapes": n, "shapes_per_10k": r4(n / area * 1e4),
@@ -329,8 +367,8 @@ def measure(path, foot=None, split=0.4, masks=None, debug=None, geo_ref=None):
             "tones_mean": r4(np.mean([o["tones"] for o in obj])) if obj else None,
             "tones_local": r4(np.mean(tones)) if tones else None,
             "objects": len(obj), "objects_per_10k": r4(len(obj) / area * 1e4),
-            "straight_share": r4(straight), "primitive_share": r4(ps),
-            "primitive_area_share": r4(pa / ta) if ta else 0.0, "blockiness": r4(straight)}
+            "straight_share": r4(straight), "primitives": pn, "primitive_share": r4(ps),
+            "primitive_area_share": r4(ppx / pall) if pall else 0.0, "blockiness": r4(straight)}
     b = res["bands"]
 
     def ratio(x, y, key):

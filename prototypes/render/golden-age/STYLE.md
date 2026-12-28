@@ -232,7 +232,9 @@ images (`$NIGHT/tracks/G/check-baseline-eve.json`), so every rule is achievable:
   skyline; foot auto, override with --foot / --foots {"<path part>": Y}), far (land above the foot, not hero),
   middle (foot .. +40 % of the rest), near (the rest); night images borrow the noon sibling's bands. Per band:
   shapes per 10k px, median shape px, edge density, local tones (inks per 24 px tile), straight-edge share
-  (`blockiness`: axis-aligned runs >= 16 px), experimental primitive share; plus near/hero and middle/hero ratios.
+  (`blockiness`: axis-aligned runs >= 16 px), experimental flat-primitive count/share (catches planted boxes and
+  lollipop trees on before/after pairs of one scene; pixel flowers count too, so it does not rank styles); plus
+  near/hero and middle/hero ratios. `--geometry REF.png` measures variants of one frame on REF's bands.
   Always open `--debug` overlays once (hero red, far yellow, middle green, near blue) and pass --foot when the
   auto foot is wrong (golden-age fuji: 490). Before numbers (noon means, 4 focus peaks): last night's golden-age
   near 6.2 shapes/10k, tones 1.5, straight 0.28 vs pixel set 17.7, 2.3, 0.22; hero 3.0 vs 15.4
