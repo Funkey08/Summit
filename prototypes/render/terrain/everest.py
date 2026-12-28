@@ -281,6 +281,7 @@ LAND_NIGHT = LAND_APP
 NIGHT = dict(NIGHT, pal=dict(NIGHT["pal"], snow=[(38, 40, 100), (84, 88, 166), (212, 216, 248)],
                              rock=[(30, 30, 72), (58, 58, 114), (100, 102, 162)]),
              tone_edges=[0.66, 0.9], n_stars=170, lamp=(255, 186, 104))
+DUSK = dict(DUSK, lamp=(255, 196, 120))           # the lodge and chorten lamps already lit at dusk
 _eve2_extras = extras
 
 
