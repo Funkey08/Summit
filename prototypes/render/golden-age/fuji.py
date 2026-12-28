@@ -85,7 +85,15 @@ def build(mode, W, H):
         v = raw[i] * (1 - w) + v * w
         run_max = max(run_max, v)
         ridge[i] = run_max
-    pts = ridge_pts(ridge, ymap, tol=3.0)
+    # g-details-a c4 (lead/audit: the summit was a sharp point; Fuji has a flat crater rim, ref-1/ref-2): cut the top
+    # at the level the flanks reach RIM samples either side of the summit, and lay a few low bumps (Kengamine, the
+    # rim huts' knolls) on it; the skyline changes at the summit only
+    RIM = 7
+    lvl = max(ridge[max(0, i0 - RIM)], ridge[min(len(ridge) - 1, i0 + RIM)])
+    for i in range(max(0, i0 - RIM), min(len(ridge), i0 + RIM + 1)):
+        if ridge[i] < lvl:
+            ridge[i] = lvl - (0.0, 0.5, 1.1, 0.4, 0.0, 0.7, 1.3, 0.6, 0.2, 0.0)[abs(i - i0) % 10] * (2.2 if i < i0 else 1.8)
+    pts = ridge_pts(ridge, ymap, tol=1.0 if False else 3.0)
     sy = min(y for _, y in pts)
     sx = 800.0
     cone = path(pts + [(1600, WATER + 6), (0, WATER + 6)])
@@ -396,15 +404,17 @@ def build(mode, W, H):
     dr_ = random.Random(808)
     DOME = {"noon": ("#4a6c5e", "#35524a", "#2a4442"), "night": ("#1e2250", "#171a42", "#121536"),
             "dusk": ("#4e4a72", "#3e3a62", "#302c52")}[mode]
-    AUT = {"noon": (("#9a4a3a", "#bc6a48"), ("#b88a96", "#d6aab2")), "night": (("#221a40", "#2c2450"), ("#2a2852", "#34325e")),
-           "dusk": (("#8a4448", "#a85a52"), ("#a8788e", "#c494a4"))}[mode]
+    AUT = {"noon": (("#9a4a3a", "#bc6a48"), ("#b08a3a", "#d0aa52")), "night": (("#221a40", "#2c2450"), ("#2a2852", "#34325e")),
+           "dusk": (("#8a4448", "#a85a52"), ("#a87a4e", "#c4945e"))}[mode]
     for row, (yb0, rmin, rmax) in enumerate([(684, 4, 7), (694, 5, 9), (703, 6, 11)]):
         x = -10 + dr_.uniform(0, 10)
         while x < 1620:
-            r = dr_.uniform(rmin, rmax)
+            r = dr_.uniform(rmin, rmax) * (1.0 + 0.45 * max(0.0, math.sin(x / 83.0 + 2 * row)) * dr_.random())
             yb = yb0 + dr_.uniform(-4.5, 4.5) + 3 * math.sin(x / 57.0 + row)
             u_ = dr_.random()
-            body, cap = AUT[0] if u_ < 0.04 else (AUT[1] if u_ < 0.065 else (DOME[1], DOME[0]))
+            # c4 (audit: a carpet of identical domes): autumn colour comes in drifts (a slow wave), not single dabs
+            aw = 0.5 + 0.5 * math.sin(x / 131.0 + 1.7 * row) * math.sin(x / 47.0 + row)
+            body, cap = AUT[0] if u_ < 0.03 + 0.12 * aw else (AUT[1] if u_ < 0.045 + 0.18 * aw else (DOME[1], DOME[0]))
             ink = body
             s.p(smooth_path([(x - r, yb), (x - r * 0.85, yb - r * 0.6), (x - r * 0.2, yb - r * 1.05), (x + r * 0.5, yb - r * 0.9),
                              (x + r, yb - r * 0.3), (x + r, yb)]), ink)
@@ -522,19 +532,19 @@ def build(mode, W, H):
     night = mode == "night"
     J = {
         "noon": dict(maple=["#e0763e", "#c4482c", "#8e2a24", "#5a1c20"], trunk=["#6a4a3c", "#33221e"],
-                     cherry=["#fbe0e4", "#f0b4c0", "#b77a92", "#6a4a52"], ctrunk=["#5c4040", "#2e1e22"],
+                     cherry=["#f4c654", "#dc9a30", "#a8682a", "#5e3c24"], ctrunk=["#5c4a3e", "#2e221e"],
                      verm=["#d8492c", "#b8381f", "#86281c"], roof=["#5c6070", "#3c3e4c"], deep="#262630",
                      stone=["#b4ad98", "#8f8a7a", "#6c6758", "#4c4840"], wood=["#c8a878", "#8a6644", "#5a3e2a"],
                      plaster=["#f2ece0", "#c4c2c8"], timber="#3a2c28", tile=["#8e94a2", "#6c7282", "#4a5060"],
                      reed="#6a5a32", reed2="#3e3424", grass="#dcc79a", plume="#f2ead6", coat="#2e3e66", hat="#c8b078"),
         "night": dict(maple=["#5a3c6a", "#41295a", "#2c1c46", "#1a1232"], trunk=["#3c3060", "#120a1c"],
-                      cherry=["#8a84ba", "#635d98", "#433e76", "#1c1a42"], ctrunk=["#3a3462", "#120a1c"],
+                      cherry=["#8c86a6", "#66608a", "#44406a", "#1c1a3c"], ctrunk=["#3a3462", "#120a1c"],
                       verm=["#6a3a5a", "#4c2a4a", "#2e1a38"], roof=["#3a3c6a", "#22244a"], deep="#0c0b24",
                       stone=["#5a5a90", "#3a3a6c", "#26264e", "#161638"], wood=["#4a4472", "#2e2a54", "#1c1a3c"],
                       plaster=["#8c8cc0", "#4e4e84"], timber="#14122e", tile=["#4a4c80", "#33356a", "#22244e"],
                       reed="#16163a", reed2="#0c0b24", grass="#3a3868", plume="#8f8cc0", coat="#20224a", hat="#4a4672"),
         "dusk": dict(maple=["#e2703e", "#b8482e", "#7e2a2a", "#4a1c24"], trunk=["#6a4248", "#2e1d22"],
-                     cherry=["#ffd8d8", "#eaa8b8", "#a87896", "#5a3a52"], ctrunk=["#5a3a44", "#2a1a22"],
+                     cherry=["#f6b856", "#cc8236", "#8e5232", "#4a2a28"], ctrunk=["#5a3a44", "#2a1a22"],
                      verm=["#d0584a", "#a84238", "#76303a"], roof=["#5a5272", "#3a3456"], deep="#2a2236",
                      stone=["#b49a90", "#8a7276", "#644e5a", "#3e3040"], wood=["#c89a7a", "#8a5c50", "#5a3a3a"],
                      plaster=["#ffe2cc", "#a890aa"], timber="#33242e", tile=["#8a7c98", "#6a5e80", "#4a405e"],
@@ -598,7 +608,7 @@ def build(mode, W, H):
     px0, pyb = 268, 690
     for (dx, hh_, kind, sd) in [(-64, 34, "m", 5), (-38, 44, "c", 1), (36, 40, "m", 2), (-16, 30, "m", 3), (62, 36, "c", 4), (84, 28, "m", 6)]:
         if kind == "c":
-            kj.cherry(s, px0 + dx, pyb + 4, hh_, J["cherry"], J["ctrunk"], 600 + sd, Lj, spread=1.4, n_limbs=4)
+            kj.autumn_crown(s, px0 + dx, pyb + 4, hh_, J["cherry"], J["ctrunk"], 600 + sd, Lj, spread=1.1, n_limbs=3)
         else:
             kj.momiji(s, px0 + dx, pyb + 4, hh_, J["maple"], J["trunk"], 600 + sd, Lj, tiers=3, spread=1.3)
     kj.minka(s, px0 - 66, pyb + 6, 28, dict(plaster=J["plaster"], timber=J["timber"], tile=J["tile"], deep=J["deep"]), 611, Lj,
@@ -672,8 +682,11 @@ def build(mode, W, H):
 
     # ---- the frame: a Yoshino cherry in the left corner (Yoshida's curtains of blossom over dark branches) and a
     # Japanese maple in the right corner (umbrella tiers of red leaf patches); silver grass at their feet
-    kj.cherry(s, 52, 1000, 300, J["cherry"], J["ctrunk"], 71, Lj, spread=1.5, n_limbs=7, droop=0.3)
-    kj.momiji(s, 1335, 1000, 260, J["maple"], J["trunk"], 72, Lj, tiers=5, spread=1.6)
+    # c4 (audit: spring cherry beside an autumn maple; the maple's tiers read as stair-stepped slabs): one season,
+    # autumn (it matches the kochia, the maples and the fallen leaves): a golden zelkova/ginkgo-toned broadleaf on the
+    # left and the red maple on the right, both rounded crowns of leaf clusters on visible limbs
+    kj.autumn_crown(s, 40, 1000, 300, J["cherry"], J["ctrunk"], 71, Lj, spread=1.25, n_limbs=5, lean=0.25)
+    kj.autumn_crown(s, 1345, 1000, 250, J["maple"], J["trunk"], 76, Lj, spread=1.4, n_limbs=6, lean=-0.2)
     kj.susuki(s, 120, 1010, 150, J["grass"], J["plume"], J["reed"], 1, n=11)
     kj.susuki(s, 1170, 996, 110, J["grass"], J["plume"], J["reed"], 4, n=9)
     # (no grass clump mid-bank: the foot under the plan line stays calm)

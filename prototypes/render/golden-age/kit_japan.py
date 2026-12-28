@@ -86,6 +86,55 @@ def momiji(s, x, y, h, R, T, seed, L=-1, tiers=5, spread=1.5):
                   h * 0.01, h * 0.004, T[1])
 
 
+def autumn_crown(s, x, y, h, R, T, seed, L=-1, spread=1.3, n_limbs=5, lean=0.0):
+    """g-details-a c4 (audit: the stacked-tier maple read as a stair-stepped pagoda conifer): an autumn broadleaf
+    (maple / zelkova / ginkgo by its inks) as a rounded crown of several leaf clusters of different sizes, each a dome
+    of small leaf patches (deep underside, shade, mid, lit sun-side cap), hung on a forked trunk whose limbs and twigs
+    show through the gaps between the clusters. R = [lit, mid, shade, deep], T = [trunk lit, trunk shade]. (x, y) = foot."""
+    g = random.Random(seed)
+    W = h * spread
+    if h > 60:
+        s.p(smooth_path([(x - h * 0.38, y + 1), (x, y - 3), (x + h * 0.42, y + 1), (x, y + 5)]), T[1])
+    fork = (x + lean * h * 0.3, y - h * g.uniform(0.3, 0.36))
+    _limb(s, x, y + 2, fork[0], fork[1], h * 0.08, h * 0.05, T[1], 0.05)
+    _limb(s, x - L * h * 0.014, y + 2, fork[0] - L * h * 0.012, fork[1], h * 0.032, h * 0.02, T[0], 0.05)
+    clusters = []
+    for k in range(n_limbs):
+        u = (k / (n_limbs - 1) - 0.5) * 2 if n_limbs > 1 else 0.0
+        ex = fork[0] + u * W * 0.33 + g.uniform(-0.05, 0.05) * W + lean * h * 0.2
+        ey = fork[1] - h * (0.30 + 0.32 * (1 - abs(u)) ** 1.2) + g.uniform(-0.05, 0.05) * h
+        _limb(s, fork[0], fork[1], ex, ey, h * 0.045, h * 0.012, T[1], g.uniform(-0.12, 0.12))
+        r0 = h * g.uniform(0.2, 0.27) * (1.0 - 0.2 * abs(u))
+        clusters.append((ex, ey, r0))
+        for q in range(g.randint(1, 2)):   # side clusters on twigs
+            a = -math.pi / 2 + u * 1.2 + g.uniform(-0.9, 0.9)
+            d = r0 * g.uniform(0.9, 1.4)
+            sx_, sy_ = ex + math.cos(a) * d, ey + math.sin(a) * d * 0.7
+            _limb(s, ex, ey, sx_, sy_, h * 0.012, h * 0.005, T[1], 0.1)
+            clusters.append((sx_, sy_, r0 * g.uniform(0.5, 0.75)))
+    clusters.sort(key=lambda c_: -c_[1])   # lower clusters first; upper ones overlap them
+    for (cx, cy, rc) in clusters:
+        cells = []
+        n = int(24 + 1.8 * (rc / max(1.0, h * 0.012)) ** 1.6)
+        for q in range(n):
+            a = g.uniform(0, 6.283)
+            d = rc * g.random() ** 0.6
+            px, py = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.8
+            r = max(1.5, h * g.uniform(0.012, 0.022))
+            cells.append((px, py, r, g.randint(0, 99999)))
+        # underside first, then the shade dome, mid, lit cap on the sun side (no flat tier edges)
+        s.p(" ".join(_patch(px, py + rc * 0.16, r, random.Random(sd), flat=0.7) for px, py, r, sd in cells
+                     if py > cy - rc * 0.1), R[3])
+        s.p(" ".join(_patch(px, py, r, random.Random(sd), flat=0.7) for px, py, r, sd in cells), R[2])
+        mid = [cl for cl in cells if (cl[1] - cy) + L * (cl[0] - cx) * -0.6 < rc * 0.25]
+        s.p(" ".join(_patch(px - L * r * 0.1, py - r * 0.3, r * 0.9, random.Random(sd + 1), flat=0.7) for px, py, r, sd in mid), R[1])
+        lit = [cl for cl in cells if (cl[1] - cy) - L * (cl[0] - cx) * 0.7 < -rc * 0.3]
+        s.p(" ".join(_patch(px - L * -r * 0.15, py - r * 0.5, r * 0.75, random.Random(sd + 2), flat=0.65) for px, py, r, sd in lit), R[0])
+    # a few twigs crossing the lower clusters (branches showing through the crown)
+    for (cx, cy, rc) in clusters[:3]:
+        _limb(s, cx - rc * 0.3, cy + rc * 0.5, cx + g.uniform(-0.3, 0.3) * rc, cy - rc * 0.05, h * 0.01, h * 0.004, T[1])
+
+
 def cherry(s, x, y, h, P, T, seed, L=-1, spread=1.6, n_limbs=6, droop=0.25):
     """Yoshino cherry after Yoshida (src-16): dark branches thick at the trunk tapering to thin drooping strands,
     visible through the blossom; blossom = many small flecks in 2 pinks + a mauve shade, hung along the strands.
