@@ -479,11 +479,11 @@ def build(mode, W, H):
     # gorse and its gravel path, a short stretch of Regent Road's parapet (people leaning on it), the Burns
     # Monument, a sycamore at the right edge
     ground = [(-30, 842), (300, 850), (700, 846), (1100, 852), (1650, 838)]
-    s.p(smooth_path(ground, close=False) + " L1650,1040 L-30,1040 Z", c["grass_sh"])
+    s.p(smooth_path(ground, close=False) + " L1650,1040 L-30,1040 Z", c["grass_mid"] if mode == "night" else c["grass_sh"])
     tree_mass(560, 852, 260, 50, 39, under=False)
     tree_mass(1060, 856, 230, 46, 40, under=False)
     s.p(smooth_path([(-30, 900), (400, 886), (800, 894), (1200, 884), (1650, 896)], close=False)
-        + " L1650,1040 L-30,1040 Z", c["grass_mid"])
+        + " L1650,1040 L-30,1040 Z", c["grass"] if mode == "night" else c["grass_mid"])
     # the gravel path curving down the slope toward the viewer
     s.p(smooth_path([(780, 892), (860, 890), (900, 940), (960, 1040), (820, 1040), (800, 960), (760, 900)]), c["road"])
     # the parapet: a short coped stretch stepping down once, people leaning on it
