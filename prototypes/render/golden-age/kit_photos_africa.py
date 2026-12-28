@@ -461,11 +461,11 @@ def giraffe(svg, x, y, h, I, seed, facing=1, browse=False):
     # coat: jagged patches tiled over body and neck (clipped), cream gaps between them
     clip = svg.clip(smooth_path(body) + " " + smooth_path(neck))
     svg.add(f'<g clip-path="url(#{clip})">')
-    for py in range(-100, -38, 6):
-        off = (py // 6) % 2 * 3
-        for px in range(-30, 50, 6):
+    for py in range(-100, -38, 8):
+        off = (py // 8) % 2 * 4
+        for px in range(-30, 50, 8):
             cx, cy = px + off + g.uniform(-0.8, 0.8), py + g.uniform(-0.8, 0.8)
-            r = 2.3 * g.uniform(0.85, 1.15)
+            r = 3.1 * g.uniform(0.85, 1.15)
             pts = [P(cx + r * math.cos(a) * g.uniform(0.75, 1.1), cy + r * math.sin(a) * g.uniform(0.75, 1.1))
                    for a in [k * math.pi / 3 + 0.3 for k in range(6)]]
             svg.p(path(pts), I["patch"] if cy > -58 or g.random() < 0.85 else I["patch_sh"])

@@ -25,7 +25,7 @@ KI = {
         frame_thorn=dict(trunk="#1e1c18", trunk_lit="#3a3428", shade="#1a2418", mid="#263222", lit="#3a4a2a",
                          ground_sh="#9a7438"),
         tree=dict(trunk="#4a3a2a", shade="#2e3d29", mid="#3d5434", lit="#5f7a40", ground_sh="#b08c48"),
-        coffee=dict(shade="#2c4228", mid="#3f5e32", lit="#628a3e", berry="#b0302a", ground_sh="#a9813f"),
+        coffee=dict(shade="#2c4228", mid="#3f5e32", lit="#628a3e", ground_sh="#a9813f"),
         house=dict(wall="#d9b48a", wall_sh="#a07a58", brick="#b88a62", door="#4a3026", frame="#e8dcc0", roof="#9aa4a6",
                    roof_sh="#6e7a80", roof_rib="#b8c0c0", rust="#a5582e", thatch="#c49a5a", thatch_sh="#8e6a3a",
                    thatch_dk="#76552e", ground_sh="#a9813f", win="#ffcf6a"),
