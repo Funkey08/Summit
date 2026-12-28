@@ -38,7 +38,7 @@ KI = {
     "night": dict(
         kibo_rib="#46488c", kibo_rib_sh="#262862", kibo_scree="#41437e", kibo_bench="#30326e", ice_cliff="#8a94c8",
         ice_crev="#b8c0e6",
-        forest_dark="#0c0d24", forest_shade="#10122c", forest_mid="#171a3a", forest_lit="#262a56", forest_em="#13152f",
+        forest_dark="#0c0d24", forest_shade="#10122c", forest_mid="#14163a", forest_lit="#1e2150", forest_em="#13152f",
         ban=dict(stem="#1c2044", stem_sh="#10122e", leaf="#151838", leaf_sh="#0e1028", leaf_lit="#2a2e5e", dry="#24244a",
                  bell="#1a1434", ground_sh="#141334"),
         thorn=dict(trunk="#0c0d22", trunk_lit="#20224a", shade="#0d0f28", mid="#151838", lit="#262a5a", ground_sh="#141334"),
@@ -52,7 +52,7 @@ KI = {
         house_red=dict(roof="#2e2a56", roof_sh="#1e1c42", roof_rib="#3c3868", rust="#24224a"),
         person=dict(skin="#121230", cloth="#2a2450", wrap="#2e2c58", load="#1a1c40", ground_sh="#141334"),
         person2=dict(skin="#121230", cloth="#20264e", wrap="#2a2250", load="#24244a", ground_sh="#141334"),
-        tuft=dict(blade="#34325e", blade_sh="#24224a", ground_sh="#1e1c44"),
+        tuft=dict(blade="#4a4880", blade_sh="#262450", ground_sh="#2a2858"),
         smoke="#5a5c92", earth="#34315a", earth2="#2a284c", field="#34325e", field2="#302e5a", furrow="#28264e",
     ),
 }
@@ -419,6 +419,22 @@ def build(mode, W, H):
     # dry field strips on the plain (flat, few, ruled like a lithograph's colour plates)
     for (x0, y0, x1, y1, w) in [(-10, 870, 300, 850, 40), (700, 900, 1500, 860, 34), (1000, 960, 1610, 925, 50), (-10, 960, 200, 945, 30)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + w * 0.5), (x0, y0 + w * 0.5)]), c["plain2"])
+        # g-details-b c3: furrows in perspective (maize/bean strips, ref-4): bands converging toward the
+        # mountain's foot, wider apart and thicker with nearness, ends cut by the strip edges
+        vx_, vy_ = 820.0, 700.0
+        nfur = 0  # (tried: furrow quads read as stray floating dashes at app size; dropped)
+        for q in range(nfur):
+            u0 = (q + 0.3) / nfur
+            u1 = (q + 0.55) / nfur
+            ax_, ay_ = x0 + (x1 - x0) * u0, y0 + (y1 - y0) * u0
+            bx_, by_ = x0 + (x1 - x0) * u1, y0 + (y1 - y0) * u1
+            d_ = w * 0.5
+            def toward(px, py, dd):
+                L = math.hypot(px - vx_, py - vy_) or 1.0
+                return px + (px - vx_) / L * dd * 1.6, py + (py - vy_) / L * dd
+            a2, b2 = toward(ax_, ay_, d_), toward(bx_, by_, d_)
+            s.p(path([(ax_, ay_ + 1), (bx_, by_ + 1), (b2[0], min(b2[1], by_ + d_)), (a2[0], min(a2[1], ay_ + d_))]),
+                KI_["furrow"])
     # eve c3 (lead: the road was still one big diagonal swoosh leading the eye): a modest dirt track, a few units
     # wide, that winds from behind the acacia trunk past the boma and the farms up to the town, mostly hidden by
     # thorn hedges and banana groves; only short stretches show between them
@@ -475,7 +491,11 @@ def build(mode, W, H):
     s.p(smooth_path([(bx - 115, byy + 6), (bx - 60, byy - 6), (bx + 60, byy - 7), (bx + 118, byy + 5), (bx + 60, byy + 14),
                      (bx - 60, byy + 14)]), c["plain2"])
     huts = [(-78, -3), (-30, -7), (22, -6), (74, -2), (-52, 8), (44, 9)]
+    # g-details-b c3: Maasai enkaji (low loaf huts of mud and dung, Commons photos of Maasai bomas), not boxes
+    eI = dict(wall=hutc[2], wall_sh=hutc[0], patch=hutc[3], door=hutc[1], ground_sh=c["plain2"])
     for (dx, dy) in sorted(huts, key=lambda q: q[1]):
+        KA.enkaji(s, bx + dx, byy + dy, kb * 6.2, eI, int(dx * 3 + 50), light=fsun)
+    for (dx, dy) in []:
         hx, hy = bx + dx, byy + dy
         hw, hh = kb * 2.3, kb * 1.5
         s.p(f"M{hx - hw},{hy} L{hx - hw},{hy - hh} L{hx + hw},{hy - hh} L{hx + hw},{hy} Q{hx},{hy + 3} {hx - hw},{hy} Z", hutc[0])
@@ -550,15 +570,19 @@ def build(mode, W, H):
     # depth on both side banks (calm foot kept in the middle), a few laterite stones seated in the grass, villagers
     # walking the red track with loads on their heads
     tz = random.Random(919)
-    for _ in range(70):
-        ty_ = tz.uniform(880, 1020)
+    # clumps of 2-4 tufts (never an even sprinkle), larger toward the frame foot
+    for _ in range(16):
+        cy0 = tz.uniform(890, 1015)
         side_ = tz.random() < 0.5
-        tx_ = tz.uniform(-10, 250) if side_ else tz.uniform(1350, 1610)
-        if ty_ > 900 and 1380 < tx_ < 1600 and ty_ < 935:
+        cx0 = tz.uniform(-10, 240) if side_ else tz.uniform(1360, 1610)
+        if 1380 < cx0 < 1600 and cy0 < 935:
             continue
-        hh_ = 6 + (ty_ - 870) * 0.12 * tz.uniform(0.7, 1.3)
-        KA.grass_tuft(s, tx_, ty_, hh_, KI_["tuft"], int(tx_ * 3 + ty_), light=fsun, n=6 + int(hh_ / 6))
-    for _ in range(22):   # sparse small tufts over the middle plain, small and quiet (they grow with nearness)
+        for q in range(tz.randint(2, 4)):
+            tx_ = cx0 + tz.uniform(-18, 18) * (1 + (cy0 - 890) / 80)
+            ty_ = cy0 + tz.uniform(-4, 4)
+            hh_ = (10 + (ty_ - 880) * 0.2) * tz.uniform(0.6, 1.2)
+            KA.grass_tuft(s, tx_, ty_, hh_, KI_["tuft"], int(tx_ * 3 + ty_), light=fsun, n=6 + int(hh_ / 7))
+    for _ in range(0):   # (sparse mid-plain tufts dropped: they counted as small specks)
         ty_ = tz.uniform(800, 890)
         tx_ = tz.uniform(250, 1350)
         KA.grass_tuft(s, tx_, ty_, 3 + (ty_ - 790) * 0.06, KI_["tuft"], int(tx_ + ty_ * 7), light=fsun, n=5)

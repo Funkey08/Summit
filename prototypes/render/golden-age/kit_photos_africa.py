@@ -396,6 +396,34 @@ def person(svg, x, y, h, I, seed, load=None, facing=1):
         svg.p(path([(x - h * 0.14, y - h * 0.95), (x + h * 0.14, y - h * 0.95), (x + h * 0.11, y - h * 1.07), (x - h * 0.11, y - h * 1.07)]), I["load"])
 
 
+def enkaji(svg, x, y, w, I, seed, light=-1):
+    """Maasai enkaji: a low loaf-shaped hut of mud and dung over a stick frame, rounded ends, flat-ish top, a small
+    dark doorway in a short entrance lobe, the plaster patched in two tones. I: wall, wall_sh, patch, door, ground_sh."""
+    g = _rng(seed)
+    h = w * g.uniform(0.32, 0.4)
+    _shadow(svg, x, y, w * 1.1, I["ground_sh"], light)
+    top = []
+    for k in range(15):
+        t = k / 14
+        a = math.pi * t
+        yy = y - h * (math.sin(a) ** 0.45) * (1 + g.uniform(-0.04, 0.04))
+        top.append((x - w / 2 + w * t, yy))
+    body = smooth_path([(x - w / 2, y)] + top + [(x + w / 2, y)])
+    svg.p(body, I["wall_sh"])
+    cid = svg.clip(body)
+    svg.add(f'<g clip-path="url(#{cid})">')
+    # lit side and crown: the sun-facing half and the top catch the light, the far end stays in shade
+    svg.p(path([(x + light * w * 0.7, y + 2), (x + light * w * 0.7, y - h * 1.2), (x - light * w * 0.25, y - h * 1.2),
+                (x - light * w * 0.05, y - h * 0.55), (x + light * w * 0.08, y + 2)]), I["wall"])
+    for _ in range(3):   # plaster patches
+        px, py = x + g.uniform(-0.35, 0.35) * w, y - g.uniform(0.2, 0.75) * h
+        svg.p(_lobe(px, py, w * g.uniform(0.06, 0.1), h * g.uniform(0.08, 0.14), g, n=7), I["patch"])
+    svg.add("</g>")
+    dx = x - light * w * 0.18
+    svg.p(smooth_path([(dx - w * 0.07, y), (dx - w * 0.07, y - h * 0.45), (dx, y - h * 0.55), (dx + w * 0.07, y - h * 0.45),
+                       (dx + w * 0.07, y)]), I["door"])
+
+
 def grass_tuft(svg, x, y, h, I, seed, light=-1, n=7):
     """Dry savanna tuft: arching filled blades in two tones over a small shadow. I: blade, blade_sh, ground_sh."""
     g = _rng(seed)
