@@ -80,7 +80,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1380, 120)
         mopen(s, "stars", "stars")
-        stars(s, random.Random(17), 220, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
+        stars(s, random.Random(17), 170, 420, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
               or y > sky_y(HILL_D, x) - 8)
         mclose(s)
         s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.3), (1, "#c9c3ef", 0)], *moon, 120))
@@ -131,7 +131,7 @@ def build(mode, W, H):
     s.p(path(lit_pts), c["rock_lit"])
     for (dx, dy, w) in [(-44, 40, 34), (14, 26, 30), (-8, 52, 40), (46, 42, 24)]:
         s.p(path([(SX + dx - w / 2, SY + dy), (SX + dx + w / 2, SY + dy - 4), (SX + dx + w / 2 - 3, SY + dy),
-                  (SX + dx - w / 2 + 4, SY + dy + 4)]), c["rock_sh"])
+                  (SX + dx - w / 2 + 4, SY + dy + 8)]), c["rock_sh"])
     # gorse: drifts of small rounded bushes along the slope contours, gold tops over a shaded underside
     def gorse_drift(gx, gy, n, sz, seed):
         gg = random.Random(seed)
@@ -163,7 +163,7 @@ def build(mode, W, H):
     def cliff_h(x):
         return max(4.0, foot_line(x) - (sky_y(CRAGS_D, x) + 5))
     xs = [x for x, _ in CRAGS_D if 1096 <= x <= 1540]
-    cliff_top = [(x, sky_y(CRAGS_D, x) + 5) for x in xs]
+    cliff_top = [(x, sky_y(CRAGS_D, x) - 1) for x in xs]
     cliff_bot = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs]
     s.p(path(cliff_top + cliff_bot[::-1]), c["rock_sh"] if lit_left else c["rock"])
     # columns: broad lit buttresses with narrow shaded joints, each running the whole height of the band
@@ -171,7 +171,7 @@ def build(mode, W, H):
     x = 1104
     while x < 1520:
         w = cg.uniform(22, 44)
-        yt = sky_y(CRAGS_D, x) + 5
+        yt = sky_y(CRAGS_D, x) - 2
         yb = yt + cliff_h(x)
         s.p(path([(x, yt + 1), (x + w * 0.8, yt + 1), (x + w * 0.74, yb), (x + 2, yb)]),
             c["rock"] if lit_left else c["rock_sh"])
@@ -205,7 +205,7 @@ def build(mode, W, H):
             s.p(smooth_path([(sx[0], cy - r * 0.6), (sx[1], cy - r * 0.2), (sx[1], cy + r * 0.4), (sx[0], cy + r * 0.4)]), sh)
             x += r * gg.uniform(1.1, 1.6)
     s.rect(-30, 560, 1700, 470, c["tree_sh"])
-    crowns(580, -20, 1660, 22, 1, c["tree"], c["tree_sh"])
+    crowns(582, -20, 1660, 30, 1, c["tree"], c["tree_sh"])
     # Holyrood Palace (grey stone, round corner towers with conical caps), left of centre
     px0, py0 = 300, 590
     s.rect(px0, py0 - 40, 180, 40, c["stone"])
@@ -214,9 +214,9 @@ def build(mode, W, H):
         s.rect(tx_, py0 - 62, 22, 62, c["stone"])
         s.p(path([(tx_ - 2, py0 - 62), (tx_ + 24, py0 - 62), (tx_ + 11, py0 - 82)]), c["slate"])
     s.p(path([(px0 + 48, py0 - 40), (px0 + 182, py0 - 40), (px0 + 176, py0 - 50), (px0 + 54, py0 - 50)]), c["slate"])
-    for k in range(7):
-        s.rect(px0 + 60 + k * 16, py0 - 30, 5, 8, c["lit"] if (c["lit"] and k % 3 != 1) else c["win"])
-        s.rect(px0 + 60 + k * 16, py0 - 16, 5, 8, c["lit"] if (c["lit"] and k % 2) else c["win"])
+    for k in range(5):
+        s.rect(px0 + 62 + k * 22, py0 - 33, 8, 11, c["lit"] if (c["lit"] and k % 3 != 1) else c["win"])
+        s.rect(px0 + 62 + k * 22, py0 - 17, 8, 11, c["lit"] if (c["lit"] and k % 2) else c["win"])
     # the Saltire on the palace's flagpole (moving)
     s.rect(px0 + 18, py0 - 118, 2, 40, c["rail"])
     mopen(s, "saltire", "flags")
@@ -255,24 +255,24 @@ def build(mode, W, H):
                 s.p(path([(x - 1, top), (x + w + 1, top), (x + w / 2, top - rh * 1.3)]), c["slate"])
                 s.p(path([(x + w / 2, top - rh * 1.3), (x + w + 1, top), (x + w / 2, top)]) if lit_left else
                     path([(x - 1, top), (x + w / 2, top - rh * 1.3), (x + w / 2, top)]), c["slate_sh"])
-            for cx_ in ((x + 4, x + w - 10) if w > 30 else (x + w - 9,)):
+            for cx_ in (((x + 4, x + w - 10) if w > 30 else (x + w - 9,)) if wins else ()):
                 s.rect(cx_, top - rh - 9, 7, 12, c["chimney"])
             # windows: rows of small dark (or warm at night) panes
-            rows = int((h - 4) / (21 * k_win)) if (wins or c["lit"]) else 0
-            cols = max(1, int(w / (24 * k_win)))
+            rows = int((h - 4) / (26 * k_win)) if (wins or c["lit"]) else 0
+            cols = max(1, int(w / (30 * k_win)))
             for r in range(rows):
                 for q in range(cols):
                     wx = x + (q + 0.35) * w / cols
-                    wy = top + 8 * k_win + r * 21 * k_win
+                    wy = top + 8 * k_win + r * 26 * k_win
                     col = c["lit"] if (c["lit"] and gg.random() < 0.7) else c["win"]
-                    s.rect(wx, wy, 6 * k_win, 9 * k_win, col)
+                    s.rect(wx, wy, 8 * k_win, 13 * k_win, col)
             x += w + gg.uniform(0, 2)
 
     tenement_row(640, 430, 1480, 34, 60, 30, 56, 7, 0.8, wins=False)
-    crowns(660, 200, 1500, 16, 2, c["tree2"], c["tree_sh"])
+    crowns(664, 440, 1500, 26, 2, c["tree2"], c["tree_sh"])  # c-4: fewer, bigger crowns (small-shape count)
     tenement_row(720, -20, 470, 50, 86, 44, 80, 8, 1.1)
     tenement_row(724, 820, 1340, 44, 80, 44, 80, 9, 1.1)
-    crowns(740, 440, 860, 24, 5, c["tree2"], c["tree_sh"])
+    crowns(744, 440, 860, 30, 5, c["tree2"], c["tree_sh"])
 
     # ---------------------------------------------------------------- foreground: the wooded slope, Regent Road's
     # parapet, the Burns Monument, a sycamore at the right edge, people at the parapet
