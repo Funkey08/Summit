@@ -420,7 +420,7 @@ def main():
             T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
             from arthurs_seat import _inks_of
             lm = LANDMASK.get("m")
-            settle_land(f"{T.OUT}/{PEAK}-{hour}-app.png", lm[::2, ::2][:820, :1280], share=0.0003,
+            settle_land(f"{T.OUT}/{PEAK}-{hour}-app.png", lm[::2, ::2][:820, :1280], share=0.004,
                         extra=_inks_of(inks("night" if hour == "h21.00" else "noon")) +
                         [(40, 28, 22), (18, 14, 30), tuple(night.WINDOW[:3]), (70, 56, 50)])
             if mo.items:
