@@ -347,6 +347,13 @@ def build(mode, W, H):
             kp.draw_lights(s, ch_lights, HI["lamp"])
     else:
         galib.smoke(s, GP, chim[0], chim[1], h=34, seed=4, name="chalet-smoke")
+    # Valais Blacknose sheep grazing at the shelf's edge and on the far slope (culture notes; bigger than true)
+    SH = dict(noon=dict(fleece="#f4ecd8", fleece2="#c2bcbc", face="#1e1a1e"),
+              night=dict(fleece="#8a8ec4", fleece2="#4a4e88", face="#0a0a1e"),
+              dawn=dict(fleece="#ffe6d0", fleece2="#b8a0b0", face="#201820"))[mode]
+    SH["ground_sh"] = HI["ground_sh"]
+    for (sx_, sy_, L_, f_, sd) in [(540, shore_y - 20, 22, -1, 1), (566, shore_y - 9, 19, 1, 2), (1215, WATER - 22, 15, -1, 3)]:
+        kp.valais_sheep(s, sx_, sy_, L_, SH, sd, facing=f_, light=LT)
     # Swiss flag on a pole beside the chapel
     fx_ = 470
     fgy = shore_y - 40

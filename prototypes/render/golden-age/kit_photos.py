@@ -561,6 +561,37 @@ def chapel(svg, x, y, w, I, seed, light=-1, night=False, lights=None, side=1, sp
     return lights
 
 
+def valais_sheep(svg, x, y, L, I, seed, facing=1, light=-1):
+    """A Valais Blacknose sheep (culture notes: Zermatt's breed): a shaggy cream fleece of overlapping lobes (lit
+    lobes toward the sun over a cool shade fleece), black face, black ears and black knees/feet, a contact shadow.
+    `L` = body length in design units."""
+    g = _rng(seed + 4141)
+    h = L * 0.55
+    svg.p(smooth_path([(x - L * 0.55, y + 1), (x, y - h * 0.08), (x + L * 0.55, y + 1), (x, y + h * 0.16)]), I["ground_sh"])
+    # legs (black, >= accent width)
+    lw = max(A, L * 0.09)
+    for fx in (-0.3, 0.28):
+        lx = x + fx * L
+        svg.rect(lx - lw / 2, y - h * 0.42, lw, h * 0.42, I["face"])
+    # fleece: shade body, then lit lobes on the sun side
+    body = blob(x, y - h * 0.62, L * 0.5, h * 0.36, g, n=9, jitter=0.12)
+    svg.p(body, I["fleece2"])
+    cid = svg.clip(body)
+    svg.add(f'<g clip-path="url(#{cid})">')
+    for k in range(3):
+        bx = x + light * L * (0.12 + 0.12 * k) * g.uniform(0.6, 1.1) - light * L * 0.12
+        svg.p(blob(bx, y - h * (0.78 - 0.04 * k), L * 0.22, h * 0.22, g, n=7, jitter=0.2), I["fleece"])
+    svg.add("</g>")
+    # head: black, held low (grazing) or up by seed
+    hx = x + facing * L * 0.52
+    hy = y - h * (0.55 if g.random() < 0.5 else 0.3)
+    svg.p(path([(hx - facing * L * 0.06, hy - h * 0.2), (hx + facing * L * 0.2, hy + h * 0.02), (hx + facing * L * 0.16, hy + h * 0.16),
+                (hx - facing * L * 0.08, hy + h * 0.12)]), I["face"])
+    svg.p(path([(hx - facing * L * 0.02, hy - h * 0.16), (hx - facing * L * 0.14, hy - h * 0.02), (hx - facing * L * 0.04, hy - h * 0.04)]),
+          I["face"])  # ear
+    svg.p(blob(hx - facing * L * 0.04, hy - h * 0.2, L * 0.08, h * 0.08, g, n=6, jitter=0.2), I["fleece"])  # fleece topknot
+
+
 def draw_lights(svg, lights, ink):
     """Paint the window list a building returned, as flat warm dashes (call inside a galib.mark 'lights')."""
     for L in lights:
