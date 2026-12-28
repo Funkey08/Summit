@@ -256,6 +256,12 @@ whose hour is <= h (else the day's last), b the next; span = hours from a to b (
 f = min(1.5, span / 2), s = clamp((h - (b - f)) / f, 0, 1), w = s^2 (3 - 2 s): a draws at full under b
 at opacity w. Both phases play their motion on the same clock t.
 
+With only noon + night, the day holds until 19:30 and becomes night by 21:00 (at 20:00 about a
+quarter of the night shows: a faint moon over a slightly dimmed day); night holds until 10:30 and
+becomes day by 12:00. Dawn (`h06.00`) and dusk (`h18.00`) phases are optional: export them and the
+ring picks them up with no app change (noon -> dusk from 16:30, dusk -> night from 19:30, night ->
+dawn from 04:30).
+
 ### Budgets
 
 - Size: <= 6 MB per peak per look, all phases and files (validate fails above). Keep sprites
