@@ -204,21 +204,27 @@ def build(mode, W, H):
         mid = (cx + cl * 0.5 + rl.uniform(-6, 6), ay_ + (520 - ay_) * 0.5)
         s.p(path([(tx_ + 3, ty_ + 6), (ax_ + aw * 0.3, ay_), (ax_ + al, 520), (cx + cl, 520), mid, (cx, ay_ + 4)]),
             c["rock_lit"])
-        # g-details-b-rainier: the cleaver's own grain (ref-1): two or three dark gully ribs down the fall line
-        # of unequal length and width, and tilted lava-flow ledges across the lit flank
+        # g-details-b-rainier: the cleaver's own grain (ref-1): gullies fanning down from the fin's apex along the
+        # fall line (tapering, kinked, of unequal length), one rusty andesite band across the face, and a few short
+        # lava ledges tilted with the flow (dark on the lit face, pale on the shaded face)
+        # (c3: a rusty andesite lens across the face read as a pasted oval sticker; dropped)
         for j in range(rl.randint(2, 3)):
-            gx0 = cx + rl.uniform(-0.6, 0.6) * max(20.0, (ax_ - bx_) * 0.3)
-            gy0 = ay_ + rl.uniform(6, 30)
-            gl = rl.uniform(0.5, 1.0) * (520 - gy0)
-            lean_ = (gx0 - sx) * 0.1
-            kr.rib(s, [(gx0 + lean_ * t * t, gy0 + gl * t) for t in (0, 0.25, 0.5, 0.75, 1.0)], rl.uniform(2.5, 4),
-                   rl.uniform(5, 9), c["rock2"], 300 + j + int(cx))
-        for j in range(rl.randint(1, 3)):
-            ly_ = ay_ + rl.uniform(25, 90)
-            lx_ = cx + rl.uniform(-10, 25)
-            ll = rl.uniform(18, 40)
-            s.p(path([(lx_, ly_), (lx_ + ll, ly_ - ll * 0.18), (lx_ + ll - 2, ly_ - ll * 0.18 + 3.2), (lx_ + 2, ly_ + 3)]),
-                c["rock2"])
+            off = rl.uniform(-1, 1)
+            gx0 = tx_ + off * 10
+            gy0 = ty_ + rl.uniform(14, 40)
+            gl = rl.uniform(0.45, 0.95) * (520 - gy0)
+            fan = off * rl.uniform(30, 60) + (gx0 - sx) * 0.06
+            kink = rl.uniform(-6, 6)
+            kr.rib(s, [(gx0 + fan * t + kink * math.sin(t * 3.1), gy0 + gl * t) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)],
+                   rl.uniform(1.6, 2.6), rl.uniform(5, 9), c["rock2"], 300 + j + int(cx))
+        for j in range(rl.randint(1, 2)):
+            ly_ = ay_ + rl.uniform(30, 100)
+            lx_ = cx + rl.uniform(-40, 30)
+            ll = rl.uniform(12, 34)
+            dd = rl.uniform(0.08, 0.3) * (1 if lx_ > sx else -1)
+            ink = c["rock2"] if lx_ > cx - 10 else c["rock_lit"]
+            s.p(path([(lx_, ly_), (lx_ + ll * 0.5, ly_ + dd * ll * 0.5 - 1.5), (lx_ + ll, ly_ + dd * ll),
+                      (lx_ + ll * 0.55, ly_ + dd * ll * 0.55 + 2.6)]), ink)
     s.p(snow, c["snow"])
     sc = s.clip(snow)
     s.add(f'<g clip-path="url(#{sc})">')
