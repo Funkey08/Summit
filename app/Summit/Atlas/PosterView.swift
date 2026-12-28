@@ -2,78 +2,202 @@ import SummitCore
 import SummitScene
 import SwiftUI
 
-/// The poster: a large postcard of one peak's art, opened from the Atlas route
-/// panel's scene card. The art grows out of the card (a matched transition that
-/// only scales the already-built scene) while the paper and controls fade in.
-/// The set-off time and season controls change the art at once (crossfade) and
-/// are the plan's, as on the Expedition. Put it away with a click on the art or
-/// the backdrop, the close button, or Esc.
+/// The Atlas card, grown: a large poster panel over the map's lower part. The route
+/// panel's scene card grows in place into the poster (a matched transition that only
+/// scales the already-built scene) and the paper form beside it fades in: the peak's
+/// flag, country, trail, height and climb, then task, minutes, set-off time and season
+/// on ruled lines (the plan sheet's family), and Begin, which opens the same permit as
+/// the Expedition's Begin. The map stays visible above it. Put it away with Esc, a
+/// click on the map above, or the close mark. Reduced motion: a crossfade.
 struct PosterView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.posterNamespace) private var posterNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var id: String
     @State private var shown = false
+    @FocusState private var taskFocused: Bool
+
+    /// Panel geometry for a window size: the panel's frame and the art's size.
+    static func layout(in size: CGSize) -> (panel: CGRect, art: CGSize, compact: Bool) {
+        let compact = size.height < 780
+        let lead: CGFloat = 24, trail: CGFloat = 24, bottom: CGFloat = 24
+        let pad: CGFloat = 16
+        let width = size.width - lead - trail
+        // The art takes about 56% of the panel, 16:9, and never more than half the window's height.
+        var artW = ((width - pad * 2) * 0.56).rounded()
+        let maxH = (size.height * 0.5).rounded()
+        if artW * 9 / 16 > maxH { artW = (maxH * 16 / 9).rounded() }
+        let art = CGSize(width: artW, height: (artW * 9 / 16).rounded())
+        let h = art.height + pad * 2
+        return (CGRect(x: lead, y: size.height - bottom - h, width: width, height: h), art, compact)
+    }
 
     var body: some View {
-        @Bindable var model = model
         GeometryReader { geo in
-            let mat: CGFloat = 16
-            let cardW = min(geo.size.width - 200, (geo.size.height - 300) * 16 / 9 + mat * 2)
-            let art = CGSize(width: cardW - mat * 2, height: ((cardW - mat * 2) * 9 / 16).rounded())
-            ZStack {
-                Palette.ink.opacity(shown ? 0.62 : 0)
-                    .ignoresSafeArea()
+            let l = Self.layout(in: geo.size)
+            ZStack(alignment: .topLeading) {
+                // The map above stays readable under a light ink veil; a click there closes.
+                Palette.ink.opacity(shown ? 0.30 : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { close() }
+                    .accessibilityHidden(true)
                 if let m = model.mountain(id) {
-                    let f = PeakFacts(mountain: m, look: model.look)
-                    let season = model.look.shownSeason(for: m)
-                    VStack(spacing: 18) {
-                        Postcard(kicker: "\(m.country) · \(m.trail.name)",
-                                 title: m.name,
-                                 caption: caption(m, f, season: season),
-                                 stamp: "\(m.minutes) MIN",
-                                 titleSize: 46, mat: mat) {
-                            ScaledScene(renderSize: art, scene: SceneHost(mountain: m, progress: 0, showTrail: false, look: model.look))
-                                .frame(width: art.width, height: art.height)
-                                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                                .posterMatch(m.id, in: posterNS)
-                                .onTapGesture { close() }
-                                .help("Click to put the poster away")
-                        }
-                        .frame(width: cardW)
-                        LookControls(mountain: m, look: $model.look, dark: true, stacked: false)
-                            .opacity(shown ? 1 : 0)
-                            .offset(y: shown ? 0 : 8)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    panel(m, l)
+                        .frame(width: l.panel.width, height: l.panel.height)
+                        .offset(x: l.panel.minX, y: l.panel.minY)
                 }
-                Button { close() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Palette.glass))
-                }
-                .buttonStyle(PressableStyle())
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Close the poster")
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(.top, 16)
-                .padding(.trailing, 22)
-                .opacity(shown ? 1 : 0)
             }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .onAppear {
             if reduceMotion { shown = true } else { withAnimation(.smooth(duration: 0.38)) { shown = true } }
         }
     }
 
-    private func caption(_ m: Mountain, _ f: PeakFacts, season: Season) -> String {
-        var parts = ["\(f.summit)", "\(f.gain) climb", "set off \(f.setOff)", "top \(f.top)"]
-        if SeasonRule.applies(to: m) { parts.append(season.lookLabel.lowercased()) }
-        return parts.joined(separator: " · ")
+    // MARK: Panel
+
+    private func panel(_ m: Mountain, _ l: (panel: CGRect, art: CGSize, compact: Bool)) -> some View {
+        let pad: CGFloat = 16
+        return ZStack(alignment: .topLeading) {
+            // The paper: flat, crisp edge, a print shadow offset down-right (no blur).
+            FormPaper()
+                .opacity(shown ? 1 : 0)
+            HStack(alignment: .top, spacing: 28) {
+                ScaledScene(renderSize: l.art, scene: SceneHost(mountain: m, progress: 0, look: model.look))
+                    .frame(width: l.art.width, height: l.art.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    .posterMatch(m.id, in: reduceMotion ? nil : posterNS)
+                    .accessibilityLabel("Poster of \(m.name)")
+                form(m, compact: l.compact)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .opacity(shown ? 1 : 0)
+                    .offset(x: shown || reduceMotion ? 0 : -10)
+            }
+            .padding(pad)
+            closeMark
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                .padding(.top, 10)
+                .padding(.trailing, 10)
+                .opacity(shown ? 1 : 0)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(m.name), climb settings")
+    }
+
+    private var closeMark: some View {
+        Button { close() } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(PlanForm.pencil)
+                .frame(width: 28, height: 28)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .circular).stroke(PlanForm.rule, lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .keyboardShortcut(.cancelAction)
+        .help("Close (Esc)")
+        .accessibilityLabel("Close the poster")
+    }
+
+    @ViewBuilder private func form(_ m: Mountain, compact: Bool) -> some View {
+        @Bindable var model = model
+        let f = PeakFacts(mountain: m, look: model.look)
+        let fits = m.minutes == model.plan.minutes
+        let titleSize: CGFloat = compact ? 30 : 36
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                FlagView(code: m.countryCode, height: 11)
+                Text("\(m.country) · \(m.trail.name)")
+                    .formLabel(size: 10.5)
+                    .lineLimit(1)
+            }
+            .padding(.trailing, 36)
+            Text(m.name)
+                .font(Typo.poster(titleSize))
+                .tracking(Typo.posterTracking(titleSize))
+                .foregroundStyle(PlanForm.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.top, compact ? 2 : 4)
+                .padding(.trailing, 30)
+            Text("\(f.summit) summit · \(f.gain) climb · set off \(f.setOff) · top \(f.top)")
+                .font(Typo.body(compact ? 11.5 : 12.5, .medium))
+                .monospacedDigit()
+                .foregroundStyle(PlanForm.pencil)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.top, 2)
+            VStack(spacing: 0) {
+                FormRow(label: "Task", firm: taskFocused, compact: compact) {
+                    TextField("", text: $model.task,
+                              prompt: Text("Today I'm working on…").foregroundStyle(PlanForm.pencil.opacity(0.8)))
+                        .textFieldStyle(.plain)
+                        .font(Typo.body(13.5, .medium))
+                        .foregroundStyle(PlanForm.ink)
+                        .focused($taskFocused)
+                        .accessibilityLabel("Task")
+                }
+                FormRow(label: "Minutes", compact: compact) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(m.minutes)")
+                            .font(Typo.body(13.5, .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(PlanForm.ink)
+                        Text(fits ? "fits your \(model.plan.minutes)-minute plan" : "your plan is \(model.plan.minutes) min")
+                            .font(Typo.body(12))
+                            .foregroundStyle(PlanForm.pencil)
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Minutes: \(m.minutes)")
+                }
+                FormRow(label: "Set off", compact: compact) {
+                    CircledChoices(items: LookControls.timeChoices(m), selection: model.look.timeOfDay,
+                                   spacing: 0, title: "Set off") { t in
+                        var look = model.look
+                        look.timeOfDay = t
+                        model.look = look
+                    }
+                }
+                if SeasonRule.applies(to: m) {
+                    FormRow(label: "Season", compact: compact) {
+                        CircledChoices(items: LookControls.seasonChoices(m), selection: model.look.shownSeason(for: m),
+                                       spacing: 0, title: "Season") { s in
+                            var look = model.look
+                            look.season = s == SeasonRule.typical(for: m) ? nil : s
+                            model.look = look
+                        }
+                    }
+                }
+            }
+            .padding(.top, compact ? 8 : 14)
+            Spacer(minLength: 10)
+            HStack(alignment: .center, spacing: 14) {
+                Text(PlanForm.coordinates(m))
+                    .font(Typo.body(10.5, .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(PlanForm.pencil)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                Button { begin(m) } label: {
+                    Text(fits ? "Begin the climb" : "Begin · \(m.minutes) min")
+                }
+                .buttonStyle(FilledButtonStyle(fill: Palette.accent, height: compact ? 38 : 42, font: Typo.body(14, .semibold)))
+                .frame(width: 176)
+                .keyboardShortcut(.defaultAction)
+                .help("Begin the climb (Return)")
+                .accessibilityLabel("Begin the climb of \(m.name)")
+            }
+        }
+    }
+
+    /// Begin: plan this peak (its length too) and open the same permit as the Expedition's Begin.
+    private func begin(_ m: Mountain) {
+        if m.minutes != model.plan.minutes { model.selectDuration(m.minutes) }
+        model.selectPeak(m.id)
+        model.poster = nil
+        model.openPermitForPlan()
     }
 
     private func close() {

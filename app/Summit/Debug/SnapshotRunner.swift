@@ -194,6 +194,26 @@ enum SnapshotRunner {
                 m.look = SceneLook(timeOfDay: .evening, season: .autumn)
                 m.poster = "fuji"
             }),
+            // The Atlas card (c-atlas-card-a): closed, hovered and grown into the poster panel,
+            // with a day (morning) and a night look behind.
+            ("04c-atlas-card", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil) }),
+            ("04cn-atlas-card-night", { m in m.tab = .atlas; m.look = SceneLook(timeOfDay: .night, season: nil) }),
+            ("04h-atlas-card-hover", { m in
+                m.tab = .atlas; m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .morning, season: nil)
+            }),
+            ("04hn-atlas-card-hover-night", { m in
+                m.tab = .atlas; m.snapshotAtlasCardHover = true; m.look = SceneLook(timeOfDay: .night, season: nil)
+            }),
+            ("04o-atlas-card-open", { m in
+                m.tab = .atlas; m.look = SceneLook(timeOfDay: .morning, season: nil); m.poster = "fuji"
+            }),
+            ("04on-atlas-card-open-night", { m in
+                m.tab = .atlas; m.look = SceneLook(timeOfDay: .night, season: nil); m.poster = "fuji"
+            }),
+            ("04oo-atlas-card-open-other-time", { m in
+                // An inspected peak of another length: Begin plans its length too.
+                m.tab = .atlas; m.atlasFocus = "kilimanjaro"; m.poster = "kilimanjaro"
+            }),
             ("22-sketch-village-winter", { m in
                 m.tab = .sketch
                 m.saveSketch()

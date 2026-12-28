@@ -471,6 +471,8 @@ final class AppModel {
     @ObservationIgnored var snapshotCreditsShown = false
     /// Snapshot hook: the Expedition's plan ticket starts open.
     @ObservationIgnored var snapshotTicketOpen = false
+    /// Snapshot hook: the Atlas route panel's scene card drawn hovered (lifted, tab inked).
+    @ObservationIgnored var snapshotAtlasCardHover = false
 
     /// Replaces the stored state (snapshots and previews only; never saved to disk by the memory store).
     func overwriteForSnapshot(_ edit: (inout StoredState) -> Void) {

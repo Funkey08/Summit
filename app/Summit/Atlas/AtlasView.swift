@@ -402,28 +402,29 @@ struct RoutePanel: View {
             ZStack {
                 if let m, model.poster != m.id {
                     Button {
-                        withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
+                        // Reduced motion: a short crossfade instead of the card growing.
+                        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.42)) { model.poster = m.id }
                     } label: {
+                        let lifted = cardHover || model.snapshotAtlasCardHover
                         ScaledScene(renderSize: Self.card, scene: SceneHost(mountain: m, progress: 0, look: model.look))
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(alignment: .bottomTrailing) {
-                                Label("Poster", systemImage: "arrow.up.left.and.arrow.down.right")
-                                    .font(Typo.body(11.5, .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 9)
-                                    .frame(height: 24)
-                                    .background(Capsule().fill(Palette.glass))
-                                    .padding(8)
-                                    .opacity(cardHover ? 1 : 0)
-                                    .scaleEffect(cardHover ? 1 : 0.92, anchor: .bottomTrailing)
+                            .posterMatch(m.id, in: reduceMotion ? nil : posterNS)
+                            .overlay(alignment: .bottomLeading) { openTab(lifted: lifted) }
+                            // The card lifts off the panel on hover: a deeper offset print shadow, no blur.
+                            .background {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Palette.ink.opacity(lifted ? 0.30 : 0.16))
+                                    .offset(x: lifted ? 4 : 2, y: lifted ? 6 : 3)
                             }
-                            .scaleEffect(cardHover ? 1.015 : 1)
+                            .offset(y: lifted ? -3 : 0)
                     }
                     .buttonStyle(PressableStyle())
-                    .onHover { h in withAnimation(Motion.quick) { cardHover = h } }
-                    .help("Open the poster")
-                    .accessibilityLabel("Open the poster of \(m.name)")
-                    .posterMatch(m.id, in: posterNS)
+                    .onHover { h in
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { cardHover = h }
+                        if h { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                    }
+                    .help("Open the poster and the climb settings")
+                    .accessibilityLabel("Open the poster and climb settings of \(m.name)")
                     .id(m.id)
                     .transition(.opacity)
                 }
@@ -502,6 +503,31 @@ struct RoutePanel: View {
         )
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.land, lineWidth: 1.2))
         .animation(Motion.respecting(reduceMotion, Motion.standard), value: id)
+    }
+
+    /// The card's printed affordance: a small paper tab in the corner, "Open" with an
+    /// expand mark, inked in on hover.
+    private func openTab(lifted: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text("Open")
+                .font(.custom(PlanForm.labelFace, size: 11))
+                .textCase(.uppercase)
+                .tracking(1.6)
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 9, weight: .bold))
+        }
+        .foregroundStyle(lifted ? PlanForm.paper : PlanForm.ink)
+        .padding(.horizontal, 8)
+        .frame(height: 22)
+        .background {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(Color.black.opacity(0.22))
+                .offset(x: 1.5, y: 1.5)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lifted ? PlanForm.ink : PlanForm.paper)
+        }
+        .padding(8)
+        .accessibilityHidden(true)
     }
 
     private func rowLabel(_ s: String) -> some View {
