@@ -484,7 +484,7 @@ def build(mode, W, H):
     # the plain's perspective (small and tight far, longer near), and a few far umbrella thorns at their depth
     import kit_photos as kp_
     kp_.turf_texture(s, 230, 1400, 760, 900, c["plain2"], 211, slope=-0.01, n=46, ln=(18, 60), th=(2.2, 3.6), grow=1.8)
-    for (tx_, ty_, th_, sd_) in [(712, 782, 44, 81), (402, 768, 36, 82), (1012, 774, 40, 83), (1408, 790, 48, 84)]:
+    for (tx_, ty_, th_, sd_) in [(402, 768, 36, 82), (1012, 774, 40, 83), (1408, 790, 48, 84)]:
         KA.umbrella_thorn(s, tx_, ty_, th_, KI_["thorn"], sd_, light=fsun, spread=1.15)
     s.p(smooth_path([(mx - 90, my + 3), (mx, my - 5), (mx + 95, my + 3)], close=False) + " Z", c["plain2"])
     # g-details-b c3: Vachellia tortilis from photographs: forked zig-zag trunk, flat tiers of many leaf clusters
