@@ -142,7 +142,7 @@ def tin_house2(img, P, x, yb, w, h, ci, kind, night=False, lit_win=False):
             put(img, x + w // 2 - 1 + k, yb - 3, P('win') if (lit_win or not night) else wa[1])
             put(img, x + w // 2 - 1 + k, yb - 2, P('win') if (lit_win or not night) else wa[1])
         return
-    g = 4                                                       # the gable end at the left, in shade
+    g = 5                                                       # the gable end at the left, in shade
     rh = 3
     for y in range(yb - h, yb):
         for xx in range(x - g, x):
@@ -155,6 +155,7 @@ def tin_house2(img, P, x, yb, w, h, ci, kind, night=False, lit_win=False):
         hw = (k + 1) * (g / 2.0) / rh
         for xx in range(int(round(xc - hw)), int(round(xc + hw))):
             put(img, xx, y, wa[1])
+        put(img, int(round(xc - hw)) - 1, y, sh)                # the barge board on the gable's far rake
     for k in range(rh + 1):                                     # roof slope, ridge (k = 0) to eave
         y = yb - h - rh - 1 + k
         xl = int(round(xc + k * (x - xc) / float(rh + 1)))
@@ -483,7 +484,7 @@ class Scene:
             put(land, int(x), int(y), hy[1] if not night else gr[2])
             put(land, int(x) + 1, int(y), hy[2] if not night else gr[3])
         self.houses = houses = []
-        trees, ricks, gardens = [], [], []
+        trees, ricks, gardens, boxes = [], [], [], []
         for li, (xa, xb, f) in enumerate(lanes):
             x = xa + 3 + int(rh.random() * 4)
             while x < xb - 6:
