@@ -139,7 +139,8 @@ def build(p, night):
     for ax, wb in ((600, 46), (668, 60), (724, 52), (770, 40)):
         ay = float(np.interp(ax, cx, cy)) + 34
         bc = 800 + (ax - 800) * 2.4
-        ribs.append([(ax - 4, ay), (ax + 4, ay), (bc + wb * 0.5, 600), (bc - wb * 0.5, 600)])
+        ribs.append([(ax - 4, ay), (ax + 4, ay), ((ax + bc) / 2 + wb * 0.22 + 6, (ay + 600) / 2), (bc + wb * 0.5, 600),
+                     (bc - wb * 0.5, 600), ((ax + bc) / 2 - wb * 0.1 + 6, (ay + 600) / 2 + 8)])
     sc.add(ribs, p["cone_lit"])
     rgt = cx > 800
     for r in runs(rgt):
