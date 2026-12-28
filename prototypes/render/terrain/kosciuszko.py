@@ -326,10 +326,18 @@ def extras(style, mo):
                 mm = m & (tone0 == tv)
                 arr[mm] = np.array(ramp[min(tv, 2)], np.uint8)
         rim_all = ~terr0 & (L0 < T.SKY0)
+        # sky holes under the skyline (thin slits between depth layers) count as rims too
+        above = np.maximum.accumulate(terr0, axis=0)
+        rim_all |= (L0 >= T.SKY0) & above
+        # far-zone slits seen through gaps between the bowl and the dome (pale lines): far pixels with nearer land
+        # above them in the column
+        nearer = terr0 & (d0_ < 4300)
+        rim_all |= terr0 & (d0_ >= 4300) & np.vstack([np.zeros((1, W), bool),
+                                                      np.maximum.accumulate(nearer, axis=0)[:-1]])
         ry, rx = np.nonzero(rim_all)
-        for k in (2, 3, 4, 6):                       # rim hairlines (nan distance) take the land just below them
+        for k in (1, 2, 3, 4, 6, 9, 12):                     # rim hairlines (nan distance) take the land just below them
             yy = np.clip(ry + k, 0, H - 1)
-            ok = terr0[yy, rx]
+            ok = terr0[yy, rx] & ~rim_all[yy, rx]
             arr[ry[ok], rx[ok]] = arr[yy[ok], rx[ok]]
             ry, rx = ry[~ok], rx[~ok]
         img = Image.fromarray(arr)
@@ -405,10 +413,24 @@ def extras(style, mo):
             if w < 4 * ss:
                 continue
             boulder(dr, x, y + w * 0.1, w, w * 0.6, ik, seed=k)
-        # the young Snowy River: a thin creek with glints across the bowl
-        cps = [(0.05, 1500), (0.2, 1350), (0.33, 1200), (0.45, 1150), (0.55, 1250)]
-        pts = [(cx * W, ground_at(cx * W, cd)) for cx, cd in cps]
-        dr.line(pts, fill=ik["creek"], width=max(2, int(2 * ss)), joint="curve")
+        # the young Snowy River: a slim meandering creek on the bowl floor (frame coords; widening toward us),
+        # a dark bank under it and two glints (marked)
+        us = np.linspace(0, 1, 40)
+        cxs = (0.26 + 0.36 * us) * W
+        cys = (0.598 + 0.03 * us + 0.008 * np.sin(us * 11)) * H
+        th = (0.0025 + 0.004 * us) * H
+        dr.polygon([(x, y - t) for x, y, t in zip(cxs, cys, th)] +
+                   [(x, y + t * 1.8) for x, y, t in zip(cxs[::-1], cys[::-1], th[::-1])], fill=ik["bowl"][0])
+        dr.polygon([(x, y - t) for x, y, t in zip(cxs, cys, th)] +
+                   [(x, y + t) for x, y, t in zip(cxs[::-1], cys[::-1], th[::-1])], fill=ik["creek"])
+        lay = mo.layer(img)
+        dl = ImageDraw.Draw(lay)
+        for u in (0.55, 0.85):
+            i = int(u * 39)
+            dl.rectangle([cxs[i] - th[i] * 2, cys[i] - th[i] * 0.4, cxs[i] + th[i] * 2, cys[i] + th[i] * 0.3],
+                         fill=(255, 255, 250, 255))
+        img = mo.mark("creek-glints", lay, img, dict(kind="glint", period_s=4), depth="water")
+        dr = ImageDraw.Draw(img)
         # Seaman's Hut on the slope toward Rawson Pass (mid ground right)
         hx = 0.82 * W
         hy = ground_at(hx, 1600)
