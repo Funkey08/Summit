@@ -53,6 +53,8 @@ MT = [(-20, 430), (120, 360), (250, 300), (330, 262), (400, 250), (450, 236), (5
       (594, 146), (614, 166), (642, 198), (680, 216), (720, 212), (760, 224), (800, 212), (850, 194), (890, 176),
       (920, 166), (946, 150), (968, 168), (1006, 198), (1050, 212), (1080, 204), (1110, 214), (1160, 222),
       (1200, 216), (1240, 226), (1300, 240)]
+# poster licence: the pair stands taller (the mountain is the hero); y scaled 1.2 about the foothill line
+MT = [(x, 420 - (420 - y) * 1.2) for x, y in MT]
 WL = 532.0
 
 
@@ -100,14 +102,14 @@ def render(mode, out, OW, OH):
         with Clip(cv, mp):
             # blue-grey greywacke with a few shade faces, then the snow band over the top third
             # shade on the east faces below each summit (soft planes), then scrub and bush on the lower slopes
-            for pts in [[(600, 250), (640, 262), (680, 280), (690, 400), (640, 400), (620, 300)],
-                        [(952, 254), (1006, 262), (1050, 276), (1060, 400), (1000, 400), (980, 300)]]:
+            for pts in [[(598, 200), (640, 214), (684, 236), (694, 400), (640, 400), (618, 300)],
+                        [(950, 204), (1006, 214), (1054, 234), (1064, 400), (1000, 400), (978, 300)]]:
                 cv.drawPath(smooth_path(pts), paint(P['rock2']))
             low = [(x, 0.25 * sky_y(x) + 0.75 * 336 + 10 * math.sin(x / 41) + 6 * math.sin(x / 13)) for x in range(-20, 1321, 12)]
             cv.drawPath(smooth_path(low + [(1320, 560), (-20, 560)]), paint(mix(P['rock2'], P['hill2'], 0.6)))
             # snow: parallel to the skyline, deepest under the two summits, broad blunt tongues
             def depth(x):
-                d = 34
+                d = 40
                 for cx, amp, wd in [(594, 48, 90), (946, 46, 110), (780, 16, 80), (1150, 14, 120), (420, 10, 100)]:
                     d += amp * math.exp(-((x - cx) / wd) ** 2)
                 d += 7 * math.sin(x / 29 + 1) + 5 * math.sin(x / 11.3 + 2) + 3 * math.sin(x / 5.1)
