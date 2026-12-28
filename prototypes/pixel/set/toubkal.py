@@ -288,7 +288,7 @@ class Scene:
                     put(land, xx, yy + 1, oc[2])
         for gi, (gx_, gy_) in enumerate(((62, 116), (67, 118), (71, 115), (76, 119), (80, 116), (70, 122),
                                          (85, 121))):
-            if land[gy_, gx_] not in oc:
+            if night or land[gy_, gx_] not in oc:                       # at night the herd is penned
                 continue
             f_ = 1 if gi % 3 else -1
             for (dx, dy) in ((0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1)):
