@@ -384,21 +384,14 @@ def build(mode, W, H):
         s.p(smooth_path([(hx0 - hw0 / 2, hy0), (hx0 - hw0 / 4, hy0 - 14), (hx0 + hw0 / 3, hy0 - 10),
                          (hx0 + hw0 / 2, hy0 + 2), (hx0 + hw0 / 4, hy0 + 18), (hx0 - hw0 / 3, hy0 + 14)]),
             c["hill_sh"] if mode != "night" else c["hill_dk"], 'fill-opacity="0.45"')
-    for (bx, by, bw) in blocks:
-        bh = bw * g.uniform(0.35, 0.5)
-        pts = [(bx - bw / 2, by), (bx - bw * 0.42, by - bh * 0.7), (bx - bw * 0.1, by - bh), (bx + bw * 0.3, by - bh * 0.9),
-               (bx + bw / 2, by - bh * 0.3), (bx + bw * 0.52, by)]
-        s.p(path([(bx - bw * 0.6, by + 3), (bx + bw * 0.7, by + 3), (bx + bw * 0.6, by + 9), (bx - bw * 0.5, by + 8)]),
+    for kb, (bx, by, bw) in enumerate(blocks):
+        # c-8: each outcrop a cluster of 2-3 varied stones (slab, block, lump: galib.boulder) on one ground shadow,
+        # instead of one repeated wedge
+        s.p(path([(bx - bw * 0.6, by + 2), (bx + bw * 0.7, by + 2), (bx + bw * 0.6, by + 8), (bx - bw * 0.5, by + 7)]),
             c["hill_sh"])
-        s.p(path(pts), c["ledge"])
-        if lit_left:
-            s.p(path([(bx + bw * 0.05, by - bh * 0.96), (bx + bw * 0.3, by - bh * 0.9), (bx + bw / 2, by - bh * 0.3),
-                      (bx + bw * 0.52, by), (bx + bw * 0.08, by)]), c["hill_sh"])
-        else:
-            s.p(path([(bx - bw / 2, by), (bx - bw * 0.42, by - bh * 0.7), (bx - bw * 0.1, by - bh),
-                      (bx - bw * 0.05, by)]), c["hill_sh"])
-        s.p(path([(bx - bw * 0.42, by - bh * 0.7), (bx - bw * 0.1, by - bh), (bx + bw * 0.3, by - bh * 0.9),
-                  (bx + bw * 0.1, by - bh * 0.72), (bx - bw * 0.2, by - bh * 0.6)]), c["hill"])
+        for j, (ox, sc) in enumerate([(-0.22, 0.30), (0.2, 0.22), (0.02, 0.16)][: 2 + kb % 2]):
+            galib.boulder(s, bx + ox * bw, by + 2, bw * sc, c["ledge"], c["hill_sh"], seed=kb * 7 + j,
+                          light=-1 if lit_left else 1)
     for k in range(40):
         tx_, ty_ = g.uniform(-20, 900), g.uniform(720, 1000)
         if ty_ < 700 + 0.25 * max(0, tx_ - 700):
