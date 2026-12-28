@@ -55,6 +55,32 @@ ORANGE = {"noon": "#f08a24", "night": "#4a3a50", "dawn": "#e88a4a", "dusk": "#f0
 CAMELLIA = {"noon": "#d0283a", "night": "#3a2040", "dawn": "#c8384a", "dusk": "#d03a3a"}
 
 
+def batdam(s, a, b, th, rnd, ink, vertical=False):
+    """c5: a black basalt field wall (bat-dam) as a row of stones of varied height with gaps, not a ruled line.
+    Horizontal: a bumpy top along a->b. Vertical (a side wall running toward the viewer): a strip of varied width."""
+    (xa, ya), (xb, yb) = a, b
+    L = math.hypot(xb - xa, yb - ya)
+    n = max(3, int(L / 30))  # stones ~30 units long (finer bumps multiplied check.py specks)
+    i = 0
+    while i < n:
+        run = rnd.randint(3, 7)  # stones in this stretch, then a gap (a gate or a fallen stretch)
+        j1 = min(n, i + run)
+        top, bot = [], []
+        for j in range(i, j1 + 1):
+            t = j / n
+            x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
+            h = th * 1.6 * rnd.uniform(0.55, 1.5)
+            if vertical:
+                w_ = th * (0.3 + 0.7 * t) * rnd.uniform(0.9, 1.15)
+                top.append((x - w_ / 2, y))
+                bot.append((x + w_ / 2, y))
+            else:
+                top.append((x, y - h))
+                bot.append((x, y + 0.5))
+        s.p(g.path(top + bot[::-1]), ink)
+        i = j1 + (1 if rnd.random() < 0.6 else 0)
+
+
 def jeju_horse(s, x, y, h, f, body, lit, dark):
     """c5: a small stocky Jeju horse grazing (head down), side view: barrel, arched neck to a lowered head, mane,
     tail, four legs; lit back. h = withers height; f = facing (+1 right). Replaces the box-on-legs quadruped."""
@@ -132,7 +158,7 @@ def build(mode, W, H):
     x = -40
     while x < 1680:  # c5: rounded crown lobes of varied width (a periodic notch read as a sawtooth)
         knots.append((x, gr.uniform(-4, 5)))
-        x += gr.uniform(24, 48)
+        x += gr.uniform(40, 80)
     for (xa, ya), (xb, yb) in zip(knots, knots[1:]):
         for i in range(4):
             t = i / 4
@@ -169,6 +195,7 @@ def build(mode, W, H):
     fields = [P.ink("meadow", 1), P.ink("hill", 0), P.ink("meadow", 2), P.ink("hill", 1), P.ink("meadow", 0)]
     rows = [652, 690, 800]  # c4: two broad rows of plots instead of four thin ones (calmer, broader pattern)
     gw = random.Random(17)
+    gwall = random.Random(23)  # c5: the walls' own stream, so the plot layout stays as in c4
     vx = 1000  # field walls running toward the viewer converge on the peak's foot (perspective lanes)
     for ri in range(len(rows) - 1):
         y0, y1 = rows[ri], rows[ri + 1]
@@ -185,7 +212,7 @@ def build(mode, W, H):
             if gw.random() < 0.8 and abs(x + w - vx) < 640:  # black basalt walls along some plot sides, never one ruled line across
                 s.p(g.path([(x + w - th / 2, y0 + dy1), (x + w + th / 2, y0 + dy1), (xb1 + th / 2, y1), (xb1 - th / 2, y1)]), P.ink("stone", 2))
             if gw.random() < 0.6 and ri < len(rows) - 2:  # c4: no bottom wall on the last row (read as one ruled rule)
-                s.p(g.path([(xb0, y1 - th), (xb1, y1 - th), (xb1, y1 + 0.5), (xb0, y1 + 0.5)]), P.ink("stone", 2))
+                batdam(s, (xb0, y1), (xb1, y1), th, gwall, P.ink("stone", 2))
             x += w
             k += 1
     # a tangerine orchard (gamgyul) in its walled plot: rows of round dark trees hung with orange fruit
@@ -255,7 +282,7 @@ def build(mode, W, H):
             x = xa
             while x <= xb:
                 crest.append((x, rimy(x) + 30 - gs.uniform(6, 34)))
-                x += gs.uniform(30, 60)
+                x += gs.uniform(36, 66)
             crest.append((xb, rimy(xb) + 30))
             body = [(xa, rimy(xa) + 120)] + crest + [(xb, rimy(xb) + 120)]
             s.p(g.smooth_path(body), P.ink("meadow", 1))
