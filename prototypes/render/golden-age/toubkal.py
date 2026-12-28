@@ -92,7 +92,7 @@ def build(mode, W, H):
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(47), 280, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70 or galib.in_title(x, y))
         galib.glow(s, *moon, 120, "#c9c3ef", 0.35)
-        s.circle(*moon, 42, "#fbf3d6")
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=38, phase=0.32, tilt=200)  # G-s1 c5: a crescent lit from the right, like the massif (set stamp)
 
     # ---- the massif: dark grey-brown rock, shaded spur by spur (light from the right), snow in couloirs and ledges
     pts = massif(1.2)

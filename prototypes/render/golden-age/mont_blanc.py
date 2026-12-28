@@ -105,11 +105,11 @@ def build(mode, W, H):
     g.sky(s, P, horizon=700)
     if P.night:
         mx, my_ = app_to_design(610, 84)
-        g.night_sky(s, P, seed=21, n=240, ymax=560, moon_xy=(mx, my_),
+        g.night_sky(s, P, seed=21, n=240, ymax=560, moon_xy=(mx, my_), moon_kw=dict(r=27, phase=1.0),
                     avoid=lambda x, y: math.hypot(x - mx, y - my_) < 80)
     else:
-        # one fair-weather cumulus right of the summit, high, outside the title box (ref-1 has a cloudy sky)
-        g.cloud(s, P, 1090, 336, 270, 34, seed=8, name="cloud-gouter", light=lt)
+        # G-s1 c5: fine-weather alto-stratus streaks right of the summit instead of the set's stamped cumulus lens
+        g.cloud(s, P, 1060, 330, 380, 30, seed=8, name="cloud-gouter", light=lt, kind="streaks")
 
     # ---- the massif body (rock), the Aiguilles in warm granite on their plinth
     sky_line = [(x, top(x)) for x in range(-10, 1621, 4)]

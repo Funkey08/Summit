@@ -70,7 +70,7 @@ def build(mode, W, H):
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(12), 260, 600, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
-        s.circle(*moon, 44, "#fbf3d6")
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=40, phase=0.5, tilt=180)  # G-s1 c5: a half moon lit from the right (set stamp: one crescent/disc everywhere)
     if mode == "noon" and BANNER:
         # (c14: off, read as a sticker) a banner cloud in the summit's lee (right): a soft body hugging the summit that tears into ragged
         # strands downwind; three layered values (lit top, white body, blue-grey underside), no blur

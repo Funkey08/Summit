@@ -75,7 +75,7 @@ def build(mode, W, H):
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
         galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
-        s.circle(*moon, 42, "#fbf3d6")
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=34, phase=0.2, tilt=-30)  # G-s1 c5: a thin crescent over the Khumbu (set stamp)
 
     base = 760
     # ---- far range (layer 2): Changtse, Lho La, Everest's black summit pyramid
