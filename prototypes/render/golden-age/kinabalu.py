@@ -227,24 +227,28 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{hc})">')
     # contour terraces in patches on the farm hill (ref-5): plots slant with the contour, sparse white shelters
     tp = random.Random(23)
-    patches = [(150, 260), (420, 300), (760, 260), (1120, 320), (1440, 200)]
+    patches = [(170, 330), (470, 300), (800, 300), (1140, 340), (1450, 240)]  # eve c4: wider, coherent blocks
     for row in range(7):
         y = 702 + row * 16 + row * row * 0.9
         x = tp.uniform(-40, 0)
         while x < 1620:
             w = tp.uniform(30, 80) * (1 + row * 0.08)
             hgt = 8 + row * 1.3
-            inpatch = any(abs(x - px_) < pw / 2 for px_, pw in patches)
-            if tp.random() < (0.75 if inpatch else 0.12):
+            # eve c4 (scattered plots read as random dashes): terraces only inside the patches, nearly unbroken,
+            # so each patch reads as one terraced hillside block following the contour
+            inpatch = any(abs(x + w / 2 - px_) < pw / 2 for px_, pw in patches)
+            if tp.random() < (0.94 if inpatch else 0.0):
                 col = tp.choice(c["plot"])
                 dy = 12 * math.sin(x / 240 + row * 0.5)
                 dy2 = 12 * math.sin((x + w) / 240 + row * 0.5)
                 s.p(path([(x, y + dy), (x + w, y + dy2), (x + w - 4, y + dy2 + hgt), (x + 3, y + dy + hgt)]), col)
-                if tp.random() < 0.08 and row > 1:
-                    s.p(path([(x + 5, y + dy + 2), (x + w * 0.7, y + dy * 0.7 + dy2 * 0.3 + 2),
-                              (x + w * 0.7, y + dy * 0.7 + dy2 * 0.3 + hgt * 0.7), (x + 5, y + dy + hgt * 0.7)]),
-                        c["shelter"])
-            x += w + tp.uniform(3, 10)
+                if tp.random() < 0.08 and row > 1:  # a polytunnel: pale lit top, shaded lower half
+                    pts_ = [(x + 5, y + dy + 2), (x + w * 0.7, y + dy * 0.7 + dy2 * 0.3 + 2),
+                            (x + w * 0.7, y + dy * 0.7 + dy2 * 0.3 + hgt * 0.7), (x + 5, y + dy + hgt * 0.7)]
+                    s.p(path(pts_), c["shelter"])
+                    s.p(path([(pts_[0][0], pts_[0][1] + hgt * 0.38), (pts_[1][0], pts_[1][1] + hgt * 0.38), pts_[2],
+                              pts_[3]]), c["plot"][1], 'fill-opacity="0.55"')
+            x += w + tp.uniform(1, 4)
     s.add("</g>")
 
     # ---- Kundasang town: rows of coloured tin-roofed shophouses and scattered houses (10-16 px at ~1 km)
