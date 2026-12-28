@@ -29,6 +29,7 @@ PROFILE = [(-10, 640), (120, 600), (260, 560), (420, 520), (560, 460), (680, 390
            (1130, 282), (1210, 340), (1300, 398), (1380, 444), (1440, 470), (1490, 474), (1540, 456), (1610, 446)]
 SX, SY = 972, 196
 g.species("larch", g.conifer, "larch", w=0.30)   # Himalayan larch in its own October gold ramp
+g.species("walnut", g.broadleaf, "conifer", crown=0.8)  # walnut by the houses, in the forest greens (no extra ink)
 g.culture_kit("nubri", roof="flat", wall="stone", roofk="slate", eave=0.06, side=0.42, wins=1)  # Nubri dry-stone, small windows
 
 
@@ -154,7 +155,7 @@ def build(mode, W, H):
             x += ln + gt.uniform(26, 50)
     lights = g.settlement(s, P, "nubri", [dict(y=800, x0=860, x1=1260, w=40, n=5, centre=1040),
                                                  dict(y=842, x0=980, x1=1400, w=46, n=4, centre=1200)],
-                          seed=19, tree_kind="birch", lanes=False)
+                          seed=19, tree_kind="walnut", lanes=False)
     # lodges with blue tin roofs (ref-2) and firewood stacked on the flat roofs
     for (hx, hy, hw) in [(1300, 888, 54), (1380, 890, 48)]:
         lights += g.house(s, P, hx, hy, hw, hw * 0.5, roof="gable", wall="stone", roofk="slate", pitch=0.3, eave=0.14, side=0.4, seed=hx)
