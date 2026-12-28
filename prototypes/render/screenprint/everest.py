@@ -10,7 +10,7 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
+    "noon": dict(paper="#FAF7F0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
 
@@ -59,14 +59,10 @@ def scene(pr, tod, d):
             for k, v in inks.items():
                 pr.rect(k, 0, y0, 1600, y1, v)
     else:
+        # a plain printed sun disc (no clip-art rays), small and high so the pyramid stays the hero
         pr.rect("B", 0, 0, 1600, 900, 0.66)
-        pr.ellipse("B", 1220, 110, 46, val=0.0)
-        pr.ellipse("Y", 1220, 110, 46, val=1.0)
-        for i in range(12):
-            a = i * math.pi / 6
-            c, s_ = math.cos(a), math.sin(a)
-            pr.poly("B", [(1220 + 58 * c - 6 * s_, 110 + 58 * s_ + 6 * c), (1220 + 80 * c, 110 + 80 * s_), (1220 + 58 * c + 6 * s_, 110 + 58 * s_ - 6 * c)], 0.0)
-            pr.poly("Y", [(1220 + 58 * c - 6 * s_, 110 + 58 * s_ + 6 * c), (1220 + 80 * c, 110 + 80 * s_), (1220 + 58 * c + 6 * s_, 110 + 58 * s_ - 6 * c)], 1.0)
+        pr.ellipse("B", 1250, 120, 40, val=0.0)
+        pr.ellipse("Y", 1250, 120, 40, val=0.9)
 
     def layer_poly(r, tol):
         pts = sp.stylize(sp.ridge_points(r), tol)
@@ -93,6 +89,30 @@ def scene(pr, tod, d):
         pr.poly("B", lit, 0.3)
         pr.poly("R", lit, 0.45)
         pr.poly("Y", lit, 0.55)
+    # identity marks: the dark summit pyramid above a slanting Yellow Band (ochre limestone),
+    # both clipped to the pyramid's own skyline (columns where the band lies below the ridge)
+    def yb(x):  # band top: slants down to the left (north), as seen from Kala Patthar
+        return sy + 58 * G + (sx - x) * 0.30
+
+    th = 13 * G
+    xs = [sx - 170 * G + i * 3 for i in range(int(400 * G / 3))]
+    top_e, bot_e = [], []
+    for x in xs:
+        ry = sp.ridge_y(L[2], x) + 1
+        top_e.append((x, max(ry, yb(x))))
+        bot_e.append((x, max(ry, yb(x) + th + 4 * math.sin(x / 17.0))))
+    band = top_e + bot_e[::-1]
+    cap = [(x, sp.ridge_y(L[2], x) + 1) for x in xs] + top_e[::-1]  # rock above the band
+    if not night:
+        pr.poly("K", cap, 0.38)
+        pr.poly("B", band, 0.25)
+        pr.poly("R", band, 0.18)
+        pr.poly("K", band, 0.0)
+        pr.poly("Y", band, 1.0)
+    else:
+        pr.poly("K", cap, 0.4)
+        pr.poly("B", band, 0.6)
+        pr.poly("Y", band, 0.75)
     # snow: ledge bands anchored on the lit right skyline, slanting down-left into the face and tapering (free
     # triangles read as pasted stickers at night)
     for (ua, ln, wd, sl) in [(24, 48, 8, 0.62), (76, 128, 12, 0.36), (146, 78, 10, 0.5)]:
@@ -133,37 +153,26 @@ def scene(pr, tod, d):
     # rock buttresses and flutes falling from the ridge: uneven rhythm (thin flutes in
     # bunches, a few broad buttresses, open snow gaps), never an even curtain
     dense = sp.densify(p3, 4)
-    frng = random.Random(31)
-    i = 2
-    while i < len(dense) - 2:
-        x, y = dense[i]
-        kind = frng.random()
-        if y > 600:
-            i += 6
+    # broad flat planes in two overprinted inks (a combed curtain of flutes lost the blind pair): each
+    # ridge segment that falls to the right casts one shade plane down the wall; where two planes overlap
+    # the blue prints twice (a third value), and a few lit buttress planes get a pale warm tint
+    coarse = sp.stylize(sp.ridge_points(L[3]), 14.0)
+    prng = random.Random(47)
+    for (xa, ya), (xb, yb_) in zip(coarse, coarse[1:]):
+        if ya > 560 or xb - xa < 18:
             continue
-        if kind < 0.16:  # broad buttress: a long wedge widening downward, ending in a slant
-            w = frng.uniform(22, 44)
-            ln = frng.uniform(120, 200)
-            sl = frng.uniform(-0.25, 0.25)
-            fl = [(x - 2, y + 3), (x + 3, y + 3), (x + w * 0.55 + 14, y + ln), (x - w * 0.45 + 14, y + ln * (0.8 + sl * 0.4))]
-            pr.poly("B", fl, 0.42 if not night else 0.75)
-            pr.poly("R", fl, 0.12 if not night else 0.3)
+        foot = 720 + prng.uniform(-10, 20)  # below the glacier's edge, so no plane ends in a ruled line
+        drift = prng.uniform(20, 70)
+        if yb_ > ya + 6:  # face turned away from the sun: shade plane
+            pl = [(xa, ya + 2), (xb, yb_ + 2), (xb + drift * 0.4, foot), (xa + drift, foot)]
+            pr.poly("B", pl, 0.34 if not night else 0.6)
             if tod == "dusk":
-                pr.poly("R", fl, 0.55)
-            # a thin shadow gully on the buttress's right flank
-            pr.poly("B", [(x + 3, y + 3), (x + 5, y + 3), (x + w * 0.55 + 14, y + ln), (x + w * 0.3 + 14, y + ln)], 0.75 if not night else 0.95)
-            step = int(w / 4) + frng.randint(3, 7)
-        elif kind < 0.82:  # thin flute
-            w = frng.uniform(2.5, 7)
-            ln = frng.uniform(35, 130)
-            fl = [(x - w / 2, y + 4), (x + w / 2, y + 4), (x + w * 0.3 + 6, y + ln), (x - w * 0.3 + 6, y + ln)]
-            pr.poly("B", fl, 0.35 if not night else 0.7)
-            if tod == "dusk":
-                pr.poly("R", fl, 0.5)
-            step = frng.choice([1, 2, 2, 3, 3, 4])
-        else:  # open snow gap
-            step = frng.randint(5, 12)
-        i += step
+                pr.poly("R", pl, 0.45)
+        elif yb_ < ya - 6 and prng.random() < 0.6:  # sun-side buttress: a narrower second-ink plane
+            mid = xa + (xb - xa) * prng.uniform(0.35, 0.6)
+            pl = [(mid, sp.ridge_y(L[3], mid) + 3), (xb, yb_ + 3), (xb + drift * 0.3, foot), (mid + drift * 0.6, foot)]
+            pr.poly("B", pl, 0.18 if not night else 0.35)
+            pr.poly("R", pl, 0.1 if not night else 0.3)
     # dark rock band across the wall (the Yellow Band analogue): stepped key tint
     rock = [(x, max(y + 150 + 26 * math.sin(x / 90.0) + 10 * math.sin(x / 23.0), 556 + 16 * math.sin(x / 70.0))) for x, y in dense]
     rock = rock + [(1610, 900), (-10, 900)]
