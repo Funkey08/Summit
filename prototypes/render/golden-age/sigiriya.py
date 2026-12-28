@@ -110,8 +110,10 @@ def build(mode, W, H):
                   (x - w * 0.2, y0 + ln * 0.8), (x - w * 0.46, y0 + ln * 0.4)]), mix(P.ink("rock", 1), P.ink("rock", 2), 0.6))
     # the Mirror Wall gallery band: orange-pink, a third of the way up, rising slightly to the right
     mw = [(690, 512), (1180, 496)]
-    s.p(path([(700, 514), (760, 510), (1120, 496), (1160, 497), (1120, 502), (760, 518), (700, 520)]), P.ink("mirror", 1))  # c5
-    s.p(path([(700, 520), (760, 518), (1120, 502), (1160, 497), (1140, 506), (760, 528), (712, 530)]), P.ink("rock", 3))
+    for (a_, b_) in ((700, 930), (958, 1160)):  # c5c: two stretches, broken at the spiral stair (one long plank read as a ruler)
+        ya_, yb_ = 514 - (a_ - 700) * 0.04, 514 - (b_ - 700) * 0.04
+        s.p(path([(a_, ya_), (b_ - 30, yb_ + 1), (b_, yb_ + 2), (b_ - 30, yb_ + 6), (a_, ya_ + 6)]), P.ink("mirror", 1))
+        s.p(path([(a_, ya_ + 6), (b_ - 30, yb_ + 6), (b_, yb_ + 2), (b_ - 16, yb_ + 12), (a_ + 10, ya_ + 15)]), P.ink("rock", 3))
     # the gallery's spiral stair cage above the band (a dark slot with a lit post)
     s.rect(960, 452, 12, 46, P.ink("rock", 3))
     s.rect(963, 452, 4, 46, P.ink("mirror", 1))
