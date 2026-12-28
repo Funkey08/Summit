@@ -80,12 +80,12 @@ def build(mode, W, H):
     # ---- the Jebel Musa massif: one granite body cut into a few unequal facets and towers, gullies of pale grit
     sky_line = [(x, top(x)) for x in range(-10, 1670, 4)]
     body = sky_line + [(1670, 760), (-10, 760)]
-    s.p(g.path(body), P.ink("rock", 2))
+    s.p(g.path(body), P.ink("rock", 1 if night else 2))  # night: moonlit granite one step lighter
     bc = s.clip(g.path(body))
     s.add(f'<g clip-path="url(#{bc})">')
     # c3: a cluster of rounded granite domes split by gullies (notes: "not a pyramid"): each dome gets a lit plane
     # on its sun side that rounds over its crown and ends in a curved foot, each saddle a shaded gully widening down
-    lit_ink = P.ink("rock", 1)
+    lit_ink = P.ink("rock", 0 if night else 1)
     sh_ink = g.mix(P.ink("rock", 2), P.ink("rock", 3), 0.5)
     peaks = [i for i in range(1, len(PROFILE) - 1) if PROFILE[i][1] < PROFILE[i - 1][1] and PROFILE[i][1] <= PROFILE[i + 1][1]]
     sads = [i for i in range(1, len(PROFILE) - 1) if PROFILE[i][1] > PROFILE[i - 1][1] and PROFILE[i][1] >= PROFILE[i + 1][1]]

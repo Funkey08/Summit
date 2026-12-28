@@ -117,7 +117,7 @@ def build(mode, W, H):
     for i, (y0, amp, per, ramp_step, seed) in enumerate([(560, 26, 160, 0, 21), (628, 30, 190, 1, 22)]):
         f = ridge(seed, y0, amp, per, i)
         pts = [(x, f(x)) for x in range(-10, 1620, 8)]
-        col = g.mix(P.ink("hill", ramp_step), P.ink("far", 1), 0.45 - 0.2 * i)
+        col = g.mix(P.ink("hill", ramp_step), P.ink("far", 1), (0.8 if night else 0.45) - 0.2 * i)  # night: moonlit haze step
         s.p(g.path(pts + [(1620, 1030), (-10, 1030)]), col)
 
     # ---- the valley floor (Terek, grey and braided) behind the church ridge's right foot
@@ -133,7 +133,7 @@ def build(mode, W, H):
         k = 0.00045 if x < 560 else 0.0009
         return 640 + k * (x - 560) ** 2 + 6 * math.sin(x / 70.0)
     crest = [(x, min(cr(x), 1030)) for x in range(-10, 1200, 6)]
-    s.p(g.path(crest + [(1200, 1030), (-10, 1030)]), P.ink("hill", 1))
+    s.p(g.path(crest + [(1200, 1030), (-10, 1030)]), P.ink("hill", 0 if night else 1))
     rc = s.clip(g.path(crest + [(1200, 1030), (-10, 1030)]))
     s.add(f'<g clip-path="url(#{rc})">')
     sh = [(x, cr(x) + 4) for x in range(560, 1200, 8)]
@@ -199,7 +199,7 @@ def build(mode, W, H):
         for k in range(6):
             fx_ = fl.uniform(80, 1400)
             fy_ = 936 - 0.045 * fx_ + fl.uniform(-10, 0)
-            col = P["flag_yellow"]
+            col = P.ink("thatch", 0) if False else P.ink("thatch", 1)  # c3: an existing ink (ink budget <= 26)
             for q in range(fl.randint(4, 6)):
                 s.circle(fx_ + q * 9 - 20, fy_ + (q % 2) * 4, 7.2, col)
     for k, (hx, hy, hh) in enumerate([(150, 930, 64), (250, 926, 50), (1460, 884, 56)]):
