@@ -1,0 +1,266 @@
+"""Building kit (STYLE.md sec. 7): buildings drawn in the terrain style's own planes and inks.
+
+Every building is built from flat planes like the land around it: a LIT face and a SHADE face chosen from the
+scene's sun side, roof planes in two values of the roof ramp, an eave that overhangs, real openings (doors,
+windows) only where they reach the grain (>= 2 app px), and a dark foot line that seats it on the ground.
+No outlines. One function, `house()`, takes a culture preset; landmarks have their own functions.
+
+Coordinates: x, base in canvas px (feet at `base`), w = total width in canvas px (front + side face).
+`sun` = 'left' or 'right' (the side the light comes from in the frame). `inks` = palettes.culture_inks(c, tod).
+At night pass night=True: windows light up with probability `lit` (0.6-0.8), lit window rects are returned so
+the caller can add glows/streaks.
+"""
+import numpy as np
+from PIL import ImageDraw
+
+from . import grain
+
+# culture presets: roof form, roof pitch (rise / half front width), wall height / width, storeys, timber upper,
+# front-face share of the width, eave (fraction of w), window pattern, extras
+CULTURES = dict(
+    japanese=dict(roof="irimoya", pitch=0.75, wall_h=0.42, storeys=1, timber=False, front=0.42, eave=0.10,
+                  win="slats", extras=("upswept",)),
+    korean=dict(roof="giwa", pitch=0.70, wall_h=0.42, storeys=1, timber=False, front=0.40, eave=0.12,
+                win="lattice", extras=("upswept", "pale_ridge")),
+    alpine=dict(roof="gable", pitch=0.78, wall_h=0.78, storeys=3, timber=True, front=0.55, eave=0.14,
+                win="rows", extras=("balcony", "stone_base", "chimney")),
+    nepali=dict(roof="hip_low", pitch=0.35, wall_h=0.62, storeys=2, timber=False, front=0.45, eave=0.06,
+                win="small", extras=("flags",)),
+    east_african=dict(roof="cone", pitch=0.9, wall_h=0.38, storeys=1, timber=False, front=1.0, eave=0.10,
+                      win="door", extras=()),
+    andean=dict(roof="gable", pitch=0.45, wall_h=0.55, storeys=1, timber=False, front=0.45, eave=0.08,
+                win="small", extras=("cross",)),
+    north_american=dict(roof="gable", pitch=0.65, wall_h=0.55, storeys=2, timber=True, front=0.50, eave=0.08,
+                        win="rows", extras=("chimney",)),
+    british=dict(roof="gable", pitch=0.55, wall_h=0.55, storeys=2, timber=False, front=0.40, eave=0.04,
+                 win="rows", extras=("chimney",)),
+    hawaiian=dict(roof="hip", pitch=0.45, wall_h=0.45, storeys=1, timber=True, front=0.45, eave=0.12,
+                  win="rows", extras=("lanai",)),
+    mediterranean=dict(roof="flat_tile", pitch=0.25, wall_h=0.70, storeys=2, timber=False, front=0.50, eave=0.03,
+                       win="small", extras=("wood_balcony",)),
+    malay=dict(roof="gable_steep", pitch=1.0, wall_h=0.40, storeys=1, timber=True, front=0.45, eave=0.12,
+               win="rows", extras=("stilts",)),
+    middle_eastern=dict(roof="flat", pitch=0.0, wall_h=0.62, storeys=2, timber=False, front=0.50, eave=0.0,
+                        win="arched", extras=("parapet",)),
+    caucasus=dict(roof="gable", pitch=0.40, wall_h=0.60, storeys=2, timber=False, front=0.45, eave=0.06,
+                  win="rows", extras=("balcony",)),
+)
+CULTURE_NAMES = sorted(CULTURES)
+
+
+def _poly(dr, pts, fill):
+    dr.polygon([(float(a), float(b)) for a, b in pts], fill=fill)
+
+
+def house(img, x, base, w, culture, inks, sun="left", night=False, lit=0.7, rng=None, flip=False, storeys=None):
+    """One building of `culture`, feet at (x, base), total width w canvas px. Returns lit window rects."""
+    P = dict(CULTURES[culture])
+    if storeys:
+        P["storeys"] = storeys
+    rng = rng or np.random.default_rng(int(x * 7 + base * 13) % 2**31)
+    dr = ImageDraw.Draw(img)
+    s = grain.scale_of(img)
+    lit_side = sun == "left"
+    # front (gable end) toward the viewer's left unless flipped; the face toward the sun is the LIT one
+    wf = w * P["front"]
+    ws = w - wf
+    h = w * P["wall_h"] * (1 + 0.18 * (P["storeys"] - 1) / 2)
+    x0 = x - w / 2
+    if flip:
+        xf0, xf1, xs0, xs1 = x0 + ws, x0 + w, x0, x0 + ws
+    else:
+        xf0, xf1, xs0, xs1 = x0, x0 + wf, x0 + wf, x0 + w
+    yt = base - h
+    wall, roof, wood = inks["wall"], inks["roof"], inks["wood"]
+    # which face is lit: the face on the sun's side of the building
+    front_lit = (not flip) == lit_side
+    fcol = wall[2] if front_lit else wall[1]
+    scol = wall[1] if front_lit else wall[0]
+    if culture == "east_african":                      # round hut: cylinder + thatch cone
+        return _round_hut(dr, x, base, w, inks, lit_side, night, lit, rng, s)
+    if "stilts" in P["extras"]:
+        st = h * 0.35
+        for k in np.linspace(x0 + w * 0.08, x0 + w * 0.92, 4):
+            dr.rectangle([k - max(s * 1.0, w * 0.025), base - st, k + max(s * 1.0, w * 0.025), base], fill=wood[0])
+        base_w = base - st
+        yt -= st
+    else:
+        base_w = base
+    # walls
+    dr.rectangle([xs0, yt, xs1, base_w], fill=scol)
+    dr.rectangle([xf0, yt, xf1, base_w], fill=fcol)
+    if P["timber"] or "stone_base" in P["extras"]:
+        # timber upper storeys over a pale stone (or plastered) ground floor
+        yb1 = base_w - h * (0.34 if "stone_base" in P["extras"] else 0.5)
+        tw_f = wood[2] if front_lit else wood[1]
+        tw_s = wood[1] if front_lit else wood[0]
+        dr.rectangle([xs0, yt, xs1, yb1], fill=tw_s)
+        dr.rectangle([xf0, yt, xf1, yb1], fill=tw_f)
+    # roof
+    eave = w * P["eave"]
+    rise = (wf / 2) * P["pitch"]
+    form = P["roof"]
+    rr_lit, rr_mid, rr_dark = roof[2], roof[1], roof[0]
+    if form in ("gable", "gable_steep", "irimoya", "giwa"):
+        ax = (xf0 + xf1) / 2
+        apex = (ax, yt - rise)
+        # side roof plane (the long slope seen from the side): mid value; the gable's barge board edge: dark
+        dxs = (xs1 - xs0) if not flip else -(xs1 - xs0)
+        far = xs1 + eave if not flip else xs0 - eave
+        near_e = xf1 if not flip else xf0
+        _poly(dr, [apex, (apex[0] + dxs, apex[1]), (far, yt + eave * 0.35), (near_e, yt + eave * 0.35)],
+              rr_lit if lit_side == (not flip) else rr_mid)
+        # gable wall triangle in the front face's ink, then the barge (roof edge) band
+        _poly(dr, [(xf0, yt + 0.5), apex, (xf1, yt + 0.5)], fcol)
+        bw = max(s * 1.2, w * 0.035)
+        lo = (xf0 - eave * 0.6, yt + eave * 0.35)
+        ro = (xf1 + eave * 0.6, yt + eave * 0.35)
+        _poly(dr, [lo, apex, ro, (ro[0] - bw * 0.6, ro[1] + bw * 0.5), (apex[0], apex[1] + bw),
+                   (lo[0] + bw * 0.6, lo[1] + bw * 0.5)], rr_dark)
+        if form in ("irimoya", "giwa"):
+            # hip-and-gable: a small gable high up, the lower hip planes flaring out with upswept corners
+            _poly(dr, [(xf0 - eave, yt + eave * 0.2), (xf0 + wf * 0.18, yt - rise * 0.45),
+                       (xf1 - wf * 0.18, yt - rise * 0.45), (xf1 + eave, yt + eave * 0.2)], rr_mid)
+            up = max(s * 1.5, w * 0.04)
+            _poly(dr, [(xf0 - eave * 1.2, yt + eave * 0.2 - up), (xf0 - eave * 0.4, yt + eave * 0.35),
+                       (xf0, yt + eave * 0.1)], rr_dark)
+            _poly(dr, [(far + (eave * 0.5 if not flip else -eave * 0.5), yt + eave * 0.2 - up),
+                       (far, yt + eave * 0.35), (far - (eave if not flip else -eave), yt + eave * 0.1)], rr_dark)
+            if form == "giwa" and "pale_ridge" in P["extras"]:
+                dr.rectangle([min(apex[0], apex[0] + dxs), apex[1] - s, max(apex[0], apex[0] + dxs), apex[1] + s],
+                             fill=inks["wall"][2])
+    elif form in ("hip", "hip_low"):
+        ytop = yt - rise
+        _poly(dr, [(x0 - eave, yt + eave * 0.3), (x0 + wf * 0.5, ytop), (x0 + w - wf * 0.5, ytop),
+                   (x0 + w + eave, yt + eave * 0.3)], rr_mid)
+        # the hip end toward the sun is lit
+        if lit_side:
+            _poly(dr, [(x0 - eave, yt + eave * 0.3), (x0 + wf * 0.5, ytop), (x0 + wf * 0.75, yt + eave * 0.3)], rr_lit)
+        else:
+            _poly(dr, [(x0 + w + eave, yt + eave * 0.3), (x0 + w - wf * 0.5, ytop), (x0 + w - wf * 0.75, yt + eave * 0.3)],
+                  rr_lit)
+        dr.rectangle([x0 - eave, yt + eave * 0.3 - max(s, 1), x0 + w + eave, yt + eave * 0.3 + max(s * 0.8, 1)], fill=rr_dark)
+    elif form == "flat_tile":
+        ytop = yt - rise
+        _poly(dr, [(x0 - eave, yt + 1), (x0 + w * 0.1, ytop), (x0 + w * 0.9, ytop), (x0 + w + eave, yt + 1)], rr_lit)
+        dr.rectangle([x0 - eave, yt - max(s, 1), x0 + w + eave, yt + max(s, 1)], fill=rr_dark)
+    elif form == "flat":
+        pw = max(s * 1.5, w * 0.05)
+        dr.rectangle([x0, yt - pw, x0 + w, yt], fill=wall[2] if lit_side else wall[1])
+        dr.rectangle([xs0, yt - pw, xs1, yt], fill=scol)
+    if "chimney" in P["extras"] and w > 9 * s:
+        cx = (xs0 + xs1) / 2 + (xs1 - xs0) * 0.2
+        cw = max(2 * s, w * 0.06)
+        dr.rectangle([cx - cw / 2, yt - rise * 0.95, cx + cw / 2, yt - rise * 0.35], fill=rr_dark)
+    if "balcony" in P["extras"] and w > 12 * s:
+        yb = yt + h * 0.42
+        dr.rectangle([xf0 - eave * 0.3, yb, xf1 + eave * 0.3, yb + max(1.5 * s, h * 0.06)], fill=wood[0])
+    if "cross" in P["extras"] and w > 14 * s and rng.random() < 0.25:
+        ax = (xf0 + xf1) / 2
+        dr.rectangle([ax - s * 0.6, yt - rise - 4 * s, ax + s * 0.6, yt - rise], fill=inks["accent"])
+        dr.rectangle([ax - 1.6 * s, yt - rise - 3 * s, ax + 1.6 * s, yt - rise - 2 * s], fill=inks["accent"])
+    # openings: only when they reach the grain; windows in rows per storey, on both faces
+    lit_rects = []
+    ww = max(grain.WINDOW * s, w * 0.07)
+    if w >= 9 * s and P["win"] != "door":
+        rows = max(1, P["storeys"])
+        hh = base_w - yt
+        for face, (a, b) in ((0, (xf0, xf1)), (1, (xs0, xs1))):
+            n = max(1, int((b - a) / (ww * 2.6)))
+            for r in range(rows):
+                cy = yt + hh * (0.25 + 0.55 * (r + 0.5) / rows) if rows > 1 else yt + hh * 0.45
+                wh = ww * (1.3 if P["win"] in ("arched", "rows") else 1.0)
+                for i in range(n):
+                    cx = a + (b - a) * (i + 0.5) / n
+                    if face == 0 and r == rows - 1 and i == n // 2 and n >= 2:
+                        continue                      # leave room for the door
+                    on = night and rng.random() < lit
+                    col = (255, 210, 132) if on else inks["opening"]
+                    if not night and P["win"] == "slats":
+                        col = inks["trim"]
+                    rect = [cx - ww / 2, cy - wh / 2, cx + ww / 2, cy + wh / 2]
+                    dr.rectangle(rect, fill=col)
+                    if on:
+                        lit_rects.append(rect)
+    # door on the front face, seated on the ground
+    if w >= 7 * s:
+        dw = max(grain.WINDOW * s, wf * 0.16)
+        dx = (xf0 + xf1) / 2
+        dr.rectangle([dx - dw / 2, base_w - min(h * 0.45, dw * 2.0), dx + dw / 2, base_w],
+                     fill=inks["opening"] if not night else (90, 70, 60))
+    # foot: a 1 app px dark seat so the house sits on its lane/ground
+    dr.rectangle([x0 - eave * 0.4, base - max(s * 0.8, 1), x0 + w + eave * 0.4, base + max(s * 0.6, 1)],
+                 fill=tuple(int(c * 0.6) for c in scol))
+    return lit_rects
+
+
+def _round_hut(dr, x, base, w, inks, lit_side, night, lit, rng, s):
+    wall, roof = inks["wall"], inks["roof"]
+    hw = w * 0.32
+    dr.rectangle([x - w / 2, base - hw, x + w / 2, base], fill=wall[1])
+    if lit_side:
+        dr.rectangle([x - w / 2, base - hw, x - w * 0.05, base], fill=wall[2])
+    else:
+        dr.rectangle([x + w * 0.05, base - hw, x + w / 2, base], fill=wall[2])
+    apex = (x + (-1 if lit_side else 1) * w * 0.04, base - hw - w * 0.62)
+    _poly(dr, [(x - w * 0.6, base - hw + w * 0.06), apex, (x + w * 0.6, base - hw + w * 0.06)], roof[1])
+    if lit_side:
+        _poly(dr, [(x - w * 0.6, base - hw + w * 0.06), apex, (x - w * 0.05, base - hw + w * 0.06)], roof[2])
+    else:
+        _poly(dr, [(x + w * 0.6, base - hw + w * 0.06), apex, (x + w * 0.05, base - hw + w * 0.06)], roof[2])
+    dw = max(grain.WINDOW * s, w * 0.12)
+    on = night and rng.random() < lit
+    rect = [x - dw / 2, base - hw * 0.75, x + dw / 2, base]
+    dr.rectangle(rect, fill=(255, 196, 120) if on else inks["opening"])
+    return [rect] if on else []
+
+
+# ---- landmarks (one hero landmark per scene, STYLE.md sec. 4.3) -------------------------------------------
+def chapel(img, x, base, h, inks, sun="left", night=False):
+    """White Alpine chapel: nave + tower with an onion-less pointed spire (Valais), lit/shade faces."""
+    dr = ImageDraw.Draw(img)
+    wall, roof = inks["wall"], inks["roof"]
+    L = sun == "left"
+    nw, nh = 0.55 * h, 0.30 * h
+    dr.rectangle([x, base - nh, x + nw, base], fill=wall[1] if L else wall[2])
+    _poly(dr, [(x - 0.03 * h, base - nh), (x + nw * 0.5, base - nh - 0.17 * h), (x + nw + 0.03 * h, base - nh)], roof[1])
+    _poly(dr, [(x + nw * 0.5, base - nh - 0.17 * h), (x + nw + 0.03 * h, base - nh), (x + nw * 0.5, base - nh)],
+          roof[0] if L else roof[2])
+    tw = 0.16 * h
+    dr.rectangle([x - tw, base - 0.62 * h, x + 0.02 * h, base], fill=wall[2] if L else wall[1])
+    dr.rectangle([x - tw * 0.35, base - 0.62 * h, x + 0.02 * h, base], fill=wall[1] if L else wall[0])
+    _poly(dr, [(x - tw - 0.015 * h, base - 0.62 * h), (x - tw / 2 + 0.01 * h, base - h), (x + 0.035 * h, base - 0.62 * h)],
+          roof[1])
+    _poly(dr, [(x - tw / 2 + 0.01 * h, base - h), (x + 0.035 * h, base - 0.62 * h), (x - tw / 2 + 0.01 * h, base - 0.62 * h)],
+          roof[0] if L else roof[2])
+    b = 0.05 * h
+    dr.rectangle([x - tw * 0.6, base - 0.52 * h, x - tw * 0.6 + b, base - 0.52 * h + b * 1.4],
+                 fill=(255, 210, 132) if night else inks["opening"])
+    return [(x - tw * 0.6, base - 0.52 * h)] if night else []
+
+
+def church_tower(img, x, base, h, inks, sun="left"):
+    """A taller village church (Zermatt St Mauritius type): tower with clock band and steep spire."""
+    dr = ImageDraw.Draw(img)
+    wall, roof = inks["wall"], inks["roof"]
+    L = sun == "left"
+    tw = 0.18 * h
+    dr.rectangle([x - tw / 2, base - 0.6 * h, x + tw / 2, base], fill=wall[1])
+    dr.rectangle([x - tw / 2, base - 0.6 * h, x, base] if L else [x, base - 0.6 * h, x + tw / 2, base], fill=wall[2])
+    _poly(dr, [(x - tw / 2 - 0.01 * h, base - 0.6 * h), (x, base - h), (x + tw / 2 + 0.01 * h, base - 0.6 * h)], roof[1])
+    _poly(dr, [(x, base - h), (x + (tw / 2 + 0.01 * h) * (1 if L else -1), base - 0.6 * h), (x, base - 0.6 * h)], roof[0])
+
+
+def roofs_far(img, x0, x1, base_fn, inks, sun="left", n=8, w=None, seed=1):
+    """A far village as roofs only (far band: >= MIN_HOUSE_W px, roof + one wall plane, no windows)."""
+    rng = np.random.default_rng(seed)
+    s = grain.scale_of(img)
+    w = w or grain.MIN_HOUSE_W * s * 1.4
+    dr = ImageDraw.Draw(img)
+    for x in np.sort(rng.uniform(x0, x1, n)):
+        b = base_fn(x)
+        ww = w * rng.uniform(0.85, 1.3)
+        hh = ww * 0.45
+        dr.rectangle([x - ww / 2, b - hh, x + ww / 2, b], fill=inks["wall"][2 if sun == "left" else 1])
+        _poly(dr, [(x - ww / 2 - s * 0.6, b - hh), (x - ww * 0.15, b - hh - ww * 0.32), (x + ww * 0.15, b - hh - ww * 0.32),
+                   (x + ww / 2 + s * 0.6, b - hh)], inks["roof"][1])
