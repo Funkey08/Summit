@@ -29,7 +29,7 @@ LAND = dict(
     treeline=2100, forest_slope=62, grass_slope=89, grass_below=0,
     snow=dict(line=2750, amp=180, wavelength_m=900, slope_lo=34, slope_max=52, slope_m_per_deg=30,
               sun_az=180, aspect_m=150, seed=17),
-    haze_km=[2.0, 8.0, 16.0], lake_tol=0.5, lake_max_m=1, mode=9, min_area=1500,
+    haze_km=[2.0, 8.0, 16.0], lake_tol=0.5, lake_max_m=1, mode=9, min_area=3200,   # polish: drop small snow islands on the needles (blobs)
     forest_smooth=dict(k=0.05, thr=0.45),
     shade_clean=dict(area=0.006, lit_area=0.002),
     tone_smooth=dict(k=0.03, mats=[T.ROCK]),
