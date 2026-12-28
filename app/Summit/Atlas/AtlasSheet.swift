@@ -63,6 +63,14 @@ struct AtlasSheet: View {
         }
         .onAppear {
             if reduceMotion { shown = true } else { withAnimation(.smooth(duration: 0.42)) { shown = true } }
+            // Keyboard: an empty task takes focus once the sheet has risen, so typing fills it and Tab
+            // then walks the form (task, choices, Put away, Begin, close). Not in snapshots.
+            if model.task.isEmpty, !CommandLine.arguments.contains("--snapshot") {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 50 : 450))
+                    if focus == nil { focus = .task }
+                }
+            }
         }
     }
 
