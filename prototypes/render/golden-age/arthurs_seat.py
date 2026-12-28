@@ -15,7 +15,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import Svg, path, smooth_path, stars, render_all, render_2x, cloud_mass
+from poster import Svg, path, smooth_path, stars, render_all, render_2x, cloud_mass, blob
 from s3marks import mopen, mclose
 import galib
 from ararat import catmull, sky_y
@@ -161,8 +161,8 @@ def build(mode, W, H):
         return 338 - 0.02 * (x - 1100)
 
     def cliff_h(x):
-        return max(4.0, foot_line(x) - (sky_y(CRAGS_D, x) + 5))
-    xs = [x for x, _ in CRAGS_D if 1096 <= x <= 1540]
+        return max(0.0, foot_line(x) - (sky_y(CRAGS_D, x) + 5))
+    xs = [x for x, _ in CRAGS_D if 1074 <= x <= 1540]
     cliff_top = [(x, sky_y(CRAGS_D, x) - 1) for x in xs]
     cliff_bot = [(x, sky_y(CRAGS_D, x) + 5 + cliff_h(x)) for x in xs]
     s.p(path(cliff_top + cliff_bot[::-1]), c["rock_sh"] if lit_left else c["rock"])
@@ -307,16 +307,22 @@ def build(mode, W, H):
         if lit_left else f"M{bx},{by - 186} C{bx - 30},{by - 184} {bx - 46},{by - 176} {bx - 48},{by - 156} L{bx},{by - 156} Z",
         c["stone_sh"])
     s.p(path([(bx - 6, by - 186), (bx + 6, by - 186), (bx + 3, by - 206), (bx - 3, by - 206)]), c["stone"])
-    # sycamore at the right edge (big crown, cut by the frame)
+    # sycamore at the right edge: a broad domed crown built of leaf masses (each a shade mass with a lit mass
+    # offset toward the light and clipped to it), a forked trunk showing through a gap, cut by the frame
     tx, ty = 1520, 900
-    s.p(path([(tx - 10, ty), (tx + 12, ty), (tx + 8, ty - 180), (tx - 6, ty - 180)]), c["trunk"])
-    crown = [(tx - 150, ty - 170), (tx - 120, ty - 250), (tx - 40, ty - 300), (tx + 60, ty - 300), (tx + 160, ty - 250),
-             (tx + 180, ty - 150), (tx + 60, ty - 130), (tx - 80, ty - 130)]
-    s.p(smooth_path(crown), c["tree"])
-    s.p(smooth_path([(tx + 20, ty - 296), (tx + 160, ty - 250), (tx + 180, ty - 150), (tx + 60, ty - 130),
-                     (tx + 10, ty - 160), (tx + 40, ty - 220)] if lit_left else
-                    [(tx - 20, ty - 296), (tx - 120, ty - 250), (tx - 150, ty - 170), (tx - 80, ty - 130),
-                     (tx - 10, ty - 160), (tx - 40, ty - 220)]), c["tree_sh"])
+    lt = -1 if lit_left else 1
+    s.p(path([(tx - 12, ty), (tx + 14, ty), (tx + 9, ty - 150), (tx + 40, ty - 230), (tx + 32, ty - 234),
+              (tx + 2, ty - 170), (tx - 30, ty - 226), (tx - 38, ty - 220), (tx - 6, ty - 150)]), c["trunk"])
+    sg_ = random.Random(14)
+    for (dx, dy, r) in [(-110, -200, 62), (-40, -270, 74), (60, -280, 80), (140, -220, 70), (20, -190, 58),
+                        (-150, -150, 44), (120, -150, 50)]:
+        cx_, cy_ = tx + dx, ty + dy
+        d = blob(cx_, cy_, r * 1.1, r * 0.9, sg_, n=9, jitter=0.14)
+        s.p(d, c["tree_sh"])
+        cid = s.clip(d)
+        s.add(f'<g clip-path="url(#{cid})">')
+        s.p(blob(cx_ + lt * r * 0.32, cy_ - r * 0.32, r, r * 0.8, sg_, n=8, jitter=0.16), c["tree"])
+        s.add("</g>")
     # people at the parapet looking at the hill
     for k, (hx, sc) in enumerate([(700, 1.0), (730, 0.95), (1180, 1.05)]):
         col = c["person"][k % 3]
