@@ -208,8 +208,11 @@ def build(mode, W, H):
     # small ice pinnacles in the clean-ice ribbons between the belts (mid distance, sized for their depth)
     for (x, y, h, w) in [(812, 730, 30, 18), (840, 736, 22, 13), (1092, 748, 36, 21), (1122, 754, 26, 15),
                          (600, 792, 50, 30), (640, 800, 36, 22)]:
-        s.p(path([(x - w, y), (x - w * 0.4, y - h * 0.6), (x - w * 0.05, y - h), (x + w * 0.35, y - h * 0.5), (x + w, y)]), c["ice"][0])
-        s.p(path([(x - w * 0.05, y - h), (x + w * 0.35, y - h * 0.5), (x + w, y), (x + w * 0.05, y)]), c["ice"][2])
+        # eve c3: seracs with a notched, stepped top (plain triangles read as flags)
+        s.p(path([(x - w, y), (x - w * 0.8, y - h * 0.55), (x - w * 0.45, y - h * 0.62), (x - w * 0.3, y - h),
+                  (x + w * 0.05, y - h * 0.82), (x + w * 0.3, y - h * 0.86), (x + w * 0.55, y - h * 0.45), (x + w, y)]), c["ice"][1])
+        s.p(path([(x + w * 0.05, y - h * 0.82), (x + w * 0.3, y - h * 0.86), (x + w * 0.55, y - h * 0.45), (x + w, y),
+                  (x + w * 0.12, y), (x + w * 0.02, y - h * 0.4)]), c["ice"][2])
     # ice cliffs: shaded faces of the hummocks across the mid glacier (horizontal lenses with a lit top)
     # (ice-cliff lenses dropped: flat lenses on the glacier read as stickers)
     gi = random.Random(9)
