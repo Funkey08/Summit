@@ -27,7 +27,7 @@ PAL = {
     "noon": dict(
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         far="#9db2d6", far_snow="#e9f0f9", far_shade="#c4d3ea",
-        east="#a8978a", east_mid="#968478", east_dark="#867469", east_snow="#fbf8f2", north="#3e4f8c", north_step="#33417a", north_snow="#a8bce0",
+        east="#a8978a", east_mid="#968478", east_dark="#867469", east_snow="#fbf8f2", east_snow2="#d6d0c6", north="#3e4f8c", north_step="#33417a", north_snow="#a8bce0",
         block="#6c5a52", glacier="#eef3fa", glacier_shade="#bccbe6", foot="#56628c",
         crag="#26332f", crag2="#3a4a40", crag_rust="#6a4a34", crag_lichen="#7f8c70",
         slope="#8a6e40", slope2="#6e5632", lip="#7c6e58", lip2="#5d5244",
@@ -39,8 +39,10 @@ PAL = {
         far="#2a2e66", far_snow="#7d86c2", far_shade="#565e9e",
         # G-s1 c4 (balance-c3 sev 3: the peak went navy and vanished into the sky): the moonlit (right) face is
         # a pale rock value well above the sky, the shade face a step darker than the sky behind it
-        east="#0e1032", east_mid="#0c0d2d", east_dark="#0a0b28", east_snow="#4e5694", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
-        block="#0c0d2c", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
+        # g-details-b c4 (audit: the night east face is a flat black silhouette): the shade face lifted to a dark
+        # moonlit-sky value so its strata, couloirs and ledges read, still darker than the sky behind it
+        east="#1a1d4a", east_mid="#14173f", east_dark="#0f1136", east_snow="#5c64a4", east_snow2="#363c78", north="#6a72b0", north_step="#585f9e", north_snow="#dde4fa",
+        block="#12143a", glacier="#9aa6d8", glacier_shade="#4a5290", foot="#1e2152",
         crag="#0b0d22", crag2="#12152e", crag_rust="#1b1a36", crag_lichen="#23264a",
         slope="#171838", slope2="#10112c", lip="#1c1d40", lip2="#121330",
         lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, streak="#f1e2ad",
@@ -49,7 +51,7 @@ PAL = {
     "dawn": dict(
         sky=[(0, "#2a2f7c"), (0.45, "#6f5c9e"), (0.8, "#e59a90"), (1, "#f7c38e")],
         far="#7a6fa6", far_snow="#f3c6b8", far_shade="#a493c0",
-        east="#ea8a5c", east_mid="#d87a54", east_dark="#c86a4e", east_snow="#ffe1c6", north="#4a4c90", north_step="#3e3f80", north_snow="#9ea4d8",
+        east="#ea8a5c", east_mid="#d87a54", east_dark="#c86a4e", east_snow="#ffe1c6", east_snow2="#e6b49e", north="#4a4c90", north_step="#3e3f80", north_snow="#9ea4d8",
         block="#b85a44", glacier="#f6cdbf", glacier_shade="#a99ccc", foot="#5a5690",
         crag="#1c1d3a", crag2="#2a2a4c", crag_rust="#4a2f3a", crag_lichen="#4e4c6a",
         slope="#6a4a4a", slope2="#4e3842", lip="#5e4a56", lip2="#433848",
@@ -156,6 +158,7 @@ def build(mode, W, H):
     for (x0, w0, ln) in [(sx - 30, 18, 230), (sx - 110, 24, 300)]:
         s.p(path([(x0, sy + 60), (x0 + w0, sy + 66), (x0 + w0 * 2.2 - ln * 0.35, sy + 60 + ln), (x0 - ln * 0.35, sy + 60 + ln)]), em)
     y = sy + 78
+    OLD_LEDGES = False   # c4: the old row-of-dashes loop still runs (draws only) so the north face's rng stays put
     while y < sy + 380:
         x = sx - 330 + rng.uniform(0, 60)
         while x < sx + 300:
@@ -163,21 +166,70 @@ def build(mode, W, H):
             t = rng.uniform(4, 8)
             tilt = rng.uniform(-0.24, -0.1)
             if rng.random() < 0.55:
-                # g-details-b (ref-1/ref-3: snow lies ON rock steps): each ledge seated on the dark step under it
-                s.p(path([(x + w * 0.08, y + t * 0.5 + 1), (x + w, y + w * tilt + t * 0.3), (x + w * 0.96, y + w * tilt + t * 1.05),
-                          (x + w * 0.45, y + w * 0.5 * tilt + t * 1.75), (x + w * 0.12, y + t * 1.2)]), c["east_dark"])
-                # c2 (lead: identical horizontal lens slashes read as pasted): each ledge is a snow band with a
-                # stepped upper edge and a ragged, blunt lower edge of its own, thicker at its sheltered (left) end
                 kk = rng.uniform(0.3, 0.7)
                 t2 = t * rng.uniform(1.2, 1.7)
-                s.p(path([(x, y + t * 0.5), (x + w * 0.05, y - 1), (x + w * kk, y + w * kk * tilt - 1),
-                          (x + w * kk + 3, y + w * kk * tilt + t * 0.25), (x + w * 0.98, y + w * tilt - 0.5),
-                          (x + w, y + w * tilt + t * 0.55),
-                          (x + w * 0.82, y + w * 0.82 * tilt + t * 0.75), (x + w * 0.6, y + w * 0.6 * tilt + t * 0.7),
-                          (x + w * 0.4, y + w * 0.4 * tilt + t2), (x + w * 0.18, y + w * 0.18 * tilt + t2 * 0.85),
-                          (x + w * 0.06, y + t2 * 0.9)]), c["east_snow"])
+                if OLD_LEDGES:
+                    s.p(path([(x + w * 0.08, y + t * 0.5 + 1), (x + w, y + w * tilt + t * 0.3), (x + w * 0.96, y + w * tilt + t * 1.05),
+                              (x + w * 0.45, y + w * 0.5 * tilt + t * 1.75), (x + w * 0.12, y + t * 1.2)]), c["east_dark"])
+                    s.p(path([(x, y + t * 0.5), (x + w * 0.05, y - 1), (x + w * kk, y + w * kk * tilt - 1),
+                              (x + w * kk + 3, y + w * kk * tilt + t * 0.25), (x + w * 0.98, y + w * tilt - 0.5),
+                              (x + w, y + w * tilt + t * 0.55),
+                              (x + w * 0.82, y + w * 0.82 * tilt + t * 0.75), (x + w * 0.6, y + w * 0.6 * tilt + t * 0.7),
+                              (x + w * 0.4, y + w * 0.4 * tilt + t2), (x + w * 0.18, y + w * 0.18 * tilt + t2 * 0.85),
+                              (x + w * 0.06, y + t2 * 0.9)]), c["east_snow"])
             x += w + rng.uniform(30, 70)
         y += rng.uniform(28, 44)
+    # g-details-b c4 (audit: ~15 copies of one white dash at one angle; two earlier attempts reverted): snow as
+    # broken ledge SYSTEMS along the strata (ref-1/ref-3): each row follows the bedding (rising right at the
+    # strata's 0.17), broken by rock ribs into chains of segments of very different length (6-80), each segment
+    # a lit snow top over a thin shaded snow lip, seated on a dark rock step; rows sit on the strata tops and
+    # snow gathers (longer, thicker, closer) where a row crosses the two couloirs; the upper face holds less
+    lg = random.Random(4404)
+    gullies = [(sx - 30, 18), (sx - 110, 24)]   # couloir tops (x at sy + 60) falling left at 0.35 per unit y
+
+    def near_gully(xx, yy):
+        return min(abs(xx - (gx_ - (yy - sy - 60) * 0.35 + gw_)) for gx_, gw_ in gullies)
+
+    rows = [sy + 104, sy + 128, sy + 168, sy + 196, sy + 249, sy + 272, sy + 299, sy + 338, sy + 372]
+    for ri, yr in enumerate(rows):
+        yr += lg.uniform(-4, 4)
+        depth = (yr - sy) / 380.0
+        x = sx - 340 + lg.uniform(0, 50)
+        while x < sx + 310:
+            yy0 = yr - (x - sx) * 0.17
+            g_ = near_gully(x, yy0)
+            p_on = 0.35 + 0.25 * depth + (0.35 if g_ < 40 else 0.0)
+            if lg.random() > p_on:
+                x += lg.uniform(25, 70)
+                continue
+            nseg = lg.choice((1, 2, 2, 3, 3, 4))
+            for q in range(nseg):
+                L = lg.uniform(6, 34) if lg.random() < 0.5 else lg.uniform(30, 80)
+                if g_ < 40:
+                    L *= 1.3
+                L *= 0.6 + 0.5 * depth
+                t = lg.uniform(2.6, 5.0) * (0.8 + 0.6 * depth) * (1.25 if g_ < 40 else 1.0)
+                sl = -0.17 + lg.uniform(-0.03, 0.03)
+                ya = yr - (x - sx) * 0.17 + lg.uniform(-1.5, 1.5)
+
+                def ty(u, ya=ya, sl=sl, L=L, x=x):
+                    return ya + (u * L) * sl
+                # rock step the snow lies on (dark), a little longer on the downhill side
+                s.p(path([(x + 1, ty(0) + t * 0.7), (x + L + 2, ty(1) + t * 0.5), (x + L, ty(1) + t + 2.5),
+                          (x + L * 0.5, ty(0.5) + t + lg.uniform(2.5, 4.5)), (x + 3, ty(0) + t + 2)]), c["east_dark"])
+                # shaded snow lip (the ledge's front, below the lit top)
+                s.p(path([(x, ty(0) + t * 0.45), (x + L, ty(1) + t * 0.35), (x + L - 1.5, ty(1) + t * 0.9),
+                          (x + L * 0.62, ty(0.62) + t * lg.uniform(0.95, 1.2)), (x + L * 0.3, ty(0.3) + t * lg.uniform(1.0, 1.3)),
+                          (x + 1.5, ty(0) + t * 1.05)]), c.get("east_snow2", c["east_snow"]))
+                # lit top: a stepped upper edge (one small step where a bed ends), blunt ends
+                ks = lg.uniform(0.3, 0.7)
+                st = lg.uniform(-1.6, 1.6)
+                s.p(path([(x, ty(0) + t * 0.5), (x + 1.2, ty(0) - 0.6), (x + L * ks, ty(ks) - 0.6),
+                          (x + L * ks + 1.5, ty(ks) - 0.6 + st), (x + L - 1, ty(1) - 0.4 + st),
+                          (x + L, ty(1) + t * 0.4), (x + L * 0.5, ty(0.5) + t * lg.uniform(0.5, 0.7)),
+                          (x + 1, ty(0) + t * 0.6)]), c["east_snow"])
+                x += L + lg.uniform(3, 12)   # a rock rib breaks the ledge
+            x += lg.uniform(30, 90)
     pass  # (no long gully wedge: it read as a sliver)
     s.add("</g>")
     nc = s.clip(north)
@@ -277,13 +329,21 @@ def build(mode, W, H):
         pass
 
     # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
+    # g-details-b c4 (audit: a lit window floating on the ridge at night with no hut by day): the hut is drawn in
+    # every mode, a small stone house in three-quarter view seated on its ledge (lit wall, shaded gable, dark roof
+    # with eaves), and the night window sits in its wall
     hx, hy = 880, ymap(517)
-    if c["hutwin"]:
-        s.rect(hx - 6, hy - 6, 12, 7, c["hut"])
+    HU = dict(noon=("#f2ece0", "#bdb6aa", "#55545e", "#3a3a44"), night=("#3c4274", "#262a58", "#14163a", "#0e1030"),
+              dawn=("#ffe8d0", "#c8a49a", "#5a4660", "#3e3048"))[mode]
+    s.p(path([(hx - 9, hy + 1.5), (hx + 8, hy + 1.5), (hx + 9.5, hy + 3), (hx - 10, hy + 3)]), HU[3])    # seat shadow
+    s.p(path([(hx - 8, hy + 1.5), (hx + 2, hy + 1.5), (hx + 2, hy - 6), (hx - 8, hy - 6)]), HU[0])   # long wall
+    s.p(path([(hx + 2, hy + 1.5), (hx + 7, hy + 1), (hx + 7, hy - 6), (hx + 4.5, hy - 9.5), (hx + 2, hy - 6)]), HU[1])  # gable
+    s.p(path([(hx - 9.5, hy - 5.4), (hx + 2.6, hy - 5.4), (hx + 4.5, hy - 10), (hx - 7.6, hy - 10)]), HU[2])  # roof plane
+    s.p(path([(hx - 9.5, hy - 5.4), (hx + 2.6, hy - 5.4), (hx + 2.6, hy - 4.4), (hx - 9.5, hy - 4.4)]), HU[3])  # eave shadow
     if c["hutwin"]:
         with galib.mark(s, "hornli-hut-light", "lights"):
             # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
-            s.rect(hx - 4.5, hy - 5, 9, 3, c["hutwin"])
+            s.rect(hx - 6, hy - 3, 6, 2.4, c["hutwin"])
 
     # ---- near ground (layer 3): the Riffelhorn crag (left) and the turf slope (right)
     near = PEAK["layers"][3]["ridge"]
@@ -565,7 +625,9 @@ def build(mode, W, H):
             kp.boulder(s, px_ + side * nx_ * (wloc * 0.5 + sw * 0.3), py_ + side * ny_ * (wloc * 0.5 + 1) + sw * 0.2, sw, sw * 0.5,
                        KI["rock"], 4600 + int(t_) + int(ax), light=LT, lichen=False)
             t_ += pg.uniform(10, 22)
-    kp.cairn(s, 262, 857, 40, KI["rock"], 3, light=LT)
+    # g-details-b c4 (audit: the cairn stood on the water at the lip): moved up the left bank onto the turf,
+    # beside the path, outside the calm foot
+    kp.cairn(s, 186, 872, 40, KI["rock"], 3, light=LT)
     kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
     kp.flower_drift(s, 1100, 932, 100, 18, KI["flowers"], 52, n=12, size=4.4)
     # sedge tussocks and pebbles across the near turf, thinning into the calm foot
