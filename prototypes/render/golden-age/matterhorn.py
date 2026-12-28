@@ -341,6 +341,11 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 912), (400, 942), (900, 975), (1610, 1000)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[2])
     s.p(smooth_path([(-10, 960), (500, 990), (1610, 1015)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", Tf[3])
     s.p(smooth_path([(-10, 866), (220, 884), (520, 906), (520, 911), (220, 891), (-10, 874)]), Tf[0] if not night else K["alp"][2])
+    # rolling turf: hummocks with lit caps and cool shadow crescents (Broders), denser toward the near-left corner
+    _sh = "#3e4452" if not night else "#0c0e26"
+    for k, (hx_, hy_, hw_, hh_) in enumerate([(30, 905, 60, 10), (120, 930, 70, 11), (250, 950, 64, 9), (60, 958, 80, 12),
+                                               (200, 918, 46, 7), (330, 940, 52, 7), (1150, 985, 70, 9)]):
+        kp.hummock(s, hx_, hy_, hw_, hh_, Tf, _sh, 960 + k, L)
     kp.crayon(s, bank, (-10, 860, 1300, 1000), Tf[0], 851, step=12, ln=(16, 30), slope=0.07,
               density=0.75, fade=lambda x, y: max(0.0, 1 - x / 700.0))
     # the shore path along the bank, two walkers on it (poster scale, bigger than true)

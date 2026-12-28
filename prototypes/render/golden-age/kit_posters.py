@@ -588,3 +588,16 @@ def plume(s, x, y, h, lit, shade, seed, drift=1):
         right.append((cx + w / 2, cy))
     s.p(smooth_path(left + right[::-1]), shade)
     s.p(smooth_path([(px + drift * 1.2, py - 1.0) for px, py in left[2:]] + [((a[0] + b[0]) / 2 + drift * 0.8, a[1] - 0.5) for a, b in zip(left[::-1][:-2], right[::-1][:-2])]), lit)
+
+
+def hummock(s, x, y, w, h, R, shadow, seed, L=-1):
+    """A turf hummock (Broders contour recipe): a low bump with a lit cap on the sun side and a cool shadow
+    crescent under its far side, so the meadow reads as rolling ground, not a flat band."""
+    g = random.Random(seed)
+    k = g.uniform(0.85, 1.15)
+    w, h = w * k, h * k
+    s.p(smooth_path([(x - w * 0.45, y + 1), (x - L * w * 0.1, y - h * 0.15), (x - L * w * 0.55, y + 0.5),
+                     (x - L * w * 0.5, y + h * 0.35), (x, y + h * 0.45)]), shadow)
+    s.p(smooth_path([(x - w / 2, y + 1), (x - w * 0.25, y - h * 0.8), (x + w * 0.1, y - h), (x + w * 0.35, y - h * 0.6), (x + w / 2, y + 1)]), R[1])
+    s.p(smooth_path([(x + L * w * 0.42, y - 0.5), (x + L * w * 0.2, y - h * 0.82), (x - L * w * 0.05, y - h * 0.95),
+                     (x - L * w * 0.12, y - h * 0.7), (x + L * w * 0.1, y - h * 0.35)]), R[0])
