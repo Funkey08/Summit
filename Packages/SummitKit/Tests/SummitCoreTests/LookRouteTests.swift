@@ -80,6 +80,13 @@ struct LookRouteTests {
         #expect((m?.t ?? 0) > 0.4)
     }
 
+    @Test func markerWaitsAheadOnlyInAheadMode() {
+        #expect(LookRoute.marksLastSeen(passed: true, mode: .lastSeen))
+        #expect(!LookRoute.marksLastSeen(passed: false, mode: .lastSeen))   // falls back to the Colour Block ring
+        #expect(LookRoute.marksLastSeen(passed: false, mode: .ahead))
+        #expect(!LookRoute.marksLastSeen(passed: true, mode: .ring))
+    }
+
     @Test func routeThatNeverShowsHasNoMarker() {
         #expect(LookRoute.lastSeen(t: 0.4, points: Self.route, shows: { _, _ in false }) == nil)
     }

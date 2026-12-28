@@ -180,7 +180,8 @@ enum LookRouteInk {
         // view (the walked line ends there), or where it will come into view; `ring` = at the covered spot.
         let seen: CGPoint? = pace.hiker == .solid || LookRoute.hiddenMark == .ring ? nil : {
             let pts = trail.points.map { LookRoute.Point(x: $0.x, y: $0.y, t: $0.t) }
-            guard let m = LookRoute.lastSeen(t: pace.t, points: pts, shows: { trail.shows(CGPoint(x: $0, y: $1)) })
+            guard let m = LookRoute.lastSeen(t: pace.t, points: pts, shows: { trail.shows(CGPoint(x: $0, y: $1)) }),
+                  LookRoute.marksLastSeen(passed: m.passed)
             else { return nil }
             return map(CGPoint(x: m.x, y: m.y))
         }()
