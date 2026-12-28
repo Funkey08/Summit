@@ -421,6 +421,8 @@ def foreground(s, c, H):
             continue  # STYLE 3: the calm foot under the app's plan line
         if 1100 < x < 1300 and 790 < y < 905:
             continue  # room for the rider
+        if 230 < x < 470 and 800 < y < 860:
+            continue  # room for the grazing horses (a nearer tuft drawn before them sat behind their legs)
         h = 13 + (y - 776) * 0.3
         if any(abs(x - x2) < (h + h2) * 0.5 and abs(y - y2) < (h + h2) * 0.28 for y2, x2, h2 in items):
             continue
