@@ -148,7 +148,7 @@ struct AtlasSheet: View {
                                    .init(id: d, label: "\(d)",
                                          help: d == m.minutes ? "\(m.name) is a \(d)-minute climb" : "Plan a \(d)-minute climb instead",
                                          spoken: "\(d) minutes") },
-                               selection: m.minutes, spacing: 6, title: "Minutes") { d in
+                               selection: m.minutes, spacing: 9, title: "Minutes") { d in
                     guard d != m.minutes else { return }
                     model.selectDuration(d)
                     model.atlasFocus = nil
