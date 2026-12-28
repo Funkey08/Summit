@@ -275,6 +275,10 @@ def build(mode, W, H):
     for _ in range(10):
         x = gr.uniform(200, 1500)
         s.rect(x, 667 + (1610 - x) * 0.033, gr.uniform(8, 16), 2.5, c["river_hi"], 'fill-opacity="0.85"')
+    if c.get("moon"):  # the moon's glints on the channels right under it (it stands above x 700)
+        for (gx, gy, gl) in [(684, 690.5, 22), (716, 689.5, 16), (742, 704, 14), (700, 705.5, 10)]:
+            s.p(f"M{gx - gl / 2:.1f},{gy:.1f} Q{gx:.1f},{gy - 1.6:.1f} {gx + gl / 2:.1f},{gy:.1f} Q{gx:.1f},{gy + 1.3:.1f} {gx - gl / 2:.1f},{gy:.1f} Z",
+                "#fbf3d6", 'fill-opacity="0.9"')
     mc(s, "river-glints")
     # ---- the Friendship Highway across the plain, with a Land Cruiser and a blue truck
     s.p(path([(560, 740), (1610, 712), (1610, 720), (560, 746)]), c["road"])
