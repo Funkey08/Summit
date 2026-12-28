@@ -1,0 +1,9 @@
+{
+  "format": "summit-looks/2",
+  "id": "demo-motion",
+  "name": "Motion demo",
+  "frame": "app-1280x820",
+  "projection": false,
+  "hidden": true,
+  "order": 99.0
+}

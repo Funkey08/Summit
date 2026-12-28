@@ -302,7 +302,8 @@ visual work.
   (docs/pixel-layers.md; Rainier has one; hidden where the block look hides its trail).
   Snapshots: `SUMMIT_SNAPSHOT_LOOK=pixel` renders every shot in Pixel;
   `SUMMIT_SNAPSHOT_PEAK=<id>` changes the plan peak (default Fuji).
-- **Look: image looks** (Terrain, Golden-age, Silhouette, + any folder with a manifest):
+- **Look: image looks** (Terrain, Golden Age, + any folder with a manifest; other explorations' folders
+  live on their branches; `"hidden": true` manifests stay out of Settings):
   `SceneStyle` is a string-backed struct (`.colourBlock`, `.pixel`, else an image look id);
   `SceneStyle.allCases` = Colour Block, Pixel, then `ImageLooks.manifests` (bundled
   `looks/<look>/look.json`, format `summit-looks/1`, docs/looks-format.md), so Track G adds a
@@ -318,6 +319,16 @@ visual work.
   4:4:4, ~70 KB each). Snapshots: `SUMMIT_SNAPSHOT_LOOK=<id>` (also `colourblock`,
   `goldenage`), `SUMMIT_SNAPSHOT_HOUR=<h>` (with `--snapshot` only) shifts every scene to
   in-game hour h.
+- **Look: layered, animated picture looks** (`summit-looks/2`, docs/looks-format.md): a peak folder with
+  `layers.json` is played by `LayeredLookView` (Shared/Scene) instead of its stills: still layers + sprites
+  (drift, bob, breathe, frames, path, twinkle) drawn in one Canvas per phase from `LookMaths.draws`
+  (SummitCore `LayeredLook.swift`, tested equal to tools/looks/layers.py's preview maths), the route and hiker
+  at the `route` slot, phases crossfaded on the v1 ring. Only the phases on screen stay decoded (<= 2). Motion
+  ticks at <= 30 fps, pauses off screen / inactive / all windows occluded (`AppVisibility`), still with Reduce
+  Motion. UI ink and title keep-outs still read the flattened stills the exporter writes. Author with
+  `tools/looks/layers.py` (`LookExport`, `validate`, `preview_gif`); `"hidden": true` in look.json keeps a look
+  (the `demo-motion` Fuji) out of Settings. `SUMMIT_SNAPSHOT_FRAMES=n,fps` writes n climb-screen frames at
+  t = i / fps into `<snapshot dir>/frames/` (+ frame-times.txt).
 - **Atlas:** labels are placed once per map size for all peaks (`AtlasLayoutCache`,
   highest peaks first) and never move; a time or selection change only animates
   marker size and colour (`AtlasMarkers`, one animatable value). Land dots are one

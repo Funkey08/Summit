@@ -217,6 +217,10 @@ enum SnapshotRunner {
             await render(RootView().environment(model), name: name, dir: dir)
             if name.hasPrefix("19-") || name.hasPrefix("20-") { atlasFrames[name] = AtlasDebug.frames }
         }
+        // SUMMIT_SNAPSHOT_FRAMES=n,fps: n frames of the climb screen with layered looks playing at t = i / fps.
+        if let spec = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_FRAMES"] {
+            await renderFrames(spec, dir: dir)
+        }
         // The Expedition in a smaller window (title scale, ticket fit), closed and open.
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"].map({ $0.contains("01s") }) ?? true {
             for open in [false, true] {
@@ -420,6 +424,47 @@ enum SnapshotRunner {
         print("crossfade: hiker move fades=\(movedFades); new look fades=\(memo.under != nil) "
               + "alpha 0/0.17/0.5 s = \(memo.fadeAlpha(at: t0))/\(String(format: "%.2f", memo.fadeAlpha(at: t0 + 0.17)))/\(memo.fadeAlpha(at: t0 + 0.5)); "
               + "scene hour \(String(format: "%.2f", evening?.hour ?? -1)) season \(evening?.season.rawValue ?? "-")")
+    }
+
+    private static func renderFrames(_ spec: String, dir: URL) async {
+        let parts = spec.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 2, parts[0] >= 1, parts[1] > 0 else {
+            print("frames: SUMMIT_SNAPSHOT_FRAMES must be n,fps (got \(spec))")
+            return
+        }
+        let n = Int(parts[0]), fps = parts[1]
+        let out = dir.appendingPathComponent("frames")
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let model = freshModel()
+        model.openPermitForPlan()
+        if let mt = model.planMountain {
+            model.startClimb(at: Date().addingTimeInterval(-0.4 * Double(mt.minutes) * 60))
+            model.now = Date()
+        }
+        LookClock.shared.frozen = 0
+        await render(RootView().environment(model), name: "frames/settle", dir: dir) { host, _ in
+            var times: [Double] = []
+            for i in 0..<n {
+                LookClock.shared.frozen = Double(i) / fps
+                try? await Task.sleep(for: .milliseconds(30))
+                host.layoutSubtreeIfNeeded()
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+                let t0 = CFAbsoluteTimeGetCurrent()
+                host.cacheDisplay(in: host.bounds, to: rep)
+                times.append((CFAbsoluteTimeGetCurrent() - t0) * 1000)
+                if let data = rep.representation(using: .png, properties: [:]) {
+                    try? data.write(to: out.appendingPathComponent(String(format: "f%04d.png", i)))
+                }
+            }
+            let sorted = times.sorted()
+            let med = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
+            let line = String(format: "frames: %d at %.2f fps -> %@; render ms per frame median %.1f max %.1f; decoded layered MB %.1f",
+                              n, fps, out.path, med, sorted.last ?? 0, Double(LayeredLooks.decodedBytes) / 1_048_576)
+            print(line)
+            try? (line + "\n" + times.map { String(format: "%.2f", $0) }.joined(separator: "\n") + "\n")
+                .write(to: out.appendingPathComponent("frame-times.txt"), atomically: true, encoding: .utf8)
+        }
+        LookClock.shared.frozen = nil
     }
 
     private static func render<V: View>(_ view: V, name: String, dir: URL, canvas: CGSize? = nil,

@@ -22,6 +22,8 @@ nonisolated struct LookManifest: Codable, Sendable, Hashable {
     /// The images use the app's scene projection, so the route can be drawn over them.
     var projection: Bool?
     var order: Double?
+    /// Left out of Settings (reachable through SUMMIT_SNAPSHOT_LOOK only).
+    var hidden: Bool?
 }
 
 /// One peak's images in one look: (in-game hour, file), sorted by hour.
@@ -30,6 +32,11 @@ nonisolated struct LookPhases: Sendable {
     var phases: [(hour: Double, url: URL)]
     /// The method's own route (`trail.json`, image px) and where it may show (`trail-mask.png`), if shipped.
     var trail: LookTrail? = nil
+    /// summit-looks/2: the peak's `layers.json` (layers + moving sprites), played instead of the stills;
+    /// the stills (written by the exporter) still drive UI ink and title keep-outs.
+    var layered: LayeredLook? = nil
+    /// The peak folder (layer files are relative to it).
+    var dir: URL? = nil
 }
 
 /// A look's route for one peak, projected by the method that drew the images (`<peak>/trail.json`,
@@ -146,7 +153,8 @@ enum ImageLooks {
         var out: [LookManifest] = []
         for d in dirs {
             guard let data = try? Data(contentsOf: d.appendingPathComponent("look.json")),
-                  var m = try? JSONDecoder().decode(LookManifest.self, from: data) else { continue }
+                  var m = try? JSONDecoder().decode(LookManifest.self, from: data),
+                  LookManifestFile.parse(data) != nil else { continue }
             m.id = d.lastPathComponent
             out.append(m)
         }
@@ -173,7 +181,8 @@ enum ImageLooks {
             if found[h] == nil || ext == "jpg" { found[h] = f }
         }
         let result = found.count >= 2
-            ? LookPhases(look: look, phases: found.keys.sorted().map { ($0, found[$0]!) }, trail: LookTrail.load(dir: dir))
+            ? LookPhases(look: look, phases: found.keys.sorted().map { ($0, found[$0]!) }, trail: LookTrail.load(dir: dir),
+                         layered: LayeredLooks.load(dir: dir), dir: dir)
             : nil
         phaseCache[key] = result
         return result
