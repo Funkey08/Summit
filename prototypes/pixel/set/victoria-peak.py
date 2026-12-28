@@ -622,7 +622,7 @@ class Scene:
             sy = WL - 2 - k * 2
             sh = int(round((jit(k * 0.9 + fi * 0.0) - 0.5) * 2))
             for x in range(W):
-                sx = min(W - 1, max(0, x + sh))
+                sx = min(W - 1, max(0, (x // 2) * 2 + sh))      # 2-px columns: no 1-px spoke/mast lines
                 c = img[sy, sx]
                 if k > 3 and jit(x // 2 * 0.7 + k * 0.05) < 0.25 + k * 0.03:
                     continue
@@ -631,7 +631,7 @@ class Scene:
                 l = lum[c]
                 if l > 560 and k < 14:
                     img[y, x] = Wr[0]
-                elif l < 330 and k < 10:
+                elif l < 330 and 3 < k < 10:                    # quay-edge rows: no mirrored pier window boxes
                     img[y, x] = Wr[min(4, 2 + (k > 5))]
         if night:     # broken vertical colour streaks under the lit skyline, 2-px wide
             cnt = {}
