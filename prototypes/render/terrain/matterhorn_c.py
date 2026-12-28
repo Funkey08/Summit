@@ -106,7 +106,7 @@ def extras(style):
             con = float(np.clip(1.15 - d / 1500.0, 0.22, 1.0))
             c0 = gcol(y, x)
             rr = local_ramp(c0, con, night)
-            sz = float(np.clip(0.55 * ppm(sc, d), 7, 40))
+            sz = float(np.clip(0.55 * ppm(sc, d), 9, 40))
             seed = int(x * 31 + y)
             if d < 700 and slope[y, x] < 34:
                 items.append((d, lambda dr, x=x, y=y, sz=sz, rr=rr, seed=seed:
@@ -385,15 +385,15 @@ def near_bank(img, sc, ytop, inks, night, style):
         y = yb
         while y < H + 10:
             s = float(np.clip(0.17 * pm(y), 14, 90))
-            if rng.random() < 0.3:
+            if rng.random() < 0.2:
                 rows.append((y, "tuft", x + rng.normal(0, 8), y, s))
             y += s * rng.uniform(0.7, 1.1)
-    # light the turf's sunny hummocks: a few broad lit swells
+    # sunny hummocks: a few broad, ragged lit swells one half-step above the turf (not lenses)
     for _ in range(16):
         x = rng.uniform(0, W)
         y = float(ytop[int(x)]) + rng.uniform(30, H - float(ytop[int(x)]))
         w = 0.35 * pm(y) * rng.uniform(1, 2.5)
-        D.poly(dr, D.blob(x, y, w, w * 0.12, 10, rng, 0.15), turf[2] if rng.random() < 0.7 else turf[1])
+        D.poly(dr, D.blob(x, y, w, w * 0.16, 16, rng, 0.3), D.mix(turf[1], turf[2], 0.5))
     # path along the shore (left to right, curving toward the foot)
     pts = []
     for i in range(14):
