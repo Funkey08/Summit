@@ -112,7 +112,7 @@ def far_shore(img, lab, R, tod, s, seed=5):
                 k1, k2 = rng.uniform(-0.4, 0.4) * hrow, rng.uniform(-0.4, 0.4) * hrow
                 pts = [(x + k1, y + hrow - s), (x + k1 * 0.3 + 1 * s, y)]
                 for t in np.linspace(0.2, 0.8, 3):
-                    pts.append((x + w * t, y + rng.uniform(-0.6, 0.6) * s))
+                    pts.append((x + w * t, y))                 # (sub-pixel notch jitter only made slivers)
                 pts += [(x + w - 2 * s + k2 * 0.3, y), (x + w - 2 * s + k2, y + hrow - s)]
                 dr.polygon(pts, fill=fields[int(rng.integers(len(fields)))])
             x += w
