@@ -13,7 +13,7 @@ Regions (rows of the app frame)
   far / middle / near
            the land rows from the foot to the frame bottom in equal thirds.
   If a depth-label PNG sits next to the image (<peak>-hHH.MM-depth.png, one byte per px: 1 hero, 2 far,
-  3 middle, 4 near, 0 sky) it replaces the row split.
+  3 middle, 4 near, 5 water (left out of every band), 0 sky) it replaces the row split.
 
 Pixel art: an image that is an exact k x k block upscale (pixel set: k = 4) is measured at app pixels like the
 others, but straight-run lengths are counted in grain units (>= 6 k px), so staircase diagonals are not "straight".
@@ -105,7 +105,7 @@ def region_map(path, sk, H, W):
         dp = os.path.join(os.path.dirname(path), m.group(1) + "-depth.png")
         if os.path.exists(dp):
             lab = np.asarray(Image.open(dp).convert("L").resize((W, H), Image.NEAREST)).astype(np.uint8)
-            lab = np.where(land, np.clip(lab, 0, 4), 0).astype(np.uint8)
+            lab = np.where(land & (lab >= 1) & (lab <= 4), lab, 0).astype(np.uint8)   # 5 = water: left out
             hero_rows = np.nonzero((lab == 1).any(1))[0]
             return lab, int(hero_rows.max()) if len(hero_rows) else 0, "depth-png"
     from scipy.ndimage import maximum_filter1d
@@ -343,7 +343,7 @@ def measure(path, label=None):
     for i, name in enumerate(REGIONS):
         reg = lab == i + 1
         n = int(reg.sum())
-        if n < 500:
+        if n < 6000:                       # a sliver (e.g. a depth band mostly under water) says nothing
             out["regions"][name] = None
             continue
         ys = np.nonzero(reg.any(1))[0]
@@ -368,7 +368,7 @@ def measure(path, label=None):
     R = out["regions"]
 
     def ratio(a_, b_, key):
-        if not R.get(a_) or not R.get(b_) or not R[b_].get(key):
+        if not R.get(a_) or not R.get(b_) or not R[b_].get(key) or R[a_].get(key) is None:
             return None
         return round(R[a_][key] / R[b_][key], 3)
     out["grain_ratio"] = ratio("near", "hero", "med_area")
