@@ -1,0 +1,178 @@
+"""Pico del Teide from El Portillo as a paper-cut diorama. Usage: python teide.py <noon> <night> <wallpaper>
+
+From references/teide/notes.md: a dark chocolate-brown stratovolcano with a two-step summit (La Rambleta shoulder
+plus the small Piton tip, pale pumice cap), Montana Blanca's low pale dome at its left foot, ochre caldera floor;
+red tajinaste spires, white retama broom, a lava flow, a cyclist and hikers on the road, and the observatory domes.
+"""
+import math
+import random
+import sys
+import time
+
+import numpy as np
+
+from paper import Scene, W, H, band, circle, crescent, rect, scallop, wavy
+from everest import runs, slope_shade, smooth
+
+NOON = dict(
+    sky0="#e6eef0", sky1="#c3dae8", sky2="#9cc2e0", sun="#fae3a0", sun2="#f6d27e",
+    far="#c9c2c8", cone="#6a5048", cone_sh="#523c38", pumice="#e2d2b0", pumice_sh="#c9b690", blanca="#dccaa4",
+    lava="#3a302e", lava2="#4a3c38", floor="#c99a5c", floor2="#b8854a", floor3="#a3703e",
+    retama="#f2efe4", retama2="#7a8a4a", taji="#c8372d", taji2="#8a2a2a", stem="#6a7a3a",
+    road="#4a4648", line="#f2efe4", dome="#f4f4f0", dome2="#c9ccd2",
+    person="#2f3440", jacket="#d0452f", jacket2="#2f63b8", bike="#2a2a30", lizard="#3a5a3a", lamp="#5f6672",
+    shadow=(30, 26, 48), shadow_alpha=80,
+)
+NIGHT = dict(NOON,
+    sky0="#2f3b69", sky1="#25305a", sky2="#1b2447", sun="#f4e8c2", sun2="#f4e8c2",
+    far="#2d3963", cone="#22233a", cone_sh="#1a1b30", pumice="#7a7e9c", pumice_sh="#5e6280", blanca="#4a4e6a",
+    lava="#121218", lava2="#18181f", floor="#2e2a36", floor2="#28242f", floor3="#211e28",
+    retama="#6a6e80", retama2="#1e2420", taji="#3a1a24", taji2="#2a1218", stem="#1a2018",
+    road="#16161c", line="#4a4a58", dome="#9fa3b4", dome2="#5a5e70",
+    person="#0f1014", jacket="#5c2530", jacket2="#24386a", bike="#0c0c10", lizard="#141a14", lamp="#f5c75a",
+    shadow=(4, 6, 16), shadow_alpha=120,
+)
+DAWN = dict(NOON,
+    sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
+    far="#c7b0c0", cone="#8a5a50", cone_sh="#6a4448", pumice="#f6d6b8", pumice_sh="#e0b89c", blanca="#f0d0b0",
+    floor="#d8a06a", floor2="#c88c58", shadow=(40, 22, 48))
+
+MOON = (1170.0, 94.0)
+
+
+def cone(n=900):
+    pts = [(-20, 560), (120, 548), (260, 520), (380, 470), (480, 410), (560, 350), (620, 296), (668, 252), (700, 228),
+           (724, 216), (752, 212), (772, 206), (780, 190), (788, 176), (800, 172), (812, 178), (822, 196), (840, 214),
+           (880, 236), (940, 276), (1010, 324), (1090, 376), (1180, 430), (1300, 480)]
+    xs = np.array([p[0] for p in pts], float)
+    ys = np.array([p[1] for p in pts], float)
+    nx = np.linspace(-20, W + 20, n)
+    return nx, smooth(np.interp(nx, xs, ys), 5)
+
+
+def tajinaste(sc, x, y, h, p):
+    w = h * 0.13
+    spire = [(x - w, y - h * 0.18), (x - w * 0.95, y - h * 0.6), (x - w * 0.6, y - h * 0.88), (x, y - h), (x + w * 0.6, y - h * 0.88),
+             (x + w * 0.95, y - h * 0.6), (x + w, y - h * 0.18)]
+    sc.add(scallop(x, y - h * 0.08, w * 2.0, h * 0.09, lobes=9, depth=0.25), p["stem"], sh=1.5)
+    sc.add(spire, p["taji"], sh=1.8)
+    sc.add([[(x - w * 0.5, y - h * (0.3 + 0.16 * k)), (x, y - h * (0.36 + 0.16 * k)), (x + w * 0.5, y - h * (0.3 + 0.16 * k))]
+            for k in range(4)], p["taji2"])
+
+
+def retama(sc, x, y, r, p, seed=0):
+    sc.add(scallop(x, y - r * 0.55, r, r * 0.6, lobes=8, phase=seed, depth=0.18), p["retama2"], sh=1.8)
+    rnd = random.Random(seed)
+    sc.add([circle(x + rnd.uniform(-0.8, 0.8) * r, y - r * 0.55 + rnd.uniform(-0.45, 0.3) * r, r * 0.12, n=8) for _ in range(14)],
+           p["retama"])
+
+
+def person(sc, x, y, k, p, col):
+    sc.add([rect(x - 2.6 * k, y - 12 * k, x - 0.6 * k, y), rect(x + 0.6 * k, y - 12 * k, x + 2.6 * k, y),
+            circle(x, y - 27 * k, 3.6 * k, n=16)], p["person"], sh=2)
+    sc.add([(x - 5 * k, y - 23 * k), (x + 5 * k, y - 23 * k), (x + 5.5 * k, y - 11 * k), (x - 5.5 * k, y - 11 * k)], p[col], sh=2)
+
+
+def build(p, night):
+    sc = Scene(shadow=p["shadow"], shadow_alpha=p["shadow_alpha"])
+    sc.add(rect(-10, -60, W + 10, H + 10), p["sky0"])
+    xs, ys = wavy(-20, W + 20, 300, 6, 1.1, seed=201)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky1"], sh=4, sha=34)
+    xs, ys = wavy(-20, W + 20, 140, 7, 1.5, phase=2.0, seed=203)
+    sc.add(band(xs, ys, -60.0)[::-1], p["sky2"], sh=4, sha=34)
+    if night:
+        sc.add(crescent(MOON[0], MOON[1], 32, off=0.35), p["sun"], sh=3.5)
+        rnd = random.Random(47)
+        stars = []
+        for i in range(90):
+            sx, sy = rnd.uniform(20, W - 20), rnd.uniform(15, 330)
+            if sx < 600 and sy < 250 and rnd.random() < 0.5:
+                continue
+            if math.hypot(sx - MOON[0], sy - MOON[1]) < 60 or (sy > 160 and 560 < sx < 1050):
+                continue
+            r = rnd.uniform(1.4, 3.0)
+            stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
+                          (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
+        sc.add(stars, p["sun"], sh=1.5)
+    else:
+        sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
+        sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)
+    # caldera wall far behind (low), then the cone: brown sheet, pale pumice cap on the two-step summit, a few broad
+    # dark lava fingers from below the cap (blunt, not stripes), shade on the right flank
+    fx, fy = wavy(-20, W + 20, 500, 10, 2.0, seed=205)
+    sc.add(band(fx, fy, 700.0), p["far"], sh=2.5)
+    cx, cy = cone()
+    sc.add(band(cx, cy, 700.0), p["cone"], sh=4.5)
+    rgt = cx > 800
+    for r in runs(rgt):
+        env = np.sin(np.linspace(0, math.pi, len(r))) ** 0.5
+        sc.add(band(cx[r], cy[r], cy[r] + env * 70), p["cone_sh"])
+    capm = (cx > 690) & (cx < 860)
+    for r in runs(capm):
+        env = np.sin(np.linspace(0, math.pi, len(r))) ** 0.7
+        sc.add(band(cx[r], cy[r], cy[r] + env * 34), p["pumice"], sh=1.5)
+    # (no separate lava fingers on the cone: small dark wedges read as stickers)
+    # Montana Blanca: low pale dome at the left foot (cosine profile, no vertical sides)
+    bx = np.linspace(360, 820, 200)
+    by = 562 - 122 * np.cos(np.clip((bx - 590) / 230, -1, 1) * math.pi / 2) ** 1.6
+    sc.add(band(bx, by, 700.0), p["blanca"], sh=3)
+    # caldera floor: ochre plains, a black lava flow tongue, observatory-free (they're behind) — then the road
+    px, py = wavy(-20, W + 20, 540, 6, 2.2, seed=207)
+    sc.add(band(px, py, H + 20), p["floor"], sh=3.5)
+    lx = np.linspace(700, 1300, 200)
+    ly = 560 + 10 * np.sin(lx / 40.0)
+    env = np.clip((lx - 700) / 140, 0, 1) ** 0.8
+    sc.add(band(lx, ly + 13 * (1 - env), ly + 13 + env * (13 + 12 * np.sin(lx / 23.0) ** 2)), p["lava"], sh=2)
+    rnd = random.Random(209)
+    for i in range(26):
+        x = rnd.uniform(-10, 1290)
+        y = rnd.uniform(580, 640)
+        retama(sc, x, y, rnd.uniform(10, 18), p, seed=i)
+    # road with a centre line, a cyclist and two hikers, the far observatory domes on the left ridge
+    rx = np.linspace(-20, W + 20, 200)
+    ry = 662 + 6 * np.sin(rx / 90.0)
+    sc.add(band(rx, ry, ry + 18), p["road"], sh=1.5)
+    sc.add([rect(x, float(np.interp(x, rx, ry)) + 8, x + 18, float(np.interp(x, rx, ry)) + 10) for x in range(0, 1280, 40)], p["line"])
+    bxk = 520.0
+    byk = float(np.interp(bxk, rx, ry)) + 12
+    sc.add([circle(bxk - 12, byk - 6, 7, n=20), circle(bxk + 12, byk - 6, 7, n=20)], p["bike"], sh=1.2)
+    sc.add([circle(bxk - 12, byk - 6, 4.5, n=20), circle(bxk + 12, byk - 6, 4.5, n=20)], p["road"])
+    sc.add([(bxk - 12, byk - 6), (bxk, byk - 16), (bxk + 12, byk - 6), (bxk + 10, byk - 8), (bxk, byk - 13), (bxk - 10, byk - 8)], p["bike"])
+    sc.add([circle(bxk + 2, byk - 34, 3.6, n=14), [(bxk - 4, byk - 30), (bxk + 6, byk - 30), (bxk + 2, byk - 16), (bxk - 4, byk - 16)]],
+           p["jacket"], sh=1.5)
+    for x, col, k in ((860, "jacket2", 1.6), (884, "jacket", 1.5)):
+        person(sc, x, float(np.interp(x, rx, ry)) - 2, k, p, col)
+        if night:
+            sc.add(circle(x, float(np.interp(x, rx, ry)) - 2 - 28 * k, 1.8, n=8), p["lamp"])
+    for x in (150, 190):
+        dy_ = float(np.interp(x, fx, fy))
+        sc.add([band(np.linspace(x - 12, x + 12, 20), dy_ - 12 * np.sqrt(np.clip(1 - (np.linspace(x - 12, x + 12, 20) - x) ** 2 / 144, 0, 1)),
+                     np.full(20, dy_ + 2))], p["dome"], sh=1.2)
+        if night:
+            sc.add(circle(x + 8, dy_ - 2, 1.6, n=8), p["lamp"])
+    # near ground: rusty pumice bank with tajinaste spires and retama, a lizard on a rock
+    nx, ny = wavy(-20, W + 20, 720, 5, 2.0, seed=211)
+    sc.add(band(nx, ny, H + 20), p["floor2"], sh=4)
+    for x, h in ((70, 210), (130, 150), (176, 110), (1150, 180), (1218, 230)):
+        tajinaste(sc, x, float(np.interp(x, nx, ny)) + 20, h, p)
+    for i, x in enumerate((300, 380, 980, 1060)):
+        retama(sc, x, float(np.interp(x, nx, ny)) + 16, 34, p, seed=40 + i)
+    sc.add([circle(700, 760, 30, n=28, ry=12)], p["lava2"], sh=2.5)
+    sc.add([[(684, 748), (716, 746), (722, 742), (712, 744), (690, 745), (680, 750)]], p["lizard"], sh=1)
+    fy2 = 800 + 2 * np.sin(nx / 60.0)
+    sc.add(band(nx, fy2, H + 20), p["floor3"], sh=3)
+    return sc
+
+
+def main():
+    outs = sys.argv[1:4]
+    t0 = time.time()
+    build(NOON, False).render(outs[0], (W, H), ss=3)
+    t1 = time.time()
+    build(NIGHT, True).render(outs[1], (W, H), ss=3)
+    build(DAWN, False).render(outs[2], (2560, 1600), ss=2, crop_top=20)
+    print("noon %.1fs total %.1fs" % (t1 - t0, time.time() - t0))
+
+
+if __name__ == "__main__":
+    main()
