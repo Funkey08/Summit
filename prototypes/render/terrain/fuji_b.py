@@ -115,6 +115,29 @@ def skirt_stands(img, lab, R, tod, s, line):
     dr = ImageDraw.Draw(img)
     rng = np.random.default_rng(31)
     lit_c, mid_c, sh_c = (P.mix(ramp[1], ramp[2], 0.45), ramp[1], P.mix(ramp[0], ramp[1], 0.4)) if tod != "night" else (ramp[2], ramp[1], ramp[0])
+    # the cone's lower flanks (flat green above the spurs): a darker forest zone running parallel to the flank's
+    # own skyline (Aokigahara-type forest below the open upper slope), low contrast, outer flanks only, its inner
+    # end tapering down into the stand (no wall); by day only (night keeps its few inks)
+    if tod != "night":
+        land_l = lab < T.SKY0
+        skl = np.argmax(land_l, axis=0).astype(float)
+        from scipy.ndimage import uniform_filter1d as _u1
+        skl = _u1(skl, int(30 * s))
+        zone = P.mix(ramp[1], ramp[0], 0.25)
+        for (xa_, xb_, inner) in [(0, int(0.34 * W), 1), (int(0.82 * W), W, -1)]:
+            xs_z = np.arange(xa_, xb_, max(1, int(4 * s)))
+            if len(xs_z) < 3:
+                continue
+            L_ = (xb_ - xa_)
+            up = []
+            for x in xs_z:
+                t_ = (x - xa_) / L_ if inner > 0 else (xb_ - x) / L_          # 0 at the frame edge, 1 inner end
+                w_ = np.clip((t_ - 0.55) / 0.45, 0, 1)
+                w_ = w_ * w_ * (3 - 2 * w_)
+                y_top = skl[x] + (30 + 6 * np.sin(x / W * 29)) * s
+                up.append((float(x), y_top + (base(x) - 30 * s - y_top) * w_))
+            dn = [(float(x), base(x) - 28 * s) for x in xs_z[::-1]]
+            dr.polygon(up + dn, fill=zone)
     for (ca, cb, rise) in [(-0.06, 0.24, 80), (0.16, 0.44, 64), (0.64, 0.88, 58), (0.82, 1.06, 76), (0.32, 0.58, 52)]:
         xa, xb = ca * W, cb * W
         xs = np.linspace(xa, xb, 48)
