@@ -87,6 +87,9 @@ def build(mode, W, H):
     # the lit west flank: one broad spur face in light shade, cut at the skyline, its foot hidden by the forest
     s.p(g.path([(700, top(700) - 2), (790, top(790) - 2), (820, 420), (800, 520), (840, 640), (700, 640), (690, 520), (720, 430)]),
         P.ink("snow", 1))
+    # a second, lower west spur: its shaded flank widens down to the forest (blunt foot hidden by the trees)
+    s.p(g.path([(380, top(380) - 2), (470, top(470) - 2), (500, 560), (560, 640), (400, 660), (410, 600), (380, 560)]),
+        P.ink("snow", 1))
     # grey rock on the lower right face (ref-1): broad buttresses rising from below the forest line (feet hidden),
     # each with a long gentle shoulder and a short drop, a lit face toward the light; snow between them
     for (bx, by, bw) in [(1190, 640, 190), (1350, 664, 140), (1470, 690, 160)]:
