@@ -401,9 +401,9 @@ def extras(style, mo):
         # the lower slopes' Douglas-fir / redcedar stands along the waterfront (middle band: stands, 6-14 px trees),
         # mixed with bigleaf maple/alder along the creeks; houses are grown among them afterwards
         sf = lambda x: float(shore[int(np.clip(x, 0, W - 1))])  # noqa: E731
-        forests.stand(img, 0, W, lambda x: sf(x) - 46 * s - 14 * s * np.sin(x / W * 9.0), lambda x: sf(x) - 2 * s,
-                      "cedar", R["forest_cedar"], sun=SUN, tree_h=10, seed=3, clearings=0.22, gullies=4,
-                      mix=[("spruce", R["forest_spruce"], 0.3)])
+        forests.stand(img, 0, W, lambda x: sf(x) - 34 * s - 10 * s * np.sin(x / W * 9.0), lambda x: sf(x) - 2 * s,
+                      "cedar", R["forest_cedar"], sun=SUN, tree_h=15, seed=3, clearings=0.22, gullies=3,
+                      density=0.55, rows=2, mix=[("spruce", R["forest_spruce"], 0.3)])
         pts = slope_houses(img, sc, lab, tod)
         waterfront(img, shore, tod, s)
         if nightm and pts:
@@ -467,7 +467,8 @@ def main():
             for hour, st in shots:
                 mo = motion.Motion(PEAK, hour)
                 T.render(sc, st, LAND, (1280, 820), 2, f"{T.OUT}/{PEAK}-{hour}-app.png", extras(st, mo))
-                mo.save(T.OUT, scale_to=(1280, 820))
+                if mo.items:                    # trail_export replays main() without rendering the night
+                    mo.save(T.OUT, scale_to=(1280, 820))
     if "wall" in which:
         sc.cast(3840, 2400)
         T.render(sc, DUSK, LAND, (2560, 1600), 1.5, f"{T.OUT}/wallpaper/{PEAK}.png", extras(DUSK, motion.Motion(PEAK, "wall")))
