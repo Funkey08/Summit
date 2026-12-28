@@ -30,7 +30,7 @@ CULTURE = "moroccan"
 SUN = "left"                   # December noon at 31 N: sun low-ish in the south, ahead and slightly left (raked)
 
 FRAME = dict(fov=float(os.environ.get("TB_FOV", 46.0)), exag=float(os.environ.get("TB_EXAG", 1.25)),
-             summit_x=0.60, summit_y=float(os.environ.get("TB_SY", 0.26)), dmax_km=25, d0=0.25)
+             summit_x=0.60, summit_y=float(os.environ.get("TB_SY", 0.292)), dmax_km=25, d0=0.25)
 
 LAND = dict(
     treeline=1880, forest_slope=14, grass_slope=7.0, grass_below=1950,
@@ -38,6 +38,7 @@ LAND = dict(
               sun_az=180, aspect_m=220, seed=5),
     haze_km=[1.5, 5.0, 12.0], mode=9, min_area=700,
     forest_smooth=dict(k=0.03, thr=0.5),
+    tone_smooth=dict(k=0.02, mats=[T.ROCK, T.GRASS]),
     shade_clean=dict(area=0.006, lit_area=0.002),
 )
 MATS = dict(snow="snow", rock="rock_volcanic", forest="forest_acacia", grass="moor")
@@ -146,31 +147,31 @@ def extras(style, mo):
             sizes = ndimage.sum(bed, lb, range(1, lb.max() + 1))
             bed = np.isin(lb, 1 + np.nonzero(sizes > 400 * s * s)[0])
         a[bed] = tr(BED)[1]
-        edge = bed & ~np.roll(bed, -int(2 * s), axis=0)
-        a[edge] = tr(BED)[2]
+        edge = bed & ~np.roll(bed, -int(4 * s), axis=0)
         # (b) terraces on the gentle valley ground near the floor: green winter barley strips among stubble,
         # dry-stone wall lines (2 px) along contours
-        ter = land & (hh < 2050) & (sl < 22) & (dist < 2600) & ~bed
+        ter = land & (hh < 2050) & (sl < 22) & (dist < 1900) & ~bed
         wall_c = np.array(tr([(196, 170, 132)])[0], np.uint8)
-        hq = np.floor(hh / 7.0)
-        step = (hq != np.roll(hq, 1, axis=0)) & ter
-        stepw = step | np.roll(step, 1, axis=0)
+        hq = np.floor(hh / 9.0)
+        step = (hq != np.roll(hq, 1, axis=0)) & ter & (hq % 2 == 0)
+        stepw = step | np.roll(step, 1, axis=0) | np.roll(step, 2, axis=0) | np.roll(step, 3, axis=0)
         bar = ter & (((np.floor(hh / 7.0) * 7 + np.floor(np.nan_to_num(sc.lon, nan=0) * 4000)) % 5) < 1)
+        bar = ndimage.binary_closing(ndimage.binary_opening(bar, iterations=int(2 * s)), iterations=int(s)) & ter
         a[bar] = tr(BARLEY)[1]
-        a[stepw & ter] = wall_c
+        a[stepw & ter & (dist < 900)] = wall_c          # stone-wall lines only where >= 2 app px apart
         from PIL import Image
         img = Image.fromarray(a)
         dr = ImageDraw.Draw(img)
         # (c) junipers / holm oaks as dark dots on the ochre slopes (middle band clusters), seated on their ground
         ys, xs = np.nonzero(land & (dist > 900) & (dist < 5200) & (hh > 1950) & (hh < 2900) & (sl < 42) & ~bed)
         if len(xs):
-            idx = rng.choice(len(xs), size=min(900, len(xs)), replace=False)
+            idx = rng.choice(len(xs), size=min(260, len(xs)), replace=False)
             pts = sorted(((xs[i], ys[i], dist[ys[i], xs[i]]) for i in idx), key=lambda t: -t[2])
             for x, y, d in pts:
                 n2 = math.sin(x / (55 * s)) + math.sin(y / (31 * s) + x / (90 * s))
                 if n2 < 0.3:                                       # clustered, not an even sprinkle
                     continue
-                th = max(3 * s, 8.0 * px_m(sc, d) * 1.6)
+                th = max(6 * s, 8.0 * px_m(sc, d) * 2.0)
                 forests.tree(dr, x, y + 1, th, "broadleaf", tr(JUNIPER), sun=SUN, rng=rng, s=s)
         # (d) Aroumd: pink-earth flat-roofed houses stacked in tiers up its spur (~1.8 km)
         lit = []
@@ -188,7 +189,7 @@ def extras(style, mo):
         dr = ImageDraw.Draw(img)
         by, bx = np.nonzero(bed & (dist < 2200) & (dist > 300))
         if len(bx):
-            idx = rng.choice(len(bx), size=min(70, len(bx)), replace=False)
+            idx = rng.choice(len(bx), size=min(55, len(bx)), replace=False)
             pts = sorted(((bx[i], by[i], dist[by[i], bx[i]]) for i in idx), key=lambda t: -t[2])
             for x, y, d in pts:
                 side = 1 if rng.random() < 0.5 else -1
@@ -206,12 +207,13 @@ def extras(style, mo):
         kw = 34.0 * px_m(sc, kd) * 1.25
         lit += landmarks.kasbah(img, kx, ky + 2 * s, kw, pise_inks("#b47a56"), sun=SUN, night=nt, lit=0.8) or []
         # (g) Imlil at the foot: a few ochre/pink blocks in two clusters, trees between
-        foot = lambda x: H * (0.95 - 0.03 * math.sin(x / W * 5.0))     # noqa: E731
+        foot = lambda x: H * (0.975 - 0.012 * math.sin(x / W * 5.0))     # noqa: E731
+        tb = lambda x: H * (0.905 - 0.01 * math.sin(x / W * 5.0))       # noqa: E731  Imlil's tier line
         dr = ImageDraw.Draw(img)
         dr.polygon([(0, H)] + [(x, foot(x)) for x in np.linspace(0, W, 40)] + [(W, H)], fill=tr(TERRACE)[0])
         for x0, x1, sd in ((0.02, 0.20, 3), (0.875, 0.995, 4)):
             for i in range(2):
-                yb = foot((x0 + x1) / 2 * W) - i * 22 * s + 6 * s
+                yb = tb((x0 + x1) / 2 * W) - i * 22 * s
                 lit += kit.town_band(img, (x0 + 0.02 * i) * W, (x1 - 0.03 * i) * W, lambda _x, _y=yb: _y, 20 * s,
                                      pise_inks(PISE[(sd + i) % len(PISE)]), sun=SUN, night=nt, lit=0.7,
                                      seed=sd * 10 + i, blocks=(14, 30))
@@ -222,18 +224,18 @@ def extras(style, mo):
         if not nt:
             lay = mo.layer(img)
             for i, fx in enumerate((0.40, 0.43, 0.465)):
-                mule(ImageDraw.Draw(lay), fx * W, foot(fx * W) + 2 * s, 15 * s, (92, 72, 60),
+                mule(ImageDraw.Draw(lay), fx * W, tb(fx * W) + 2 * s, 15 * s, (92, 72, 60),
                      [(196, 60, 52), (60, 110, 150), (220, 170, 70)][i])
-            life.person(lay, 0.49 * W, foot(0.49 * W) + 2 * s, 20 * s, (226, 214, 190))
-            img = mo.mark("mule-train", lay, img, dict(kind="cross", period_s=72, path=[[0.40, 0.94], [0.56, 0.93]]),
+            life.person(lay, 0.49 * W, tb(0.49 * W) + 2 * s, 20 * s, (226, 214, 190))
+            img = mo.mark("mule-train", lay, img, dict(kind="cross", period_s=72, path=[[0.40, 0.905], [0.56, 0.90]]),
                           depth="foreground")
             lay = mo.layer(img)
-            for bx_, by_, bs in ((0.30, 0.20, 18), (0.34, 0.16, 14), (0.24, 0.23, 12)):
+            for bx_, by_, bs in ((0.78, 0.13, 18), (0.83, 0.10, 14), (0.74, 0.16, 12)):
                 life.bird(lay, bx_ * W, by_ * H, bs * s, (24, 22, 26))
-            img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=36, path=[[0.22, 0.22], [0.40, 0.14]]),
+            img = mo.mark("choughs", lay, img, dict(kind="cross", period_s=36, path=[[0.72, 0.16], [0.92, 0.10]]),
                           depth="sky")
             lay = mo.layer(img)
-            life.smoke(lay, 0.12 * W, foot(0.12 * W) - 40 * s, 60 * s, (226, 222, 214), seed=3)
+            life.smoke(lay, 0.12 * W, tb(0.12 * W) - 40 * s, 60 * s, (226, 222, 214), seed=3)
             img = mo.mark("hearth-smoke", lay, img, dict(kind="smoke", period_s=7.2), depth="land")
         lay = mo.layer(img)
         life.flag(lay, kx + kw * 0.38, ky - kw * 0.62, 14 * s, [(193, 39, 45)] if not nt else [(90, 30, 50)])
