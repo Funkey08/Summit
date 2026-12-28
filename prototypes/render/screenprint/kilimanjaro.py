@@ -381,7 +381,7 @@ def scene(pr, tod, d):
             pr.rect("K", hx - 4, fy - 12, hx + 4, fy, 0.0)
     else:  # by day the same Maasai manyatta: low mud-and-dung huts inside a thorn boma, a few goats
         fy = 790
-        for (hx, hw, hh) in [(1080, 26, 22), (1140, 30, 24), (1196, 24, 20)]:
+        for (hx, hw, hh) in [(1076, 34, 28), (1150, 38, 31), (1222, 30, 26)]:
             hut = [(hx - hw, fy + 2)] + [(hx + hw * math.cos(math.pi * (1 - t / 10)), fy - 4 - hh * math.sin(math.pi * t / 10)) for t in range(11)] + [(hx + hw, fy + 2)]
             knock(hut)
             pr.poly("Y", hut, 0.75)
@@ -391,13 +391,13 @@ def scene(pr, tod, d):
             pr.rect("K", hx - 4, fy - 12, hx + 4, fy + 1, 0.9)  # doorway
         fence = []
         frng = random.Random(23)
-        x = 1040.0
-        while x < 1236:
+        x = 1036.0
+        while x < 1258:
             fence.append((x, fy + 4 - frng.uniform(0, 3)))
             fence.append((x + 4, fy - 6 - frng.uniform(0, 5)))
             x += 8
         pr.line("K", fence, 1.2, 0.85)
-        for (gx, gs) in [(1252, 1.0), (1276, 0.9)]:  # goats
+        for (gx, gs) in [(1280, 1.2), (1306, 1.05)]:  # goats
             pr.ellipse("K", gx, fy - 8 * gs, 8 * gs, 4.5 * gs, 1.0)
             pr.ellipse("K", gx + 8 * gs, fy - 12 * gs, 3 * gs, 2.5 * gs, 1.0)
             for lx in (-5, -2, 3, 6):
