@@ -16,6 +16,8 @@ enum BackdropTone {
         var w: Int, h: Int
         /// The walked route's visible points and the hiker, in window points.
         var walked: [CGPoint] = []
+        /// The drawn walked line as runs of consecutive visible points (window points).
+        var walkedRuns: [[CGPoint]] = []
         /// The moon's disc in window points, when the scene draws it.
         var moon: CGRect?
         /// The top edge of the land (every ridge line) per bitmap column, in window points
@@ -118,9 +120,17 @@ enum BackdropTone {
         let top = scene.trail.summit.applying(ft)
         var s = Sample(pixels: px, w: w, h: h, moon: moonRect, skyline: sky,
                        summit: CGPoint(x: top.x / scale, y: top.y / scale), sun: sunRect, clouds: cloudRects)
-        s.walked = (scene.trail.points.filter { $0.visible && $0.t <= scene.trail.progress }.map(\.point)
-                    + (scene.trail.hiker.map { [$0] } ?? []))
-            .map { $0.applying(ft) }.map { CGPoint(x: $0.x / scale, y: $0.y / scale) }
+        // The drawn walked line: runs of consecutive visible points up to the progress, so the
+        // keep-out follows the segments between route points, not only the points.
+        let toView = { (p: CGPoint) -> CGPoint in let q = p.applying(ft); return CGPoint(x: q.x / scale, y: q.y / scale) }
+        var runs: [[CGPoint]] = [], run: [CGPoint] = []
+        for p in scene.trail.points where p.t <= scene.trail.progress {
+            if p.visible { run.append(toView(p.point)) } else if !run.isEmpty { runs.append(run); run = [] }
+        }
+        if !run.isEmpty { runs.append(run) }
+        if let hk = scene.trail.hiker { runs.append([toView(hk)]) }
+        s.walked = runs.flatMap { $0 }
+        s.walkedRuns = runs
         samples[key] = s
         return s
     }
@@ -201,6 +211,16 @@ enum BackdropTone {
         return (v[k], v[v.count - 1 - k])
     }
 
+    /// True when segment a-b passes through `r` (sampled every 2 pt; the line is 10 pt off).
+    private static func segment(_ a: CGPoint, _ b: CGPoint, meets r: CGRect) -> Bool {
+        let n = max(1, Int((hypot(b.x - a.x, b.y - a.y) / 2).rounded(.up)))
+        for i in 0...n {
+            let t = CGFloat(i) / CGFloat(n)
+            if r.contains(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)) { return true }
+        }
+        return false
+    }
+
     /// Share (0...1) of crown-coloured pixels under `rect`: strongly saturated tones (HSV
     /// saturation > 0.45, value > 0.25), i.e. autumn/green tree crowns and flowers, the busy
     /// ground a printed line should not sit on (lawns, lakes, rock and sky stay below it).
@@ -214,6 +234,9 @@ enum BackdropTone {
         // The walked trail and hiker within 10 pt of the line: never print there.
         let near = rect.insetBy(dx: -10, dy: -10)
         if s.walked.contains(where: { near.contains($0) }) { return 1 }
+        for r in s.walkedRuns where r.count > 1 {
+            for (a, b) in zip(r, r.dropFirst()) where segment(a, b, meets: near) { return 1 }
+        }
         var n = 0
         for y in y0..<y1 {
             let row = y * s.w * 4
