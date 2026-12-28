@@ -168,12 +168,18 @@ def hero_planes(img, sc, terr, mat, hgt, slope, top_w, night):
             a[crest] = a[crest] * 0.8 + warm * 0.2
     # rock strata: broken ledges along the DEM contours (lit lip over a dark undercut), cut into pieces by a
     # noise so they read as ledges, not ruled lines; >= 3 canvas rows each
-    # sparse broken ledges: a few per cleaver (260 m apart), short pieces only
+    # sparse broken ledges: a few per cleaver (180 m apart), short pieces only
     rk = hero & rock & (slope > 24)
-    ph = (hgt / 260.0) % 1.0
-    brk = U.value_noise(W, H, cell=26, seed=4) > 0.62
-    lip = clean(rk & (ph < 0.035) & brk, 30)
-    und = clean(rk & (ph >= 0.035) & (ph < 0.075) & brk, 30)
+    ph = (hgt / 180.0) % 1.0
+    brk = U.value_noise(W, H, cell=26, seed=4) > 0.56
+    def keep_big(m, mn):
+        lab_, n_ = ndi.label(m)
+        if n_ == 0:
+            return m
+        sz_ = ndi.sum(np.ones_like(lab_), lab_, index=np.arange(1, n_ + 1))
+        return np.concatenate([[False], sz_ >= mn])[lab_]
+    lip = keep_big(rk & (ph < 0.045) & brk, 40)
+    und = keep_big(rk & (ph >= 0.045) & (ph < 0.095) & brk, 40)
     a[lip] = a[lip] * 0.72 + warm * 0.28
     a[und] = a[und] * 0.7 + dark * 0.3
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
