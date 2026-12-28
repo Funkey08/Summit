@@ -107,7 +107,8 @@ struct LogbookView: View {
 
     private func rightPage(entries: [LogEntry]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            // Spacing 0, like LogRow: the default 8 pt put the Climb kicker 8 pt right of the names.
+            HStack(spacing: 0) {
                 Text("Date").frame(width: 92, alignment: .leading)
                 Text("Climb").frame(maxWidth: .infinity, alignment: .leading)
                 Text("Reached").frame(width: 92, alignment: .trailing)
@@ -124,7 +125,7 @@ struct LogbookView: View {
                     }
                     .buttonStyle(.plain)
                     .font(Typo.body(12, .semibold))
-                    .foregroundStyle(isEditing ? Palette.accentDeep : Palette.muted)
+                    .foregroundStyle(isEditing ? Palette.accentInk : Palette.muted)
                     .padding(.top, 10)
                     .padding(.trailing, 30)
                     .help(editing ? "Finish removing entries" : "Remove entries from the logbook")
