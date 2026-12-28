@@ -102,6 +102,15 @@ class Scene:
         nz = vnoise(31)
         for x in range(W):           # tree-crown bumps on the skyline, 2-px quantised
             self.ridge[x] += round((nz((x // 2) * 0.55) - 0.5) * 2.2)
+        # hero rule: lift the Peak so more forest shows over the towers (less at the frame edges)
+        for x in range(W):
+            self.ridge[x] -= round(6 * min(1.0, x / 40, (W - 1 - x) / 30))
+        # Victoria Gap: the ground rises to the Peak Tower's base block (no sky under the wok)
+        gx = 140
+        self.gap_y = int(round(self.ridge[gx])) + 5
+        for x in range(gx - 16, gx + 17):
+            tgt = self.gap_y - 6 + max(0, abs(x - gx) - 7) * 0.7
+            self.ridge[x] = min(self.ridge[x], tgt)
         self.land = layer()
         self.lights = layer()
         self._hill(r)
@@ -203,15 +212,16 @@ class Scene:
                 put(self.lights, mx, base - mh, P('redlit'))
         # Peak Tower: the wok/anvil on Victoria Gap, Peak Galleria below
         gx = 140
-        gy = int(self.ridge[gx]) + 5
+        gy = self.gap_y
         rect(img, gx - 7, gy - 3, gx + 6, gy + 1, P('slab', 2))           # Peak Galleria, sunk in the gap
         rect(img, gx - 7, gy - 3, gx + 6, gy - 2, P('slab', 1))
-        rect(img, gx - 4, gy - 6, gx + 4, gy - 3, P('slab', 2))           # solid base block under the wok
-        rect(img, gx + 2, gy - 6, gx + 4, gy - 3, P('slab', 3))
-        rect(img, gx - 4, gy - 7, gx + 4, gy - 6, P('slab', 1))           # the wok: curved underside
-        rect(img, gx - 6, gy - 8, gx + 6, gy - 7, P('slab', 1))
-        rect(img, gx - 7, gy - 10, gx + 7, gy - 8, P('slab', 0))          # wide flat rim
-        rect(img, gx + 3, gy - 8, gx + 6, gy - 7, P('slab', 2))
+        rect(img, gx - 4, gy - 8, gx + 4, gy - 3, P('slab', 2))           # solid base block, standing on the ground
+        rect(img, gx + 2, gy - 8, gx + 4, gy - 3, P('slab', 3))
+        rect(img, gx - 4, gy - 9, gx + 4, gy - 8, P('slab', 1))           # the wok: curved underside
+        rect(img, gx - 6, gy - 10, gx + 6, gy - 9, P('slab', 1))
+        rect(img, gx - 7, gy - 12, gx + 7, gy - 10, P('slab', 0))         # wide flat rim
+        rect(img, gx + 3, gy - 10, gx + 6, gy - 9, P('slab', 2))
+        gy -= 2                                                            # night lights follow the raised wok
         if self.night:
             rect(self.lights, gx - 7, gy - 10, gx + 7, gy - 9, P('litw'))
             rect(self.lights, gx - 5, gy - 8, gx + 5, gy - 7, P('lit'))
@@ -228,7 +238,7 @@ class Scene:
         for k in range(230):
             x = int(rr.random() * 312)
             # carpet top: highest behind Central/Mid-Levels, lower to the far left and right
-            lim = 99 + 10 * (nz(x * 0.03)) + (14 if x > 270 else 0) + (6 if x < 30 else 0)
+            lim = 102 + 10 * (nz(x * 0.03)) + (14 if x > 270 else 0) + (6 if x < 30 else 0)   # back row thinned (hero rule)
             y = int(lim + rr.random() * (WL - 6 - lim))
             w = 3 + int(rr.random() * 3)
             h = 7 + int(rr.random() * 12)
@@ -316,14 +326,13 @@ class Scene:
         # LED facades at night (ref-6: magenta, cyan and green light walls among the warm windows)
         if night:
             L = self.lights
-            rect(L, 128, 106, 130, WL - 3, P('ledm'))
-            rect(L, 135, 106, 137, WL - 3, P('ledm'))
-            rect(L, 128, 106, 137, 108, P('ledm'))
+            # lit facade bands: 2 lit floors, 2 dark floors, filling the whole face (no outline frames)
+            for y in range(106, WL - 4, 4):
+                rect(L, 128, y, 137, y + 2, P('ledm'))
             for y in range(102, 132, 5):
                 rect(L, 146, y, 154, y + 2, P('ledc'))
-            rect(L, 250, 100, 259, 102, P('ledg'))
-            rect(L, 257, 102, 259, WL - 3, P('ledg'))
-            rect(L, 250, 102, 252, WL - 3, P('ledg'))
+            for y in range(100, WL - 4, 4):
+                rect(L, 250, y, 259, y + 2, P('ledg'))
             for y in (102, 105, 108):
                 rect(L, 98, y, 105, y + 2, P('ledm'))
         # The Center (Sheung Wan): dark steel, stepped diamond crown, red at night
@@ -635,12 +644,14 @@ class Scene:
                     if best in self.strongset or sr.random() < 0.62:
                         cnt[x2] = best
             for x2, c in cnt.items():
+                if x2 % 4:                                  # quiet water between streaks (no square blocks)
+                    continue
                 ref = P('refl') if c in (P('win'), P('lit')) else c
                 strong = c in self.strongset
                 y = WL + int(sr.random() * 3)
-                ymax = WL + (18 if strong else 7) + int(sr.random() * (10 if strong else 12))
+                ymax = WL + (14 if strong else 7) + int(sr.random() * (14 if strong else 10))
                 while y < ymax:
-                    seg = 2 + int(sr.random() * 3)
+                    seg = 3 + int(sr.random() * 4)                 # streak taller than wide, varying length
                     rect(img, x2, y, x2 + 2, min(ymax, y + seg), ref if (y - WL) < 10 else P('crest'))
                     y += seg + 2 + int(sr.random() * 3)
         # wind lanes of lit crests over a darker trough row (2-row crests, never lone 1-row dashes)
@@ -650,7 +661,9 @@ class Scene:
             f = rr.random() ** 0.7                      # more crests toward the viewer
             y = int(WL + 6 + f * (RAIL - WL - 8))
             x = int(rr.random() * W)
-            if lane((x + 2.2 * y) * 0.02) < 0.45:
+            if lane((x + 2.2 * y) * 0.02) < (0.45 if night else 0.6):   # noon: fewer lanes, larger quiet water
+                continue
+            if not night and rr.random() < 0.35:
                 continue
             ln = 3 + int(rr.random() * 3) + (y - WL) // 8
             if any(self._busy(x + i, y) for i in range(ln)):
