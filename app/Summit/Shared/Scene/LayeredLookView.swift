@@ -113,7 +113,7 @@ enum LayeredLooks {
     /// stretches the scene builder hides (behind ridges or art) are cut out through the mask.
     static func projected(_ trail: TrailModel, crop: CGRect) -> LookTrail? {
         let unit = 1280.0 / crop.width
-        let pts = trail.points.map { (x: ($0.point.x - crop.minX) * unit, y: ($0.point.y - crop.minY) * unit, t: $0.t) }
+        let pts = trail.points.map { (x: Double(($0.point.x - crop.minX) * unit), y: Double(($0.point.y - crop.minY) * unit), t: $0.t) }
         guard pts.count > 1 else { return nil }
         var out = LookTrail(points: pts)
         let w = 1280, h = 820
