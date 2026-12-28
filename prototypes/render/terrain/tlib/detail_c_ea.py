@@ -60,6 +60,13 @@ def crown(dr, cx, cy, rx, ry, n, ramp, rng, lit, rmin=None, flat=False, gaps=0.1
 
 
 # ---------------------------------------------------------------------------------------------- plants
+def _dim(inks, ramp):
+    """At night: no pale moon-edge top tone on stems / bark / dry fronds (they read as pale crosses)."""
+    if not inks.night:
+        return ramp
+    return [ramp[0]] + [mix(ramp[0], c, 0.35) for c in ramp[1:]]
+
+
 def _bn(inks, t):
     """Banana ramp; at night shifted a step down (pale moonlit fronds read as crosses)."""
     bn = D.hazed(inks, inks.ramp("banana"), t)
@@ -117,8 +124,8 @@ def banana(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
     """Highland banana: a tapering pseudo-stem, 5-8 long arching fronds, each frond a midrib with segments of
     leaf blade split by tears (gaps), the inner fronds dark, sun-side fronds lit; one dry brown frond hanging."""
     bn = _bn(inks, t)
-    st = D.hazed(inks, inks.ramp("bstem"), t)
-    dry = D.hazed(inks, inks.ramp("banana_dry"), t)
+    st = _dim(inks, D.hazed(inks, inks.ramp("bstem"), t))
+    dry = _dim(inks, D.hazed(inks, inks.ramp("banana_dry"), t))
     if ground is not None:
         ground_shadow(dr, x, y + 2, h * 0.7, ground, lit, h=max(4, h * 0.05))
     top = (x + rng.normal(0, h * 0.03), y - h * 0.55)
@@ -236,7 +243,7 @@ def montane_stand(dr, x0, x1, ytop_of, ybot, h, inks, rng, lit=-1, t=0.0):
 def grevillea(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0):
     """Silky oak shading the coffee: a tall straight grey trunk, a narrow ragged column of clusters."""
     gv = D.hazed(inks, inks.ramp("grevillea"), t)
-    bk = D.hazed(inks, inks.ramp("bark"), t)
+    bk = _dim(inks, D.hazed(inks, inks.ramp("bark"), t))
     if ground is not None:
         ground_shadow(dr, x, y + 2, h * 0.3, ground, lit, h=max(4, h * 0.03))
     taper(dr, (x, y), (x, y - h * 0.95), max(5.0, h * 0.045), 4.0, bk[1])
@@ -250,7 +257,7 @@ def acacia(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, tiers=None):
     """Umbrella thorn: a short trunk forking into 3-4 limbs that spread up and out, a flat layered canopy of many
     small leaf clusters in 2-3 tiers (dark undersides, lit flat tops), limbs showing in the gaps between tiers."""
     ac = D.hazed(inks, inks.ramp("acacia"), t)
-    bk = D.hazed(inks, inks.ramp("bark"), t)
+    bk = _dim(inks, D.hazed(inks, inks.ramp("bark"), t))
     W = h * rng.uniform(1.5, 1.9)
     if ground is not None:
         ground_shadow(dr, x, y + 2, W * 0.8, ground, lit, h=max(4, h * 0.05))
@@ -296,7 +303,7 @@ def acacia(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, tiers=None):
 def shade_tree(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, kind="mango"):
     """Town shade trees. mango: a dense dark dome; raintree: a wide flat umbrella on spreading limbs; flame: an
     umbrella crown of green with clusters of scarlet flowers on top; jacaranda: an open crown of violet clusters."""
-    bk = D.hazed(inks, inks.ramp("bark"), t)
+    bk = _dim(inks, D.hazed(inks, inks.ramp("bark"), t))
     if ground is not None:
         ground_shadow(dr, x, y + 2, h * 0.95, ground, lit, h=max(4, h * 0.06))
     if kind == "mango":

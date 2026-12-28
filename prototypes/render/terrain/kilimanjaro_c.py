@@ -143,7 +143,13 @@ def _belt(a, b, style, W, H):
     reg = A[y0:y1].astype(np.float32)
     sat = reg.max(-1) - reg.min(-1)
     lum = reg @ np.array([0.299, 0.587, 0.114], np.float32)
-    C = np.any(A[y0:y1] != B[y0:y1], axis=-1) & (sat < 44) & (lum > 130)
+    diff = np.any(A[y0:y1] != B[y0:y1], axis=-1)
+    if style is NIGHT:                   # moonlit clouds are blue-grey: near the light..shade segment of the cloud inks
+        d = light - shade
+        t = np.clip(((reg - shade) * d).sum(-1) / max(1.0, (d * d).sum()), -0.4, 1.4)
+        C = diff & (np.linalg.norm(reg - (shade + t[..., None] * d), axis=-1) < 30) & (t > -0.1)
+    else:
+        C = diff & (sat < 44) & (lum > 130)
     cols = np.where(C.any(0))[0]
     if len(cols) < 50:
         return a, b
