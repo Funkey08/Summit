@@ -478,8 +478,14 @@ class Scene:
         for rx in (bx - 26, bx - 22, bx - 17, bx - 12, bx + 9, bx + 13, bx + 18):    # aerial roots in bundles
             top = 116 + int(rr2.random() * 6)
             bot = base - 1 if rr2.random() < 0.5 else top + 18 + int(rr2.random() * 22)
-            rect(fg, rx, top, rx + 2, bot, T1)
-            put(fg, rx, top + 3 + int(rr2.random() * 8), T0)
+            kink = top + 6 + int(rr2.random() * 10)
+            dxk = -1 if rr2.random() < 0.5 else 1
+            rect(fg, rx, top, rx + 2, min(kink, bot), T1)
+            if bot > kink:
+                rect(fg, rx + dxk, kink, rx + dxk + 2, bot if bot == base - 1 else bot - 3, T1)
+                if bot != base - 1:
+                    rect(fg, rx + dxk, bot - 3, rx + dxk + 1, bot, T1)      # tapering tip
+            put(fg, rx, top + 3 + int(rr2.random() * 4), T0)
             if bot == base - 1:
                 rect(fg, rx - 1, base - 2, rx + 3, base, T1)
         for (cx, cy, rx_, ry) in ((302, 92, 24, 14), (276, 104, 16, 10), (316, 112, 14, 14), (292, 116, 22, 8),
@@ -607,6 +613,16 @@ class Scene:
         for wx in range(dx + 3, dx + 15, 3):
             put(img, wx, dy - 1, F[2] if not night else P('win'))
         rect(img, dx + 18, dy + 1, dx + 24, dy + 2, P('crest'))
+        # a container barge entering at the left edge (lighter-type, with its derrick)
+        bx0, by = -6, 176
+        rect(img, bx0, by, bx0 + 34, by + 3, P('steel', 2))
+        rect(img, bx0, by + 2, bx0 + 34, by + 3, P('hull', 1))
+        for k, c in enumerate((P('red'), P('glass', 3), P('red'), P('green'), P('glass', 2))):
+            rect(img, bx0 + 2 + k * 5, by - 3, bx0 + 6 + k * 5, by, c)
+        rect(img, bx0 + 27, by - 9, bx0 + 29, by, P('warm', 1) if not night else P('steel', 1))   # derrick
+        for i in range(8):
+            put(img, bx0 + 28 - i, by - 9 + i // 2, P('warm', 1) if not night else P('steel', 1))
+        rect(img, bx0 + 34, by + 2, bx0 + 40, by + 3, P('crest'))
         # a sampan / tug
         sx, sy = 150, 159
         rect(img, sx, sy, sx + 12, sy + 2, P('hull', 0))
