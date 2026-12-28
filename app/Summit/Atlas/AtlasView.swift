@@ -456,14 +456,17 @@ struct RoutePanel: View {
                             .lineLimit(1)
                     }
                     .padding(.top, 2)
-                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
-                        GridRow {
-                            rowLabel("Summit"); rowValue(f.summit)
-                            rowLabel("Set off"); rowValue(f.setOff)
+                    // Two columns of figures: the second starts on Begin's leading edge, so the
+                    // details span the card's whole width above the task line (no empty right third).
+                    HStack(alignment: .top, spacing: 0) {
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Summit"); rowValue(f.summit) }
+                            GridRow { rowLabel("Climb"); rowValue(f.gain) }
                         }
-                        GridRow {
-                            rowLabel("Climb"); rowValue(f.gain)
-                            rowLabel("Top"); rowValue(f.top)
+                        .frame(width: Self.detailsSplit, alignment: .leading)
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Set off"); rowValue(f.setOff) }
+                            GridRow { rowLabel("Top"); rowValue(f.top) }
                         }
                     }
                     .padding(.top, 10)
@@ -547,6 +550,10 @@ struct RoutePanel: View {
     /// The card's small grey details (meta line and row labels): darker than `Palette.muted`
     /// so 12 pt text keeps >= 4.5:1 on the panel after anti-aliasing (muted measured ~3.7-4.0:1).
     private static let detailInk = Color(hex: 0x4E525A)
+
+    /// Where the details' second column starts: Begin's leading edge (400 pt column - 150 pt
+    /// Begin - 10 pt gap = the task field's width + the gap).
+    private static let detailsSplit: CGFloat = 250
 
     private func rowLabel(_ s: String) -> some View {
         Text(s).font(Typo.body(12.5)).foregroundStyle(Self.detailInk)
