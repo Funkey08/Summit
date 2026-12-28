@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from poster import Svg, path, smooth_path, stars, cloud_mass, rasterise, APP, WALL, OUT
+from galib import glow  # stepped crisp halo rings (soft radial glows are banned)
 
 PAL = {
     "noon": dict(
@@ -43,8 +44,8 @@ PAL = {
         river=[(0, "#6a74b8"), (1, "#3a4488")], river_hi="#c8ccf0", salt="#3a3c66", bar="#30325a", shrub="#16183a",
         dzong="#2c2a50", dzong_sh="#201e40", dzong_lit="#44426e", wall="#7a7ea8", wall_sh="#4e5280", win="#ffc860", band="#3a2440",
         parapet="#1a1830", door="#2a1a30", road="#30325a", car="#5a5e8c", car_sh="#3a3e6c", truck="#24305a",
-        yak="#0e0e20", yak_hi="#1e1e36", yak_w="#4a4e78", person="#0e0e20", chuba="#241830",
-        flags=["#2a3a6a", "#6a6e98", "#4a2a50", "#2a4a50", "#5a5430"], pole="#0e0e20", mani="#7a7ea8",
+        yak="#0e0e20", yak_hi="#4a4e7e", yak_w="#4a4e78", person="#0e0e20", chuba="#241830",
+        flags=["#2a3a6a", "#6a6e98", "#2a3a6a", "#6a6e98", "#2a3a6a"], pole="#0e0e20", mani="#7a7ea8",
         cloud="#8a92c8", cloud_sh="#5a62a0", lamp="#ffcf6a", moon=(700, 120), light="left", smoke="#5a5e8a"),
     "dawn": dict(
         sky=[(0, "#26307e"), (0.45, "#6e5aa4"), (0.8, "#e89c88"), (1, "#f6cc98")],
@@ -107,7 +108,8 @@ def build(mode, W, H):
         stars(s, random.Random(17), 220, 420,
               avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest_y(x) - 8)
         mc(s, "stars")
-        s.circle(mx, my, 110, s.rgrad([(0, "#cfc9f0", 0.3), (1, "#cfc9f0", 0)], mx, my, 110))
+        for rr, a in ((92, 0.07), (66, 0.09)):  # crisp stepped rings, no soft glow
+            s.circle(mx, my, rr, "#cfc9f0", f'fill-opacity="{a}"')
         s.circle(mx, my, 36, "#fbf3d6")
 
     if not c.get("moon"):  # bar-headed geese flying a loose V over the plateau (right of the summit, outside the title)
@@ -356,7 +358,7 @@ def build(mode, W, H):
             wy = yb - h * 0.66
             lit = c.get("moon") and gh.random() < 0.7
             if lit:
-                s.circle(wx + 2.5, wy + 2.5, 7, s.rgrad([(0, c["win"], 0.35), (1, c["win"], 0)], wx + 2.5, wy + 2.5, 7))
+                glow(s, wx + 2.5, wy + 2.5, 7, c["win"], a0=0.25, steps=1)
             s.p(path([(wx - 1, wy - 0.5), (wx + 6, wy - 0.5), (wx + 5, wy + 5.5), (wx, wy + 5.5)]),
                 c["win"] if (lit or not c.get("moon")) else c["parapet"])
         if w > 26:
@@ -409,7 +411,7 @@ def build(mode, W, H):
     if c.get("moon"):  # night: lamps by the yard gates and the tent door glow (STYLE 13: lamps where people live)
         mo(s, "village-lamps", "lights")
         for (lx, ly) in [(95, 694), (392, 736), (688, 720), (1336, 742)]:  # beside doors
-            s.circle(lx, ly, 12, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], lx, ly, 12))
+            glow(s, lx, ly, 12, c["lamp"], a0=0.3, steps=1)
             s.circle(lx, ly, 2.6, c["lamp"])
         mc(s, "village-lamps")
     # a whitewashed chorten beside the village (maroon spire tip)
@@ -518,6 +520,53 @@ def build(mode, W, H):
             s.p(path([(x + 4 + lean * 0.5, yb - sh * 0.55), (x + sw - 4 + lean * 0.5, yb - sh * 0.55),
                       (x + sw - 4 + lean * 0.5, yb - sh * 0.55 + 2.6), (x + 4 + lean * 0.5, yb - sh * 0.55 + 2.6)]), c["band"])
             x += sw + gm.uniform(4, 10)
+        # seat it: a shaded end face, a cast shadow on the gravel, field stones and tussocks over its foot
+        s.p(path([(x0 + w - 18, y0 - 32), (x0 + w - 8, y0 - 40), (x0 + w + 10, y0 - 22), (x0 + w + 12, y0 + 4), (x0 + w, y0 + 2),
+                  (x0 + w, y0 - 20)]), mix(front, "#000000", 0.28))
+        s.p(path([(x0 - 6, y0 + 2), (x0 + w + 12, y0 + 4), (x0 + w + 40, y0 + 12), (x0 + 10, y0 + 12)]), mix(c["plain2"], "#000000", 0.25))
+        for k in range(0):  # foot stones dropped (specks)
+            bx = x0 + 10 + k * w / 7 + gm.uniform(-6, 6)
+            r = gm.uniform(5, 8)
+            s.p(path([(bx - r * 1.3, y0 + 6), (bx - r, y0 - r * 0.6), (bx + r * 0.6, y0 - r * 0.8), (bx + r * 1.3, y0 + 6)]), front)
+        for (tx, ty, r) in [(x0 + 60, y0 + 14, 14), (x0 + 210, y0 + 16, 16), (x0 + w + 30, y0 + 10, 12)]:
+            s.p(path([(tx - r, ty), (tx - r * 0.6, ty - r * 0.9), (tx - r * 0.1, ty - r * 0.4), (tx + r * 0.2, ty - r * 1.1),
+                      (tx + r * 0.5, ty - r * 0.4), (tx + r * 0.9, ty - r * 0.8), (tx + r, ty)]), c["grass"])
+        # a prayer-flag string from a pole at the wall's end down to its far top (marked: flags move)
+        pxp, pyp = x0 + w + 22, y0 + 6
+        s.rect(pxp - 1.6, pyp - 120, 3.2, 120, c["pole"])
+        mo(s, "mani-flags", "flags")
+        ax_, ay_, bx_, by_ = pxp, pyp - 116, x0 + 30, y0 - 46
+        n = 10
+        for k in range(n):
+            t = (k + 0.5) / n
+            fx = ax_ + (bx_ - ax_) * t
+            fy = ay_ + (by_ - ay_) * t + 10 * math.sin(math.pi * t)
+            s.rect(fx - 6, fy, 12, 14, c["flags"][k % 5])
+        s.p(f"M{ax_},{ay_} Q{(ax_ + bx_) / 2},{(ay_ + by_) / 2 + 20} {bx_},{by_}", "none", f'stroke="{c["pole"]}" stroke-width="1.4"')
+        mc(s, "mani-flags")
+        # a pilgrim walking the kora around the wall, prayer wheel in hand
+        qx, qy = x0 + w + 64, y0 + 16
+        s.p(smooth_path([(qx - 7, qy - 2), (qx - 8, qy - 22), (qx, qy - 29), (qx + 7, qy - 22), (qx + 7, qy - 2)]), c["chuba"])
+        s.rect(qx - 5, qy - 3, 4, 5, c["person"])
+        s.rect(qx + 1, qy - 3, 4, 5, c["person"])
+        s.circle(qx, qy - 33, 4.6, c["person"])
+        s.rect(qx + 7, qy - 24, 7, 2, c["person"])
+        s.rect(qx + 12, qy - 30, 6, 8, c["band"])
+    if c.get("moon"):  # night foreground: a herders' fire by the wall, seated figures, crisp glow rings (no blur)
+        fx, fy = 470, 1000
+        mo(s, "fire", "lights")
+        for rr, a in ((56, 0.12), (28, 0.2)):
+            s.p(f"M{fx - rr * 1.6},{fy} A{rr * 1.6},{rr * 0.55} 0 0 1 {fx + rr * 1.6},{fy} A{rr * 1.6},{rr * 0.3} 0 0 1 {fx - rr * 1.6},{fy} Z",
+                c["lamp"], f'fill-opacity="{a}"')
+        s.p(path([(fx - 12, fy), (fx - 7, fy - 16), (fx - 2, fy - 9), (fx + 2, fy - 24), (fx + 6, fy - 10), (fx + 10, fy - 15), (fx + 12, fy)]),
+            "#f09a3a")
+        s.p(path([(fx - 6, fy), (fx - 2, fy - 10), (fx + 2, fy - 4), (fx + 5, fy - 11), (fx + 7, fy)]), "#ffe08a")
+        mc(s, "fire")
+        s.p(path([(fx - 16, fy + 1), (fx + 16, fy - 3), (fx + 16, fy + 1), (fx - 16, fy + 4)]), c["person"])
+        for (sx, face) in [(fx - 40, 1), (fx + 38, -1)]:  # two herders sitting, lit on the fire side
+            s.p(smooth_path([(sx - 10, fy + 2), (sx - 9, fy - 14), (sx, fy - 22), (sx + 9, fy - 14), (sx + 10, fy + 2)]), c["person"])
+            s.p(path([(sx + 3 * face, fy - 18), (sx + 9 * face, fy - 12), (sx + 10 * face, fy + 2), (sx + 4 * face, fy + 2)]), "#b8642e")
+            s.circle(sx, fy - 26, 4.6, c["person"])
     return s.text()
 
 
