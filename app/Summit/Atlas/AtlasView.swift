@@ -699,9 +699,13 @@ struct AtlasSlip: View {
                     .minimumScaleFactor(0.85)
                     .padding(.top, 2)
                 perforation.padding(.vertical, 10)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Set off").kickerStyle(Palette.muted, size: 9.5).padding(.leading, 6)
                     LookControls(mountain: m, look: $model.look, only: .setOff, printed: true)
-                    LookControls(mountain: m, look: $model.look, only: .season, printed: true)
+                    if SeasonRule.applies(to: m) {
+                        Text("Season").kickerStyle(Palette.muted, size: 9.5).padding(.leading, 6).padding(.top, 6)
+                        LookControls(mountain: m, look: $model.look, only: .season, printed: true)
+                    }
                 }
                 .padding(.leading, -6)
                 if fits {
