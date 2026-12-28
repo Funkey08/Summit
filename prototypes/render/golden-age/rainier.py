@@ -511,7 +511,8 @@ def near_bank(s, c, KI, mode, W, H):
         kr.huckleberry(s, x, bank_y(x) + 14, w, w * 0.45, KI["huck"], int(x) + 3, lt)
     kr.plants_drift(s, "lily", 300, bank_y(300) + 22, 100, 24, lambda y: 26 + (y - 800) * 0.2, KI["lily"], 7, n=9)
     # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
-    walk = [(560, 908), (470, 893), (380, 875), (290, 862), (210, 880), (140, 930), (95, 1040)]
+    walk = [(560, 908), (470, 893), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
+            (118, 985), (98, 1040)]
     # c3 (the boardwalk ended abruptly mid-meadow): past its far end the trail runs on as a worn dirt path along
     # the shore, narrowing away and fading out behind the deer
     kp.path_strip(s, [(660, 912), (610, 909), (555, 906)], 4, 9, kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
