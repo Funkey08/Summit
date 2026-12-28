@@ -184,6 +184,7 @@ def build(mode, W, H):
     mx, my = 1452, 622
     s.p(smooth_path([(mx - 60, my + 10), (mx - 20, my - 2), (mx + 40, my - 2), (mx + 70, my + 12), (mx, my + 18)]),
         P.ink("rock", 2))
+    s.p(g.path([(mx - 44, my), (mx + 44, my), (mx + 56, my + 7), (mx - 50, my + 8)]), P.ink("rock", 0))  # c5: ledge
     s.rect(mx - 32, my - 28, 64, 28, P.ink("stone", 0) if not night else P.ink("wall", 2))
     s.rect(mx + (10 if lt < 0 else -32), my - 28, 22, 28, P.ink("stone", 1) if not night else P.ink("wall", 3))
     s.rect(mx - 34, my - 32, 68, 5, P.ink("slate", 2))
@@ -220,7 +221,8 @@ def build(mode, W, H):
 
     # ---- the near scree crest (3,479 m): dark broken volcanic rock, flat angular slabs, old snow, a cairn
     def crest(x):   # c5: raised (the belt's flat body showed under it; a bigger foreground frames the domes)
-        return 712 + 0.012 * x + 20 * math.sin(x / 210.0 + 0.4) + 5 * math.sin(x / 47.0)
+        return (712 + 0.012 * x + 20 * math.sin(x / 210.0 + 0.4) + 5 * math.sin(x / 47.0)
+                - 44 * min(1.0, max(0.0, (x - 950) / 500.0)))   # c5: right end raised over the belt body
     cr = [(x, crest(x)) for x in range(-10, 1620, 6)]
     s.p(g.path(cr + [(1620, 1030), (-10, 1030)]), P.ink("stone", 2))
     s.p(g.path([(x, y + 96 + 14 * math.sin(x / 90.0)) for x, y in cr] + [(1620, 1030), (-10, 1030)]),
