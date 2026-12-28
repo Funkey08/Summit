@@ -443,12 +443,12 @@ def extras(style, mo):
         on_bank = (np.abs(ab.astype(np.int16) - bank_c0[None, None, :]).sum(axis=2) <= 6)
         on_bank[: int(0.94 * H)] = False
         nrng = np.random.default_rng(31)
-        g = (nrng.random((5, 16)) * 255).astype(np.uint8)
+        g = (nrng.random((7, 30)) * 255).astype(np.uint8)
         nz = np.asarray(_I2.fromarray(g, "L").resize((W, int(0.07 * H) + 1), _I2.BICUBIC)).astype(np.float32) / 255
         nzf = np.zeros((H, W), np.float32)
         nzf[H - nz.shape[0]:] = nz[: H - (H - nz.shape[0])]
         lt = P.mix(tuple(style["bank"]), R["meadow_alpine"][1], 0.16 if not is_night else 0.1)
-        ab[on_bank & (nzf > 0.6)] = lt
+        ab[on_bank & (nzf > 0.64)] = lt
         img = _I2.fromarray(ab)
         # the near bank articulated (Cardinaux's dark framing foreground: detail in the edge silhouette): 16
         # tussocks and stones standing on the bank's top edge in the bank's own ink (silhouette only), a few with
