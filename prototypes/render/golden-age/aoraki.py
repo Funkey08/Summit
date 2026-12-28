@@ -183,6 +183,31 @@ def build(mode, W, H):
         s.p(smooth_path(pts_, close=False) + f" L{pts_[-1][0]},{WATER + 2} L{pts_[0][0]},{WATER + 2} Z", c["hill2"])
     # (c4 tried: two shade spurs on the right foothill from mid-slope; read as dark fingers pointing up, removed)
     s.add("</g>")
+    # G-s1 c4 (sparsest of the set): the bush on the right foothill's crest as groups of rounded crowns standing
+    # on the skyline against the Divide's rock, a lit cap on each (light from the right); the left hill stays calm
+    hl = dict(noon="#4e8068", dawn="#4a4466", night="#3e4488")[mode]
+    cg_ = random.Random(61)
+
+    def fh_y(x):
+        for (xa, ya), (xb, yb_) in zip(fh, fh[1:]):
+            if xa <= x <= xb:
+                return ya + (yb_ - ya) * (x - xa) / max(1e-6, xb - xa)
+        return fh[-1][1]
+    x = 900.0
+    while x < 1600:
+        for k in range(cg_.randint(3, 6)):
+            xx = x + k * cg_.uniform(14, 20)
+            r = cg_.uniform(9, 14)
+            cy_ = fh_y(xx) + r * 0.2
+            pts_ = []
+            for j in range(9):
+                a = math.pi + math.pi * j / 8
+                rr = r * cg_.uniform(0.85, 1.08)
+                pts_.append((xx + rr * math.cos(a) * 1.1, cy_ + rr * math.sin(a)))
+            pts_ += [(xx + r * 1.1, cy_ + r * 0.9), (xx - r * 1.1, cy_ + r * 0.9)]
+            s.p(path(pts_), c["hill"])
+            s.p(path([p for p in pts_[:9] if p[0] > xx - r * 0.1] + [(xx + r * 1.05, cy_ - r * 0.1), (xx + r * 0.15, cy_ - r * 0.2)]), hl)
+        x += cg_.uniform(150, 230)
     # (no mist lens: at this size a thin white wisp in the V read as a floating disc)
 
     # ---- the far-shore forest wall (layer 3, rising to the right): rounded podocarp canopy, emergent kahikatea
