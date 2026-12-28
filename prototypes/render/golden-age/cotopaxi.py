@@ -502,7 +502,7 @@ def build(mode, W, H):
     if c["moon"]:
         mx, my = c["moon"]
         mo(s, "stars")
-        stars(s, random.Random(31), 260, 600, avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest(x) - 6
+        stars(s, random.Random(31), 140, 520, avoid=lambda x, y: math.hypot(x - mx, y - my) < 80 or y > crest(x) - 6
               or (g.in_title(x, y, W, H) and int(x * 7 + y * 13) % 5 < 3))
         mc(s)
         g.moon(s, P, mx, my, r=40, crescent=False)
