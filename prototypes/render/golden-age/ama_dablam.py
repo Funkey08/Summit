@@ -52,7 +52,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1325, 138)  # eve c4: app (1060, 110), out of the title sky (right of x 640 with its halo)
         stars(s, random.Random(15), 300, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
     lt = c["light"]
     base = 760
@@ -219,7 +219,7 @@ def build(mode, W, H):
         s.rect(wx, gy - 64, 24, 30, c["win"] or c["trim"])
         s.rect(wx - 4, gy - 68, 32, 4, c["trim"])
     if c["win"]:
-        s.circle(gx + 150, gy - 50, 140, s.rgrad([(0, c["win"], 0.18), (1, c["win"], 0)], gx + 150, gy - 50, 140))
+        __import__("galib").glow(s, gx + 150, gy - 50, 140, c["win"], 0.18)
 
     # a Himalayan fir framing the left edge (they grow at the meadow's edges, never on the open grass)
     fx, fy = 70, 900

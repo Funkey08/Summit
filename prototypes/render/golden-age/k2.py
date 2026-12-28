@@ -51,7 +51,7 @@ def build(mode, W, H):
     if mode == "night":
         moon = (1290, 120)
         stars(s, random.Random(21), 260, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- far: Gasherbrum light, low snowy summits peeping in the gap right of the pyramid
@@ -286,7 +286,7 @@ def build(mode, W, H):
         s.p(path([(x - w * 0.55, y + 1), (x + w * 0.55, y + 1), (x + w * 0.45, y + 4), (x - w * 0.45, y + 4)]), c["rub"][2])
 
     if c["win"]:
-        s.circle(380, 900, 220, s.rgrad([(0, c["win"], 0.16), (0.5, c["win"], 0.05), (1, c["win"], 0)], 380, 900, 220))
+        __import__("galib").glow(s, 380, 900, 220, c["win"], 0.16)
     # windbreak wall
     for k in range(12):
         x = 196 + k * 13

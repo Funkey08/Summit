@@ -54,7 +54,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         stars(s, random.Random(43), 300, 460, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
 
     # ---- the cone: chocolate lava, the shaded north-east face, radial lava ribs and winter snow ribbons
@@ -166,7 +166,7 @@ def build(mode, W, H):
     if c["lamp"]:
         # one light at the Altavista refuge (3270 m) on the north-east flank, nothing more (notes fault 6)
         ax, ay = 1112, 352
-        s.circle(ax, ay, 12, s.rgrad([(0, c["lamp"], 0.45), (1, c["lamp"], 0)], ax, ay, 12))
+        __import__("galib").glow(s, ax, ay, 12, c["lamp"], 0.45)
         s.rect(ax - 2, ay - 2, 4, 3, c["lamp"])
     s.add("</g>")
 
@@ -213,7 +213,7 @@ def build(mode, W, H):
     s.p(path([(hx - 4, hy - 12), (hx + 6, hy - 18), (hx + 78, hy - 18), (hx + 88, hy - 12)]), c["roof"])
     if c["lamp"]:
         for wx in (hx + 12, hx + 34, hx + 58):
-            s.circle(wx + 3, hy - 6, 10, s.rgrad([(0, c["lamp"], 0.4), (1, c["lamp"], 0)], wx + 3, hy - 6, 10))
+            __import__("galib").glow(s, wx + 3, hy - 6, 10, c["lamp"], 0.4)
             s.rect(wx, hy - 8, 6, 4, c["lamp"])
 
     rg = random.Random(19)

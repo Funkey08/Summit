@@ -265,17 +265,21 @@ def glow(svg, x, y, R, colour, a0=0.3, steps=3):
     """A light's glow as STEPPED crisp rings (STYLE.md 3: no blur, no soft radial glows in scenery): `steps`
     concentric flat discs out to radius R, each adding a little alpha, so the light falls off in hard-edged steps
     like a printed halo. Replaces a radial-gradient circle glow (svg.rgrad stops a0 -> 0)."""
-    per = a0 / steps
-    for i in range(steps):
-        rr = R * (1 - i / steps) * (0.92 if i == 0 else 1.0)
-        svg.circle(x, y, max(rr, 1.0), colour, f'fill-opacity="{per:.3f}"')
+    # c3: even stepped rings read as soft blurred halos to image-only auditors (148-fault audit, most nights).
+    # A light is now printed as ONE crisp flat disc: small lights (windows, lamps, tents, headlamps; R < 80) get a
+    # tight disc (<= 2.2x a lamp, never wider than 9 design units); big ones (R >= 80) draw nothing (see below).
+    # `steps` is kept for the API and ignored.
+    if R < 80:
+        svg.circle(x, y, min(R * 0.34, 9.0), colour, f'fill-opacity="{min(0.55, a0 * 1.4):.3f}"')
+    # R >= 80 (moon halos, town/camp floodlight pools): nothing. A flat translucent disc that big reads as a pasted
+    # circle on the ground (K2 camp, c3); the moon draws its own tight halo in `moon()`.
 
 
 def moon(svg, P, x, y, r=34, crescent=True, halo=True):
     """The night moon: a flat disc (or a crescent drawn as one shape, lit side toward -x) with one faint halo of
     stepped crisp rings (`glow`; the user banned soft glows, so no radial gradient)."""
-    if halo:
-        glow(svg, x, y, r * 2.6, P["moon"], 0.21, steps=3)
+    if halo:   # c3: one tight crisp halo disc (no rings, no soft glow)
+        svg.circle(x, y, r * 1.32, P["moon"], 'fill-opacity="0.13"')
     if crescent:
         # outer arc on the lit side, inner arc of a larger radius back: one crescent path, no painted bite
         a = math.radians(62)
@@ -784,6 +788,11 @@ def building(svg, P, culture, x, y, w, h=None, seed=0, **over):
     kw = dict(CULTURES[culture])
     kw.update(over)
     h = h or w * (0.62 if kw.get("roof") != "flat" else 0.7)
+    if seed and "pitch" not in over:   # c3: seeded per-house variation (never identical stamped chalets)
+        v = random.Random(seed * 7919 + 17)
+        w, h = w * v.uniform(0.9, 1.1), h * v.uniform(0.88, 1.12)
+        if "pitch" in kw:
+            kw["pitch"] = kw["pitch"] * v.uniform(0.88, 1.12)
     return house(svg, P, x, y, w, h, seed=seed, **kw)
 
 
@@ -1014,7 +1023,12 @@ def quadruped(svg, P, x, y, s, ink, kind="yak", facing=1, lit=None):
         "horse": [(-1.0, -0.6), (-0.9, -1.0), (0.5, -1.0), (0.75, -1.5), (1.05, -1.4), (0.85, -1.05), (0.7, -0.7),
                   (0.65, 0), (0.52, 0), (0.48, -0.5), (-0.6, -0.5), (-0.65, 0), (-0.78, 0), (-0.95, -0.5)],
     }
-    pts = [(x + f * a * s, y + b * s) for a, b in shapes.get(kind, shapes["cow"])]
+    # c3: no two animals stamped alike (audit: identical yaks/cows): seeded by position, each body gets its own
+    # length/height and some lower their head to graze.
+    v = random.Random(int(x * 13.7) * 7919 + int(y * 7.3) + len(kind))
+    kx, ky, graze = v.uniform(0.88, 1.14), v.uniform(0.9, 1.1), v.random() < 0.45
+    pts = [(x + f * a * s * kx, y + b * s * ky + (0.55 * s * max(0.0, a - 0.55) / 0.6 if graze and a > 0.55 else 0))
+           for a, b in shapes.get(kind, shapes["cow"])]
     svg.p(path(pts), ink)
     if lit:
         svg.p(path([(x - f * 0.85 * s, y - 0.9 * s), (x + f * 0.4 * s, y - 0.98 * s), (x + f * 0.4 * s, y - 0.82 * s),
@@ -1255,3 +1269,160 @@ def render_set(build, peak, hours=("noon", "night"), wall_mode=None, frame=None,
         done.append(dst)
         print(f"{dst}  {time.time() - t:.1f}s")
     return done
+
+
+# ======================================================================== c3 library helpers (audit-c2 patterns)
+def _unequal(g, total, n, lo=0.45, hi=2.3):
+    """n widths summing to `total`, no two neighbours within 20 % of each other (never equal parallel strips)."""
+    ws = []
+    for i in range(n):
+        for _ in range(12):
+            w = g.uniform(lo, hi)
+            if not ws or not (0.8 < w / ws[-1] < 1.25):
+                break
+        ws.append(w)
+    k = total / sum(ws)
+    return [w * k for w in ws]
+
+
+def cliff_face(svg, top, x0, x1, foot, lit, shade, seed, light=-1, deep=None, n=None, dip=0.16, beds=2,
+               notch=18, step=6):
+    """A rock wall / crag / pillar group cut into a FEW big facets of UNEQUAL width (STYLE.md 10 rock): facet
+    boundaries lean diagonally (never vertical rules), shade facets alternate irregularly, each facet's top is
+    broken (a notch step below the skyline), and diagonal bedding ledges (`dip` rise per unit x, all beds of one
+    face share it) cross 1-`beds` facets each. `top(x)` = skyline, `foot` = y or callable (hidden by the next
+    nearer layer). Returns the outline polygon. Replaces combs of equal parallel strips ("organ pipes")."""
+    g = random.Random(seed)
+    ft = foot if callable(foot) else (lambda x, _f=foot: _f)
+    deep = deep or mix(shade, "#000000", 0.22)
+    span = x1 - x0
+    n = n or max(3, min(7, int(span / 150) + 2))
+    xs = [x0]
+    for w in _unequal(g, span, n):
+        xs.append(xs[-1] + w)
+    outline = [(x, top(x)) for x in _frange(x0, x1, step)] + [(x1, top(x1)), (x1, ft(x1))] + \
+              [(x, ft(x)) for x in _frange(x1, x0, -step)] + [(x0, ft(x0))]
+    svg.p(path(outline), lit)
+    cid = svg.clip(path(outline))
+    svg.add(f'<g clip-path="url(#{cid})">')
+    # boundaries: diagonal, each its own lean, leaning away from the light more often than not
+    base_lean = g.uniform(0.08, 0.2) * (-light)
+    leans = [base_lean + g.uniform(-0.07, 0.07) for _ in xs]   # one shared lean per wall: facets never cross
+    shaded = []
+    for i in range(n):
+        if i == 0:
+            s_ = g.random() < 0.5
+        else:
+            s_ = (not shaded[-1]) if g.random() < 0.72 else shaded[-1]
+        shaded.append(s_)
+    for i in range(n):
+        if not shaded[i]:
+            continue
+        a, b = xs[i], xs[i + 1]
+        la, lb = leans[i], leans[i + 1]
+        h = max(ft(a) - top(a), ft(b) - top(b), 40)
+        nd = g.uniform(0.25, 1.0) * notch
+        # broken top: the facet begins a stepped notch under the skyline on the lit side
+        tp = [(a, top(a) + nd), (a + (b - a) * g.uniform(0.2, 0.45), top(a + (b - a) * 0.3) + nd * 0.35)]
+        tp += [(x, top(x)) for x in _frange(a + (b - a) * 0.5, b, step)] + [(b, top(b))]
+        bot = [(b + lb * h, ft(b) + 4), (a + la * h, ft(a) + 4)]
+        svg.p(path(tp + bot), shade)
+    # bedding ledges: diagonal, uneven depth, length 1-`beds` facets, tapering at both ends, deep ink
+    for k in range(g.randint(2, 4)):
+        i = g.randrange(n)
+        j = min(n, i + g.randint(1, beds))
+        a, b = xs[i] + g.uniform(0, 20), xs[j] - g.uniform(0, 20)
+        if b - a < 40:
+            continue
+        d0 = g.uniform(0.18, 0.75) * max(30, ft((a + b) / 2) - top((a + b) / 2))
+        th = g.uniform(GRAIN_D, GRAIN_D * 1.7)
+        up = [(x, top(a) + d0 + dip * (x - a) * -light) for x in _frange(a, b, 8)] + [(b, top(a) + d0 + dip * (b - a) * -light)]
+        lo = [(x, y + th * math.sin(math.pi * (x - a) / (b - a)) ** 0.5) for x, y in up[::-1]]
+        svg.p(path(up + lo), deep)
+    svg.add("</g>")
+    return outline
+
+
+def _frange(a, b, st):
+    out, x = [], a
+    if st > 0:
+        while x < b:
+            out.append(x)
+            x += st
+    else:
+        while x > b:
+            out.append(x)
+            x += st
+    return out
+
+
+def snow_edge(svg, top, x0, x1, depth, ink, seed, lobe=(70, 160), amp=(0.10, 0.22), step=4, maxamp=26):
+    """A CALM snow mantle (STYLE.md 10 snow): lower edge made of broad cosine lobes ((1-cos)/2, smooth joins, depth
+    <= 0.22 of the lobe width and <= `maxamp`), never pointed teeth, icicles or drips. `top(x)` skyline,
+    `depth(x)` mantle depth. Returns the polygon (use as a clip for snow shading)."""
+    g = random.Random(seed)
+    lobes, x = [], float(x0) - g.uniform(0, 40)
+    while x < x1:
+        w = g.uniform(*lobe)
+        lobes.append((x, w, min(maxamp, w * g.uniform(*amp))))
+        x += w
+    def edge(xx):
+        for a, w, am in lobes:
+            if a <= xx < a + w:
+                return top(xx) + depth(xx) + am * (1 - math.cos(2 * math.pi * (xx - a) / w)) / 2
+        return top(xx) + depth(xx)
+    xs = _frange(x0, x1, step) + [x1]
+    poly = [(xx, top(xx) - 1) for xx in xs] + [(xx, edge(xx)) for xx in xs[::-1]]
+    svg.p(path(poly), ink)   # sampled every `step`: already smooth; Catmull-Rom would overshoot at the ends
+    return poly
+
+
+def moon_glitter(svg, P, cx, wy, y1, seed, n=16, spread=60, name="moon-glints", colour=None):
+    """Moonlight on water as SPARSE THIN GLINTS (STYLE.md 9): `n` short flat dashes scattered in a narrow cone under
+    the moon (`spread` = half width at the near edge), thin (accent height), shorter and fewer far, many gaps; no
+    column body, no tapering shape, no ladder of bars. Marked as glints (they twinkle)."""
+    g = random.Random(seed)
+    col = colour or P.get("glint", P["moon"])
+    with mark(svg, name, "glints"):
+        for _ in range(n):
+            t = g.random() ** 0.8
+            y = wy + 4 + (y1 - wy - 8) * t
+            hw = 8 + spread * t
+            x = cx + g.uniform(-1, 1) * hw * (0.4 + 0.6 * g.random())
+            ln = max(GRAIN_D, (6 + 26 * t) * g.uniform(0.5, 1.2))
+            th = ACCENT_D * (0.8 + 0.4 * t)
+            svg.p(f"M{x - ln / 2:.1f},{y:.1f} L{x + ln / 2:.1f},{y:.1f} L{x + ln / 2 - 1.5:.1f},{y + th:.1f} "
+                  f"L{x - ln / 2 + 1.5:.1f},{y + th:.1f} Z", col, f'fill-opacity="{0.5 + 0.45 * g.random():.2f}"')
+
+
+def vary(seed, size=(0.85, 1.15), lean=(-0.14, 0.14), lobes=(3, 6)):
+    """Seeded variation for any kit item (STYLE.md 12: no stamps): {'k': size factor, 'lean': x shear per unit
+    height, 'lobes': count, 'g': the rng}. Use one seed per item (index + scene seed)."""
+    g = random.Random(seed * 2654435761 % 4294967296)
+    return {"k": g.uniform(*size), "lean": g.uniform(*lean), "lobes": g.randint(*lobes), "g": g}
+
+
+def tussock(svg, x, y, h, lit, shade, seed, light=-1, culture=None):
+    """A grass tussock that is never a stamp: a low shade mound plus 3-6 blade lobes of unequal height, width and
+    angle, the whole clump leaning by its own seed; lit blades on the sun side. `culture` picks the grass habit:
+    'puna' (ichu: tall thin fan), 'alpine' (low round), 'tropic' (broad leaves), 'heath' (dense low hummock)."""
+    v = vary(seed)
+    g, h = v["g"], h * v["k"]
+    habit = {"puna": (1.25, 0.16, 0.55), "alpine": (0.75, 0.24, 0.35), "tropic": (1.0, 0.32, 0.45),
+             "heath": (0.6, 0.3, 0.25)}.get(culture, (1.0, 0.22, 0.45))
+    hk, wk, fan = habit
+    h *= hk
+    base_w = h * g.uniform(0.7, 1.05)
+    svg.p(smooth_path([(x - base_w / 2, y + 1), (x - base_w * 0.35, y - h * 0.22), (x + base_w * 0.3, y - h * 0.26),
+                       (x + base_w / 2, y + 1)]), shade)
+    n = v["lobes"]
+    for i in range(n):
+        u = (i + g.uniform(0.2, 0.8)) / n - 0.5
+        ang = u * 2 * fan + v["lean"] + g.uniform(-0.08, 0.08)
+        bh = h * g.uniform(0.55, 1.0) * (1 - abs(u) * 0.5)
+        bw = max(GRAIN_D * 0.9, h * wk * g.uniform(0.7, 1.2))
+        bx = x + u * base_w * 0.7
+        tx, ty = bx + math.sin(ang) * bh, y - math.cos(ang) * bh
+        ink = lit if (u * -light) > -0.05 and g.random() < 0.8 else shade
+        svg.p(path([(bx - bw / 2, y - h * 0.1), (tx - bw * 0.12, ty + bw * 0.2), (tx, ty), (bx + bw / 2, y - h * 0.1)]),
+              ink)

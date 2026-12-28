@@ -111,7 +111,7 @@ def build(mode, W, H):
     if c["moon"]:
         moon = c["moon"]
         stars(s, random.Random(37), 240, 400, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        s.circle(*moon, 120, s.rgrad([(0, "#c9c3ef", 0.35), (1, "#c9c3ef", 0)], *moon, 120))
+        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
         s.circle(*moon, 42, "#fbf3d6")
     lt = c["light"]
 
