@@ -416,7 +416,7 @@ def build(mode, W, H):
     # boulder no longer sits on top of it; the lower corners get near tufts and lily drifts (they were empty turf)
     items = []
     for (bx, dy, bw, sd) in [(200, 36, 74, 71), (120, 74, 40, 72), (1400, 26, 56, 73), (1580, 60, 70, 74),
-                             (60, 150, 120, 75), (1500, 170, 130, 76), (18, 14, 84, 78)]:
+                             (60, 150, 120, 75), (1500, 170, 130, 76), (46, 16, 80, 78)]:
         items.append((bank_top(bx) + dy, "rock", (bx, bw, sd)))
     rf = random.Random(81)
     for (x0_, x1_, n_) in [(0, 470, 24), (1150, 1600, 26)]:
