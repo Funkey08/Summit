@@ -38,7 +38,7 @@ def larch(dr, x, yb, h, ramp, sun="left", rng=None, s=1.0, trunk=(70, 52, 40)):
     rng = rng or np.random.default_rng(int(x * 31 + yb * 7) % 2**31)
     dark, mid, lit = ramp[0], ramp[1], ramp[2]
     L = -1 if sun == "left" else 1                       # direction of the shade side (+1 = right)
-    hw = h * rng.uniform(0.17, 0.22)
+    hw = h * rng.uniform(0.12, 0.16)                     # narrow layered cone (fault b)
     if h < 10 * s:                                       # middle ground: spire with a shade half
         _poly(dr, [(x - hw, yb), (x, yb - h), (x + hw, yb)], mid)
         _poly(dr, [(x, yb - h), (x - L * 0 + L * hw, yb), (x, yb)], dark)
@@ -90,13 +90,13 @@ def arolla(dr, x, yb, h, ramp, sun="left", rng=None, s=1.0, trunk=(64, 50, 44)):
         t = i / max(1, m - 1)
         cy = yb - h * (0.38 + 0.52 * t) + rng.normal(0, h * 0.03)
         spread = cw * (0.5 - 0.30 * abs(t - 0.35)) * 0.9
-        cx = x + rng.uniform(-spread, spread) * 0.8
+        cx = x + rng.uniform(-spread, spread) * 1.35        # irregular, multi-lobed (fault b: no lollipops)
         r = cw * rng.uniform(0.20, 0.30) * (1.0 - 0.35 * t)
         clumps.append((cx, cy, r))
     for cx, cy, r in clumps:                             # dark underside mass
-        dr.ellipse([cx - r * 1.15, cy - r * 0.75, cx + r * 1.15, cy + r * 0.85], fill=dark)
+        dr.ellipse([cx - r * 1.45, cy - r * 0.6, cx + r * 1.45, cy + r * 0.7], fill=dark)
     for cx, cy, r in clumps:                             # mid body, offset toward the sun
-        dr.ellipse([cx - r + L * -r * 0.0, cy - r * 0.8, cx + r * 0.95, cy + r * 0.45], fill=mid)
+        dr.ellipse([cx - r * 1.2, cy - r * 0.65, cx + r * 1.1, cy + r * 0.35], fill=mid)
     for cx, cy, r in clumps:                             # lit caps on the sun side
         if r > 2 * s:
             ox = -L * r * 0.35

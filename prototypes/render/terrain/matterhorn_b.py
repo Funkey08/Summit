@@ -167,13 +167,25 @@ def turf_life(img, lab, R, tod, s, seed=31):
         dr = ImageDraw.Draw(img)
     B = b_inks(tod)
     dr = ImageDraw.Draw(img)
-    # turf texture over the whole visible left turf (fine dashes far -> full tufts near), alpenrose mounds
+    # turf as 2-3 tone bands along the slope (fault a: tuft patches read as hairy squares), then fewer, larger
+    # tussock clumps on top
     turf_all = (lab >= g0) & (lab < g0 + 3 * T.NH)
+    a_ = np.array(img.convert("RGB"))
+    yy, xx = np.mgrid[0:H, 0:W]
+    ph = (yy + (14 * np.sin(xx / W * 5.0) + 8 * np.sin(xx / W * 13.0 + 1.0)) * s) / ((10 + 26 * np.clip((yy / H - 0.6) / 0.35, 0, 1)) * s)
+    bnd = np.floor(ph).astype(int) % 3
+    bm = turf_all & (yy > 0.62 * H) & ~pmask
+    for b_, (tgt, k) in enumerate([(B["turf"][0], 0.0), (B["turf"][0], 0.22), (B["turf"][2], 0.18)]):
+        m = bm & (bnd == b_)
+        if k > 0 and m.any():
+            a_[m] = (a_[m] * (1 - k) + np.array(tgt[:3]) * k).astype(np.uint8)
+    img = _I.fromarray(a_)
+    dr = ImageDraw.Draw(img)
     tm = ndi.binary_erosion(turf_all, iterations=int(2 * s))
     tm[: int(0.63 * H)] = False
     if pmask.any():                                       # keep the walkers' path clear of tufts
         tm &= ~ndi.binary_dilation(pmask, iterations=int(4 * s))
-    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.6 if tod != "night" else 0.25,
+    D.turf_texture(img, tm, B["turf"], 0.60 * H, H, seed=seed, density=0.22 if tod != "night" else 0.1,
                    flowers=B["flowers"] or None, shrubs=B["shrub"], sun=SUN)
     dr = ImageDraw.Draw(img)
     for ci in rng.choice(len(ys), size=min(6, len(ys)), replace=False):
@@ -258,6 +270,11 @@ def extras(style, mo):
         if len(lit_band) > 2:                          # the sun-side (left) upper slope a value lighter
             lb = lit_band + [(p[0], p[1] + 26 * s) for p in lit_band[::-1]]
             dr.polygon(lb, fill=R["meadow_alpine"][0])
+        # tone bands along the knoll's slope (fault d: one flat green): lower bands step darker toward the foot
+        for (d0, d1, k) in [(62, 96, 0.18), (120, 170, 0.32)]:
+            band = [(a * W, b * H + (d0 + 5 * np.sin(a * 31)) * s) for a, b in zip(kx, ky)]
+            band += [(a * W, b * H + (d1 + 7 * np.sin(a * 19 + 1)) * s) for a, b in zip(kx[::-1], ky[::-1])]
+            dr.polygon(band, fill=P.mix(body, R["forest_spruce"][0] if not is_night else (10, 12, 30), k))
         # knoll turf: tufts + alpenrose growing with nearness (photo: Riffelalp meadows), below the crest
         from PIL import Image as _I
         km = _I.new("L", (W, H), 0)
@@ -387,6 +404,26 @@ def extras(style, mo):
             img = mo.mark("windows", lay, img, dict(kind="twinkle", period_s=7, rate=0.05), depth="foreground")
         # --- near bank: shore bank, two polished boulders, cottongrass (motion: sway)
         img = T.shore_bank(img, style["bank"], 0.95, seed=8, tuft_color=style["tuft"], tufts=False)
+        # articulated bank top (fault c): 16 tussocks and stones notch the silhouette, in the bank's dark ink
+        dr = ImageDraw.Draw(img)
+        rngB = np.random.default_rng(77)
+        bank_c = tuple(style["bank"][:3])
+        step_c = P.mix(bank_c, style["tuft"], 0.45)
+        for i in range(16):
+            bx = (i + rngB.uniform(0.1, 0.9)) / 16 * W
+            bw = rngB.uniform(16, 34) * s
+            bh = rngB.uniform(5, 10) * s
+            by = 0.95 * H + 3 * s
+            if rngB.random() < 0.6:                     # tussock: a domed clump with 3 blade points
+                pts = [(bx - bw / 2, by), (bx - bw * 0.35, by - bh * 0.8), (bx - bw * 0.15, by - bh * 1.25),
+                       (bx, by - bh * 0.85), (bx + bw * 0.18, by - bh * 1.35), (bx + bw * 0.38, by - bh * 0.7), (bx + bw / 2, by)]
+                dr.polygon(pts, fill=bank_c)
+            else:                                       # stone: flat angular block with a one-step lit top
+                pts = [(bx - bw / 2, by), (bx - bw * 0.4, by - bh * 0.8), (bx + bw * 0.1, by - bh), (bx + bw * 0.45, by - bh * 0.6),
+                       (bx + bw / 2, by)]
+                dr.polygon(pts, fill=bank_c)
+                dr.polygon([(bx - bw * 0.4, by - bh * 0.8), (bx + bw * 0.1, by - bh), (bx + bw * 0.05, by - bh * 0.55),
+                            (bx - bw * 0.3, by - bh * 0.45)], fill=step_c)
         rk = R["rock_granite"]
         dr = ImageDraw.Draw(img)
         for i, (x, w) in enumerate([(0.07, 54), (0.125, 26)]):
