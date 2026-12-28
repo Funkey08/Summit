@@ -229,6 +229,14 @@ class LookExport:
                                  alpha=float(alpha)))
         return self
 
+    def add_sprites(self, specs, z=None):
+        """Adds a list of sprite specs from the motion kit (motion_kit.py: stars_from_sky, windows_twinkle,
+        water_glints, bird_flock, cloud_drift, summit_plume), each {name, image_or_frames, motion[, alpha]},
+        all above layer z (default: the last layer)."""
+        for s in specs:
+            self.add_sprite(s["name"], s["image_or_frames"], motion=s.get("motion"), z=z, alpha=s.get("alpha", 1.0))
+        return self
+
     def set_route(self, points, slot):
         """points: [[x, y], ...] or [[x, y, t], ...] in canvas px (2560x1640); t = route progress 0..1
         (arc-length fractions when omitted). slot: the layer the route and hiker are drawn above."""
@@ -577,6 +585,17 @@ def validate(dir, seam=False):
     return res
 
 
+def validate_all(root, seam=False):
+    """validate() every summit-looks/2 peak folder (one holding layers.json) under root (e.g. assets/looks).
+    Returns [{"dir", "result"}] sorted by path. CLI: layers.py validate-all assets/looks [--seam]."""
+    out = []
+    for base, dirs, files in os.walk(root):
+        dirs.sort()
+        if "layers.json" in files:
+            out.append(dict(dir=base, result=validate(base, seam=seam)))
+    return sorted(out, key=lambda d: d["dir"])
+
+
 # ---------------------------------------------------------------------------------------------- demo
 
 def _cloud(w, h, light, shade, seed=0):
@@ -608,14 +627,16 @@ def _star(r=3):
 
 
 def demo(root):
-    """Splits golden-age Fuji (noon + night stills) into a back layer + a near layer and adds motion:
-    two drifting cloud belts, a bobbing summit cloud, stars twinkling at night. Writes <root>/demo-motion/fuji."""
+    """Splits golden-age Fuji (noon + night stills) into a back layer + a near layer and adds motion with the
+    motion kit: two cloud belts drifting across and wrapping, a breathing summit snow plume and a flock of birds
+    at noon; stars in open sky (none over land or by the moon), a few flickering town lights and glints on the
+    lake under the moon at night. Writes <root>/demo-motion/fuji."""
+    import motion_kit as mk
     here = os.path.dirname(os.path.abspath(__file__))
     repo = os.path.dirname(os.path.dirname(here))
     src = os.path.join(repo, "assets", "looks", "golden-age", "fuji")
     out = os.path.join(root, "demo-motion", "fuji")
     os.makedirs(out, exist_ok=True)
-    rng = np.random.default_rng(7)
     for phase, light, shade in (("noon", (250, 244, 226, 255), (214, 222, 230, 255)),
                                 ("night", (120, 134, 170, 255), (84, 96, 136, 255))):
         key = PHASE_ALIASES[phase]
@@ -628,22 +649,46 @@ def demo(root):
         ex = LookExport("fuji", "demo-motion", phase)
         ex.add_layer("back", still, opaque=True)
         ex.add_layer("near", near)
-        ex.add_sprite("cloud-high", _cloud(520, 150, light, shade, 1),
-                      motion={"type": "drift", "x": -560, "y": 170, "vx": 3120 / 72.0, "period": 72}, z="back")
-        ex.add_sprite("cloud-low", _cloud(760, 190, light, shade, 2),
-                      motion={"type": "drift", "x": -800, "y": 760, "vx": 3360 / 144.0, "period": 144}, z="back",
-                      alpha=0.95)
-        ex.add_sprite("cloud-cap", _cloud(300, 90, light, shade, 3),
-                      motion={"type": "bob", "x": 1330, "y": 150, "ax": 10, "ay": 4, "period": 9}, z="back")
         if phase == "night":
-            pts = [[float(rng.uniform(40, 2520)), float(rng.uniform(30, 520)), round(float(rng.uniform(0, 1)), 3)]
-                   for _ in range(40)]
-            ex.add_sprite("stars", _star(4), motion={"type": "twinkle", "points": pts, "period": 4.5,
-                                                     "min": 0.2, "max": 1.0}, z="back")
+            ex.add_sprites(mk.stars_from_sky(still, mk.sky_mask(still), n=70, seed=3, moon=(2100, 220, 84)), z="back")
+        ex.add_sprites(mk.cloud_drift(mk.poster_cloud(520, 150, light, shade, 1), y=170, period=72, start=0.1,
+                                      name="cloud-high"), z="back")
+        ex.add_sprites(mk.cloud_drift(mk.poster_cloud(760, 190, light, shade, 2), y=760, period=144, start=0.55,
+                                      alpha=0.95, name="cloud-low"), z="back")
+        if phase == "noon":
+            ex.add_sprites(mk.summit_plume((1446, 214), length=170, color=(246, 247, 250), seed=4), z="back")
+            ex.add_sprites(mk.bird_flock([(-90, 560), (900, 470), (1700, 500), (2680, 430)], n=4, period=36,
+                                         color=(52, 50, 62), seed=2), z="back")
+        else:
+            lights = _warm_points(a, 1030, 1160)
+            ex.add_sprites(mk.windows_twinkle(lights, color=(255, 205, 120), size=4, seed=1), z="back")
+            ex.add_sprites(mk.water_glints(still, _water_band(a, 1150, 1310, x1=2070), seed=5, along=(1830, 2070)),
+                           z="back")
         ex.set_route_from_trail(os.path.join(src, "trail.json"), slot="back")
         ex.set_loop(144)
         ex.write(out)
     return out
+
+
+def _warm_points(a, ya, yb):
+    """Centres of the lit (warm, bright) windows the art drew between rows ya..yb: one point per 4x4 block."""
+    r, g, b = (a[ya:yb, :, i].astype(int) for i in range(3))
+    m = (r > 170) & (g > 120) & (b < 150) & (r - b > 60)
+    ys, xs = np.nonzero(m)
+    seen = {}
+    for y, x in zip(ys, xs):
+        seen.setdefault((y // 4, x // 4), (x, y + ya))
+    return [(float(x // 4 * 4 + 2), float(y // 4 * 4 + 2)) for (x, y) in seen.values()]
+
+
+def _water_band(a, ya, yb, x1):
+    """Lake pixels between rows ya..yb left of x1: close to the row's median colour (skips boats, torii, tree)."""
+    m = np.zeros(a.shape[:2], bool)
+    for y in range(ya, yb):
+        row = a[y, :x1].astype(int)
+        med = np.median(row, axis=0)
+        m[y, :x1] = np.abs(row - med).sum(axis=1) < 40
+    return m
 
 
 if __name__ == "__main__":
@@ -657,6 +702,20 @@ if __name__ == "__main__":
             g = os.path.join(sys.argv[3] if len(sys.argv) > 3 else os.environ.get("TMPDIR", "/tmp"), f"demo-fuji-{ph}.gif")
             print(g, preview_gif(out, g, seconds=9, phase=ph, scale=0.5))
         sys.exit(0 if r["ok"] else 1)
+    elif len(sys.argv) >= 3 and sys.argv[1] == "validate-all":
+        bad = 0
+        n = 0
+        for d in validate_all(sys.argv[2], seam="--seam" in sys.argv):
+            n += 1
+            r = d["result"]
+            print(("ok   " if r["ok"] else "FAIL ") + d["dir"])
+            for e in r["errors"]:
+                print(f"     error: {d['dir']}/layers.json: {e}")
+            for w in r["warnings"]:
+                print(f"     warning: {w}")
+            bad += not r["ok"]
+        print(f"{n} layered peak folders, {bad} failing")
+        sys.exit(1 if bad else 0)
     elif len(sys.argv) >= 3 and sys.argv[1] == "validate":
         r = validate(sys.argv[2], seam="--seam" in sys.argv)
         print(json.dumps(r, indent=1))
