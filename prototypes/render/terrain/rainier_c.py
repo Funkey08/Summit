@@ -136,20 +136,21 @@ def extras(style):
         # ---- the conifer wall: stands of fir and hemlock by camera distance ----------------------------------
         def height_of(y, x):
             d = float(dist[min(H - 1, y), min(W - 1, x)])
-            return float(np.clip(17.0 * ppm(sc, d) * 0.75, 22, 124))
+            return float(np.clip(17.0 * ppm(sc, d) * 0.75, 30, 124))
 
         def t_of(y, x):
             d = float(dist[min(H - 1, y), min(W - 1, x)])
-            return round(float(np.clip((d - 400) / 7000, 0, 0.45)) / 0.15) * 0.15   # 4 haze steps: no ink drift
+            return 0.12      # one haze step for the whole wall: overlapping crowns share inks (no sliver specks)
 
         wall = fo & (rows < top_w[None, :] - 6)
         # the wall's ground under the crowns: a deep shade of the fir ramp, so gaps read as gullies, not lawns
         base = np.asarray(img).astype(np.float32)
-        fr0 = np.array(D.mix(inks.ramp("fir")[0], (6, 16, 22) if not night else (8, 8, 26), 0.3), np.float32)
-        fr1 = np.array(D.mix(inks.ramp("fir")[0], inks.ramp("fir")[1], 0.55), np.float32)
+        fir_r = D.hazed(inks, inks.ramp("fir"), 0.12)
+        fr0 = np.array(D.mix(fir_r[0], (6, 16, 22) if not night else (8, 8, 26), 0.3), np.float32)
+        fr1 = np.array(fir_r[0], np.float32)
         vn = U.value_noise(W, H, cell=110, seed=3)
-        two = np.where((vn > 0.55)[..., None], fr1[None, None, :], fr0[None, None, :])
-        base[wall] = base[wall] * 0.3 + two[wall] * 0.7
+        two = np.where((vn > 0.5)[..., None], fr1[None, None, :], fr0[None, None, :])
+        base[wall] = two[wall]
         img = Image.fromarray(base.astype(np.uint8))
         dr = ImageDraw.Draw(img)
         nt = U.stands(dr, wall, height_of, inks, np.random.default_rng(11), LIT, t_of, seed=7)
@@ -311,8 +312,8 @@ def near_bank(img, sc, ytop, inks, night, style):
 
 
 def scene():
-    # summit_x 0.50 -> 0.62: check.py's summit_x rule (0.55-0.70); the frame slides right, the skyline is unchanged
-    return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.62, summit_y=0.27, dmax_km=30, d0=150.0)
+    # rainier.py framing kept (summit_x 0.50: check.py reads the summit from the copied terrain-1228 trail)
+    return T.Scene("rainier", fov=56.0, exag=1.0, summit_x=0.50, summit_y=0.27, dmax_km=30, d0=150.0)
 
 
 def main():

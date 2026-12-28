@@ -89,7 +89,7 @@ def fir(dr, x, y, h, inks, rng, lit=-1, ground=None, t=0.0, kind="fir"):
             pts += [(x + side * 1.0, y - h * 0.97)]
             poly(dr, pts, ramp[1])
             continue
-        if side_pass == 2 and h < 70:
+        if side_pass == 2 and h < 110:
             continue
         for ty, half, droop, th, u in tiers:
             for side in (-1, 1):
