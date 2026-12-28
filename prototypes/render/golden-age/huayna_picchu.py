@@ -78,8 +78,11 @@ def scallop_band(s, topf, x0, x1, depth, ink, seed):
     lo = []
     x = float(x1)
     while x > x0:
-        w = r.uniform(18, 32)
-        d = depth * r.uniform(0.6, 1.2)
+        # c5 (audit-c4 #34: an even row of small scallops, a lace trim): crowns of mixed size in ragged stands,
+        # with an occasional gap where the band thins to a sliver
+        gap = r.random() < 0.18
+        w = r.uniform(22, 44) if gap else r.choice([r.uniform(16, 26), r.uniform(26, 40), r.uniform(40, 60)])
+        d = depth * (r.uniform(0.15, 0.3) if gap else r.uniform(0.55, 1.4))
         xm = max(x0, x - w)
         for k in range(5):
             t = k / 4
