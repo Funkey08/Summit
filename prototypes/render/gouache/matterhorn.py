@@ -150,22 +150,31 @@ def render(mode, out, OW, OH):
                     poly(cv, [(sx, yy + 300)] + bp + [(1340, yy + 400)], P['shade2'], 0.5)
         # left shoulders (Furgg ridge / Theodul): set back with a cooler, lighter stepped tone
         poly(cv, [(-60, sy + 120), (sx - 170, sy + 150), (sx - 150, sy + 200), (sx - 160, sy + 280), (sx - 200, lip_y + 30), (-60, lip_y + 30)], P['far_sh'], 0.55)
-        # snow ledges: short ledges grouped along the strata, a lattice not a cap
+        # snow ledges (cycle 5): a few long, thin streaks lying along the strata, 1-2 per band, fewer lower down
+        # (80 short dashes read as confetti); plus a calm snow rim along the Hornli ridge on the shaded north face
         lr = R(17)
-        for _ in range(80):
-            band = lr.randint(0, 13)
-            y = sy + 16 + band * 24 + lr.uniform(-3, 3)
-            spread = (y - sy) * 1.0 + 10
-            x = sx + lr.uniform(-1, 1) * spread
-            frac = (y - sy) / (lip_y - sy)
-            if lr.random() < frac * 0.8:
+        for band in range(12):
+            y0 = sy + 22 + band * 24
+            frac = (y0 - sy) / (lip_y - sy)
+            nseg = 2 if frac < 0.35 else 1
+            if frac > 0.55 and band % 2:
                 continue
-            Lw = lr.uniform(14, 34) * (1 - frac * 0.5)
-            th = lr.uniform(2.0, 3.6)
-            right = x > sx + (y - sy) * 0.55
-            c = mix(P['snow_sh'], P['shade'], 0.18) if right else mix(P['snow'], P['shade'], 0.1)
-            ang = 0.18 if not right else -0.14
-            spoly(cv, [(x, y), (x + Lw * 0.5, y + Lw * ang * 0.5 - 0.6), (x + Lw, y + Lw * ang), (x + Lw * 0.6, y + Lw * ang * 0.6 + th), (x + 2, y + th * 0.8)], c)
+            for j in range(nseg):
+                spread = (y0 - sy) * 0.95 + 8
+                u = lr.uniform(-0.85, 0.75) if nseg == 1 else (lr.uniform(-0.9, -0.25) if j == 0 else lr.uniform(0.0, 0.7))
+                x0 = sx + u * spread
+                y = y0 + lr.uniform(-3, 3)
+                right = x0 > sx + (y - sy) * 0.3
+                Lw = lr.uniform(40, 90) * (1 - frac * 0.45)
+                th = lr.uniform(2.2, 3.4) * (1 - frac * 0.3)
+                ang = 0.12 if not right else 0.18
+                top_e = [(x0 + Lw * t, y + Lw * t * ang) for t in [k / 8 for k in range(9)]]
+                bot_e = [(x, yy + th * math.sin(math.pi * (k / 8)) ** 0.3) for k, (x, yy) in enumerate(top_e)][::-1]
+                c = mix(P['snow_sh'], P['shade'], 0.15) if right else mix(P['snow'], P['shade'], 0.08)
+                spoly(cv, top_e + bot_e, c)
+        rim = [(sx + 2, sy - 2), (sx + 12, sy + 60), (sx + 26, sy + 130), (sx + 44, sy + 200)]
+        rim_in = [(x + 15 * (1 - k / 3) + 4, y + 8) for k, (x, y) in enumerate(rim)]
+        cv.drawPath(smooth_path(rim + rim_in[::-1]), paint(mix(P['snow_sh'], P['shade'], 0.3)))
         # summit snow crest
         spoly(cv, [(sx - 14, sy + 12), (sx, sy - 2), (sx + 16, sy + 10), (sx + 30, sy + 34), (sx + 6, sy + 20)], P['snow'])
         # night: Hornli hut light and a headlamp line up the ridge
@@ -178,14 +187,9 @@ def render(mode, out, OW, OH):
           (sx - 180, lip_y - 26), (sx - 120, lip_y - 16), (sx - 70, lip_y + 4)]
     spoly(cv, gl, P['glacier'])
     with Clip(cv, smooth_path(gl)):
-        for k in range(3):
-            y = lip_y - 22 + k * 8
-            curve(cv, [(sx - 420, y), (sx - 260, y - 4), (sx - 60, y + 2)], P['glacier_sh'], 1.4)
-        orr2 = R(44)
-        for _ in range(7):
-            x = orr2.uniform(sx - 380, sx - 100)
-            y = lip_y - orr2.uniform(4, 20)
-            spoly(cv, [(x - 6, y + 2), (x - 2, y - 1.5), (x + 5, y - 0.8), (x + 7, y + 2)], P['shade2'])
+        for k in range(2):  # (cycle 5: two faint crevasse arcs only; the dark stone dashes read as pebbles)
+            y = lip_y - 20 + k * 9
+            curve(cv, [(sx - 400, y), (sx - 260, y - 4), (sx - 90, y + 2)], P['glacier_sh'], 1.2, 0.6)
     gr2 = [(sx + 150, lip_y + 4), (sx + 210, lip_y - 26), (sx + 300, lip_y - 30), (sx + 380, lip_y - 12), (sx + 420, lip_y + 4)]
     spoly(cv, gr2, P['glacier_sh'])
     # Hornli hut / Belvedere speck
