@@ -201,6 +201,8 @@ def build(mode, W, H):
         slope = (ridge_y(min(1599, bx + 20)) - ridge_y(bx - 20)) / 40.0
         L_ = eb.uniform(22, 70)
         th = eb.uniform(2.0, 3.2)
+        if mode == "night" and L_ < 40:   # short benches read as specks at night
+            continue
         p0 = (bx, by)
         p1 = (bx + L_, by + slope * L_ * 0.3)   # along the contour, not down the fall line
         s.p(path([p0, (p0[0] + L_ * 0.15, p0[1] - th), (p1[0] - L_ * 0.1, p1[1] - th * 0.8), p1,
