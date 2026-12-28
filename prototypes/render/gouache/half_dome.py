@@ -120,8 +120,9 @@ def render(mode, out, OW, OH):
     lw = [(-20, 330), (60, 316), (150, 300), (220, 312), (290, 352), (350, 420), (400, 520), (420, 640), (-20, 640)]
     spoly(cv, lw, P['wall_l'])
     with Clip(cv, smooth_path(lw)):
-        for k, (x0, w) in enumerate([(40, 30), (120, 22), (200, 36), (280, 26)]):
-            poly(cv, [(x0, 320), (x0 + w, 320), (x0 + w * 1.6, 640), (x0 + w * 0.4, 640)], P['wall_l2'])
+        # a few tapering, slightly slanted varnish streaks of different lengths (not an even curtain)
+        for k, (x0, w, y0, y1, dx) in enumerate([(60, 14, 318, 560, 10), (150, 9, 306, 470, 6), (236, 18, 318, 600, 16)]):
+            poly(cv, [(x0, y0), (x0 + w, y0), (x0 + w * 0.6 + dx, y1), (x0 + w * 0.3 + dx, y1)], P['wall_l2'], 0.7)
         # the arches: two calm curved bands on the lit wall
         for k in range(3):
             curve(cv, [(20, 400 + k * 22), (120, 372 + k * 22), (220, 390 + k * 22)], P['wall_l2'], 5)
