@@ -352,14 +352,15 @@ def load(dir):
 
 
 def draw_order(ph, route):
-    """Back-to-front list of ("layer", L) / ("sprite", S) / ("route", R): after each layer come the sprites
-    whose z is that layer (in file order), then the route if its slot is that layer."""
+    """Back-to-front list of ("layer", L) / ("route", R) / ("sprite", S): after each layer comes the route if
+    its slot is that layer, then the sprites whose z is that layer (file order; so clouds above the slot pass
+    in front of the route)."""
     out = []
     for L in ph["layers"]:
         out.append(("layer", L))
-        out += [("sprite", S) for S in ph.get("sprites", []) if S["z"] == L["name"]]
         if route and route.get("slot") == L["name"]:
             out.append(("route", route))
+        out += [("sprite", S) for S in ph.get("sprites", []) if S["z"] == L["name"]]
     return out
 
 

@@ -129,8 +129,8 @@ public struct LayeredLook: Codable, Sendable {
         phases.keys.compactMap { k in Self.hour(ofPhase: k).map { (k, $0) } }.sorted { $0.1 < $1.1 }.map(\.0)
     }
 
-    /// Back-to-front draw list of a phase: each layer, then the sprites above it (file order), then the
-    /// route if its slot is that layer.
+    /// Back-to-front draw list of a phase: each layer, then the route if its slot is that layer, then the
+    /// sprites above that layer (file order; clouds above the slot pass in front of the route).
     public enum Item: Sendable, Equatable {
         case layer(Layer)
         case sprite(Sprite)
@@ -142,8 +142,8 @@ public struct LayeredLook: Codable, Sendable {
         var out: [Item] = []
         for l in ph.layers {
             out.append(.layer(l))
-            for s in ph.sprites ?? [] where s.z == l.name { out.append(.sprite(s)) }
             if route?.slot == l.name { out.append(.route) }
+            for s in ph.sprites ?? [] where s.z == l.name { out.append(.sprite(s)) }
         }
         return out
     }

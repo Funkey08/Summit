@@ -33,9 +33,9 @@ struct LayeredLookParserTests {
     @Test func parsesAGoodFile() throws {
         let look = try LayeredLook.parse(Self.data())
         #expect(look.phaseKeys == ["h12.00", "h21.00"])
-        #expect(look.drawOrder("h12.00").count == 4)  // back, cloud, route, near
-        if case .sprite(let s) = look.drawOrder("h12.00")[1] { #expect(s.name == "cloud") } else { Issue.record("order") }
-        #expect(look.drawOrder("h12.00")[2] == .route)
+        #expect(look.drawOrder("h12.00").count == 4)  // back, route, cloud, near
+        #expect(look.drawOrder("h12.00")[1] == .route)
+        if case .sprite(let s) = look.drawOrder("h12.00")[2] { #expect(s.name == "cloud") } else { Issue.record("order") }
         #expect(LayeredLook.hour(ofPhase: "h06.30") == 6.5)
         #expect(LayeredLook.hour(ofPhase: "noon") == nil)
     }

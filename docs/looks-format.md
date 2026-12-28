@@ -219,9 +219,9 @@ bottom-aligned / focusX fit in the app). Every coordinate below is canvas px, or
   layer is a PNG with alpha, cropped to its alpha bbox, placed at `x, y` with size `w, h`.
 - `sprites`: moving items. `z` = the layer it is drawn just above. `frames` = one or more
   equal-size RGBA PNGs (`w`, `h`); `x, y` = top-left at t = 0; `alpha` (optional, default 1).
-- Draw order: for each layer in order: the layer, then the sprites whose `z` is that layer (file
-  order), then the route + hiker if `route.slot` is that layer. Nearer layers then hide the route
-  with no mask.
+- Draw order: for each layer in order: the layer, then the route + hiker if `route.slot` is that
+  layer, then the sprites whose `z` is that layer (file order: clouds above the slot pass in front of
+  the route). Nearer layers then hide the route with no mask.
 - `route` (optional, peak-wide, every phase must have a layer named `slot`): `points` =
   `[x, y, t]` in canvas px, t = route progress 0..1 ascending (terrain: from its trail export x 2;
   golden-age: hand-fitted or omitted). The app draws dashes ahead, the accent walked line and the
