@@ -31,7 +31,7 @@ PAL = {
         steel=['#8c8f96', '#6c707a', '#53586a'],
         ifc=['#d8e3ea', '#b5c6d3', '#93a8ba'],
         warm=['#d8b88a', '#b8956a'], red='#b8423a', green='#5f8f5a',
-        win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a',
+        win='#6a7890', lit='#6a7890', litw='#9fb1c6', redlit='#b8423a', refl='#8fb3ad',
         water=['#8fb3ad', '#77a19c', '#628f8b', '#4f7c7a', '#3e6968'], crest='#c4dad3',
         ferry=['#f4f2ea', '#2f7a4c', '#1f5236'], sail=['#c8402e', '#8e2a22'], hull=['#5a3a2a', '#3a261e'],
         deck=['#cfc6b8', '#c7beb0', '#a69e92'], rail=['#7f8790', '#4f5660'],
@@ -48,7 +48,7 @@ PAL = {
         steel=['#2c3140', '#242836', '#1c202c'],
         ifc=['#e8eef4', '#b9c8d8', '#7f93ad'],
         warm=['#3e3a40', '#2e2b32'], red='#e0443a', green='#1d2a22',
-        win='#ffd27a', lit='#ffe9b0', litw='#f4f6ff', redlit='#ff5a48',
+        win='#ffd27a', lit='#ffe9b0', litw='#f4f6ff', redlit='#ff5a48', refl='#b08a52',
         water=['#24304a', '#1c2740', '#162036', '#111a2e', '#0c1424'], crest='#3a4868',
         ferry=['#d8dccc', '#1f4a30', '#14301f'], sail=['#d8503a', '#8a2a22'], hull=['#24181a', '#170f12'],
         deck=['#4a4a56', '#3e3e4a', '#33333e'], rail=['#5a6070', '#262a34'],
@@ -196,7 +196,7 @@ class Scene:
         for k in range(230):
             x = int(rr.random() * 312)
             # carpet top: highest behind Central/Mid-Levels, lower to the far left and right
-            lim = 104 + 10 * (nz(x * 0.03)) + (14 if x > 270 else 0) + (6 if x < 30 else 0)
+            lim = 99 + 10 * (nz(x * 0.03)) + (14 if x > 270 else 0) + (6 if x < 30 else 0)
             y = int(lim + rr.random() * (WL - 6 - lim))
             w = 3 + int(rr.random() * 3)
             h = 7 + int(rr.random() * 12)
@@ -217,11 +217,11 @@ class Scene:
             if night:
                 for wy in range(y - h + 1, y - 1, 2):
                     for wx in range(x, x + w - 1):
-                        if rr.random() < 0.28:
+                        if rr.random() < 0.2:
                             put(self.lights, wx, wy, P('win'))
 
     # ---- Central / Admiralty skyline ----------------------------------------------------------------
-    def _tower(self, x0, x1, top, ramp, rr, lit_k=0, sh_k=1, density=0.22, bands=False, cols=False):
+    def _tower(self, x0, x1, top, ramp, rr, lit_k=0, sh_k=1, density=0.17, bands=False, cols=False):
         P, img, night = self.P, self.land, self.night
         R = P.ramp(ramp)
         rect(img, x0, top, x1, WL - 1, R[lit_k])
@@ -338,7 +338,7 @@ class Scene:
             rect(img, mx, 64, mx + 1, 74, P('slab', 0) if not night else P('litw'))
         # Hong Kong Observation Wheel on the Central harbourfront
         wx, wy, wr = 160, 138, 9
-        ring = P('slab', 0) if not night else P('litw')
+        ring = P('steel', 1) if not night else P('litw')
         for a in range(0, 360, 4):
             xx = wx + wr * math.cos(math.radians(a))
             yy = wy + wr * math.sin(math.radians(a))
@@ -456,14 +456,31 @@ class Scene:
                 if k > 3 and jit(x // 2 * 0.7 + k * 0.05) < 0.25 + k * 0.03:
                     continue
                 if night:
-                    if c in self.litset and (k < 12 or (x * 7 + k) % 3 == 0):
-                        img[y, x] = c if k < 6 else P('crest')
                     continue
                 l = lum[c]
                 if l > 560 and k < 14:
                     img[y, x] = Wr[0]
                 elif l < 330 and k < 10:
                     img[y, x] = Wr[min(4, 2 + (k > 5))]
+        if night:     # broken vertical colour streaks under the lit skyline, 2-px wide
+            cnt = {}
+            sr = rng(611)
+            for x2 in range(0, W, 2):
+                col = img[WL - 40:WL - 2, x2:x2 + 2].ravel()
+                lit = [c for c in col if c in self.litset]
+                if len(lit) >= 10:
+                    best = max(set(lit), key=lit.count)
+                    if best in (P('litw'), P('redlit')) or sr.random() < 0.62:
+                        cnt[x2] = best
+            for x2, c in cnt.items():
+                ref = {P('win'): P('refl'), P('lit'): P('refl'), P('litw'): P('litw'), P('redlit'): P('redlit')}[c]
+                strong = c in (P('litw'), P('redlit'))
+                y = WL + int(sr.random() * 3)
+                ymax = WL + (18 if strong else 7) + int(sr.random() * (10 if strong else 12))
+                while y < ymax:
+                    seg = 2 + int(sr.random() * 3)
+                    rect(img, x2, y, x2 + 2, min(ymax, y + seg), ref if (y - WL) < 10 else P('crest'))
+                    y += seg + 2 + int(sr.random() * 3)
         # wind lanes of lit crests over a darker trough row (2-row crests, never lone 1-row dashes)
         rr = rng(300)
         lane = vnoise(301)
