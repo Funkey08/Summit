@@ -33,7 +33,7 @@ DAY = dict(
     calm_near=dict(frac=0.85, h_min=5600, col=(176, 170, 200), amt=0.42),
     glacier=(214, 220, 230), glacier_line=(168, 172, 190), tents=[(240, 180, 40), (220, 90, 40), (60, 120, 190)])
 
-NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (40, 40, 72), 0.8, 0.02, 30),
+NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (78, 78, 120), 0.8, 0.02, 30),
              shade=(18, 20, 50), light=(170, 190, 232), shade_amt=0.5, light_amt=0.3,
              
              haze=(52, 60, 108), haze_amt=[0.0, 0.05, 0.1, 0.16],
@@ -45,7 +45,7 @@ NIGHT = dict(DAY, hyps=HYPS_NIGHT, sun_az=230, sun_alt=35, rockrule=(7600, 38, (
              g_trunk=(26, 24, 36), g_yak=(28, 26, 36), g_stupa=(150, 156, 190), g_gold=(150, 130, 90),
              g_shadow=(0, 0, 20, 70), plume=[(110, 120, 176, 120), (150, 162, 208, 170)], g_yak_pack=(100, 40, 52),
              g_flag_cols=[(36, 56, 120), (130, 134, 160), (110, 40, 52), (40, 84, 70), (130, 112, 56)], g_cord=(40, 40, 60),
-             plume_line=(92, 102, 160, 190), calm_near=dict(frac=0.85, h_min=5600, col=(80, 84, 128), amt=0.35),
+             plume_line=(92, 102, 160, 190), calm_near=dict(frac=0.85, h_min=5600, col=(50, 54, 90), amt=0.55),
              glacier=(70, 78, 118), glacier_line=(50, 56, 90), tents=[(255, 200, 110), (230, 150, 80), (255, 214, 140)])
 
 DUSK = dict(DAY, sun_az=260, sun_alt=10, rockrule=(7600, 38, (110, 74, 104), 0.8, 0.02, 30), shade=(100, 90, 160), light=(255, 196, 150), light_amt=0.45, shade_amt=0.35,
