@@ -17,13 +17,13 @@ def ry(r, x):
 # (x of the foot centre, foot width, x of the top centre, top width, top height as a fraction of the way from
 #  the foot up to the crest (1 = reaches the crest), shade side)
 ribs = [
-    (190, 230, 236, 64, 1.0, True),     # Shinn's face: a broad buttress to the crest
-    (600, 170, 572, 40, 0.62, True),    # the wall left of the summit, stops below the crest
-    (760, 80, 746, 20, 0.3, False),     # a narrow short spur
-    (930, 280, 892, 74, 1.0, True),     # the dominant buttress under the summit
-    (1120, 110, 1100, 26, 0.44, False), # a medium spur
-    (1260, 190, 1236, 48, 0.7, True),   # the long right wall
-    (1470, 110, 1458, 26, 0.42, False), # a short spur far right
+    (190, 230, 236, 78, 1.0, True),     # Shinn's face: a broad buttress to the crest
+    (600, 190, 576, 62, 0.6, True),     # the wall left of the summit, stops below the crest
+    (765, 120, 752, 44, 0.26, False),   # a low, blunt spur
+    (930, 280, 892, 90, 1.0, True),     # the dominant buttress under the summit
+    (1125, 140, 1108, 48, 0.36, False), # a medium spur
+    (1262, 200, 1240, 70, 0.66, True),  # the long right wall
+    (1472, 130, 1462, 44, 0.3, False),  # a short spur far right
 ]
 FOOT = int(os.environ.get("VFOOT", "-50"))
 bands = []
@@ -55,6 +55,9 @@ for xf, wf, xt, wt, frac, shaded in ribs:
     def fp(a, dy):
         return (fl[0] + (fr[0] - fl[0]) * a, foot + dy)
     toes = [fp(0.82, -6), fp(0.66, -min(34, hgt * 0.22)), fp(0.52, 4), fp(0.33, -min(26, hgt * 0.17)), fp(0.18, -3)]
+    if len(bands) % 2:
+        # every other buttress: one deep drift tongue off-centre and a shallow one, mirrored, so the feet differ
+        toes = [fp(0.86, -3), fp(0.72, -min(18, hgt * 0.12)), fp(0.6, 2), fp(0.42, -min(38, hgt * 0.26)), fp(0.24, -5)]
     pts = pts + toes
     pts = [(x, y) for x, y in pts]
     bands.append({"points": [[round(a, 1), round(b, 1)] for a, b in pts], "material": "cinder", "haze": 0.22, "over": "snow"})
