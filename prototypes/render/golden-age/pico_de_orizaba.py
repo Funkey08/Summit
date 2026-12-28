@@ -293,7 +293,7 @@ def casa(s, P, x, y, w, h, ramp, seed, tank=True, lights=None):
     for k in range(nwin):
         wx = x + w * 0.45 + k * w * 0.5 / max(1, nwin)
         lit = P.night and r.random() < 0.7
-        s.rect(wx, y - h * 0.7, w * 0.14, h * 0.28, P["lamp"] if lit else P["win"])
+        s.rect(wx, y - h * 0.7, min(w * 0.14, w * 0.3 / nwin), h * 0.28, P["lamp"] if lit else P["win"])  # c5: gaps between windows
         if lit and lights is not None:
             lights.append((wx + w * 0.07, y - h * 0.56))
 
@@ -419,14 +419,21 @@ def build(mode, W, H):
     # Tlachichuca's edge (left): the church and painted houses in clusters, eucalyptus behind, a flag
     eucalyptus(s, P, 70, 900, 330, seed=21)
     eucalyptus(s, P, 470, 880, 250, seed=22)
-    church(s, P, 250, 900, lights)
-    for k, (x, y, w, h, ramp) in enumerate([(20, 930, 70, 46, "wall"), (96, 936, 60, 40, "ice"),
-                                            (400, 924, 66, 54, "ice"), (472, 932, 56, 40, "granite"),
-                                            (534, 940, 74, 46, "wall")]):
+    # c5 (audit-c4 #83/#97: a row of toy boxes on one ground line, a donkey as tall as a house): two clusters at
+    # different depths -- one behind and left of the church, one stepping forward right of it -- houses at the
+    # church's scale (a storey ~1.6 people), the burro and its man drawn at 0.8 about their feet
+    back = [(-6, 890, 92, 60, "wall"), (78, 882, 76, 54, "ice"), (150, 896, 70, 50, "granite")]
+    front = [(404, 930, 96, 66, "ice"), (520, 944, 84, 58, "wall"), (452, 972, 104, 70, "granite")]
+    for k, (x, y, w, h, ramp) in enumerate(back):
         casa(s, P, x, y, w, h, ramp, seed=10 + k, lights=lights)
+    church(s, P, 250, 900, lights)
+    for k, (x, y, w, h, ramp) in enumerate(sorted(front, key=lambda c: c[1])):
+        casa(s, P, x, y, w, h, ramp, seed=20 + k, lights=lights)
     g.flag(s, P, 380, 900, 150, [P["flag_green"], P["flag_white"], P["flag_red"]], vertical=True, w=54,
            name="mexican-flag", pole=DARK(P))
+    s.add('<g transform="translate(700,906) scale(0.8) translate(-600,-890)">')
     burro_and_man(s, P, 600, 890, lt)
+    s.add("</g>")
     # the near right: a big flowering maguey and its neighbours, a nopal
     maguey(s, P, 1380, 1000, 120, seed=5, quiote=True)
     maguey(s, P, 1530, 1010, 90, seed=6)
