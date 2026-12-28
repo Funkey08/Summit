@@ -22,6 +22,8 @@ NOON = dict(
     road="#4a4648", line="#f2efe4", dome="#f4f4f0", dome2="#c9ccd2",
     person="#2f3440", jacket="#d0452f", jacket2="#2f63b8", bike="#2a2a30", lizard="#3a5a3a", lamp="#5f6672",
     shadow=(30, 26, 48), shadow_alpha=80,
+    cone_lit="#7a5e52", rust="#8a4a32", rust2="#6a3a2a", pine="#3f5a3a", pine2="#2f4630", trail="#c8b48c",
+    heli="#b8bca8", cloud="#fbfaf4",
 )
 NIGHT = dict(NOON,
     sky0="#2f3b69", sky1="#25305a", sky2="#1b2447", sun="#f4e8c2", sun2="#f4e8c2",
@@ -31,11 +33,13 @@ NIGHT = dict(NOON,
     road="#16161c", line="#4a4a58", dome="#9fa3b4", dome2="#5a5e70",
     person="#0f1014", jacket="#5c2530", jacket2="#24386a", bike="#0c0c10", lizard="#141a14", lamp="#f5c75a",
     shadow=(4, 6, 16), shadow_alpha=120,
+    cone_lit="#26273f", rust="#2a2028", rust2="#201820", pine="#141a1a", pine2="#101414", trail="#5a5e78",
+    heli="#3a3e4c", cloud="#3b4775",
 )
 DAWN = dict(NOON,
     sky0="#f7d6b0", sky1="#e8b8b4", sky2="#a3a2cc", sun="#fff0cf", sun2="#ffd99a",
     far="#c7b0c0", cone="#8a5a50", cone_sh="#6a4448", pumice="#f6d6b8", pumice_sh="#e0b89c", blanca="#f0d0b0",
-    floor="#d8a06a", floor2="#c88c58", shadow=(40, 22, 48))
+    floor="#d8a06a", floor2="#c88c58", shadow=(40, 22, 48), cone_lit="#a86a58", cloud="#ffe6d8", dawn=True)
 
 MOON = (1170.0, 94.0)
 
@@ -94,6 +98,11 @@ def build(p, night):
             stars.append([(sx, sy - r * 1.8), (sx + r * 0.45, sy - r * 0.45), (sx + r * 1.8, sy), (sx + r * 0.45, sy + r * 0.45),
                           (sx, sy + r * 1.8), (sx - r * 0.45, sy + r * 0.45), (sx - r * 1.8, sy), (sx - r * 0.45, sy - r * 0.45)])
         sc.add(stars, p["sun"], sh=1.5)
+    elif p.get("dawn"):
+        # low sun glowing just above the horizon, half behind the cone's right flank
+        sc.add(circle(1185, 392, 92, n=90), p["cloud"])
+        sc.add(circle(1185, 392, 48, n=72), p["sun2"], sh=2)
+        sc.add(circle(1185, 392, 34, n=60), p["sun"])
     else:
         sc.add(circle(1190, 92, 30), p["sun"], sh=3.5)
         sc.add(circle(1190, 92, 20), p["sun2"], sh=1.5)
@@ -103,6 +112,13 @@ def build(p, night):
     sc.add(band(fx, fy, 700.0), p["far"], sh=2.5)
     cx, cy = cone()
     sc.add(band(cx, cy, 700.0), p["cone"], sh=4.5)
+    # radial lava ribs: broad lit wedges fanning down the left flank from under the shoulder (low contrast)
+    ribs = []
+    for ax, wb in ((600, 46), (668, 60), (724, 52), (770, 40)):
+        ay = float(np.interp(ax, cx, cy)) + 34
+        bc = 800 + (ax - 800) * 2.4
+        ribs.append([(ax - 4, ay), (ax + 4, ay), (bc + wb * 0.5, 600), (bc - wb * 0.5, 600)])
+    sc.add(ribs, p["cone_lit"])
     rgt = cx > 800
     for r in runs(rgt):
         env = np.sin(np.linspace(0, math.pi, len(r))) ** 0.5
@@ -116,6 +132,17 @@ def build(p, night):
     bx = np.linspace(360, 820, 200)
     by = 562 - 122 * np.cos(np.clip((bx - 590) / 230, -1, 1) * math.pi / 2) ** 1.6
     sc.add(band(bx, by, 700.0), p["blanca"], sh=3)
+    # the pale zigzag of the Montana Blanca trail
+    zz = [(470, 556), (560, 520), (520, 500), (600, 472), (566, 458), (624, 446)]
+    sc.add([[(x0, y0), (x1, y1), (x1, y1 + 3), (x0, y0 + 3)] for (x0, y0), (x1, y1) in zip(zz[:-1], zz[1:])], p["trail"])
+    # Canary pines along the caldera rim at the far left, round the observatory
+    pines = []
+    for x in (10, 34, 58, 84, 108, 128):
+        y0 = float(np.interp(x, fx, fy)) + 4
+        hh = 26 + (x * 7 % 11)
+        pines.append([(x - 7, y0), (x - 2, y0 - hh * 0.5), (x - 6, y0 - hh * 0.5), (x, y0 - hh), (x + 6, y0 - hh * 0.5),
+                      (x + 2, y0 - hh * 0.5), (x + 7, y0)])
+    sc.add(pines, p["pine"], sh=1.2)
     # caldera floor: ochre plains, a black lava flow tongue, observatory-free (they're behind) — then the road
     px, py = wavy(-20, W + 20, 540, 6, 2.2, seed=207)
     sc.add(band(px, py, H + 20), p["floor"], sh=3.5)
@@ -123,11 +150,33 @@ def build(p, night):
     ly = 560 + 10 * np.sin(lx / 40.0)
     env = np.clip((lx - 700) / 140, 0, 1) ** 0.8
     sc.add(band(lx, ly + 13 * (1 - env), ly + 13 + env * (13 + 12 * np.sin(lx / 23.0) ** 2)), p["lava"], sh=2)
+    # malpais: a lumpy dark lava band with rusty tops across the left plain, ending in blocks
+    mxs = np.linspace(-20, 660, 240)
+    mtop = 560 - 9 * np.abs(np.sin(mxs / 17.0)) - 5 * np.abs(np.sin(mxs / 7.3 + 1.0))
+    mbot = 576 + 4 * np.sin(mxs / 29.0)
+    tap = np.clip((660 - mxs) / 80.0, 0, 1)
+    sc.add(band(mxs, mbot - (mbot - mtop) * tap, mbot), p["lava2"], sh=2)
+    rnd = random.Random(213)
+    rt = []
+    for i in range(16):
+        x = rnd.uniform(0, 600)
+        y = float(np.interp(x, mxs, mtop)) + 2
+        w = rnd.uniform(8, 16)
+        rt.append([(x - w, y + 4), (x - w * 0.4, y - 2), (x + w * 0.5, y - 1), (x + w, y + 4)])
+    sc.add(rt, p["rust2"])
+    # rust lava blocks strewn over the floor (two sizes by depth)
+    blocks = []
+    for i in range(12):
+        x = rnd.uniform(20, 1260)
+        y = rnd.uniform(600, 646)
+        s = 6 + (y - 600) * 0.2 + rnd.uniform(0, 4)
+        blocks.append([(x - s, y), (x - s * 0.7, y - s * 0.8), (x + s * 0.1, y - s), (x + s * 0.9, y - s * 0.5), (x + s, y)])
+    sc.add(blocks, p["rust"], sh=1.5)
     rnd = random.Random(209)
-    for i in range(26):
+    for i in range(40):
         x = rnd.uniform(-10, 1290)
-        y = rnd.uniform(580, 640)
-        retama(sc, x, y, rnd.uniform(10, 18), p, seed=i)
+        y = rnd.uniform(580, 650)
+        retama(sc, x, y, 7 + (y - 580) * 0.16 + rnd.uniform(0, 4), p, seed=i)
     # road with a centre line, a cyclist and two hikers, the far observatory domes on the left ridge
     rx = np.linspace(-20, W + 20, 200)
     ry = 662 + 6 * np.sin(rx / 90.0)
@@ -164,8 +213,27 @@ def build(p, night):
         tajinaste(sc, x, float(np.interp(x, nx, ny)) + 20, h, p)
     for i, x in enumerate((300, 380, 980, 1060)):
         retama(sc, x, float(np.interp(x, nx, ny)) + 16, 34, p, seed=40 + i)
-    sc.add([circle(700, 760, 30, n=28, ry=12)], p["lava2"], sh=2.5)
-    sc.add([[(684, 748), (716, 746), (722, 742), (712, 744), (690, 745), (680, 750)]], p["lizard"], sh=1)
+    for i, (x, r) in enumerate(((470, 46), (560, 30), (860, 40), (250, 26), (760, 28))):
+        retama(sc, x, float(np.interp(x, nx, ny)) + 24, r, p, seed=60 + i)
+    # big rust lava blocks on the near bank
+    nb = []
+    for x, s in ((620, 34), (660, 22), (1000, 26), (340, 20)):
+        y = float(np.interp(x, nx, ny)) + 16
+        nb.append([(x - s, y), (x - s * 0.8, y - s * 0.7), (x - s * 0.1, y - s * 1.05), (x + s * 0.7, y - s * 0.8),
+                   (x + s, y - s * 0.2), (x + s * 0.9, y)])
+    sc.add(nb, p["rust"], sh=2.5)
+    sc.add([[(x - s * 0.1, float(np.interp(x, nx, ny)) + 16 - s * 1.05), (x + s * 0.7, float(np.interp(x, nx, ny)) + 16 - s * 0.8),
+             (x + s, float(np.interp(x, nx, ny)) + 16 - s * 0.2), (x + s * 0.2, float(np.interp(x, nx, ny)) + 16 - s * 0.4)]
+            for x, s in ((620, 34), (660, 22), (1000, 26), (340, 20))], p["rust2"])
+    # Canary lizard basking on a dark rock (big enough to read)
+    LZ = -24.0
+    sc.add([circle(720, 772 + LZ, 44, n=32, ry=15)], p["lava2"], sh=2.5)
+    lz = [(678, 764), (696, 758), (720, 756), (742, 754), (760, 750), (774, 748), (766, 753), (746, 759), (724, 762),
+          (700, 766)]
+    sc.add([(x, y + LZ) for x, y in lz], p["lizard"], sh=1)
+    legs = [[(704, 760), (700, 752), (703, 751), (708, 759)], [(738, 756), (742, 748), (745, 749), (742, 757)],
+            [(708, 764), (704, 770), (707, 771), (712, 764)], [(740, 760), (746, 766), (748, 764), (744, 758)]]
+    sc.add([[(x, y + LZ) for x, y in g] for g in legs], p["lizard"])
     fy2 = 800 + 2 * np.sin(nx / 60.0)
     sc.add(band(nx, fy2, H + 20), p["floor3"], sh=3)
     return sc
