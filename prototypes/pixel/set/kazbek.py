@@ -399,30 +399,33 @@ class Scene:
         self.hill_groves = [(82, 161, 3.0), (87, 158, 3.4), (93, 160, 2.8), (131, 151, 3.2), (136, 149, 3.6),
                             (141, 153, 2.8), (121, 168, 3.0)]
         self.hill_sheep = [(106, 158), (111, 160), (114, 156), (118, 161), (128, 165)]
-        # bell tower to its left, a small sharp silhouette on the crest
+        # the Gergeti Trinity Church: slim cross-dome church (long nave, sharp transept gable, slender tall drum,
+        # pointed conical roof) and the separate bell tower to its left, a small sharp silhouette on the crest
         c0, c1 = ch
         cb = 118
-        for y in range(cb - 4, cb):                           # the body (west and east arms)
-            for x in range(104, 120):
-                put(land, x, y, c0 if x < 114 else c1)
-        for x in range(103, 121):                             # roof eaves
-            put(land, x, cb - 5, c1)
-        for (y, xa, xb) in ((cb - 6, 107, 117), (cb - 7, 108, 116)):   # the transept gable under the drum
+        for y in range(cb - 3, cb):                           # the nave, lit west end, shaded east end
+            for x in range(105, 119):
+                put(land, x, y, c0 if x < 115 else c1)
+        for (y, xa, xb) in ((cb - 4, 105, 120), (cb - 5, 106, 119)):   # the nave roof, gabled ends
             for x in range(xa, xb):
-                put(land, x, y, c0 if x < 112 else c1)
-        for y in range(cb - 12, cb - 7):                      # the tall drum
-            for x in range(109, 115):
-                put(land, x, y, c0 if x < 113 else c1)
-        for (y, xa, xb) in ((cb - 13, 108, 116), (cb - 14, 109, 115), (cb - 15, 110, 114), (cb - 16, 111, 113)):
-            for x in range(xa, xb):                           # the conical roof, eaves wider than the drum
                 put(land, x, y, c1)
-        for y in range(cb - 8, cb):                           # the bell tower, separate, to the left
+        for (y, xa, xb) in ((cb - 6, 108, 116), (cb - 7, 109, 115), (cb - 8, 110, 114)):   # sharp transept gable
+            for x in range(xa, xb):
+                put(land, x, y, c0 if x < xb - 2 else c1)
+        for y in range(cb - 14, cb - 8):                      # the slender drum
+            for x in range(110, 114):
+                put(land, x, y, c0 if x < 112 else c1)
+        for (y, xa, xb) in ((cb - 15, 109, 115), (cb - 16, 110, 114), (cb - 17, 110, 114), (cb - 18, 111, 113),
+                            (cb - 19, 111, 113)):
+            for x in range(xa, xb):                           # the pointed conical roof
+                put(land, x, y, c1)
+        for y in range(cb - 7, cb):                           # the bell tower, separate, to the left
             for x in range(97, 101):
                 put(land, x, y, c0 if x < 99 else c1)
-        for (y, xa, xb) in ((cb - 9, 96, 102), (cb - 10, 97, 101), (cb - 11, 98, 100)):
+        for (y, xa, xb) in ((cb - 8, 96, 102), (cb - 9, 97, 101), (cb - 10, 98, 100)):
             for x in range(xa, xb):
                 put(land, x, y, c1)
-        for (x, y) in ((98, cb - 7), (98, cb - 6), (99, cb - 7), (99, cb - 6)):   # the belfry opening
+        for (x, y) in ((98, cb - 6), (98, cb - 5), (99, cb - 6), (99, cb - 5)):   # the belfry opening
             put(land, x, y, c1 if not night else P('win'))
         # floodlight pool on the crest at night
         if night:
