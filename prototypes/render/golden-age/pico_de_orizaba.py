@@ -149,11 +149,23 @@ def foothills(s, P, lt):
     r = random.Random(7)
     pts = [(-20, 600)]
     x = -20.0
+    # c5 (audit-c4 #84: one even row of identical tips edge to edge, a comb): stands of unequal width with
+    # clearings between them, crowns of mixed size, and a few stands climbing the lower cone as tongues
+    def B(x):
+        return 556 + 22 * math.sin(x / 170.0) + 12 * math.sin(x / 61.0 + 1)
     while x < 1660:
-        w = r.uniform(18, 34)
-        base = 556 + 22 * math.sin(x / 170.0) + 12 * math.sin(x / 61.0 + 1)
-        pts += [(x, base + 4), (x + w * 0.5, base - r.uniform(6, 14)), (x + w, base + 4)]
-        x += w
+        sw = r.uniform(90, 280)
+        xs, tongue = x, r.random() < 0.35
+        th = r.uniform(30, 60)
+        while x < xs + sw:
+            w = r.uniform(16, 42)
+            lift = th * math.sin(math.pi * min(1.0, (x + w * 0.5 - xs) / sw)) ** 1.6 if tongue else 0.0
+            base = B(x)
+            pts += [(x, base + 4 - lift), (x + w * 0.5, base - lift - r.uniform(4, 18)), (x + w, base + 4 - lift)]
+            x += w
+        gw = r.uniform(20, 64)
+        pts += [(x + 6, B(x) + 18), (x + gw - 6, B(x) + 20)]
+        x += gw
     pts += [(1660, 650), (-20, 650)]
     s.p(smooth_path(pts), P.ink("conifer", 1))
     fc = s.clip(smooth_path(pts))
