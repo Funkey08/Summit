@@ -130,11 +130,15 @@ def build(mode, W, H):
     for (x0, y0, x1, y1, t) in [(100, 628, 520, 612, 8), (640, 610, 1100, 604, 6), (900, 640, 1500, 626, 9)]:
         s.p(path([(x0, y0), (x1, y1), (x1 - 20, y1 + t), (x0 + 30, y0 + t * 0.7)]), c["bench2"])
     gd = random.Random(3)
-    for _ in range(170):  # distant groundsels as a fine pin-cushion of dark dots on the slope (ref-2, ref-4)
-        x = gd.uniform(0, 1600)
-        y = gd.uniform(596, 690)
-        r = gd.uniform(1.6, 3.2)
-        s.circle(x, y, r, c["bench2"])
+    # G-s1 c4 (balance-c3: a stipple of dots unlike the set's flat masses): the bench's texture as a few loose
+    # groups of tussock clumps and young groundsel knots (each a low mound with a lit top), not a pin-cushion
+    def clump(x, y, w, base, lit):
+        s.p(smooth_path([(x - w, y), (x - w * 0.6, y - w * 0.45), (x, y - w * 0.58), (x + w * 0.55, y - w * 0.42), (x + w, y)]), base)
+        s.p(smooth_path([(x - w * 0.55, y - w * 0.4), (x, y - w * 0.56), (x + w * 0.5, y - w * 0.4), (x, y - w * 0.3)]), lit)
+    for gx in (120, 380, 700, 980, 1240, 1480):
+        gy = gd.uniform(612, 670)
+        for _ in range(gd.randint(3, 5)):
+            clump(gx + gd.uniform(-60, 60), gy + gd.uniform(-10, 14), gd.uniform(7, 11), c["bench2"], c["wall"])
     s.add("</g>")
 
     # ---- the right valley wall: a nearer moorland slope rising to the frame edge (lower than the peaks)
@@ -144,10 +148,9 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{rcl})">')
     for (x0, y0, x1, y1) in [(1300, 610, 1610, 520), (1200, 700, 1610, 610)]:
         s.p(path([(x0, y0), (x1, y1), (x1, y1 + 12), (x0 + 20, y0 + 8)]), c["wall2"])
-    for _ in range(90):
-        x = gd.uniform(1080, 1600)
-        y = gd.uniform(480, 760)
-        s.circle(x, y, gd.uniform(2.2, 4.2), c["wall2"])
+    for gx, gy in ((1200, 640), (1330, 590), (1460, 540), (1380, 700), (1540, 650)):
+        for _ in range(gd.randint(2, 4)):
+            clump(gx + gd.uniform(-40, 40), gy + gd.uniform(-12, 12), gd.uniform(10, 15), c["wall2"], c["bench"])
     s.add("</g>")
 
     # ---- the valley floor: pale tussock, a winding stream, Shipton's Camp at the valley head
@@ -158,15 +161,20 @@ def build(mode, W, H):
     st = [(560, 690), (600, 710), (540, 740), (620, 790), (520, 860), (640, 960), (560, H + 10)]
     s.add(f'<path d="{smooth_path(st, close=False)}" stroke="{c["stream"]}" stroke-width="5" fill="none"/>')
     # Shipton's Camp: a low bunkhouse (4.5 m) and tents, scaled with the groundsels at the same depth
-    hx, hy = 360, 688
-    s.rect(hx, hy - 12, 70, 12, c["hut"])
-    s.p(path([(hx - 4, hy - 12), (hx + 8, hy - 20), (hx + 62, hy - 20), (hx + 74, hy - 12)]), c["roof"])
+    hx, hy = 350, 690
+    # G-s1 c4: Shipton's bunkhouse at the poster scale of its groundsels (stone walls with a shade end, the green
+    # corrugated roof as two planes, a door), the climbers' tents larger and in their real colours
+    s.rect(hx, hy - 16, 92, 16, c["hut"])
+    s.rect(hx + 66, hy - 16, 26, 16, c["scree2"])
+    s.p(path([(hx - 5, hy - 15), (hx + 10, hy - 27), (hx + 80, hy - 27), (hx + 97, hy - 15)]), c["roof"])
+    s.p(path([(hx + 62, hy - 15), (hx + 72, hy - 27), (hx + 80, hy - 27), (hx + 97, hy - 15)]), c["col"])
+    s.rect(hx + 72, hy - 11, 7, 11, c["col"] if not c["lamp"] else c["lamp"])
     if c["lamp"]:
-        for wx in (hx + 12, hx + 30, hx + 50):
-            __import__("galib").glow(s, wx + 2, hy - 6, 9, c["lamp"], 0.4)
-            s.rect(wx, hy - 8, 4, 4, c["lamp"])
-    for (tx, col) in [(450, "tent1"), (470, "tent2"), (330, "tent1")]:
-        s.p(smooth_path([(tx - 7, hy), (tx, hy - 6), (tx + 7, hy)], close=False) + " Z", c[col])
+        for wx in (hx + 12, hx + 30, hx + 48):
+            s.rect(wx, hy - 11, 6, 5, c["lamp"])
+    for (tx, col, tw) in [(470, "tent1", 11), (494, "tent2", 10), (318, "tent1", 11), (520, "tent1", 9)]:
+        s.p(f"M{tx - tw},{hy + 1} Q{tx - tw + 1},{hy - tw * 0.95} {tx},{hy - tw} Q{tx + tw - 1},{hy - tw * 0.95} {tx + tw},{hy + 1} Z",
+            c[col] if not c["lamp"] or col == "tent2" else "#e8a050")
     # groundsel groves at three depths, each plant drawn from one recipe but sized by distance and age
     gr = random.Random(17)
 
@@ -244,6 +252,38 @@ def build(mode, W, H):
                          (x + w * 0.55, yb - h * 0.92), (x + w, yb - h * 0.5), (x + w * 0.6, yb)]), c["lob"])
     # one big groundsel framing the left edge (ref-5), cut by nothing, its feet in the near tussock
     groundsel(150, H + 30, 400, 1)
+    # G-s1 c4: a lobelia stand by the stream (three more blunt furry columns grouped with the first two)
+    for (x, yb, h) in [(728, 852, 52), (842, 864, 66), (870, 872, 40)]:
+        w = h * 0.16
+        s.p(smooth_path([(x - w * 0.6, yb), (x - w, yb - h * 0.5), (x - w * 0.55, yb - h * 0.92), (x, yb - h),
+                         (x + w * 0.55, yb - h * 0.92), (x + w, yb - h * 0.5), (x + w * 0.6, yb)]), c["lob"])
+    # porters walking up the valley to Shipton's with loads (Sirimon route), poster scale beside the groundsels
+    pc_ = [("#c23a2a", "#3a6a9a"), ("#2a5a8a", "#d8962e"), ("#3e6a4a", "#c23a2a")] if not c["lamp"] else \
+        [(c["trunk"], c["skirt"])] * 3
+    for k, (px, py) in enumerate([(700, 770), (742, 790), (668, 806)]):
+        body, load = pc_[k]
+        hgt = 38 + (py - 770) * 0.15
+        s.p(path([(px - 4, py), (px - 2, py - hgt * 0.45), (px + 2, py - hgt * 0.45), (px + 5, py)]), c["skirt"])
+        s.p(path([(px - 5, py - hgt * 0.42), (px - 4, py - hgt * 0.8), (px + 4, py - hgt * 0.8), (px + 5, py - hgt * 0.42)]), body)
+        s.circle(px, py - hgt * 0.88, hgt * 0.1, c["skirt"])
+        s.rect(px - 7, py - hgt * 1.12, 14, hgt * 0.16, load)  # the load carried high
+        if c["lamp"]:
+            s.circle(px + 2, py - hgt * 0.92, 1.8, c["lamp"])
+    # rock hyrax sunning on a boulder in the near tussock (Mount Kenya's tame hyraxes at the huts)
+    bx, by = 1040, 960
+    s.p(path([(bx - 70, by + 30), (bx - 58, by - 18), (bx - 20, by - 38), (bx + 34, by - 32), (bx + 66, by - 6), (bx + 74, by + 30)]), c["scree2"])
+    s.p(path([(bx - 58, by - 18), (bx - 20, by - 38), (bx + 34, by - 32), (bx + 10, by - 16), (bx - 30, by - 8)]), c["scree"])
+    hxr, hyr = bx - 4, by - 34
+    s.add(f'<g transform="translate({hxr},{hyr}) scale(1.7) translate({-hxr},{-hyr})">')
+    s.p(f"M{hxr - 26},{hyr} Q{hxr - 28},{hyr - 20} {hxr - 6},{hyr - 22} Q{hxr + 10},{hyr - 24} {hxr + 20},{hyr - 14} "
+        f"Q{hxr + 28},{hyr - 10} {hxr + 26},{hyr - 2} L{hxr + 22},{hyr + 2} Z", c["trunk"])
+    s.p(f"M{hxr - 22},{hyr - 12} Q{hxr - 12},{hyr - 22} {hxr + 6},{hyr - 21} Q{hxr - 6},{hyr - 15} {hxr - 22},{hyr - 10} Z",
+        c["scree"] if not c["lamp"] else c["skirt"])
+    s.circle(hxr + 19, hyr - 12, 1.8, c["col"])
+    s.add("</g>")
+    # a nearer groundsel grove right of the stream (grown, old and young plants together), above the calm foot
+    for (x, yb, h, a) in [(905, 842, 120, 2), (948, 852, 92, 1), (990, 836, 140, 3), (1024, 856, 70, 1)]:
+        groundsel(x, yb, h, a)
     if c["lamp"]:
         # headlamps climbing toward Lenana for the sunrise (from Shipton's, 2-3 am)
         for k in range(6):
