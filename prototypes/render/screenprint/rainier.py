@@ -10,7 +10,7 @@ import sys
 import sp
 
 INKS = {
-    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236"),
+    "noon": dict(paper="#F2E8D0", Y="#F0BD48", R="#DA4A2E", B="#3381C4", K="#1D2236", V="#7458B8"),
     "night": dict(paper="#CFC6B4", Y="#F4C04A", R="#8B6BB8", B="#2C3C7E", K="#121426"),
 }
 
@@ -230,9 +230,9 @@ def bank(pr, tod):
                 pr.poly(k, spike, 0.0)
             if night:
                 pr.poly("R", spike, 0.7)
-            elif rng.random() < 0.65:
-                pr.poly("B", spike, 0.6)
-                pr.poly("R", spike, 0.5)
+            elif rng.random() < 0.65:  # lupine: a fifth spot ink (lupine violet); blue over vermilion printed grey
+                pr.poly("V", spike, 1.0)
+                pr.poly("B", spike, 0.12)
             else:
                 pr.poly("R", spike, 1.0)
                 pr.poly("Y", spike, 0.3)
