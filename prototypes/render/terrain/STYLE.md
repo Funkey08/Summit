@@ -391,6 +391,11 @@ check.py counts a speck = a one-ink component < 9 px after a 3x3 mode filter, an
   6-20 px across (2 tones, ragged edge) instead of dots. Flowers as drifts: 3-6 marks of >= 4 px fused per drift.
 - Strokes (stems, branches, poles, fences) >= 2 app px and in ONE ink, or each column of a stem is a hairline.
 - Lake reflections and water lines are not detail: keep 1-px glints out (hairlines).
+- The leader branch (night/2026-12-28-pm/t-details) adds `tlib/detail_c_print.py`: after the app downsample,
+  `screen_print` maps land to the image's K dominant inks, mode-votes 3x3 and folds ink islands < `min_px` into
+  their neighbours (protect lit windows/stars). It removes specks after the fact; crowns bigger than `min_px`
+  survive it, so carpets still need 17.5's stands. The leader's Fuji noon (15:06, stands + print pass) reads carpet
+  0.0 in every band (C: far 0.72).
 
 ### 17.5 Carpets: graded sizes, stands with gaps
 An even field of same-size marks reads as noise even when the grain is fine (C's Fuji foothill forest: ~4-5 px
