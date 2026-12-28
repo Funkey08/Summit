@@ -1,5 +1,6 @@
 {
- "routeFrom": 0.1286,
+ "routeEdits": [{"from": 25, "to": 25, "points": [[740, 698, 0], [745, 685, 0]]}],
+ "routeFrom": 0.125,
  "note": "Everest from Kala Patthar (5,644 m), looking east up the Khumbu. Everest's dark summit pyramid with its snowy crown stands behind the Lhotse-Nuptse wall; Nuptse's fluted face fills the frame with grey rock bands showing through its snow; Changtse and the Lho La ridge on the left. A sea of cloud lies in the Khumbu valley below the viewpoint, an afternoon heap gathers high on the left. In front: Kala Patthar's rocky top of grey-brown boulders, the summit cairn on its high point wrapped in lungta, three strings of flags running from it in big diagonals (to a bamboo pole on the lower crest, up and away to the right, down off the crest), a lammergeier and alpine choughs riding the updraft.",
  "mountain": {
   "snow": {
