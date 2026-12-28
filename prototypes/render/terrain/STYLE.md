@@ -289,4 +289,5 @@ village (Riffelalp / Zermatt side) for the designed night.
 | foot calm (sec. 1) | `foot_edge` same, bottom 8 % of rows | <= 0.08 |
 | value bands (sec. 5.1) | `bands` mean luma per land third (top/middle/bottom) | noon far > near |
 | night values (sec. 9) | `night` land L* steps >= 3 % share, spread, black share | steps >= 3, black <= 0.5 |
+| summit place (sec. 1) | `summit_x` = the t = 1 point of `<peak>-trail.json` next to the image (`summit_from: trail`), else the land skyline's top with clouds/towers/moons (raised segments < 22 % wide) and spikes removed (`land`) | 0.55-0.70 |
 | balance (sec. 4.3) | `balance.py` edge density + small shapes per band, inks, motifs vs set median | within +-35 % |
