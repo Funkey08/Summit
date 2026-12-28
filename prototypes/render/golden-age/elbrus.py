@@ -239,11 +239,13 @@ def build(mode, W, H):
             continue     # room for the cairn
         y = crest(x) + sr.uniform(10, 190)
         w = sr.uniform(40, 96) * (0.7 + (y - 720) / 260)
-        slab(s, x, y, w, w * sr.uniform(0.34, 0.5), P.ink("stone", 1), P.ink("stone", 3 if y > crest(x) + 90 else 2),
-             sr, lt)
+        deep_band = y > crest(x) + 96 + 14 * math.sin(x / 90.0) - 6
+        # c5 polish: the front is always a step darker than the ground under it (a lit top alone floated)
+        front = g.mix(P.ink("stone", 3), "#0c0a14", 0.35) if deep_band else P.ink("stone", 3)
+        slab(s, x, y, w, w * sr.uniform(0.34, 0.5), P.ink("stone", 1), front, sr, lt)
     # moss campion cushions (the only flowers at 3,500 m), a few, noon/dawn only
     if not night:
-        for (cx_, dy_) in [(720, 70), (1180, 100), (180, 110), (860, 160)]:
+        for (cx_, dy_) in [(720, 70), (1180, 100), (180, 110), (980, 150)]:
             cy_ = crest(cx_) + dy_
             s.p(smooth_path([(cx_ - 10, cy_), (cx_, cy_ - 7), (cx_ + 10, cy_), (cx_, cy_ + 2)]), "#c86a92")
     # the cairn: stacked flat slabs narrowing upward, lit from the left, with the Russian tricolour on a pole
@@ -251,17 +253,25 @@ def build(mode, W, H):
     widths = [124, 108, 92, 76, 58, 40]
     yy = cy
     cg = random.Random(3)
+    # c5 polish: each course of 1-3 irregular stones (tilted tops, a lit top edge, a shaded right end), so the
+    # cairn reads as stacked slabs, not a stepped tower
+    s.p(g.path([(cx - 78, cy + 2), (cx + 92, cy + 2), (cx + 70, cy + 10), (cx - 60, cy + 10)]), P.ink("stone", 3))
     for k, w in enumerate(widths):
-        hgt = cg.uniform(22, 30)
-        off = cg.uniform(-9, 9)
+        hgt = cg.uniform(20, 30)
+        off = cg.uniform(-10, 10)
         x0 = cx - w / 2 + off
-        s.p(g.path([(x0, yy), (x0 + 4, yy - hgt), (x0 + w - 2, yy - hgt + cg.uniform(-3, 3)), (x0 + w + 2, yy)]),
-            P.ink("stone", 2))
-        s.p(g.path([(x0 + 4, yy - hgt), (x0 + w - 2, yy - hgt), (x0 + w - 8, yy - hgt + 5), (x0 + 8, yy - hgt + 5)]),
-            P.ink("stone", 1))
-        s.p(g.path([(x0 + w * 0.66, yy - hgt + 5), (x0 + w - 6, yy - hgt + 5), (x0 + w + 2, yy), (x0 + w * 0.62, yy)]),
-            P.ink("stone", 3))
-        yy -= hgt - 1
+        nst = 3 if k < 2 else (2 if k < 4 else 1)
+        cuts = sorted(cg.uniform(0.3, 0.7) for _ in range(nst - 1))
+        bounds = [0.0] + cuts + [1.0]
+        for a_, b_ in zip(bounds, bounds[1:]):
+            xa, xb = x0 + w * a_ + 1.5, x0 + w * b_ - 1.5
+            ta, tb = yy - hgt + cg.uniform(-4, 3), yy - hgt + cg.uniform(-4, 3)
+            s.p(g.path([(xa - 2, yy), (xa, ta + 3), (xa + 4, ta), (xb - 3, tb), (xb + 2, tb + 6), (xb + 1, yy)]),
+                P.ink("stone", 2))
+            s.p(g.path([(xa + 4, ta), (xb - 3, tb), (xb - 6, tb + 5), (xa + 6, ta + 5)]), P.ink("stone", 1))
+            s.p(g.path([(xb - (xb - xa) * 0.28, tb + 5), (xb - 4, tb + 5), (xb + 2, tb + 6), (xb + 1, yy),
+                        (xb - (xb - xa) * 0.32, yy)]), P.ink("stone", 3))
+        yy -= hgt - 2
     with g.mark(s, "tricolour", "flags"):
         fx, fy = cx + 2, yy - 70
         s.rect(fx - 2, fy, 4, 74, P.deep("rock"))
