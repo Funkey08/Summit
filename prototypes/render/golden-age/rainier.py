@@ -304,7 +304,7 @@ def build(mode, W, H):
     for k in range(9):
         t = k / 8.0
         px, py = gx + 6 + 62 * t, gy + 6 + 118 * t
-        w = (9 + 12 * math.sin(math.pi * min(1.0, t * 1.4))) * (1 - 0.6 * t)
+        w = (9 + 12 * math.sin(math.pi * min(1.0, t * 1.4))) * (1 - 0.6 * t) * 1.35   # c4: broader (read as a blade)
         left_e.append((px - w * 0.7 + rg.uniform(-3, 3), py + rg.uniform(-3, 3)))
         right_e.append((px + w + rg.uniform(-3, 3), py - 4 + rg.uniform(-3, 3)))
     s.p(path(left_e + right_e[::-1]), c["rock2"])
