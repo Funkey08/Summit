@@ -74,6 +74,9 @@ def measure(pid, noon, night, d):
     m["motifs"] = motifs_in(noon)
     m["check_fail_noon"] = rn["fail"]
     m["check_fail_night"] = rt["fail"]
+    m["grain_noon"] = rn.get("grain")
+    m["warn_noon"] = rn.get("warn", [])
+    m["noon_mtime"] = os.path.getmtime(noon)
     return m
 
 
@@ -98,7 +101,14 @@ def main():
     d, jout = sys.argv[1], sys.argv[2]
     media = sys.argv[sys.argv.index("--sheets") + 1] if "--sheets" in sys.argv else None
     peaks = peaks_in(d)
-    rows = [measure(pid, n, t, d) for pid, n, t in peaks]
+    rows, skipped = [], []
+    for pid, n, t in peaks:
+        try:                       # a builder may be writing a render right now: skip it, never die
+            rows.append(measure(pid, n, t, d))
+        except Exception as ex:
+            skipped.append(f"{pid}: {type(ex).__name__}")
+            print("skip", pid, ex)
+    peaks = [p for p in peaks if p[0] in {r["peak"] for r in rows}]
     med = {}
     for k in KEYS:
         v = [r[k] for r in rows if r.get(k) is not None]
@@ -113,7 +123,7 @@ def main():
             if abs(dev) > TOL:
                 r["outliers"].append(f"{k} {r[k]} vs median {med[k]:.3g} ({dev:+.0%})")
     res = dict(format="terrain-balance/1", renders=d, tolerance=TOL, median=med, peaks=rows,
-               n_peaks=len(rows), n_outlier_flags=sum(len(r["outliers"]) for r in rows))
+               n_peaks=len(rows), skipped=skipped, n_outlier_flags=sum(len(r["outliers"]) for r in rows))
     with open(jout, "w") as f:
         json.dump(res, f, indent=1)
     for r in rows:

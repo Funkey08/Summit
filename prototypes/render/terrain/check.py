@@ -15,6 +15,7 @@ Measures
                specks per band
   night        (hHH 19-04 only) land L* bins of 10 with >= 3 % share (steps), spread p90-p10, black share (L* < 12)
   summit_x     column of the highest land pixel / width
+  grain        (STYLE 4.4) carpet_tiles, ruled_tiles, tall_props (WARN), mid_slab + mid_slab_w
 """
 import json
 import os
@@ -25,7 +26,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 LIMITS = dict(ink_day=(16, 48), ink_night=(14, 40), specks=2500, hairlines=40, title_edge=0.010, foot_edge=0.08,
-              summit_x=(0.55, 0.70), night_steps=3, night_black=0.5)
+              summit_x=(0.55, 0.70), night_steps=3, night_black=0.5,
+              carpet_tiles=25, ruled_tiles=2, mid_slab=0.45)
+# grain-c4 limits (STYLE 4.4) calibrated 2026-12-28 07:55 on the 33 noons: carpet_tiles median 10 (0-48),
+# ruled_tiles 0 (0-3), mid_slab median .25 (.03-.61); tall_props is a WARN only (rock streaks can match).
 # calibrated 2026-12-28 03:40 on the 40 images then in renders/terrain (19 peaks): noon inks median 36 (10-63),
 # night 29 (19-54), specks median ~1800 (450-5400), hairlines median 11; limits ~ median +-35 %
 
@@ -111,7 +115,131 @@ def specks_map(a, land, key, keep):
         # count each tiny component once: mark its first pixel
         small |= tiny[comp] & land
     comp, n = ndi.label(small)
-    return small, n
+    return small, n, idx
+
+
+TILE = 64
+
+
+def carpet_tiles(idx, land, top):
+    """STYLE 4.4 a: carpets of repeated tiny elements. Ink components (after the 3x3 mode filter) whose bbox is
+    under 6 x 6 px and at least 4 px (grain-legal but carpet-sized: tiny spruce, dots, stipple); a 64x64 land tile
+    holding >= 18 of them is a carpet tile. Returns (tiles, worst tile count, worst tile xy)."""
+    from scipy import ndimage as ndi
+    H, W = idx.shape
+    cx, cy = [], []
+    for v in np.unique(idx[land]):
+        if v == 0:
+            continue
+        comp, n = ndi.label(idx == v)
+        if not n:
+            continue
+        for k, sl in enumerate(ndi.find_objects(comp)):
+            if sl is None:
+                continue
+            h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            if h < 6 and w < 6 and h * w >= 4 and sl[0].start >= top:
+                cy.append((sl[0].start + sl[0].stop) // 2)
+                cx.append((sl[1].start + sl[1].stop) // 2)
+    grid = np.zeros((H // TILE + 1, W // TILE + 1), int)
+    if cx:
+        np.add.at(grid, (np.array(cy) // TILE, np.array(cx) // TILE), 1)
+    bad = grid >= 18
+    j = np.unravel_index(int(grid.argmax()), grid.shape)
+    return int(bad.sum()), int(grid.max()), [int(j[1] * TILE), int(j[0] * TILE)]
+
+
+def ruled_tiles(L, land):
+    """STYLE 4.4 b: ruled patterns. Thin lines 1-2 px thick (luma differs from BOTH the pixel 1-2 px before and
+    after the line by > 18, same sign) running >= 10 px; a 64x64 tile crossed by > 6 parallel ones (horizontal
+    strata/bands or vertical streaks/flutes) is a ruled tile. Returns (tiles, worst count, worst xy)."""
+    from scipy import ndimage as ndi
+    H, W = L.shape
+    res = np.zeros((H // TILE + 1, W // TILE + 1), int)
+    for axis in (0, 1):
+        A = L if axis == 0 else L.T
+        lm = land if axis == 0 else land.T
+        m = np.zeros(A.shape, bool)
+        c = A[1:-1]
+        up, dn = A[:-2], A[2:]
+        t1 = (((c - up) > 18) & ((c - dn) > 18)) | (((up - c) > 18) & ((dn - c) > 18))
+        m[1:-1] |= t1
+        # 2-px lines: rows y, y+1 alike, y-1 and y+2 both differ the same way
+        a0, a1, b0, b1 = A[1:-2], A[2:-1], A[:-3], A[3:]
+        same = np.abs(a0 - a1) < 10
+        mid = (a0 + a1) / 2
+        t2 = same & ((((mid - b0) > 18) & ((mid - b1) > 18)) | (((b0 - mid) > 18) & ((b1 - mid) > 18)))
+        m[1:-2] |= t2
+        m[2:-1] |= t2
+        m &= lm
+        st = np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]])
+        comp, n = ndi.label(m, structure=np.ones((3, 3)))
+        if not n:
+            continue
+        for sl in ndi.find_objects(comp):
+            if sl is None:
+                continue
+            ln = sl[1].stop - sl[1].start
+            th = sl[0].stop - sl[0].start
+            if ln >= 10 and th <= max(3, ln // 5):
+                y, x = (sl[0].start + sl[0].stop) // 2, (sl[1].start + sl[1].stop) // 2
+                if axis == 1:
+                    y, x = x, y
+                res[y // TILE, x // TILE] += 1
+    bad = res > 6
+    j = np.unravel_index(int(res.argmax()), res.shape)
+    return int(bad.sum()), int(res.max()), [int(j[1] * TILE), int(j[0] * TILE)]
+
+
+def tall_props(idx, land, H, near_y):
+    """STYLE 4.4 c: near props <= 150 px tall. Ink components standing in the near band (foot at or below the
+    near third's top `near_y`, not touching the frame's left/right edge: framing trees are exempt) that are tall
+    and narrow (width <= height / 2, area >= 300: a trunk, tower, pole or tree side). Image-only, so rock streaks
+    split by trees can match too: reported as a WARN, not a FAIL; look at the boxes before acting."""
+    from scipy import ndimage as ndi
+    n_bad, tallest = 0, 0
+    W = idx.shape[1]
+    lower = np.zeros(land.shape, bool)
+    lower[H // 3:] = True
+    for v in np.unique(idx[land & lower]):
+        if v == 0:
+            continue
+        comp, n = ndi.label((idx == v) & lower)
+        for k, sl in enumerate(ndi.find_objects(comp)):
+            if sl is None:
+                continue
+            h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            if (w <= h / 2 and h >= 40 and sl[0].stop >= near_y and sl[1].start > 2 and sl[1].stop < W - 2
+                    and (comp[sl] == k + 1).sum() >= 300 and sl[0].stop < land.shape[0] - 2):
+                tallest = max(tallest, h)
+                if h > 150:
+                    n_bad += 1
+    return n_bad, int(tallest)
+
+
+def mid_slab(idx, land, e, y0, y1):
+    """STYLE 4.4 d: the middle band is textured. Largest single-ink component's share of the middle band's land
+    and the edge density inside that component's bbox."""
+    from scipy import ndimage as ndi
+    m = land[y0:y1]
+    sub = idx[y0:y1]
+    tot = max(1, int(m.sum()))
+    best, bw, be = 0, 0.0, 0.0
+    for v in np.unique(sub[m]):
+        if v == 0:
+            continue
+        comp, n = ndi.label((sub == v) & m)
+        if not n:
+            continue
+        sz = np.bincount(comp.ravel())
+        sz[0] = 0
+        k = int(sz.argmax())
+        if sz[k] > best:
+            best = int(sz[k])
+            cols = np.nonzero((comp == k).any(0))[0]
+            bw = (cols.max() - cols.min() + 1) / idx.shape[1]
+            be = float(e[y0:y1][comp == k].mean())
+    return round(best / tot, 3), round(float(bw), 3)
 
 
 def hairlines(L, land):
@@ -190,7 +318,7 @@ def check(path):
     rows = np.arange(H)[:, None]
     land = rows >= sk[None, :]
     key, keep, nink = inks_of(a, land)
-    small, nspeck = specks_map(a, land, key, keep)
+    small, nspeck, idx = specks_map(a, land, key, keep)
     e = edge_map(L)
     out = dict(image=os.path.basename(path), ink_count=nink, specks=int(nspeck), hairlines=hairlines(L, land))
     out["title_edge"] = round(float(e[: int(0.30 * H), : int(0.45 * W)].mean()), 4)
@@ -213,7 +341,20 @@ def check(path):
                            edge=round(float(e[y0:y1][m].mean()), 4),
                            specks=int(small[y0:y1][m].sum()))
     out["bands"] = bands
+    g = {}
+    g["carpet_tiles"], g["carpet_max"], g["carpet_at"] = carpet_tiles(idx, land, top)
+    g["ruled_tiles"], g["ruled_max"], g["ruled_at"] = ruled_tiles(L, land)
+    g["tall_props"], g["tallest_prop"] = tall_props(idx, land, H, edges[2])
+    g["mid_slab"], g["mid_slab_w"] = mid_slab(idx, land, e, edges[1], edges[2])
+    out["grain"] = g
+    out["warn"] = [f"tall_props {g['tall_props']} (tallest {g['tallest_prop']} px > 150)"] if g["tall_props"] else []
     fails = []
+    if g["carpet_tiles"] > LIMITS["carpet_tiles"]:
+        fails.append(f"carpet_tiles {g['carpet_tiles']} > {LIMITS['carpet_tiles']} (worst at {g['carpet_at']})")
+    if g["ruled_tiles"] > LIMITS["ruled_tiles"]:
+        fails.append(f"ruled_tiles {g['ruled_tiles']} > {LIMITS['ruled_tiles']} (worst at {g['ruled_at']})")
+    if g["mid_slab"] > LIMITS["mid_slab"] and g["mid_slab_w"] > 0.5:
+        fails.append(f"mid_slab {g['mid_slab']} > {LIMITS['mid_slab']} of the middle band in one flat ink")
     night = is_night(path)
     lo, hi = LIMITS["ink_night"] if night else LIMITS["ink_day"]
     if not lo <= nink <= hi:
@@ -261,7 +402,10 @@ def main():
         nv = f" night steps {r['night']['steps']} spread {r['night']['spread']} black {r['night']['black']}" if "night" in r else ""
         print(f"{r['image']:34s} inks {r['ink_count']:2d} specks {r['specks']:4d} hair {r['hairlines']:3d} "
               f"title {r['title_edge']:.4f} foot {r['foot_edge']:.3f} sx {r['summit_x']:.2f} | {bs}{nv}"
-              + (f"\n    FAIL: {'; '.join(r['fail'])}" if r["fail"] else ""))
+              + f" | grain carpet {r['grain']['carpet_tiles']} ruled {r['grain']['ruled_tiles']}"
+              f" slab {r['grain']['mid_slab']}"
+              + (f"\n    FAIL: {'; '.join(r['fail'])}" if r["fail"] else "")
+              + (f"\n    WARN: {'; '.join(r['warn'])}" if r["warn"] else ""))
     if jout:
         with open(jout, "w") as f:
             json.dump(res, f, indent=1)

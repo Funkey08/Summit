@@ -487,6 +487,28 @@ def extras(style, cloud_seed=4):
     return f
 
 
+# ---- night 12-28 cycle 4 (style keeper): motion for the layered look / loop GIF without changing the still. The
+# belt is painted straight into the image by the old extras, so it is marked by difference (tlib.motion.mark_diff:
+# extras with and without the belt; back + layer == the still, byte-identical). hour=None keeps the old path.
+_c3_extras = extras
+
+
+def extras(style, cloud_seed=4, hour=None):
+    full = _c3_extras(style, cloud_seed)
+    if hour is None:
+        return full
+    nob = _c3_extras(dict(style, cloud_belt=False), cloud_seed)
+
+    def f(img, sc, lab, ss):
+        from tlib import motion
+        a = full(img.copy(), sc, lab, ss)
+        b = nob(img.copy(), sc, lab, ss)
+        mo = motion.Motion("kilimanjaro", hour)
+        return motion.mark_diff(mo, "cloud-belt", a, b, dict(kind="puff", period_s=7.2), depth="hero",
+                                inks=style["cloud"])
+    return f
+
+
 def main():
     t0 = time.time()
     sc = T.Scene("kilimanjaro", fov=FRAME["fov"], exag=EXAG, summit_x=FRAME["summit_x"], summit_y=0.36, dmax_km=90,
@@ -494,8 +516,8 @@ def main():
     which = sys.argv[1:] or ["app", "wall"]
     if "app" in which:
         sc.cast(2560, 1640)
-        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h12.00-app.png", extras(DAY))
-        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h21.00-app.png", extras(NIGHT))
+        T.render(sc, DAY, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h12.00-app.png", extras(DAY, hour="h12.00"))
+        T.render(sc, NIGHT, LAND, (1280, 820), 2, f"{T.OUT}/kilimanjaro-h21.00-app.png", extras(NIGHT, hour="h21.00"))
         print(f"app done {time.time() - t0:.0f}s")
     if "wall" in which:
         sc.summit_y = 0.37
