@@ -34,8 +34,8 @@ DAY = dict(K.DAY, village=None)
 NIGHT = dict(K.NIGHT, village=None)
 
 INK = dict(
-    noon=dict(forest=[(22, 62, 46), (34, 86, 54), (70, 124, 66)],
-              banana=[(40, 82, 40), (78, 132, 52), (138, 176, 72)],
+    noon=dict(forest=[(22, 62, 46), (34, 86, 54), (70, 124, 66)],  # banana: darker lit (c3 polish: pale-lime lumps)
+              banana=[(40, 82, 40), (64, 114, 50), (108, 150, 62)],
               coffee=[(30, 64, 40), (52, 92, 48)],
               acacia=[(52, 64, 36), (92, 106, 52), (140, 146, 72)], trunk=(60, 44, 32),
               near=[(30, 26, 20), (48, 44, 30), (86, 84, 48)],
