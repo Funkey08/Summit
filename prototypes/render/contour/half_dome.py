@@ -149,14 +149,15 @@ def face(img, sc, st, ss, terr, wat):
     ledge = near_dome & (sl > 18) & (sl < 38) & (h > 1300) & (h < 2250)
     ys, xs = np.nonzero(ledge[::4, ::4])
     trees = []
+    u = W / 1280.0                                    # frame-relative size (app and wallpaper alike)
     if len(ys):
         for ci in rng.choice(len(ys), size=min(14, len(ys)), replace=False):
             cx, cy = xs[ci] * 4, ys[ci] * 4
             for _ in range(int(rng.integers(10, 18))):
-                x = int(cx + rng.normal(0, 12 * ss))
-                y = int(cy + rng.normal(0, 4 * ss))
+                x = int(cx + rng.normal(0, 12 * u))
+                y = int(cy + rng.normal(0, 4 * u))
                 if 0 <= x < W and 0 <= y < H and ledge[y, x]:
-                    trees.append((y, x, (3.6 + 2.0 * rng.random()) * ss))
+                    trees.append((y, x, (3.6 + 2.0 * rng.random()) * u))
     for y, x, s in sorted(trees):
         d.polygon([(x - s * 0.45, y), (x + s * 0.45, y), (x, y - s * 1.5)], fill=st["g_pine"])
     return img
