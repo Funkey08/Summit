@@ -42,7 +42,7 @@ KI = {
         forest_far=("#2e4a4a", "#3c5c54"), forest_near=("#1e3530", "#2d4a3e"), forest_em=("#253f3a", "#38564a"),
         frame=dict(crown=("#121c17", "#1a2a20", "#25392a"), trunk="#141210", trunk_lit="#2e2a22",
                    ban=dict(leaf=("#203a22", "#2e4e2c", "#426a36"), stem=("#2a3a20", "#3e5228"), mid="#1a2c1c")),
-        road=("#b4532c", "#923e22"), track=("#b85a30", "#9a4626"),
+        road=("#b4532c", "#923e22"), track=("#a9573a", "#8e472e"),
         house=dict(walls=[("#f4efe4", "#c9c2b8"), ("#efe2c0", "#c2b08e"), ("#d8a860", "#a87c44"), ("#f2eee6", "#c4beb6")],
                    roofs=dict(grey=("#a8b0b4", "#7c868c"), red=("#b4442c", "#843222"), rust=("#a0603a", "#74442a")),
                    door="#4a3a32", win="#3a4048", lamp="#ffcf6a", ground_sh="#5e7036"),
