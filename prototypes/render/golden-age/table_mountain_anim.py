@@ -88,6 +88,9 @@ def surf_far(s, I):
             lump = 1 + 0.35 * math.sin(x / 23.0 + ph * 2 + sd)
             pts_t.append((x, y - th * env * lump))
             pts_b.append((x, y + th * 0.5 * env))
+        # the wave face under the foam: a short darker band, so the line reads as a breaking wave, not a stripe
+        s.p(smooth_path([(x, y - 1) for x, y in pts_b] + [(x, y + 5.5 * math.sin(math.pi * k / 16) ** 0.8)
+                                                          for k, (x, y) in list(enumerate(pts_b))[::-1]]), I["curl"])
         s.p(smooth_path(pts_t + pts_b[::-1]), I["foam"])
 
 
