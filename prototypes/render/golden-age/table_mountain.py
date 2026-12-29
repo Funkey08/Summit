@@ -178,8 +178,8 @@ def build(mode, W, H):
         s.p(path([(cx - 3, TOP + fy - 6), (cx + 12, TOP + fy - 6), (cx + w1, TOP + fy + 60), (cx + w2, 640),
                   (cx + kink + 4, 640), (cx + kink, TOP + fy + 70)]), c["fyn_lit"])
     # the saddle between Devil's Peak and the table, in front light
-    s.p(path([(392, 381), (410, 388), (428, 383), (442, 366), (450, 340), (458, 325), (470, 430), (462, 640), (392, 640),
-              (380, 440)]), c["fyn_lit"])
+    s.p(path([(392, 381), (410, 388), (428, 383), (442, 366), (450, 340), (458, 325), (468, 410), (500, 520), (520, 640),
+              (440, 640), (404, 500), (384, 420)]), c["fyn_lit"])
 
     # the cliff band: pale blue-grey sandstone, the top ~38% of the face, its foot in blunt buttress feet
     band = [(456, 330)] + [(x, y) for x, y in SKY if 456 <= x <= 1166] + [(1166, 336), (1174, 352), (1180, 380), (1172, 410),

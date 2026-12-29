@@ -47,8 +47,8 @@ def ship(s, x0, y, L, I, kind="bulk", night=False):
         # tanker: a low pipe deck and a small manifold mast midships
         s.p(path([(x0 + L * 0.2, y - h), (x0 + L * 0.9, y - h), (x0 + L * 0.9, y - h * 1.3), (x0 + L * 0.2, y - h * 1.3)]),
             I["deck"])
-        s.p(path([(x0 + L * 0.55, y - h * 1.3), (x0 + L * 0.565, y - h * 1.3), (x0 + L * 0.562, y - h * 2.6),
-                  (x0 + L * 0.553, y - h * 2.6)]), I["deck"])
+        s.p(path([(x0 + L * 0.55 - 1.2, y - h * 1.3), (x0 + L * 0.55 + 1.2, y - h * 1.3), (x0 + L * 0.55 + 0.9, y - h * 2.4),
+                  (x0 + L * 0.55 - 0.9, y - h * 2.4)]), I["deck"])
     # the white superstructure at the stern (lit front, a shade side toward the bow is away from the light)
     sx, sw, sh = x0 + L * 0.035, L * 0.13, h * 1.55
     s.p(path([(sx, y - h), (sx + sw, y - h), (sx + sw, y - h - sh), (sx + sw * 0.1, y - h - sh)]), I["white"])
