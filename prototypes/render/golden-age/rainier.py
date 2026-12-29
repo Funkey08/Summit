@@ -213,12 +213,20 @@ def build(mode, W, H):
             c["rock"] if nx_ < 800 else c["rock_mid"])
     # Gibraltar Rock and Cathedral Rocks as one dark wedge from the skyline right of the summit, ending in a blunt
     # shoulder in the glaciers; its upper west face catches a little light
-    gib = [(764, 298), (790, 308), (822, 326), (852, 350), (872, 374), (906, 418), (936, 462), (942, 480), (926, 488),
-           (898, 470), (858, 432), (816, 390), (788, 352), (774, 326)]
+    gib = [(764, 298), (790, 308), (822, 326), (852, 350), (880, 374), (900, 400), (920, 432), (930, 462), (914, 472),
+           (880, 452), (838, 412), (802, 374), (772, 334)]
     s.p(path(gib), c["rock_deep"])
-    s.p(path([(764, 298), (774, 326), (796, 360), (830, 400), (866, 436), (880, 440), (850, 404), (816, 362), (790, 324),
-              (780, 306)]), c["rock_sh"])
+    # the lit upper-west face, broad under the skyline and narrowing down the ridge
+    s.p(path([(764, 298), (772, 334), (802, 374), (838, 412), (846, 404), (818, 362), (798, 326), (784, 304)]),
+        c["rock_sh"])
     s.p(path([(770, 296), (800, 306), (816, 318), (790, 314)]), c["snow"])
+    # short blunt snow ledges lying on the rock's beds and falling gently right (the standard's ledge language): on
+    # Gibraltar Rock, the Success Cleaver's flank and Little Tahoma; each a lit snow top with a stepped edge over a
+    # darker rock step
+    for (x0, y0, L, t) in [(784, 328, 28, 6.5), (806, 364, 38, 7.0), (848, 410, 32, 6.5)]:
+        ledge(s, x0, y0, L, t, c["snow_mid"], c["rock_deep"])
+    for (x0, y0, L, t) in [(290, 536, 30, 7.0), (326, 540, 22, 6.5), (258, 598, 36, 7.0)]:
+        ledge(s, x0, y0, L, t, c["snow_lit2"], c["rock_sh"])
     # (the separate Cathedral Rocks slash and a Wapowety Cleaver post were tried: one read as a hanging fin, the other
     # as an obelisk poking out of the forest)
     # cleavers as spurs along the dome's generators: each starts narrow under the summit snow and broadens downward
@@ -247,6 +255,10 @@ def build(mode, W, H):
     # the upper east face a step darker (the summit pyramid in full shade), the buttress below lighter
     s.p(path([(ltx, lty), (1132, 450), (1150, 512), (1200, 520), (1246, 492), (1196, 432), (1152, 404)]), c["rock_deep"])
     s.p(path([(ltx, lty), (1100, 412), (1074, 448), (1110, 436)]), c["rock"])
+    for (x0, y0, L, t) in [(1046, 522, 40, 7.0)]:
+        ledge(s, x0, y0, L, t, c["snow_lit2"], c["rock_sh"])
+    for (x0, y0, L, t) in [(1172, 474, 36, 6.5)]:
+        ledge(s, x0, y0, L, t, c["snow_sh"], c["rock_deep"], sl=0.2)
     # the Ingraham (left) and Emmons (right) glaciers lapping the buttress: angular blunt aprons, rock between
     s.p(path([(980, 612), (1040, 572), (1060, 578), (1100, 558), (1114, 572), (1108, 640), (1118, 720), (960, 720)]),
         c["snow_mid"])
@@ -431,6 +443,17 @@ def build(mode, W, H):
         s.add("</g>")
         mclose(s)
     return s.text()
+
+
+def ledge(s, x0, y0, L, t, top_ink, step_ink, sl=0.14):
+    """A short blunt snow ledge on a rock bed: a darker rock step under a lit snow top with one small step in its
+    upper edge, falling right at `sl`."""
+    s.p(path([(x0 + 1, y0 + t * 0.6), (x0 + L, y0 + L * sl + t * 0.5), (x0 + L - 2, y0 + L * sl + t * 1.4),
+              (x0 + L * 0.5, y0 + L * 0.5 * sl + t * 1.7), (x0 + 3, y0 + t * 1.4)]), step_ink)
+    s.p(path([(x0, y0 + t * 0.5), (x0 + 1.2, y0 - 0.5), (x0 + L * 0.45, y0 + L * 0.45 * sl - 0.5),
+              (x0 + L * 0.45 + 1.4, y0 + L * 0.45 * sl + 0.8), (x0 + L - 1, y0 + L * sl + 0.6),
+              (x0 + L, y0 + L * sl + t * 0.5), (x0 + L * 0.6, y0 + L * 0.6 * sl + t * 0.75), (x0 + 1, y0 + t * 0.7)]),
+        top_ink)
 
 
 def M_interp(x, pts):
