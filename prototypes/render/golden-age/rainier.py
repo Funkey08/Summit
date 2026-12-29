@@ -599,7 +599,7 @@ NB_NOON = dict(
 def nb_inks(mode):
     if mode == "noon":
         return NB_NOON
-    k, lk, to = (0.78, 0.6, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
+    k, lk, to = (0.84, 0.76, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
     out = {}
     for key, v in NB_NOON.items():
         if isinstance(v, dict):

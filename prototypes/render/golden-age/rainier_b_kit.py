@@ -26,7 +26,7 @@ def frame_fir(s, x, y, h, I, seed, light=1, lean=0.0, hwk=1.0):
     hw = h * g.uniform(0.08, 0.095) * hwk
     lead = h * g.uniform(0.045, 0.06)
     crown = h - lead
-    n = max(8, int(crown / g.uniform(17, 22)))
+    n = max(8, int(crown / g.uniform(14, 19)))
     top_y = y - h
 
     def sx(yy):                     # stem x at height yy (a slight lean)
@@ -47,15 +47,15 @@ def frame_fir(s, x, y, h, I, seed, light=1, lean=0.0, hwk=1.0):
             y0 = top_y + lead + crown * t0
             st = crown * (t1 - t0)
             prof = (0.14 + 0.86 * min(1.0, (t0 + 0.03) / 0.55) ** 0.8) * (1 - 0.12 * t0)
-            w = hw * prof * g.uniform(0.7, 1.2)
+            w = hw * prof * g.uniform(0.6, 1.25)
             if i > 2 and g.random() < 0.12:
                 w *= 0.6
             dr = g.uniform(0.5, 1.0)
             c = sx(y0)
-            a = (c + sg * w * 0.2, y0)
-            b = (c + sg * w * 0.55, y0 + st * (0.22 + 0.2 * dr))
-            tip = (c + sg * w, y0 + st * (0.62 + 0.38 * dr))
-            u = (c + sg * w * 0.5, y0 + st * 0.96)
+            a = (c + sg * w * 0.18, y0)
+            b = (c + sg * w * 0.64, y0 + st * (0.06 + 0.1 * dr))
+            tip = (c + sg * w, y0 + st * (0.7 + 0.4 * dr))
+            u = (c + sg * w * 0.56, y0 + st * 0.92)
             pts += [a, b, tip, u]
             tiers.append((a, b, tip, u, c))
         return pts, tiers
