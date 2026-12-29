@@ -77,7 +77,7 @@ PAL = {
         smoke=("#e6e2da", "#fbf8f2"), lamp="#ffcf6a", bird="#1e1c26"),
     "night": dict(
         sky=[(0, "#070a26"), (0.55, "#181c52"), (0.9, "#2e3270"), (1, "#3a3c7a")],
-        snow="#a6b0e0", snow_lit2="#98a2d6", snow_mid="#7f8ac2", snow_sh="#5a63a0", snow_deep="#4a5290",
+        snow="#9aa4d6", snow_lit2="#8c96cc", snow_mid="#7680ba", snow_sh="#545c98", snow_deep="#464e8a",
         rock="#2c2e60", rock_mid="#24265a", rock_sh="#1a1c48", rock_deep="#13153a", rust="#2e2a5a",
         frame="#070a1c", frame2="#0b0f24", frame_lit="#121a34",
         bankA=dict(shade="#141c3e", mid="#18224a", lit="#202c56"),
@@ -92,7 +92,7 @@ PAL = {
         rock_i=dict(lit="#3a3e74", mid="#2c3062", shade="#20244e", deep="#161a3c", lichen="#3e4278"),
         tuft=("#2a3462", "#182044"),
         path="#3a3e6e", path_edge="#2a2e5a",
-        lupine=dict(leaf="#1a2246", leaf_sh="#121834", flower="#3a3474", flower_lit="#5048a0", tip="#8a86c4"),
+        lupine=dict(leaf="#1a2246", leaf_sh="#121834", flower="#2c285c", flower_lit="#3a3676", tip="#5a5892"),
         lodge=dict(stone="#3a3c6a", stone_sh="#26284e", log="#3a2c48", log_sh="#24203a", log_dk="#1c182e",
                    roof="#1e2c48", roof_sh="#161f3a", roof_lit="#2a3a5c", roof_edge="#10162c", glass="#141630",
                    door="#1a1424", pipe="#0c0c1e"),
@@ -127,7 +127,7 @@ def build(mode, W, H):
         with galib.mark(s, "stars", "stars"):
             # the title area (upper-left 40% x 35% of the app view) keeps one star in four
             stars(s, random.Random(21), 240, 560,
-                  avoid=lambda x, y: x > VIEW_X1 or (x < 533 and y < 420 and int(x * 7 + y * 13) % 4 != 0))
+                  avoid=lambda x, y: x > VIEW_X1 or y > M_interp(x, SKY) - 16 or (x < 533 and y < 420 and int(x * 7 + y * 13) % 4 != 0))
 
     # ---- Rainier: rock body, the glaciers in four planes, two rock shoulders, Gibraltar Rock, Little Tahoma
     m = path(SKY + [(1600, 780), (-20, 780)])
@@ -158,6 +158,13 @@ def build(mode, W, H):
         c["snow"])
     # the Cowlitz side under Little Tahoma turns further from the sun: one broad deeper plane
     s.p(path([(1150, 512), (1246, 492), (1320, 540), (1370, 620), (1380, 720), (1190, 720), (1170, 600)]), c["snow_deep"])
+    # icefall steps: a few broad blunt steps lying along the dome's contours (smiles, sagging in the middle), each a
+    # cool shadowed riser under a bright lip; countable, of different lengths, never a field of dashes
+    for (x0, y0, L, t, sag, ink) in []:   # (tried: the steps read as floating smile dashes; dropped)
+        top = [(x0 + L * u, y0 + sag * math.sin(math.pi * u)) for u in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+        bot = [(x0 + L * u, y0 + sag * math.sin(math.pi * u) + t * (0.35 + 0.65 * math.sin(math.pi * u) ** 0.6))
+               for u in (1.0, 0.85, 0.6, 0.4, 0.15, 0.0)]
+        s.p(path(top + bot), c[ink])
     s.add("</g>")
     for (nx_, ny_, fl, fr, share, bend) in []:   # (short noses at the forest line read as a row of teeth)
         fy = 720.0
@@ -335,7 +342,7 @@ def build(mode, W, H):
     kp.path_strip(s, [(338, 862), (312, 884), (270, 918), (236, 954), (214, 990)], 9, 30, c["path"], c["path_edge"])
     RI = c["rock_i"]
     for (bx, by, bw, bh, sd) in [(70, 914, 128, 54, 1), (262, 874, 36, 15, 2), (1214, 930, 118, 50, 3), (1300, 893, 44, 19, 4)]:
-        ka.boulder(s, bx, by, bw, bh, RI, sd, light=LT, lichen=bw > 60, tufts=c["tuft"] if bw > 60 else None, crack=RI["shade"])
+        ka.boulder(s, bx, by, bw, bh, RI, sd, light=LT, lichen=False, tufts=c["tuft"] if bw > 60 else None, crack=RI["mid"])
     for i, (tx_, ty_, th_) in enumerate([(26, 884, 18), (300, 930, 22), (1092, 944, 22), (1150, 892, 16), (1318, 958, 26)]):
         galib.tussock(s, tx_, ty_, th_, c["tuft"][0], c["tuft"][1], 900 + i, light=LT, culture="alpine")
     for k_, (x_, y_, w_, h_, sd) in enumerate(LUPINES):
@@ -345,7 +352,7 @@ def build(mode, W, H):
         lean -= 0.5 * math.sin(TAU * (0 - x_ / 1400.0)) * 0  # u = 0 is the still
         mopen(s, nm_, "plants")
         s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
-        RK.lupine_drift(s, x_, y_, w_, h_, c["lupine"], sd, n=max(5, int(w_ / 9)), light=LT)
+        RK.lupine_drift(s, x_, y_, w_, h_, c["lupine"], sd, n=max(4, int(w_ / 11)), light=LT)
         s.add("</g>")
         mclose(s)
     return s.text()

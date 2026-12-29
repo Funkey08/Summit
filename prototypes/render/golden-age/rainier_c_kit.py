@@ -44,7 +44,7 @@ def spire_pts(x, y, h, w, g, tiers=4):
 def fir(s, x, y, h, I, seed, light=-1, w=None, lit=True):
     """A subalpine fir: shade body, a lit half on the light side (one plane), a short trunk. I: shade, mid, lit, trunk."""
     g = _r(seed)
-    w = w or h * g.uniform(0.27, 0.33)
+    w = w or h * g.uniform(0.34, 0.4)
     tiers = 4 if h < 60 else 5
     pts = spire_pts(x, y, h, w, g, tiers)
     if I.get("trunk"):
@@ -278,15 +278,22 @@ def lupine_drift(s, cx, cy, w, h, I, seed, n=7, light=-1):
         u = (k + g.uniform(0.2, 0.8)) / n
         sx = cx - w / 2 + w * u
         env = math.sin(math.pi * u) ** 0.6
-        sh = h * (0.45 + 0.55 * env) * g.uniform(0.75, 1.05)
-        sw = max(3.2, sh * g.uniform(0.26, 0.32))
+        sh = h * (0.45 + 0.35 * env) * g.uniform(0.8, 1.05)
+        sw = max(3.4, sh * g.uniform(0.3, 0.34))
         lean = g.uniform(-0.06, 0.06) * sh
-        spikes.append((sx, cy - h * 0.12, sh, sw, lean))
-    mass = " ".join(path([(sx - sw / 2, b + 2), (sx - sw * 0.46 + lean * 0.4, b - sh * 0.5), (sx + lean, b - sh),
-                          (sx + sw * 0.46 + lean * 0.4, b - sh * 0.5), (sx + sw / 2, b + 2)])
-                    for (sx, b, sh, sw, lean) in spikes)
+        spikes.append((sx, cy - h * 0.2, sh, sw, lean))
+
+    def spike(sx, b, sh, sw, lean):
+        # a raceme: whorls of flowers as two blunt steps on each side, tapering to a point
+        pts_l, pts_r = [], []
+        for j, f in enumerate((0.0, 0.3, 0.58)):
+            wj = sw / 2 * (1 - f * 0.75)
+            yj = b - sh * f
+            pts_l += [(sx - wj + lean * f, yj), (sx - wj * 0.8 + lean * (f + 0.1), yj - sh * 0.12)]
+            pts_r += [(sx + wj + lean * f, yj), (sx + wj * 0.8 + lean * (f + 0.1), yj - sh * 0.12)]
+        return pts_l + [(sx + lean, b - sh)] + pts_r[::-1]
+    mass = " ".join(path(spike(*sp)) for sp in spikes)
     s.p(mass, I["flower"])
-    s.p(path([(cx - w / 2, cy)] + [(sx, b - sh * 0.45) for (sx, b, sh, sw, lean) in spikes] + [(cx + w / 2, cy)]), I["flower"])
     tall = sorted(range(n), key=lambda i: -spikes[i][2])[:max(2, n // 2)]
     for i in tall:
         sx, b, sh, sw, lean = spikes[i]
@@ -298,7 +305,8 @@ def lupine_drift(s, cx, cy, w, h, I, seed, n=7, light=-1):
     mound = [(cx - w / 2 - 4, cy + 1)]
     for k in range(1, 10):
         u = k / 10
-        mound.append((cx - w / 2 - 4 + (w + 8) * u, cy - h * 0.26 * math.sin(math.pi * u) ** 0.5 * g.uniform(0.8, 1.15)))
+        mound.append((cx - w / 2 - 4 + (w + 8) * u, cy - h * 0.36 * math.sin(math.pi * u) ** 0.5 * (1.0 if k % 2 else 0.78)
+                      * g.uniform(0.9, 1.1)))
     mound.append((cx + w / 2 + 4, cy + 1))
     s.p(smooth_path(mound + [(cx + w * 0.3, cy + 3), (cx - w * 0.3, cy + 3)]), I["leaf_sh"])
     s.p(smooth_path([(cx - w / 2, cy - 1)] + [(px, py + 2) for px, py in mound[1:6]] + [(cx + w * 0.02, cy - h * 0.1),
