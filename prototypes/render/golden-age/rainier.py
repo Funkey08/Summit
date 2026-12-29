@@ -605,8 +605,9 @@ def near_bank(s, c, KI, mode, W, H):
     kp.path_strip(s, [(408, bank_y(408) + 3), (360, 902), (300, 922), (232, 952), (170, 994), (128, 1040)], 5, 44,
                   path_ink, B["wet"])
     # a few water-worn stones on the wet bank at the two ends of the shore (slabs, graded, none in the calm middle)
+    st_ink = KI["rock"] if mode != "night" else dict(KI["rock"], lit=mix(KI["rock"]["lit"], KI["rock"]["mid"], 0.6))
     for k, (sx_, sw_) in enumerate([(452, 15), (478, 9), (1122, 13), (1146, 19), (1176, 10)]):
-        MA.stone(s, sx_, bank_y(sx_) + 1 + sw_ * 0.08, sw_, KI["rock"], 4400 + k, light=lt, ground=B["wet"], flat=0.7)
+        MA.stone(s, sx_, bank_y(sx_) + 1 + sw_ * 0.08, sw_, st_ink, 4400 + k, light=lt, ground=B["wet"], flat=0.7)
     # the framing mass: three subalpine firs at the left edge, cut by the frame, seated in a low dark skirt
     IF = KI["fir_frame"]
     for (x, hh, sd, k) in [(4, 620, 21, 0.2), (80, 460, 22, 0.19), (150, 290, 23, 0.18)]:
@@ -629,6 +630,8 @@ def near_bank(s, c, KI, mode, W, H):
         ak.sedge(s, tx, ty, th, T[0], T[1], 720 + k, lt)
     # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)
     inks = {"lupine": KI["lupine"], "paintbrush": KI["brush"], "beargrass": KI["bear"]}
+    if mode == "night":     # moonlit beargrass: a pale step above the meadow, never a lamp
+        inks["beargrass"] = dict(KI["bear"], white=mix(KI["bear"]["white"], KI["bear"]["shade"], 0.45))
     for (nm, kind, x_, y_, w_, sz_) in DRIFTS:
         u_ = ANIM.get(nm, 0.0)
         lean = -(1.6 + 1.5 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.5 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
