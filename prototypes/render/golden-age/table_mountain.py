@@ -1,8 +1,13 @@
-"""Table Mountain from Bloubergstrand, across Table Bay, as a golden-age travel poster.
+"""Table Mountain from Bloubergstrand, across Table Bay, as a golden-age travel poster (rebuilt to the Matterhorn standard).
 
-Run: nice uv run --with numpy --with pillow --with skia-python python table_mountain.py
-References: references/table-mountain/notes.md, ref-1/ref-2 (the long flat table, Devil's Peak left, Lion's Head
-right, the pale city ribbon at the waterline, breakers on a cream beach).
+Run (from prototypes/render/golden-age): GA_OUT=<dir> nice uv run --with numpy --with pillow --with skia-python python table_mountain.py
+References: references/table-mountain/notes.md, ref-1/ref-2 (the long dead-flat table between Devil's Peak and Lion's
+Head, the city at its foot, anchored ships, Blouberg's surf, black shale rocks and dune fynbos).
+
+Design frame 1600 x 1025 (app = 0.8 x). The silhouette is hand-traced from ref-2 and enlarged into the poster's hero
+(the table top at y ~322 = 0.31 of the app height, the massif meeting the city at y 632 = 0.62); the plateau stays
+about 2.3x wider than its height above the sea. A January (summer) afternoon: sun high behind-right of the viewer,
+so right-facing planes are lit. No clouds tonight (the tablecloth comes with a later shared cloud pass).
 """
 import math
 import random
@@ -10,227 +15,379 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, moon_path)
+import galib  # noqa: E402
+from s3marks import mopen, mclose  # noqa: E402
+from poster import Svg, path, smooth_path, stars, render_all, moon_path  # noqa: E402
+import matterhorn_anim as MA  # noqa: E402  (ripple lenses)
+import table_mountain_kit as TK  # noqa: E402
+import table_mountain_anim as TA  # noqa: E402
 
-PEAK = load_peak("table-mountain")
-HZ = PEAK["projection"]["horizonY"]
-SEA = 640.0
+TAU = 2 * math.pi
+SEA = 632.0          # the far shore: where the massif and the city meet the bay
+FRAME = (1.0, 0.0)   # identity: the table's centre (x 808) already sits at 0.505 of the view, Lion's Head inside
+
+# ---- the animation contract (export_anim_look.py)
+ANIM = {}
+LOOP = 36.0
+FRAMES = {"surf": (12, 4)}
+for _k in range(3):
+    FRAMES[f"restio-{_k}"] = (24, 10)
+KITE_Y = 838.0
+KITE_STILL = 1180.0
+KITE_SPAN = (110.0, 1770.0)   # starts behind the dune bank (framing mass, drawn after), leaves past x = 1600
+VEHICLES = {"kitesurfer": {"still": (KITE_STILL, KITE_Y), "start": (KITE_SPAN[0], KITE_Y), "end": (KITE_SPAN[1], KITE_Y),
+                           "period": 36.0, "mirror_y": None}}
+PROBE = set()
+# sheen strokes on the bay (x, y, length): long, thin, few; each drifts as its own sprite
+SHEEN = [(250, 676, 110), (640, 706, 150), (1000, 684, 90), (1430, 698, 120), (870, 742, 70)]
+MOTION = {f"sheen-{k}": {"type": "bob", "ax": (9, 12, 7, 10, 8)[k], "ay": 0, "period": (7.2, 7.2, 3.6, 7.2, 3.6)[k],
+                         "phase": round((k * 0.37) % 1, 3)} for k in range(len(SHEEN))}
+MOTION["city-lights"] = {"type": "twinkle", "period": 3.6, "min": 0.72, "max": 1.0}
+MOTION["harbour-lights"] = {"type": "twinkle", "period": 7.2, "min": 0.75, "max": 1.0}
+MOTION["ship-lights"] = {"type": "twinkle", "period": 7.2, "min": 0.8, "max": 1.0}
+MOTION["kelp-gulls"] = {"type": "static"}
 
 
-def ymap(y):
-    # the data frame stretches this low, wide massif ~1.8x vertically (notes: 373 px vs ~205 px true);
-    # 0.72 brings the table back to about 1.3x true height, enough to carry the poster but still wide and low
-    return SEA + (y - HZ) * 0.72
+def mirror_tint(mode):
+    return PAL[mode]["sea_far"], 0.0
 
 
-PAL = {
-    "noon": dict(
-        sky=[(0, "#1f56b0"), (0.6, "#4d8bd2"), (1, "#bcd6ea")],
-        rock="#8f9cc0", rock_lit="#a9b4d2", rock_dark="#6e7aa4", slope="#5c6a86", slope2="#4c5a76",
-        cloth="#fbfaf4", cloth_under="#d6dcee", city="#e8e2d4", city2="#c8c0b0", tower="#d8d4cc",
-        sea=[(0, "#1d4f9a"), (0.5, "#2d74a8"), (1, "#3aa3a8")], cap="#ffffff", sand="#efe3c8", sand2="#d9c6a0",
-        wet="#b8a888", rockb="#2a2a34", dune="#8a8a62", restio="#5a5a3a", win=None, light="right"),
-    "night": dict(
-        sky=[(0, "#070a26"), (0.6, "#1a1c56"), (1, "#34347a")],
-        rock="#3c4282", rock_lit="#8d93c6", rock_dark="#2c306a", slope="#1c1e46", slope2="#16183c",
-        cloth="#5a5e9c", cloth_under="#3a3c78", city="#2a2a56", city2="#20204a", tower="#2c2c5a",
-        sea=[(0, "#121648"), (0.5, "#16205a"), (1, "#1a2a66")], cap="#7880c0", sand="#3a3868", sand2="#2c2a58",
-        wet="#22204a", rockb="#0c0c22", dune="#1c1c40", restio="#121232", win="#ffcf6a", light="right"),
-    "dusk": dict(
-        sky=[(0, "#2a3282"), (0.45, "#7a62a4"), (0.8, "#e8a090"), (1, "#f6cc94")],
-        rock="#c88a98", rock_lit="#e8aab0", rock_dark="#8c6a8c", slope="#5a4a6e", slope2="#4a3e60",
-        cloth="#ffe4d0", cloth_under="#d8a8b8", city="#f0d0b8", city2="#c8a0a0", tower="#e8c4b0",
-        sea=[(0, "#4a4a8c"), (0.5, "#6a5a98"), (1, "#8a74a4")], cap="#ffe8dc", sand="#f0d0b0", sand2="#d0a88c",
-        wet="#a8888c", rockb="#2a2030", dune="#6a5a5a", restio="#4a3a40", win="#ffd27a", light="right"),
-}
+# ---- the hand-traced skyline (design units), from ref-2: Devil's Peak, the saddle, the dead-flat front table with
+# Maclear's Beacon at its left end and the Platteklip notch centre-right, the step down at the right end
+SKY = [(-20, 578), (40, 548), (110, 508), (170, 470), (215, 444), (262, 420), (300, 394), (326, 370), (342, 358),
+       (352, 352), (361, 356), (374, 367), (392, 381), (410, 388), (428, 383), (442, 366), (450, 340), (458, 325),
+       (466, 322), (512, 322), (519, 318.5), (541, 318.5), (548, 321.5), (702, 321.5), (708, 323), (884, 323),
+       (890, 327.5), (897, 327.5), (903, 323), (1000, 323), (1006, 324.5), (1150, 324.5), (1158, 327), (1166, 336),
+       (1174, 352), (1184, 374), (1196, 398), (1208, 430), (1222, 470), (1238, 520), (1254, 580), (1262, 650)]
+# the back table / Twelve Apostles beyond Kloof Nek, paler with distance
+BACK = [(1140, 330), (1180, 343), (1214, 362), (1246, 382), (1272, 402), (1296, 428), (1318, 456), (1340, 500),
+        (1370, 560), (1400, 650)]
+# Lion's Head (a crisp cone) and Signal Hill trailing off to the right edge
+LION = [(1192, 650), (1218, 586), (1246, 544), (1270, 516), (1290, 496), (1304, 482), (1316, 467), (1326, 457),
+        (1336, 452), (1346, 454), (1358, 466), (1374, 486), (1398, 510), (1428, 527), (1462, 537), (1500, 544),
+        (1540, 552), (1580, 561), (1630, 572)]
+TOP = 322.0
+GULLIES = [(578, 0.5, 0), (716, 0.8, 0), (893, 1.0, 1), (1066, 0.45, 0)]   # (x, depth, Platteklip)
+
+
+def _night(c, t=0.72, ink="#121646"):
+    return TK.mix(c, ink, t)
+
+
+_NOON = dict(
+    sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
+    # Table Mountain sandstone, blue-grey from 18 km of haze
+    rock_lit2="#b7bfcf", rock_lit="#a2abc0", rock_mid="#8690a9", rock_dark="#6c7793", rock_deep="#586283",
+    back="#6f7a8e", back_lit="#7a8599",
+    # summer fynbos (season inks), hazed at 18 km: dry olive lit, blue-olive shade, a darker foot band of pines
+    fyn_lit="#7b836c", fyn_mid="#667063", fyn_shade="#535d6c", fyn_foot="#4a5560", pine="#2c3838", pine_lit="#4a5a4c",
+    trunk="#2a2a2e",
+    # city
+    house="#eee7d8", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
+    tower_mid="#8d9ab0", glass="#9fb2c6", glass_sh="#76869e", crane="#d65a3a", crane_sh="#9b3a2c", crane_mid="#b84a32",
+    bokaap=["#e98fae", "#b9d36a", "#5cc6c0", "#f3cf5a", "#e98fae", "#5cc6c0"], ribbon="#dcd6ca",
+    # sea
+    sea=[(0, "#1d4a92"), (0.3, "#255f9f"), (0.62, "#2c86a6"), (1, "#45b2ae")], sea_far="#1d4a92", sheen="#8cc4dc",
+    foam="#ffffff", foam2="#e4f2f4", foam_sh="#c9e6ea", curl="#2b9a9e", wash="#eaf6f2", wash_edge="#ffffff",
+    # ships
+    hull="#2b3142", ship_red="#b8483c", deck="#4a5366", white="#f6f4ee", white_sh="#c6c8d2", funnel="#2b3142",
+    # beach (season inks)
+    wet="#c7b38e", wet2="#b6a17c", sand="#efe3c6", sand2="#e3d3b0",
+    # the framing mass: dune bank, dune scrub, restios, black shale
+    dune="#38422f", dune_lit="#4b5538", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
+    seed="#a0703c", shale="#1f1f27", shale_mid="#33343f", shale_lit="#5a5c6a",
+    fig="#5f7a3c", fig_lit="#8aa552", flower="#e2559a", flower_c="#f6d24a", shell="#fbf6ec", shell_sh="#d8cbb4",
+    kelp="#4e3e22", kelp_lit="#7a6234",
+    bird="#262838", win="#ffd27a", win2="#ffe9b0",
+    kite="#ef5a2a", kite_sh="#b8401c", kite_lit="#ff8a4c", suit="#1b1d28", suit_lit="#3a3e52", board="#2a2d3a",
+    line="#2a2c3a", spray="#ffffff", spray_sh="#cfe9ec",
+)
+
+
+def _make_night():
+    n = {}
+    for k, v in _NOON.items():
+        if isinstance(v, str):
+            n[k] = _night(v)
+        elif isinstance(v, list) and v and isinstance(v[0], str):
+            n[k] = [_night(x, 0.6) for x in v]
+        else:
+            n[k] = v
+    n.update(
+        sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
+        # the face stays a readable dark blue-grey, its planes a step apart
+        rock_lit2="#4e5590", rock_lit="#444a84", rock_mid="#383d74", rock_dark="#2c3064", rock_deep="#232656",
+        back="#30346a", back_lit="#3a3f78",
+        fyn_lit="#2a3058", fyn_mid="#22284e", fyn_shade="#1b2044", fyn_foot="#151a3a", pine="#0f1330", pine_lit="#1c2244",
+        sea=[(0, "#0f1446"), (0.4, "#141c56"), (1, "#1a2a66")], sea_far="#0f1446", sheen="#3a4890",
+        foam="#8890c8", foam2="#6a72ac", foam_sh="#565e98", curl="#243070", wash="#6a72ac", wash_edge="#8890c8",
+        wet="#2a2a56", wet2="#24244c", sand="#3a3a6a", sand2="#33335f",
+        dune="#12162e", dune_lit="#1c2140", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
+        shale_lit="#262a4c", white="#7a7eb4", white_sh="#5a5e94",
+        win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44", kite_sh="#4a2034", kite_lit="#8a3e58", spray="#8890c8",
+        spray_sh="#5a6298", flower="#6a3a70", flower_c="#8a7a5a", shell="#7276a8",
+    )
+    return n
+
+
+PAL = {"noon": _NOON, "night": _make_night()}
+PAL["dusk"] = PAL["noon"]   # the wallpaper uses the noon scene (no dusk drawing tonight)
 
 
 def build(mode, W, H):
     c = PAL[mode]
+    night = mode == "night"
     s = Svg(W, H)
-    s.rect(0, 0, W, SEA + 2, s.vgrad(c["sky"], 0, SEA))
-    if mode == "night":
-        moon = (1240, 150)
-        stars(s, random.Random(16), 280, 500, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        __import__("galib").glow(s, *moon, 120, "#c9c3ef", 0.35)
-        s.circle(*moon, 44, "#fbf3d6")
-    # (c12: the two small fair-weather clouds over the bay were removed: as lobed cumulus they read as cartoon
-    # puffs and as smooth outlines as floating lenses; the sky stays open around the tablecloth)
+    s.rect(-20, -20, W + 40, SEA + 24, s.vgrad(c["sky"], 0, SEA))
+    moon = (1210, 150)
+    if night:
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(16), 150, 440, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
+        s.circle(*moon, 52, "#c9c3ef", 'fill-opacity="0.18"')
+        s.circle(*moon, 40, "#fbf3d6")
 
-    # ---- the massif (layer 2): Devil's Peak, the front table, Kloof Nek, Lion's Head
-    ridge = PEAK["layers"][2]["ridge"]
-    pts = ridge_pts(ridge, ymap, tol=1.5)
-    md = path(pts + [(1600, SEA + 4), (0, SEA + 4)])
-    s.p(md, c["rock"])
+    # ---- the back table beyond Kloof Nek (paler with distance)
+    s.p(path(BACK + [(1400, 660), (1140, 660)]), c["back"])
+    s.p(path([(1180, 343), (1214, 362), (1246, 382), (1272, 402), (1296, 428), (1318, 456), (1300, 470), (1262, 440),
+              (1220, 400)]), c["back_lit"])
+
+    # ---- the main massif: Devil's Peak, the saddle, the front table
+    md = path(SKY + [(1262, 660), (-20, 660)])
+    s.p(md, c["fyn_mid"])
     mc = s.clip(md)
     s.add(f'<g clip-path="url(#{mc})">')
-    top = min(y for _, y in pts)
-    # front-table cliff band: pale sandstone, with horizontal bedding bands and vertical buttresses
-    cliff_lo = top + 62
-    # the cliff band follows the skyline (offset down), its foot ragged where the talus starts
-    cr_ = random.Random(3)
-    band_top = [(x, y - 5) for x, y in pts if 360 <= x <= 1150]
-    band_bot = []
-    for x, y in band_top[::-1]:
-        e = min(1.0, (x - 360) / 90, (1150 - x) / 90)
-        band_bot.append((x, y + 5 + max(0.0, e) * (cliff_lo - top) * cr_.uniform(0.8, 1.15)))
-    s.p(path(band_top + band_bot), c["rock_lit"])
-    br = random.Random(5)
-    # buttresses: a few broad shaded gullies of uneven width and depth (not a ruled grid)
-    x = 400
-    while x < 1110:
-        w = br.uniform(10, 26)
-        d = br.uniform(0.5, 1.0) * (cliff_lo - top)
-        s.p(path([(x, top + 4), (x + w * 0.4, top + 2), (x + w, top + d), (x + w * 0.3, top + d + 6)]), c["rock"])
-        x += br.uniform(50, 110)
-    # one bedding ledge across the face
-    pass  # (bedding ledge dropped: a ruled line across the face read as a draft mark)
-    # Platteklip Gorge: the notch in the centre-right of the face
-    s.p(path([(905, top - 2), (918, top - 2), (930, cliff_lo + 20), (898, cliff_lo + 20)]), c["rock_dark"])
-    # Devil's Peak's shaded west flank and Lion's Head's shaded east flank (light from the north-west, right)
-    s.p(path([(0, SEA), (250, top + 40), (270, top + 40), (330, SEA)]), c["rock_dark"])
-    s.p(path([(1440, SEA), (1500, ymap(426) - 2), (1520, ymap(426) + 12), (1470, SEA)]), c["rock_dark"])
-    # lower slopes: fynbos and pine, darker, with a scalloped top line
-    sl = [(x, cliff_lo + 70 - 0.012 * abs(x - 760) * 2 + 7 * math.sin(x / 31.0) + 4 * math.sin(x / 9.0)) for x in range(-20, 1641, 14)]
-    s.p(path(sl + [(1640, SEA + 4), (-20, SEA + 4)]), c["slope"])
-    sl2 = [(x, SEA - 28 + 4 * math.sin(x / 17.0)) for x in range(-20, 1641, 14)]
-    s.p(path(sl2 + [(1640, SEA + 4), (-20, SEA + 4)]), c["slope2"])
-    if mode == "night":
-        # the floodlit front face: a pale wash on the cliffs
-        s.p(path(band_top + band_bot), s.vgrad([(0, "#c8ccf0"), (1, "#5a5e9c")], top, cliff_lo + 40), 'fill-opacity="0.75"')
+    # Devil's Peak's long left flank turned from the light: one broad shade plane
+    s.p(path([(300, 394), (262, 420), (215, 444), (170, 470), (110, 508), (40, 548), (-20, 578), (-20, 660), (150, 660),
+              (226, 580), (282, 500), (318, 452), (324, 430)]), c["fyn_shade"])
+    # the cliff band's foot: a blunt buttress foot between each pair of gullies, at uneven depths
+    gx = [456] + [g[0] for g in GULLIES] + [1166]
+    fr = random.Random(8)
+    feet = []
+    for a, b in zip(gx, gx[1:]):
+        w = b - a
+        d1, d2 = fr.uniform(118, 130), fr.uniform(112, 128)
+        feet += [(a + 7, TOP + 100), (a + w * 0.22, TOP + d1), (a + w * 0.62, TOP + d2), (b - 9, TOP + 102)]
+    # the talus and fynbos under the cliffs: a few broad spurs, each a lit face turned right of its crest, the crest
+    # starting narrow under a buttress foot and broadening downward; one darker groove under Platteklip
+    for (cx, w0, w1) in [(520, 10, 66), (660, 8, 84), (812, 10, 96), (986, 8, 80), (1112, 6, 52)]:
+        s.p(path([(cx - 2, TOP + 118), (cx + w0, TOP + 118), (cx + w1 * 1.25 + 10, 640), (cx + 18, 640)]), c["fyn_lit"])
+    # the saddle between Devil's Peak and the table, in front light
+    s.p(path([(392, 381), (410, 388), (428, 383), (442, 366), (450, 340), (458, 325), (470, 430), (462, 640), (392, 640),
+              (380, 440)]), c["fyn_lit"])
+
+    # the cliff band: pale blue-grey sandstone, the top ~38% of the face, its foot in blunt buttress feet
+    band = [(456, 330)] + [(x, y) for x, y in SKY if 456 <= x <= 1166] + [(1166, 336), (1174, 352), (1180, 380), (1172, 410),
+                                                                          (1160, TOP + 104)]
+    band += sorted(feet, key=lambda p: -p[0])
+    band += [(456, TOP + 100), (450, 380)]
+    bd = path(band)
+    s.p(bd, c["rock_mid"])
+    bc = s.clip(bd)
+    s.add(f'<g clip-path="url(#{bc})">')
+    # buttress planes: each turns a broad lit face to the right with a slanted, stepped left edge (no columns);
+    # its upper right corner catches the most light
+    br = random.Random(14)
+    for a, b in zip(gx, gx[1:]):
+        w = b - a
+        l0, l1, l2 = br.uniform(0.18, 0.34), br.uniform(0.3, 0.46), br.uniform(0.12, 0.3)
+        s.p(path([(a + w * l0, TOP - 8), (b - 3, TOP - 8), (b - 2, TOP + 140), (a + w * l2, TOP + 140),
+                  (a + w * l1, TOP + 70), (a + w * (l0 + 0.06), TOP + 40)]), c["rock_lit"])
+        s.p(path([(a + w * (l0 + 0.22), TOP - 8), (b - 5, TOP - 8), (b - 6, TOP + br.uniform(26, 40)),
+                  (a + w * (l0 + 0.32), TOP + br.uniform(40, 56))]), c["rock_lit2"])
+    # the gullies: darker grooves, narrow at the skyline and widening down; Platteklip the deepest and the only one
+    # running the whole band, the others ending part-way in a blunt foot
+    for (x, d, pk) in GULLIES:
+        ink = c["rock_deep"] if pk else c["rock_dark"]
+        top_w = 4 if pk else 2.2
+        yb = TOP + (130 if pk else 58 + 60 * d)
+        s.p(path([(x - top_w, TOP - 6), (x + top_w, TOP - 6), (x + 5 + 9 * d, yb - 8), (x + 2, yb), (x - 5 - 6 * d, yb - 6)]), ink)
+    # the bedding: two faint ledges in the palest tone, each broken, never edge to edge
+    for (xa, xb, y) in [(618, 700, TOP + 46), (752, 860, TOP + 42), (912, 1036, TOP + 80), (1076, 1140, TOP + 76),
+                        (486, 566, TOP + 84)]:
+        s.p(path([(xa, y), (xb, y - 1.5), (xb - 4, y + 3.5), (xa + 3, y + 4.5)]), c["rock_lit2"])
+    if night:
+        # a faint warm floodlight on the lower cliff band (subtle, flat)
+        s.p(path([(470, TOP + 70), (1150, TOP + 70), (1150, TOP + 140), (470, TOP + 140)]), "#f0c890", 'fill-opacity="0.08"')
     s.add("</g>")
 
-    # ---- the tablecloth (noon and dusk): a flat white sheet on the plateau spilling over the front edge in
-    # lobes that thin out halfway down the cliffs
-    if mode != "night":
-        x0, x1 = 470, 1090
-        g = random.Random(9)
+    # Devil's Peak's rock cap: a shade plane turned left and a lit face turned right, a blunt angular foot
+    s.p(path([(352, 352), (342, 358), (326, 370), (306, 390), (314, 414), (328, 438), (342, 428), (350, 400)]), c["rock_dark"])
+    s.p(path([(352, 352), (361, 356), (374, 367), (392, 381), (386, 402), (372, 410), (358, 434), (342, 428), (350, 400)]),
+        c["rock_lit"])
+    s.p(path([(352, 352), (361, 356), (374, 367), (380, 376), (364, 384), (354, 378)]), c["rock_lit2"])
 
-        def ry(x):
-            for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
-                if xa <= x <= xb:
-                    return ya + (yb - ya) * (x - xa) / max(1e-6, xb - xa)
-            return pts[-1][1]
-        # the sheet hugs the true skyline: a low mound over the plateau, tapering to nothing at both ends,
-        # and a spill of broad rounded tongues down the face that also taper at the ends (no cut edges)
-        xs = [x0 + (x1 - x0) * k / 40 for k in range(41)]
-        env = [math.sin(math.pi * k / 40) ** 0.5 for k in range(41)]
-        sheet = [(x, ry(x) + 2 - 16 * e) for x, e in zip(xs, env)]
-        for depth, op in [(1.0, 0.45), (0.55, 1.0)]:
-            lob = []
-            ph = g.uniform(0, 6)
-            for x, e in list(zip(xs, env))[::-1]:
-                wave = 0.55 + 0.45 * math.cos((x - x0) / 34.0 + ph) + 0.15 * math.sin((x - x0) / 11.0)
-                lob.append((x, ry(x) + 3 + 52 * depth * e * max(0.15, wave)))
-            s.p(smooth_path(sheet + lob), c["cloth"], f'fill-opacity="{op}"')
+    # the dark foot band above the city: pines and gardens, a calm undulating top line (no teeth)
+    ft = [(x, 590 - 26 * math.exp(-((x - 960) / 190.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
+          for x in range(-20, 1281, 20)]
+    s.p(smooth_path(ft, close=False) + " L1280,660 L-20,660 Z", c["fyn_foot"])
+    s.add("</g>")
 
-    # ---- the city ribbon at the waterline: harbour cranes left, the CBD towers, Green Point stadium right
-    s.p(path([(80, SEA - 6)] + [(x, SEA - 8 - 2 * math.sin(x / 11.0)) for x in range(100, 1560, 20)] + [(1580, SEA - 4), (1580, SEA + 2), (80, SEA + 2)]), c["city2"])
-    tr = random.Random(12)
-    for k in range(40):  # (eve c4: the old speckle boxes keep their draws so later items stay put, drawn nowhere)
-        x = tr.uniform(120, 1540)
-        h = tr.uniform(3, 7)
-        w = tr.uniform(5, 12)
-    # CBD: 60-139 m towers at ~13 km -> ~0.3-0.6 deg -> 23-47 px at this scale (x0.72); eve c4: a little taller and
-    # standing behind the waterfront row, so the city reads as a city at app size
-    for k in range(14):
-        x = 700 + k * 11 + tr.uniform(-3, 3)
-        h = tr.uniform(14, 34) * (1 - abs(k - 7) / 12) * 1.35
-        w = tr.uniform(6, 10)
-        s.rect(x, SEA - 4 - h, w, h + 4, c["tower"])
-        s.rect(x + w * 0.62, SEA - 4 - h, w * 0.38, h + 4, c["city2"])
-        if c["win"]:
-            for r_ in range(int(h // 4)):
-                if tr.random() < 0.6:
-                    s.rect(x + 1.5, SEA - h + r_ * 4, w - 3, 1.4, c["win"])
-    # eve c4 (lead: the city was a thin pale speckle line): one calm band of flat facades along the whole shore, a
-    # few tones, rising gently into the City Bowl behind the CBD; shade sides one step darker
-    fr_ = random.Random(44)
-    x = 96.0
-    while x < 1560:
-        w = fr_.uniform(10, 24)
-        h = 7 + 6 * fr_.random() + (9 * math.exp(-((x - 760) / 220.0) ** 2))
-        col = fr_.choice([c["city"], c["city"], c["tower"]])
-        s.rect(x, SEA - 6 - h, w, h + 8, col)
-        s.rect(x + w * 0.7, SEA - 6 - h, w * 0.3, h + 8, c["city2"])
-        if c["win"] and fr_.random() < 0.7:
-            s.rect(x + 2, SEA - 6 - h * 0.6, w * 0.5, 1.4, c["win"])
-        x += w + (fr_.uniform(0, 8) if fr_.random() < 0.3 else 0)
-    # harbour cranes (booms up)
-    for k in range(3):
-        x = 420 + k * 22
-        s.add(f'<path d="M{x},{SEA - 2} L{x},{SEA - 26} L{x + 8},{SEA - 40} M{x - 4},{SEA - 24} L{x + 10},{SEA - 24}" '
-              f'stroke="{c["city2"] if mode != "night" else c["tower"]}" stroke-width="1.6" fill="none"/>')
-    # Cape Town Stadium: a pale lantern bowl
-    s.p(smooth_path([(1230, SEA - 2), (1236, SEA - 14), (1262, SEA - 17), (1288, SEA - 14), (1294, SEA - 2)]), c["tower"])
-    if c["win"]:
-        # the lit city: a band of warm points along the shore and up the City Bowl
-        lr = random.Random(21)
-        for k in range(260):
-            x = lr.uniform(100, 1560)
-            y = SEA - lr.uniform(1, 12) - (lr.uniform(0, 26) if 560 < x < 1100 else 0)
-            s.circle(x, y, lr.choice([0.8, 1.0, 1.3]), c["win"], f'fill-opacity="{lr.uniform(0.6, 1):.2f}"')
+    # ---- Lion's Head and Signal Hill (nearer: in front of the back table)
+    ld = path(LION + [(1630, 660), (1192, 660)])
+    s.p(ld, c["fyn_mid"])
+    lc = s.clip(ld)
+    s.add(f'<g clip-path="url(#{lc})">')
+    s.p(path([(1192, 650), (1218, 586), (1246, 544), (1270, 516), (1290, 496), (1304, 482), (1330, 520), (1300, 600),
+              (1270, 650)]), c["fyn_shade"])
+    s.p(path([(1346, 454), (1358, 466), (1374, 486), (1398, 510), (1428, 527), (1420, 560), (1380, 600), (1350, 560),
+              (1340, 510)]), c["fyn_lit"])
+    # the sandstone summit dome: shade left, lit right, a blunt foot
+    s.p(path([(1304, 482), (1316, 467), (1326, 457), (1336, 452), (1346, 454), (1358, 466), (1370, 482), (1358, 494),
+              (1346, 490), (1334, 502), (1320, 494), (1308, 496)]), c["rock_dark"])
+    s.p(path([(1336, 452), (1346, 454), (1358, 466), (1370, 482), (1358, 494), (1346, 490), (1338, 470)]), c["rock_lit"])
+    s.p(path([(1336, 452), (1346, 454), (1356, 464), (1346, 468), (1339, 462)]), c["rock_lit2"])
+    # Signal Hill's lit crest and the foot band
+    s.p(smooth_path([(1440, 532), (1500, 544), (1540, 552), (1630, 572), (1630, 590), (1540, 572), (1480, 560)]), c["fyn_lit"])
+    s.p(smooth_path([(x, 596 + 4 * math.sin(x / 90.0)) for x in range(1180, 1661, 40)], close=False)
+        + " L1660,660 L1180,660 Z", c["fyn_foot"])
+    s.add("</g>")
 
-    # ---- Table Bay: deep blue to turquoise, flat bars of chop, whitecaps; anchored ships on the horizon
-    s.rect(0, SEA, W, H - SEA, s.vgrad(c["sea"], SEA, 900))
-    sr = random.Random(7)
-    for i in range(26):
-        y = SEA + 8 + (i ** 1.4) * 2.4
-        x0 = sr.uniform(-40, 1560)
-        w = sr.uniform(30, 160) * (1 + i / 14)
-        s.rect(x0, y, w, 1.2 + i * 0.07, c["cap"], 'fill-opacity="0.22"')
-    for k in range(3):  # bulk carriers at anchor
-        x = [260, 1080, 1420][k]
-        s.p(path([(x, SEA + 9), (x + 44, SEA + 9), (x + 40, SEA + 14), (x + 4, SEA + 14)]), c["rockb"])
-        s.rect(x + 34, SEA + 3, 7, 6, c["rockb"])
-    if mode == "night":
-        moon_path(s, 1240, SEA + 6, SEA + 186, 26, 84, "#f3e3ae", 0.6, random.Random(93))
-        for i in range(30):  # city lights trembling in the bay
-            xw = sr.uniform(120, 1540)
-            s.rect(xw, SEA + 3 + sr.uniform(0, 14), sr.uniform(2, 5), 1.3, c["win"], 'fill-opacity="0.5"')
+    # ---- the one life cluster: Cape Town's harbour, CBD and City Bowl under the table
+    TI = dict(lit=c["tower"], shade=c["tower_sh"], mid=c["tower_mid"])
+    GI = dict(lit=c["glass"], shade=c["glass_sh"], mid=c["tower_mid"])
+    HI = dict(lit=c["house"], shade=c["house_sh"])
+    PI = dict(dark=c["pine"], lit=c["pine_lit"], trunk=c["trunk"])
+    # stone pines on the slope, mostly behind the houses
+    for (px, py, pw, cap) in [(858, 590, 26, True), (900, 574, 20, False), (950, 572, 28, True), (1012, 582, 24, True),
+                              (1072, 602, 20, False)]:
+        TK.stone_pine(s, px, py, pw, PI, cap)
+    # houses climbing the City Bowl: a few clumps at different ground y, thinning upward
+    lights = []
+    rng_l = random.Random(77)
+    for (hx, hy, n, sd) in [(918, 574, 4, 1), (972, 576, 4, 2), (870, 588, 7, 3), (990, 590, 6, 4), (1052, 600, 4, 5),
+                            (846, 600, 9, 6), (928, 598, 8, 7), (1016, 606, 7, 8), (832, 612, 12, 9), (946, 612, 10, 10),
+                            (1050, 616, 6, 11)]:
+        bl = TK.house_cluster(s, hx, hy, n, HI, sd, roofs=[c["roof1"], c["roof2"]])
+        for (bx, by, bw, bb) in bl:
+            if rng_l.random() < 0.6:
+                lights.append((bx + bw * 0.55, by + (bb - by) * 0.45))
+    # Bo-Kaap: a short run of coloured cubes on the right foot, toward Signal Hill
+    bk = random.Random(9)
+    x = 1090.0
+    for k, col in enumerate(c["bokaap"]):
+        w = bk.uniform(8, 10)
+        yb = 622 - k * 1.6
+        h = bk.uniform(6, 8)
+        s.p(path([(x, yb + 4), (x + w, yb + 4), (x + w, yb - h), (x, yb - h)]), col)
+        s.p(path([(x, yb + 4), (x + w * 0.28, yb + 4), (x + w * 0.28, yb - h), (x, yb - h)]), TK.mix(col, c["house_sh"], 0.45))
+        s.p(path([(x - 0.4, yb - h), (x + w + 0.4, yb - h), (x + w + 0.4, yb - h - 1.8), (x - 0.4, yb - h - 1.8)]), c["house_sh"])
+        lights.append((x + w * 0.6, yb - h * 0.5))
+        x += w + 0.6
+    # the harbour: container gantry cranes with booms up (~80 m at 11 km), low sheds at their feet
+    CI = dict(lit=c["crane"], shade=c["crane_sh"], mid=c["crane_mid"])
+    crane_pts = []
+    for k, cx in enumerate([612, 636, 662, 686]):
+        TK.gantry_crane(s, cx, SEA - 2, 56 - (k % 2) * 4, CI, boom_left=True)
+        crane_pts.append((cx + 7, SEA - 32))
+    TK.house_cluster(s, 600, SEA, 9, dict(lit=c["house"], shade=c["house_sh"]), 21, hmin=4, hmax=7, wmin=10, wmax=16)
+    # the CBD towers (60-139 m at 13 km: the tallest ~81 units), varied heights and widths, flat facades
+    for (tx, tw, th, kind, cr) in [(716, 14, 46, "t", 0), (731, 12, 62, "g", 2), (744, 17, 81, "t", 1), (762, 13, 54, "g", 3),
+                                   (776, 16, 70, "t", 0), (793, 12, 42, "t", 1), (806, 17, 58, "g", 3), (825, 12, 36, "t", 0)]:
+        TK.tower(s, tx, SEA - 2, tw, th, TI if kind == "t" else GI, crown=cr)
+        if night:
+            tr = random.Random(int(tx))
+            for r_ in range(int(th // 7)):
+                for col_ in range(2):
+                    if tr.random() < 0.45:
+                        lights.append((tx + tw * (0.42 + 0.3 * col_), SEA - 6 - r_ * 7 - tr.uniform(0, 2)))
+    # the waterfront in front of the towers
+    TK.house_cluster(s, 700, SEA + 1, 14, HI, 31, hmin=5, hmax=10, wmin=9, wmax=14, roofs=[c["roof2"]])
+    TK.house_cluster(s, 848, SEA + 1, 18, HI, 32, hmin=4, hmax=8, wmin=8, wmax=13, roofs=[c["roof1"], c["roof2"]])
+    # elsewhere only a thin quiet ribbon that fades toward both edges
+    for (xa, xb, op) in [(380, 470, 0.35), (470, 600, 0.6), (1130, 1260, 0.7), (1260, 1420, 0.5), (1420, 1540, 0.3)]:
+        s.p(path([(xa, SEA + 1), (xb, SEA + 1), (xb, SEA - 3.2), (xa, SEA - 3.2)]), c["ribbon"], f'fill-opacity="{op}"')
+    if night:
+        with galib.mark(s, "city-lights", "lights"):
+            for (lx, ly) in lights:
+                s.rect(lx - 1.3, ly - 1.3, 2.6, 2.6, c["win"])
+            rr = random.Random(5)
+            for _ in range(70):   # the waterfront and the ribbon: warm points, densest in the cluster
+                lx = rr.choice([rr.uniform(600, 1130), rr.uniform(600, 1130), rr.uniform(400, 1540)])
+                s.rect(lx - 1.1, SEA - rr.uniform(2, 7) - 1.1, 2.2, 2.2, c["win"] if rr.random() < 0.7 else c["win2"])
+        with galib.mark(s, "harbour-lights", "lights"):
+            for (lx, ly) in crane_pts:
+                s.circle(lx, ly, 1.8, c["win2"])
 
-    # ---- breakers: three crisp white lines of surf, each a wave crest with a foam skirt
-    # eve c4 (a travel poster is full of life): Blouberg's kitesurfers on the bay -- a crescent kite (thick arc, not
-    # a dome) on two fine lines over a small rider on a board, bigger nearer
-    if mode != "night":
-        for (kx, ky, sc_, kc) in [(330, 800, 1.5, "#d8402e"), (660, 772, 1.1, "#f2b632"), (1020, 806, 1.6, "#1f8a8a"),
-                                  (1340, 780, 1.2, "#e0702a")]:
-            ax, ay = kx + 30 * sc_, ky - 72 * sc_
-            s.add(f'<path d="M{ax - 28 * sc_:.1f},{ay + 10 * sc_:.1f} Q{ax:.1f},{ay - 20 * sc_:.1f} {ax + 28 * sc_:.1f},{ay + 10 * sc_:.1f}" '
-                  f'stroke="{kc}" stroke-width="{7 * sc_:.1f}" fill="none" stroke-linecap="round"/>')
-            for ex in (-26, 26):
-                s.add(f'<path d="M{ax + ex * sc_:.1f},{ay + 12 * sc_:.1f} L{kx + 2:.1f},{ky - 14 * sc_:.1f}" '
-                      f'stroke="#2a2a3a" stroke-width="0.7" stroke-opacity="0.6"/>')
-            s.p(path([(kx - 10 * sc_, ky), (kx + 12 * sc_, ky), (kx + 9 * sc_, ky + 3 * sc_), (kx - 8 * sc_, ky + 3 * sc_)]), "#2a2a3a")
-            s.p(path([(kx - 3 * sc_, ky), (kx - 2 * sc_, ky - 16 * sc_), (kx + 4 * sc_, ky - 16 * sc_), (kx + 4 * sc_, ky)]), "#1e2030")
-            s.circle(kx + 1 * sc_, ky - 19 * sc_, 3 * sc_, "#1e2030")
-            s.p(smooth_path([(kx - 18 * sc_, ky + 3 * sc_), (kx - 4 * sc_, ky + 1), (kx + 6 * sc_, ky + 4 * sc_), (kx - 6 * sc_, ky + 6 * sc_)]),
-                c["cap"], 'fill-opacity="0.8"')  # spray off the board's tail
-    for k, (yb, amp, a) in enumerate([(820, 5, 0.9), (865, 7, 0.95), (905, 6, 1.0)]):
-        g = random.Random(30 + k)
-        topl = [(x, yb + amp * math.sin(x / 70.0 + k) + g.uniform(-2, 2)) for x in range(-20, 1641, 40)]
-        botl = [(x, y + 6 + g.uniform(0, 6)) for x, y in topl][::-1]
-        s.p(smooth_path(topl + botl), c["cap"], f'fill-opacity="{a}"')
+    # ---- Table Bay: deep blue far, turquoise near
+    s.rect(-20, SEA + 1, W + 40, 300, s.vgrad(c["sea"], SEA, 900))
+    SI = dict(hull=c["hull"], red=c["ship_red"], deck=c["deck"], white=c["white"], white_sh=c["white_sh"],
+              funnel=c["funnel"], win=c["win"])
+    bow1, st1 = TK.ship(s, 420, SEA + 20, 126, SI, "bulk", night)
+    bow2, st2 = TK.ship(s, 1262, SEA + 14, 100, SI, "tanker", night)
+    if night:
+        with galib.mark(s, "ship-lights", "lights"):
+            for (lx, ly) in (bow1, st1, bow2, st2):
+                s.circle(lx, ly, 1.9, "#fff6dc")
+        with galib.mark(s, "moon-path", "glints"):
+            moon_path(s, moon[0], SEA + 22, SEA + 200, 30, 120, "#e8e6f6", 0.45, random.Random(93))
+    for k, (rx, ry, rl) in enumerate(SHEEN):
+        with galib.mark(s, f"sheen-{k}", "water"):
+            MA.ripple(s, rx, ry, rl, 1.6 + 1.2 * (ry - SEA) / 100, c["sheen"], 0.55)
 
-    # ---- the beach: wet sand, cream dry sand, black shale rocks in the foam, a dune with restios at left
-    s.p(smooth_path([(-10, 935), (500, 942), (1000, 948), (1610, 940)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["wet"])
-    s.p(smooth_path([(-10, 950), (500, 958), (1000, 966), (1610, 958)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sand"])
-    s.p(smooth_path([(-10, 1000), (700, 1006), (1610, 990)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sand2"])
-    for (bx, by, r) in [(1180, 930, 26), (1222, 936, 16), (1150, 938, 12)]:
-        s.p(path([(bx - r * 1.3, by + 4), (bx - r * 0.8, by - r * 0.6), (bx, by - r * 0.8), (bx + r * 0.9, by - r * 0.3),
-                  (bx + r * 1.3, by + 4)]), c["rockb"])
-        s.p(smooth_path([(bx - r * 1.6, by + 4), (bx, by - 1), (bx + r * 1.6, by + 4), (bx, by + 8)]), c["cap"], 'fill-opacity="0.9"')
-    s.p(smooth_path([(-10, 900), (120, 912), (260, 950), (330, H + 10)], close=False) + f" L-10,{H + 10} Z", c["dune"])
-    rg = random.Random(41)
-    for k in range(40):
-        x = rg.uniform(-10, 240)
-        yb = 930 + (x + 10) * 0.12 + rg.uniform(10, 90)
-        h = rg.uniform(20, 46)
-        lean = rg.uniform(-6, 6)
-        s.p(path([(x - 1.4, yb), (x + lean, yb - h), (x + 1.4, yb)]), c["restio"])
+    # ---- the wet sand under the wash, then the surf (frames) and the kitesurfer (vehicle)
+    s.p(path([(-20, 878), (1640, 878), (1640, 1040), (-20, 1040)]), c["wet"])
+    with galib.mark(s, "surf", "water"):
+        TA.surf(s, ANIM.get("surf", 0.0), dict(foam=c["foam"], foam2=c["foam2"], foam_sh=c["foam_sh"], curl=c["curl"],
+                                               wash=c["wash"], wash_edge=c["wash_edge"]))
+    mopen(s, "kitesurfer", "people")
+    if "kitesurfer" in PROBE:
+        x0, y0, _, _ = TA.kite_box(KITE_SPAN[0], KITE_Y)
+        _, _, x1, y1 = TA.kite_box(KITE_SPAN[1], KITE_Y)
+        s.p(path([(x0 - 6, y0 - 6), (x1 + 6, y0 - 6), (x1 + 6, y1 + 6), (x0 - 6, y1 + 6)]), "#ff00ff")
+    else:
+        TA.kitesurfer(s, KITE_STILL, KITE_Y, c, 0.0)
+    mclose(s)
+
+    # ---- the beach: a darker wet band with a wavy, broken lower edge, then cream dry sand
+    wl = random.Random(12)
+    edge = []
+    for k in range(34):
+        x = -20 + 1660 * k / 33
+        edge.append((x, 922 + 7 * math.sin(x / 130.0 + 0.5) + wl.uniform(-2.5, 2.5) + (9 if k % 7 == 3 else 0)))
+    s.p(smooth_path(edge, close=False) + " L1640,1040 L-20,1040 Z", c["sand"])
+    s.p(smooth_path([(-20, 1000), (500, 992), (900, 1000), (1300, 986), (1640, 994)], close=False) + " L1640,1040 L-20,1040 Z",
+        c["sand2"])
+    # the bottom-right corner: a sour-fig mat in flower, two shells, a kelp strand
+    FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
+              shell_sh=c["shell_sh"], kelp=c["kelp"], kelp_lit=c["kelp_lit"])
+    TK.kelp(s, [(1218, 962), (1240, 958), (1262, 963), (1286, 960), (1304, 965)], 5.0, FI)
+    TK.shell(s, 1352, 990, 16, FI)
+    TK.shell(s, 1386, 1004, 12, FI)
+    TK.sour_fig(s, 1530, 984, 210, FI, 3)
+
+    # ---- the framing mass (left): black shale blocks awash at the dune's seaward foot, the dark dune bank
+    RI = dict(shade=c["shale"], mid=c["shale_mid"], lit=c["shale_lit"])
+    TK.shale_block(s, 452, 896, 80, 34, RI, 2, lean=4)
+    TK.shale_block(s, 372, 904, 130, 60, RI, 1, lean=-6)
+    TK.foam_skirt(s, 318, 500, 902, dict(foam=c["foam"], foam_sh=c["foam_sh"]), 5, depth=10)
+    DUNE = [(-20, 626), (30, 630), (80, 640), (130, 656), (180, 678), (225, 706), (262, 742), (290, 786), (312, 834),
+            (328, 888), (338, 950), (344, 1040)]
+    dd = smooth_path(DUNE, close=False) + " L-20,1040 Z"
+    s.p(dd, c["dune"])
+    dc = s.clip(dd)
+    s.add(f'<g clip-path="url(#{dc})">')
+    s.p(smooth_path([(262, 742), (290, 786), (312, 834), (328, 888), (338, 950), (344, 1040), (300, 1040), (296, 930),
+                     (282, 850), (258, 790)], close=True), c["dune_lit"])
+    s.add("</g>")
+    SC = dict(scrub=c["dune"], scrub_lit=c["scrub"])
+    TK.scrub_bank(s, [(0, 634, 14), (34, 628, 22), (74, 640, 15), (112, 650, 19), (150, 668, 12), (184, 680, 18)], SC, 1, 722)
+    RS = dict(restio=c["restio"], restio_lit=c["restio_lit"], seed=c["seed"])
+    for k, (rx, ry, rh) in enumerate([(96, 742, 76), (210, 830, 104), (52, 930, 128)]):
+        nm = f"restio-{k}"
+        u = ANIM.get(nm, 0.0)
+        lean = -(2.0 + 2.2 * math.sin(TAU * (u - rx / 1400.0)) + 0.6 * math.sin(TAU * (2 * u - rx / 700.0) + 1.0))
+        mopen(s, nm, "plants")
+        s.add(f'<g transform="translate({rx},{ry}) skewX({lean:.3f}) translate({-rx},{-ry})">')
+        TK.restio(s, rx, ry, rh, RS, 10 + k, n=15 + 2 * k, spread=1.0)
+        s.add("</g>")
+        mclose(s)
+
+    # ---- three kelp gulls high in the calm sky, opposite the framing mass
+    if not night:
+        galib.birds(s, {"bird": c["bird"]}, [(1262, 206), (1300, 190), (1336, 226)], s=7.0, name="kelp-gulls")
     return s.text()
 
 
 if __name__ == "__main__":
-    t = render_all(build, "table-mountain", "dusk")
+    t = render_all(build, "table-mountain", "noon", frame=FRAME)
     print("mean s", sum(t) / len(t))
