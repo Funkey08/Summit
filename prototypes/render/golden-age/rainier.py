@@ -47,6 +47,7 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
                                "period": (7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2, 3.6, 7.2)[k],
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["ravens"] = {"type": "bob", "ax": 6, "ay": 3, "period": 12.0, "phase": 0.0}
+MOTION["lodge-lights"] = {"type": "static"}      # warm windows hold steady (no twinkle)
 LUPINES = [(118, 962, 116, 46, 1), (1248, 966, 112, 44, 2), (404, 882, 58, 24, 3)]
 for _i in range(len(LUPINES)):
     FRAMES[f"lupine-{_i + 1}"] = (24, 10)
