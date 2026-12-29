@@ -63,7 +63,7 @@ LOOP = 72.0            # a slow dignified yak walk across the right of the pictu
 ANIM = {}
 PROBE = set()
 FRAMES = {"lungta": (12, 10), "lodge-smoke": (24, 10), "cairn-flags": (12, 10)}
-CUSHIONS = [(52, 904, 44, 1), (268, 946, 34, 2), (1240, 916, 38, 3), (1572, 936, 46, 4), (1118, 1006, 48, 5)]
+CUSHIONS = [(58, 914, 60, 1), (226, 916, 34, 2), (1240, 916, 38, 3), (1560, 944, 62, 4), (1118, 1006, 48, 5)]
 for _k in range(len(CUSHIONS)):
     FRAMES[f"cushion-{_k + 1}"] = (24, 10)
 RIPPLES = [(470, 812, 30), (640, 826, 44), (820, 806, 26), (960, 836, 52), (1120, 818, 34), (1290, 846, 58),
@@ -535,7 +535,8 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 874), (400, 880), (900, 888), (1610, 896)], close=False)
         + " " + " ".join(f"L{x},{y + 3}" for x, y in [(1610, 896), (900, 888), (400, 880), (-10, 874)]) + " Z", c["sc3"])
     kp.path_strip(s, [(560, 886), (470, 900), (330, 934), (170, 978), (30, 1034)], 6, 28, c["path"], c["path_edge"])
-    ROCK = dict(lit=c["stone_l"], mid=c["stone_m"], shade=c["stone_s"], deep=c["stone_d"])
+    # (the contact shadow in the scree's own shade, never a dark tray)
+    ROCK = dict(lit=c["stone_l"], mid=c["stone_m"], shade=c["stone_s"], deep=EK.mix(c["sc3"], c["stone_d"], 0.35))
     # angular gneiss boulders seated in the corners
     for (bx, by, bw, bh, sd) in [(96, 962, 130, 56, 4), (232, 1004, 64, 28, 6), (1462, 972, 150, 62, 1), (1318, 1004, 62, 26, 2)]:
         ka.boulder(s, bx, by, bw, bh, ROCK, sd, light=LT, lichen=False, crack=ROCK["mid"])
@@ -543,11 +544,16 @@ def build(mode, W, H):
     for k, (x_, y_, w_) in enumerate([(170, 948, 14), (34, 990, 22), (300, 986, 16), (420, 912, 10), (1380, 990, 18),
                                       (1548, 1000, 24), (1290, 940, 12), (1530, 900, 10), (110, 1012, 18)]):
         MA.stone(s, x_, y_, w_, dict(lit=c["stone_l"], shade=c["stone_m"]), 7100 + k, light=LT, ground=c["sc3"], flat=0.7)
+    # water-worn stones along the near shore at the two ends (the calm centre stays bare)
+    for k, x_ in enumerate((24, 70, 128, 186, 1330, 1392, 1470, 1540, 1590)):
+        y_ = 874 + 22 * (x_ + 10) / 1620 + 5 + (k % 2) * 3
+        MA.stone(s, x_, y_, 9 + (k * 7) % 8, dict(lit=c["stone_l"], shade=c["stone_m"]), 7300 + k, light=LT,
+                 ground=c["sc3"], flat=0.6)
     # a small cairn at the bottom right, its flags tied to the big boulder
-    kp.cairn(s, 1368, 954, 38, ROCK, 8, light=LT)
+    kp.cairn(s, 1370, 958, 52, ROCK, 8, light=LT)
     with galib.mark(s, "cairn-flags", "flags"):
         u = ANIM.get("cairn-flags", 0.0)
-        EK.lungta(s, (1368, 918), (1424, 930), 5, 4, T["flags"], T["string"], u, 2, fw=6.5, fh=8.0, amp=1.4)
+        EK.lungta(s, (1371, 912), (1434, 924), 6, 4, T["flags"], T["string"], u, 2, fw=6.5, fh=8.0, amp=1.4)
     # cushions of brown-gold grass that sway a little (frames in the app)
     for k, (x_, y_, w_, sd) in enumerate(CUSHIONS):
         nm = f"cushion-{k + 1}"
