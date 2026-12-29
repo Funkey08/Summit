@@ -647,7 +647,7 @@ def near_bank(s, c, KI, mode, W, H):
             (118, 985), (98, 1040)]
     kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9,
                   kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
-    kr.boardwalk(s, walk, 12, 72, KI["walk"], 3)
+    RA.deck(s, walk, 12, 72, KI["walk"])
     rk = KI["rock"]
     kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
     kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])

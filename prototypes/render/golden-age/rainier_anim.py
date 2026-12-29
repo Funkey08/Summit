@@ -334,3 +334,49 @@ def beargrass(s, x, y, h, I, seed, light=1):
         side = L_ if light > 0 else R_
         s.p(path([(cx, cyb)] + side + [tipp]), I["shade"])
         s.p(path([L_[-2], tipp, R_[-2], (cx, cyb - ch * 0.7)]), I["tip"])
+
+
+# ------------------------------------------------------------------------------------------------ boardwalk
+def deck(s, pts, w0, w1, I):
+    """The lakeside boardwalk as a flat deck (the Matterhorn's path language): a shaded side edge, the deck in one lit
+    tone with a mid band along its far edge, and a few joints across it, spaced wider toward the viewer (never a
+    ladder of slats). pts run far -> near; the width grows from w0 to w1."""
+    n = len(pts)
+    L, R, W = [], [], []
+    for i, (px_, py_) in enumerate(pts):
+        t = i / max(1, n - 1)
+        w = w0 + (w1 - w0) * t
+        qx, qy = pts[min(n - 1, i + 1)]
+        rx, ry = pts[max(0, i - 1)]
+        dx, dy = qx - rx, qy - ry
+        ln = math.hypot(dx, dy) or 1
+        nx, ny = -dy / ln, dx / ln
+        L.append((px_ + nx * w / 2, py_ + ny * w / 2))
+        R.append((px_ - nx * w / 2, py_ - ny * w / 2))
+        W.append(w)
+    th = [max(3.0, w * 0.16) for w in W]
+    s.p(path([(x, y + th[i] * 1.6) for i, (x, y) in enumerate(L)] + [(x, y + th[i] * 1.6) for i, (x, y) in list(enumerate(R))[::-1]]),
+        I["deep"])
+    s.p(path(L + R[::-1]), I["lit"])
+    # the far edge's band (the deck's upper boards in the mid tone)
+    far = [(a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22) for a, b in zip(R, L)]
+    upper = R if sum(y for _, y in R) < sum(y for _, y in L) else L
+    lower_frac = [(a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22) for a, b in zip(upper, (L if upper is R else R))]
+    s.p(path(upper + lower_frac[::-1]), I["mid"])
+    # joints: a thin gap line across the deck every ~1.2 deck widths
+    tot = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        tot.append(tot[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    d = 6.0
+    while d < tot[-1] - 4:
+        i = max(0, min(n - 2, next(k for k in range(n - 1) if tot[k + 1] >= d)))
+        v = (d - tot[i]) / max(1e-6, tot[i + 1] - tot[i])
+        a1 = (L[i][0] + (L[i + 1][0] - L[i][0]) * v, L[i][1] + (L[i + 1][1] - L[i][1]) * v)
+        a2 = (R[i][0] + (R[i + 1][0] - R[i][0]) * v, R[i][1] + (R[i + 1][1] - R[i][1]) * v)
+        w = W[i] + (W[i + 1] - W[i]) * v
+        ux, uy = (pts[i + 1][0] - pts[i][0]), (pts[i + 1][1] - pts[i][1])
+        m = math.hypot(ux, uy) or 1
+        ux, uy = ux / m, uy / m
+        g_ = max(1.2, w * 0.03)
+        s.p(path([a1, a2, (a2[0] + ux * g_, a2[1] + uy * g_), (a1[0] + ux * g_, a1[1] + uy * g_)]), I["gap"])
+        d += max(10.0, w * 0.55)
