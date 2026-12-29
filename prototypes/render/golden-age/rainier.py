@@ -167,7 +167,7 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
 MOTION["lodge-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 MOTION["flag-lamp"] = {"type": "twinkle", "period": 4.0, "phase": 0.5}
 SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 64),
-        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1548, 960, 72)]
+        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1420, 944, 70)]
 for _nm in SWAY:
     FRAMES[_nm[0]] = (24, 10)
 
@@ -289,10 +289,10 @@ def build(mode, W, H):
             stars(s, random.Random(29), 220, 430, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
                   or (x < 512 and y < 427 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 6)
     gid = s.uid("lg")
-    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 70}" x2="0" '
-                  f'y2="{WATER + 240}"><stop offset="0" stop-color="{c["tint"]}" stop-opacity="0"/>'
-                  f'<stop offset="1" stop-color="{c["tint"]}" stop-opacity="0.7"/></linearGradient>')
-    s.rect(0, WATER + 70, W, H - WATER, f"url(#{gid})")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 60}" x2="0" '
+                  f'y2="{WATER + 220}"><stop offset="0" stop-color="{c["tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["tint"]}" stop-opacity="0.8"/></linearGradient>')
+    s.rect(0, WATER + 60, W, H - WATER, f"url(#{gid})")
     if night:
         gr_ = random.Random(99)
         with galib.mark(s, "moon-glints", "glints"):
@@ -305,15 +305,14 @@ def build(mode, W, H):
                 a_ = 0.5 * (1 - 0.55 * t_) * gr_.uniform(0.5, 1.0)
                 s.p(f"M{x_ - ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ - th_:.1f} {x_ + ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},"
                     f"{y_ + th_ * 0.7:.1f} {x_ - ln_ / 2:.1f},{y_:.1f} Z", "#e8e6f6", f'fill-opacity="{a_:.2f}"')
-        GP = galib.palette("night")
-        galib.streaks(s, GP, [(lx + lw / 2, ly, 0.28) for (lx, ly, lw, lh) in lights[1:6:3]], WATER,
-                      name="lodge-streaks", seed=7)
 
     # ---- drawn after the lake (no reflection): the lodge's lights, smoke, the flag, ripples, birds
     I_L = KI["lodge"]
     if night:
         with galib.mark(s, "lodge-lights", "lights"):
             kp.draw_lights(s, lights, c["lamp"])
+            for (lx, ly, lw, lh) in lights:      # their reflections, dimmer, inside the mirrored lodge
+                s.rect(lx, 2 * WATER - ly - lh, lw, lh, c["lamp"], 'fill-opacity="0.45"')
         with galib.mark(s, "flag-lamp", "lights"):
             s.circle(flag_foot[0] - 3.0, flag_foot[1] - 1.5, 1.6, c["lamp"])
             galib.glow(s, flag_foot[0] - 3.0, flag_foot[1] - 1.5, 9, c["lamp"], 0.3)
@@ -421,9 +420,11 @@ def mountain(s, c, KI, mode):
     s.p(path(lt), c["rock2"])
     s.p(path([(1450, 328), (1460, 333), (1486, 350), (1520, 374), (1560, 404), (1600, 438), (1640, 470), (1640, 520),
               (1500, 520), (1482, 450), (1464, 396), (1458, 356)]), c["rock_lit"])
-    s.p(path([(1440, 344), (1446, 364), (1436, 396), (1418, 424), (1398, 430), (1410, 398), (1426, 366)]), c["snow_shade"])
-    for (x0, y0, ln) in [(1470, 352, 16), (1500, 380, 20), (1478, 420, 16)]:
-        s.p(path([(x0, y0), (x0 + ln * 0.5, y0 - 1.6), (x0 + ln, y0 + 4), (x0 + ln * 0.45, y0 + 3.4)]), c["snow"])
+    s.p(path([(1442, 336), (1448, 362), (1438, 396), (1418, 424), (1400, 432), (1400, 420), (1418, 380), (1434, 350)]),
+        c["snow_shade2"])
+    for (x0, y0, ln, th) in [(1474, 360, 34, 4.5), (1496, 404, 20, 3.8)]:
+        s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + ln * 0.18 - th * 0.5), (x0 + ln, y0 + ln * 0.42),
+                  (x0 + ln * 0.92, y0 + ln * 0.42 + th * 0.5), (x0 + ln * 0.45, y0 + ln * 0.2 + th * 0.55)]), c["snow"])
     s.add("</g>")
     # ---- the long ridge below the glaciers (the Paradise / Mazama side) in big planes, with a few snowfields
     rt = [(-20, 522), (90, 512), (190, 500), (280, 504), (380, 494), (470, 500), (560, 492), (660, 498), (760, 488),
@@ -435,7 +436,7 @@ def mountain(s, c, KI, mode):
     s.p(path([(1050, 480), (1640, 466), (1640, 540), (1100, 540)]), c["ridge_lit"])
     # two spurs folding down the ridge (big shaded planes, each with a stepped edge), so the ridge has depth
     for (x0, y0, sw) in [(700, 494, 150), (1290, 478, 170)]:
-        s.p(path([(x0, y0 + 2), (x0 + 16, y0 + 14), (x0 + 4, y0 + 30), (x0 + 24, y0 + 52), (x0 + 10, y0 + 80),
+        s.p(path([(x0, y0 + 2), (x0 + 12, y0 + 16), (x0 + 8, y0 + 36), (x0 + 16, y0 + 56), (x0 + 12, y0 + 80),
                   (x0 - sw, y0 + 80), (x0 - sw * 0.55, y0 + 40), (x0 - sw * 0.2, y0 + 14)]),
             mix(c["ridge"], KI["fir_far"]["shade"], 0.45))
     s.p(path([(250, 520), (420, 508), (600, 506), (560, 524), (420, 532), (300, 530)]), c["ridge_meadow"])
@@ -447,7 +448,9 @@ def spire_bank(s, x0, x1, body_y, I, seed, h=(20, 50), w=(12, 24), run=(3, 7), d
     """A forest bank seen across the water: a flat body whose top line is runs of countable spire tips of varied
     height and width (gaps where the bank dips), the body in two flat tones, a lit edge on each tip's sun side."""
     g = random.Random(seed)
-    top = [(x0, body_y(x0) + 6)]
+    top = [(x0, WATER - 4), (x0 + 30, body_y(x0 + 30) + 14)]
+    x0_ = x0
+    x0 = x0 + 30
     tips = []
     x = x0
     while x < x1:
@@ -471,7 +474,8 @@ def spire_bank(s, x0, x1, body_y, I, seed, h=(20, 50), w=(12, 24), run=(3, 7), d
         d = g.uniform(*dip)
         top.append((x + d * 0.5, body_y(x + d * 0.5) + g.uniform(2, 8)))
         x += d
-    top.append((x1, body_y(x1) + 6))
+    top += [(x1 - 4, body_y(x1) + 14), (x1 + 26, WATER - 4)]
+    x0 = x0_
     body = path(top + [(x1, WATER + 2), (x0, WATER + 2)])
     s.p(body, I["mid"])
     bc = s.clip(body)
@@ -675,7 +679,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.marmot(s, 1296, 852, 32, KI["marmot"], 9, facing=-1, light=lt)
     kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
-    kr.plants_drift(s, "paintbrush", 1440, 1000, 70, 16, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
+    kr.plants_drift(s, "paintbrush", 1380, 1000, 60, 14, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
     for k, x in enumerate([560, 760, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
         kr.galib.tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
                          700 + k, light=-1, culture="alpine")
