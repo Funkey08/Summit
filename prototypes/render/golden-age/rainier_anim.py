@@ -234,10 +234,18 @@ BUS_INKS = {
 }
 BUS_LEN = 46.0
 BUS_H = 17.0
+BUS_K = 1.35
 
 
-def park_bus(s, x, y, mode):
-    """The bus with its rear end at x and its wheels on the road at y, driving right (+x)."""
+def park_bus(s, x, y, mode, k=BUS_K):
+    """The bus with its rear end at x and its wheels on the road at y, driving right (+x), drawn k times its
+    nominal size (aesthetics over realism: big enough to read beside the lodge)."""
+    s.add(f'<g transform="translate({x:.2f},{y:.2f}) scale({k}) translate({-x:.2f},{-y:.2f})">')
+    _bus(s, x, y, mode)
+    s.add("</g>")
+
+
+def _bus(s, x, y, mode):
     I = BUS_INKS[mode]
     L = BUS_LEN
     night = mode == "night"
@@ -284,7 +292,7 @@ def park_bus(s, x, y, mode):
 
 def bus_probe(s, x0, x1, y):
     """The bus's whole swept band (rear end from x0 to x1): one solid magenta polygon, full height + 2."""
-    s.p(path([(x0 - 1, y + 2), (x1 + BUS_LEN + 20, y + 2), (x1 + BUS_LEN + 20, y - BUS_H - 2), (x0 - 1, y - BUS_H - 2)]),
+    s.p(path([(x0 - 1, y + 2), (x1 + BUS_LEN * BUS_K + 2, y + 2), (x1 + BUS_LEN * BUS_K + 2, y - BUS_H * BUS_K - 2), (x0 - 1, y - BUS_H * BUS_K - 2)]),
         "#ff00ff")
 
 

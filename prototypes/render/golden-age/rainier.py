@@ -192,8 +192,8 @@ EXTRA = {
 SKY_PTS = [(-30, 494), (60, 462), (170, 421), (280, 380), (390, 338), (470, 306), (548, 274), (616, 246), (672, 226),
            (706, 215), (728, 210), (752, 212), (790, 217), (830, 219), (866, 216), (884, 215), (908, 218), (936, 224),
            (962, 232), (984, 239), (1010, 246), (1036, 254), (1056, 262), (1084, 282), (1120, 306), (1166, 330),
-           (1220, 347), (1280, 354), (1330, 348), (1378, 330), (1420, 310), (1452, 294), (1474, 284), (1484, 280),
-           (1496, 285), (1522, 302), (1556, 326), (1598, 356), (1640, 382)]
+           (1220, 347), (1280, 354), (1330, 350), (1378, 336), (1420, 322), (1452, 308), (1474, 300), (1486, 294),
+           (1498, 299), (1524, 316), (1558, 338), (1598, 364), (1640, 388)]
 
 
 def sky_y(x):
@@ -206,16 +206,18 @@ def sky_y(x):
 # rock cleavers rising out of the base into the snow: (left side bottom->apex, apex, right side apex->bottom,
 # fall line of the lit face apex->bottom). Each has a long gentle side and a short drop, ending in broad bays.
 CLEAVERS = [
-    # Kautz / Success side, left of the summit (they lean up toward the summit)
-    ([(520, 520), (548, 452), (572, 396), (592, 352)], (612, 328), [(626, 344), (642, 384), (668, 432), (700, 476), (716, 520)],
-     [(614, 340), (620, 392), (640, 446), (652, 520)]),
-    ([(700, 520), (716, 446), (734, 380), (748, 334)], (762, 304), [(772, 318), (786, 356), (806, 404), (830, 452), (842, 520)],
-     [(764, 318), (772, 368), (790, 420), (796, 520)]),
-    ([(866, 520), (878, 452), (890, 398)], (904, 352), [(914, 362), (928, 400), (946, 446), (968, 520)],
-     [(906, 366), (912, 410), (928, 470), (932, 520)]),
-    # a low rock knob in the Ingraham-Cowlitz snow
-    ([(1186, 520), (1204, 470), (1222, 436)], (1238, 418), [(1248, 428), (1262, 460), (1282, 520)],
-     [(1240, 430), (1246, 470), (1252, 520)]),
+    # low rock ridges between the glacier tongues: each crest rises gently toward the summit and drops short on the
+    # far side (an asymmetric shoulder, never a fang), with a paler lit face right of a kinked fall line, and widens
+    # into a broad bay at the base. The upper dome stays one calm snowfield.
+    # Kautz Cleaver: a long rib leaning down-left from high on the west face (a spoke of the dome), blunt at its
+    # upper end, a shoulder on its sun side, widening into a broad bay at the base
+    ([(528, 520), (560, 470), (600, 420), (640, 372), (668, 338)], (680, 331),
+     [(690, 336), (684, 356), (672, 386), (666, 410), (672, 436), (664, 470), (682, 520)],
+     [(684, 342), (668, 384), (650, 430), (642, 470), (640, 520)]),
+    # the cleaver between the Nisqually and Wilson glaciers: a long rib leaning down-right
+    ([(898, 520), (904, 480), (898, 440), (892, 400), (896, 362)], (904, 348),
+     [(914, 352), (930, 388), (956, 428), (976, 448), (996, 476), (1032, 520)],
+     [(910, 358), (918, 400), (936, 452), (950, 520)]),
 ]
 
 
@@ -302,9 +304,7 @@ def mountain(s, c, KI, mode):
     s.add(f'<g clip-path="url(#{mc})">')
     # the snow: everything above a snow line near the base, with blunt glacier snouts between the cleavers
     # (the Success Cleaver's rock wedge on the lower left flank is cut out of it)
-    snow_line = [(1640, 470), (1560, 474), (1520, 492), (1470, 494), (1400, 470), (1330, 486), (1290, 490), (1210, 476),
-                 (1140, 488), (1086, 494), (1000, 480), (960, 492), (900, 490), (850, 476), (796, 492), (742, 494),
-                 (700, 476), (656, 490), (600, 492), (548, 470)]
+    snow_line = [(1640, 500), (560, 500), (536, 486)]
     success = [(520, 470), (488, 420), (470, 372), (476, 330), (472, 306)]   # the Success Cleaver's snow edge
     # (the polygon: snow line right -> left, up the Success edge, then the skyline back to the right)
     snow_d = path(snow_line + success + [(x, sky_y(x) - 3) for x in range(472, 1648, 8)])
@@ -316,10 +316,6 @@ def mountain(s, c, KI, mode):
               (400, 520), (400, 200)]), c["snow_shade"])
     # shade plane 2: the deeper hollow under the crest on the west side, and the shaded side of each cleaver
     s.p(path([(728, 214), (700, 236), (656, 262), (612, 290), (570, 300), (600, 276), (640, 250), (684, 228)]), c["snow_shade2"])
-    for (L, ap, R, F) in CLEAVERS:
-        x0, y0 = ap
-        s.p(path([(x0 + 2, y0 - 4), L[-1], L[0], (L[0][0] - 26, L[0][1]), (L[-1][0] - 22, L[-1][1] + 30),
-                  (x0 - 18, y0 + 14)]), c["snow_shade"])
     # shade plane 3: the Ingraham Glacier's broad swell under Gibraltar Rock (one plane, its lower edge stepped)
     s.p(path([(1058, 266), (1100, 300), (1140, 346), (1176, 372), (1150, 384), (1116, 380), (1090, 410), (1062, 420),
               (1050, 360)]), c["snow_shade"])
@@ -343,11 +339,35 @@ def mountain(s, c, KI, mode):
         crack(x0, x1, lambda x, y0=y0: y0 + 0.004 * (x - (x0 + x1) / 2) ** 2, th, c["crack"])
     s.add("</g>")
     # the Success Cleaver's rock on the lower left flank: shade face with a paler lit band and two snow ledges
-    s.p(path([(472, 306), (476, 330), (470, 372), (488, 420), (520, 470), (520, 470), (440, 500), (380, 470), (430, 400),
-              (450, 350)]), c["cleaver_lit"])
+    s.p(path([(472, 306), (476, 330), (470, 372), (488, 420), (520, 470), (474, 484), (452, 436), (446, 384), (458, 336)]),
+        c["cleaver_lit"])
     for (x0, y0, ln, dd) in [(300, 396, 46, 0.36), (190, 444, 40, 0.32)]:
         s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + dd * ln * 0.5 - 2), (x0 + ln, y0 + dd * ln), (x0 + ln * 0.5, y0 + dd * ln * 0.5 + 2.4)]),
             c["snow_shade"])
+    # the rock base the cleavers rise from: a band along the glaciers' foot with the white tongues coming down into
+    # it as blunt trapezoids (>= 30 units of rock between them), so the ribs read as the tops of one rock base
+    # glacier tongues (Kautz, Nisqually, Wilson, Ingraham, Cowlitz) coming down into the rock skirt; the rock between
+    # two tongues is a cleaver whose crest rises gently toward the summit and drops short (an asymmetric shoulder)
+    tongues = [(522, 590), (836, 892), (1000, 1058), (1134, 1194), (1292, 1384)]
+    band = [(1640, 560), (-30, 560), (-30, 466), (300, 452), (440, 446), (500, 450)]
+    lit_faces = []
+    for i, (ta, tb) in enumerate(tongues):
+        band += [(ta - 4, 452), (ta + 6, 468), (ta + 12, 486), (tb - 12, 488), (tb - 5, 466), (tb + 4, 450)]
+        if i + 1 < len(tongues):
+            a_, b_ = tb + 4, tongues[i + 1][0] - 4
+            if (a_ + b_) / 2 < 830:      # left of the summit: gentle rise to the right, short drop
+                hx, hy = b_ - 22, 404 + (i * 9) % 17
+                crest = [(a_ + (hx - a_) * 0.45, 436 - (i % 2) * 6), (hx, hy), (b_ - 10, hy + 14)]
+                lit_faces.append([(hx, hy), (b_ - 10, hy + 14), (b_, 452), (hx - 6, 452)])
+            else:                        # right of the summit: short rise, gentle fall to the right (sun side lit)
+                hx, hy = a_ + 22, 404 + (i * 9) % 17
+                crest = [(a_ + 10, hy + 14), (hx, hy), (hx + (b_ - hx) * 0.55, 434 + (i % 2) * 5)]
+                lit_faces.append([(hx, hy)] + crest[2:] + [(b_, 450), (hx + 8, 452)])
+            band += crest
+    band += [(1640, 450)]
+    s.p(path(band), c["rock"])
+    for lf in lit_faces:
+        s.p(path(lf), c["cleaver_lit"])
     # the cleavers: shade face, a paler lit face right of a kinked fall line, one short snow ledge each
     for k, (L, ap, R, F) in enumerate(CLEAVERS):
         s.p(path(L + [ap] + R), c["rock"])
@@ -356,23 +376,26 @@ def mountain(s, c, KI, mode):
         ln = 16 + 4 * (k % 2)
         s.p(path([(lx - 4, ly + 6), (lx + ln * 0.5, ly + 4), (lx + ln, ly + 9), (lx + ln * 0.45, ly + 9.5)]), c["snow"])
     # Gibraltar Rock: the dark wedge seated on the dome's right shoulder, running down as the Cathedral Rocks ridge
-    gib = [(976, 236), (996, 242), (1020, 250), (1046, 259), (1058, 268), (1062, 300), (1054, 326), (1068, 356),
-           (1086, 410), (1102, 470), (1112, 520), (1046, 520), (1036, 452), (1022, 396), (1006, 346), (990, 300), (980, 266)]
+    # (Gibraltar: a wedge whose top IS the skyline from 978 to 1062, its foot tapering into the snow; the Cathedral
+    # Rocks continue below it as a separate thinner rib leaning right)
+    gib = [(978, 238), (1000, 244), (1024, 251), (1046, 259), (1058, 266), (1066, 282), (1062, 300), (1072, 318),
+           (1064, 336), (1046, 350), (1030, 344), (1016, 322), (1000, 296), (986, 268)]
     s.p(path(gib), c["gib"])
-    s.p(path([(1020, 250), (1046, 259), (1058, 268), (1062, 300), (1054, 326), (1068, 356), (1086, 410), (1102, 470),
-              (1112, 520), (1072, 520), (1062, 450), (1044, 392), (1036, 340), (1030, 292)]), c["gib_lit"])
-    for (x0, y0, ln) in [(992, 282, 22), (1040, 384, 20)]:
-        s.p(path([(x0, y0), (x0 + ln * 0.5, y0 - 1.6), (x0 + ln, y0 + 3.5), (x0 + ln * 0.45, y0 + 3.2)]), c["snow"])
+    s.p(path([(1024, 251), (1046, 259), (1058, 266), (1066, 282), (1062, 300), (1072, 318), (1064, 336), (1046, 350),
+              (1040, 330), (1046, 304), (1036, 276)]), c["gib_lit"])
+    s.p(path([(994, 284), (1012, 280), (1026, 286), (1010, 290)]), c["snow"])
+    cat = [(1060, 372), (1072, 380), (1088, 410), (1104, 446), (1130, 520), (1074, 520), (1072, 470), (1064, 420)]
+    s.p(path(cat), c["rock"])
+    s.p(path([(1060, 372), (1072, 380), (1088, 410), (1104, 446), (1130, 520), (1100, 520), (1084, 450), (1068, 400)]),
+        c["cleaver_lit"])
     # Little Tahoma: the sharp dark pyramid on the right, a snow face on its west side, the Cowlitz Cleaver beyond
-    lt = [(1350, 520), (1362, 450), (1384, 392), (1414, 344), (1444, 310), (1474, 286), (1484, 280), (1496, 285),
-          (1522, 302), (1556, 326), (1598, 356), (1640, 382), (1640, 520)]
+    lt = [(1392, 520), (1400, 460), (1418, 400), (1440, 356), (1462, 322), (1478, 302), (1486, 294), (1498, 299),
+          (1524, 316), (1558, 338), (1598, 364), (1640, 388), (1640, 520)]
     s.p(path(lt), c["rock2"])
-    s.p(path([(1484, 280), (1496, 285), (1522, 302), (1556, 326), (1598, 356), (1640, 382), (1640, 520), (1520, 520),
-              (1504, 440), (1490, 384), (1494, 332)]), c["rock_lit"])
-    s.p(path([(1470, 300), (1478, 330), (1466, 372), (1444, 410), (1404, 436), (1386, 426), (1408, 384), (1436, 340)]),
-        c["snow_shade"])
-    s.p(path([(1474, 302), (1478, 330), (1468, 360), (1452, 352), (1460, 326)]), c["snow"])
-    for (x0, y0, ln) in [(1502, 318, 18), (1528, 352, 22), (1510, 404, 18)]:
+    s.p(path([(1486, 294), (1498, 299), (1524, 316), (1558, 338), (1598, 364), (1640, 388), (1640, 520), (1526, 520),
+              (1506, 440), (1492, 388), (1496, 338)]), c["rock_lit"])
+    s.p(path([(1472, 312), (1478, 338), (1466, 372), (1446, 402), (1422, 404), (1440, 368), (1458, 334)]), c["snow_shade"])
+    for (x0, y0, ln) in [(1504, 326, 16), (1530, 356, 20), (1512, 410, 16)]:
         s.p(path([(x0, y0), (x0 + ln * 0.5, y0 - 1.6), (x0 + ln, y0 + 4), (x0 + ln * 0.45, y0 + 3.4)]), c["snow"])
     s.add("</g>")
     # ---- the long ridge below the glaciers (the Paradise / Mazama side) in big planes, with a few snowfields
@@ -393,7 +416,7 @@ def mountain(s, c, KI, mode):
 
 
 def spire_bank(s, x0, x1, body_y, I, seed, h=(20, 50), w=(12, 24), run=(3, 7), dip=(30, 90), lit_edge=True,
-               low=None, skip=None):
+               low=None, skip=None, step=(0.82, 1.0)):
     """A forest bank seen across the water: a flat body whose top line is runs of countable spire tips of varied
     height and width (gaps where the bank dips), the body in two flat tones, a lit edge on each tip's sun side."""
     g = random.Random(seed)
@@ -409,14 +432,14 @@ def spire_bank(s, x0, x1, body_y, I, seed, h=(20, 50), w=(12, 24), run=(3, 7), d
                 hh *= 0.35
             by = body_y(x + ww / 2)
             tx = x + ww * g.uniform(0.42, 0.58)
-            # a spire with two small tier notches on each side (reads as a fir, not a tooth)
-            pl = [(x, by), (tx - ww * 0.36, by - hh * 0.28), (tx - ww * 0.2, by - hh * 0.3), (tx - ww * 0.24, by - hh * 0.55),
-                  (tx - ww * 0.1, by - hh * 0.58), (tx, by - hh)]
-            pr = [(tx + ww * 0.1, by - hh * 0.6), (tx + ww * 0.22, by - hh * 0.57), (tx + ww * 0.2, by - hh * 0.32),
-                  (tx + ww * 0.36, by - hh * 0.3), (x + ww, by)]
+            # a fir spire: full width at its foot, one tier notch on each side, a sharp leader
+            pl = [(x, by), (tx - ww * 0.22, by - hh * 0.46), (tx - ww * 0.33, by - hh * 0.44), (tx - ww * 0.06, by - hh * 0.86),
+                  (tx, by - hh)]
+            pr = [(tx + ww * 0.07, by - hh * 0.87), (tx + ww * 0.34, by - hh * 0.45), (tx + ww * 0.23, by - hh * 0.47),
+                  (x + ww, by)]
             top += pl + pr
             tips.append((pl, pr, tx, by, hh))
-            x += ww * g.uniform(0.82, 1.0)
+            x += ww * g.uniform(*step)
         # a dip: the bank's body shows between runs
         d = g.uniform(*dip)
         top.append((x + d * 0.5, body_y(x + d * 0.5) + g.uniform(2, 8)))
@@ -432,7 +455,8 @@ def spire_bank(s, x0, x1, body_y, I, seed, h=(20, 50), w=(12, 24), run=(3, 7), d
     if lit_edge:
         for (pl, pr, tx, by, hh) in tips:
             # the sun side of the upper half of each tip, a narrow lit sliver
-            s.p(path([pl[-1], pr[0], pr[1], pr[2], (tx + 1.0, by - hh * 0.3)]), I["lit"])
+            s.p(path([pl[-1], pr[0], pr[1], pr[2], (tx + ww * 0.36, by - hh * 0.06), (tx + ww * 0.08, by - hh * 0.4),
+                      (tx + 0.6, by - hh * 0.8)]), I["lit"])
     return tips
 
 
@@ -441,7 +465,7 @@ def forest(s, c, KI, mode):
     with a dip behind the lodge, three white snags, a thin calm meadow strip at the shore."""
     def far_y(x):
         return 548 + 7 * math.sin(x / 140.0) + 5 * math.sin(x / 53.0 + 1)
-    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(16, 34), w=(10, 17), run=(4, 9), dip=(14, 60),
+    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 36), w=(15, 23), run=(4, 9), dip=(14, 60), step=(0.6, 0.8),
                low=lambda x: far_y(x) + 30 + 6 * math.sin(x / 90.0))
     # the meadow clearing behind the lodge (Paradise's meadows), rising as a gentle lit slope over the far bank
     cl = [(250, 640), (290, 600), (340, 584), (400, 578), (470, 580), (540, 588), (600, 604), (650, 640)]
@@ -455,7 +479,7 @@ def forest(s, c, KI, mode):
 
     def skip(x):
         return 330 < x < 580
-    spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(28, 58), w=(16, 26), run=(3, 7), dip=(22, 70),
+    spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 7), dip=(22, 70), step=(0.55, 0.75),
                low=lambda x: near_y(x) + 26 + 5 * math.sin(x / 70.0), skip=skip)
     for (x, h_, sd) in [(752, 74, 1), (938, 62, 2), (1192, 70, 3)]:
         kr.snag(s, x, near_y(x) + 16, h_, KI["snag"], sd)
@@ -487,22 +511,22 @@ def hamlet(s, c, KI, mode, lights):
     s.add("</g>")
     I_T = KI["fir_bank"]
     # firs behind the buildings (bases on the shelf's back edge), one in front
-    for (x, h_, sd, kind) in [(272, 52, 1, "f"), (352, 66, 2, "f"), (372, 50, 3, "h"), (500, 60, 4, "f"), (590, 70, 5, "f"),
-                              (612, 52, 6, "h"), (650, 44, 7, "f")]:
+    for (x, h_, sd, kind) in [(266, 66, 1, "f"), (340, 86, 2, "f"), (362, 64, 3, "h"), (520, 78, 4, "f"), (604, 92, 5, "f"),
+                              (628, 66, 6, "h"), (656, 56, 7, "f")]:
         y_ = shore - 18 - 14 * math.sin(math.pi * min(1.0, max(0.0, (x - 240) / 450)))
         if kind == "h":
             kr.hemlock(s, x, y_, h_, I_T, 300 + sd, 1)
         else:
             kr.subalpine_fir(s, x, y_, h_, I_T, 300 + sd, 1)
     I_L = KI["lodge"]
-    chim = RA.lodge(s, 398, shore - 30, 76, I_L, night=night, lights=lights)
-    RA.cabin(s, 296, shore - 14, 20, I_L, night=night, lights=lights)
-    RA.cabin(s, 528, shore - 24, 17, I_L, night=night, lights=lights)
+    chim = RA.lodge(s, 380, shore - 30, 96, I_L, night=night, lights=lights)
+    RA.cabin(s, 282, shore - 14, 26, I_L, night=night, lights=lights)
+    RA.cabin(s, 540, shore - 24, 22, I_L, night=night, lights=lights)
     # the trail from the lodge's door down across the shelf to the shore
-    kp.path_strip(s, [(436, shore - 30), (452, shore - 22), (482, shore - 13), (524, shore - 5), (560, WATER + 1)], 3, 6,
+    kp.path_strip(s, [(428, shore - 30), (446, shore - 22), (482, shore - 13), (524, shore - 5), (560, WATER + 1)], 3, 6,
                   I_L["path"])
     kr.subalpine_fir(s, 664, shore - 4, 40, I_T, 318, 1)
-    return chim, (566.0, shore - 26)
+    return chim, (580.0, shore - 26)
 
 
 def bus_and_island(s, c, KI, mode):
