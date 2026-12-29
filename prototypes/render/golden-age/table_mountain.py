@@ -94,7 +94,7 @@ _NOON = dict(
     # beach (season inks)
     wet="#c7b38e", wet2="#b6a17c", sand="#efe3c6", sand2="#e3d3b0",
     # the framing mass: dune bank, dune scrub, restios, black shale
-    dune="#38422f", dune_lit="#4b5538", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
+    dune="#38422f", dune_lit="#4b5538", dune_mid="#414b33", blowout="#b9a982", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
     seed="#a0703c", shale="#1f1f27", shale_mid="#33343f", shale_lit="#5a5c6a",
     fig="#5f7a3c", fig_lit="#8aa552", flower="#e2559a", flower_c="#f6d24a", shell="#fbf6ec", shell_sh="#d8cbb4",
     kelp="#4e3e22", kelp_lit="#7a6234",
@@ -122,7 +122,7 @@ def _make_night():
         sea=[(0, "#0f1446"), (0.4, "#141c56"), (1, "#1a2a66")], sea_far="#0f1446", sheen="#3a4890",
         foam="#8890c8", foam2="#6a72ac", foam_sh="#565e98", curl="#243070", wash="#6a72ac", wash_edge="#8890c8",
         wet="#2a2a56", wet2="#24244c", sand="#3a3a6a", sand2="#33335f",
-        dune="#12162e", dune_lit="#1c2140", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
+        dune="#12162e", dune_lit="#1c2140", dune_mid="#171b36", blowout="#2c2c58", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
         shale_lit="#262a4c", white="#7a7eb4", white_sh="#5a5e94",
         win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44",
         house="#3a3c70", house_sh="#2c2e5e", tower="#3e4276", tower_sh="#2c2f60", tower_mid="#34376a",
@@ -403,9 +403,16 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{dc})">')
     s.p(smooth_path([(222, 704), (262, 742), (290, 786), (312, 834), (328, 888), (338, 950), (344, 1040), (262, 1040),
                      (270, 930), (250, 840), (222, 760)], close=True), c["dune_lit"])
+    # the sunlit upper slope under the scrub line, a step lighter than the body (the bank in three tones, like the
+    # standard's crag)
+    s.p(path([(-20, 646), (60, 652), (130, 670), (190, 700), (236, 744), (226, 772), (178, 742), (110, 716), (40, 702),
+              (-20, 698)]), c["dune_mid"])
     s.add("</g>")
     SC = dict(scrub=c["dune"], scrub_lit=c["scrub"])
     TK.scrub_bank(s, [(0, 634, 14), (34, 628, 22), (74, 640, 15), (112, 650, 19), (150, 668, 12), (184, 680, 18)], SC, 1, 722)
+    # the biggest shale block stands in front of the bank's foot, tying the rocks and the dune into one mass
+    TK.foam_skirt(s, 300, 410, 920, dict(foam=c["foam"], foam_sh=c["foam_sh"]), 7, depth=8)
+    TK.shale_block(s, 330, 922, 120, 70, RI, 4, lean=-8)
     RS = dict(restio=c["restio"], restio_lit=c["restio_lit"], seed=c["seed"], foot=TK.mix(c["restio"], c["dune"], 0.55))
     for k, (rx, ry, rh) in enumerate([(96, 742, 76), (210, 830, 104), (52, 930, 128)]):
         nm = f"restio-{k}"
