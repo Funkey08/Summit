@@ -415,9 +415,9 @@ struct RoutePanel: View {
                 if let m {
                     // The card opens the climb sheet (AtlasSheet). It reads as a print you can pick
                     // up: a flat offset shadow (no blur) that deepens as the card lifts on hover, the
-                    // pointing hand, and a printed "Plan this climb" slip that turns accent.
+                    // pointing hand, an accent keyline, and a printed "Poster & settings" tab that inks.
                     let lifted = cardHover || model.snapshotCardHover
-                    // The slip sits bottom-left, or bottom-right when the hiker stands in that corner.
+                    // The tab sits bottom-left, or bottom-right when the hiker stands in that corner.
                     let slipRight = cardHiker.map { $0.x < Self.card.width * 0.5 && $0.y > Self.card.height - 64 } ?? false
                     Button {
                         withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
@@ -427,16 +427,15 @@ struct RoutePanel: View {
                                 MainActor.assumeIsolated { if value != cardHiker { cardHiker = value } }
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            // Hovered: a printed 2 pt ink outline round the picture (with the lift and
-                            // the ink-filled slip) says the whole card is the button.
+                            // Hovered: a 2 pt accent keyline round the picture (card A), so the whole
+                            // card reads as the target.
                             .overlay {
-                                if lifted {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(PlanForm.ink, lineWidth: 2)
-                                }
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(Palette.accent, lineWidth: 2)
+                                    .opacity(lifted ? 1 : 0)
                             }
                             .overlay(alignment: slipRight ? .bottomTrailing : .bottomLeading) {
-                                CardOpenSlip(lifted: lifted).padding(.horizontal, 10).padding(.bottom, 10)
+                                CardOpenSlip(lifted: lifted).padding(8)
                             }
                     }
                     .buttonStyle(PressableStyle())
@@ -450,7 +449,7 @@ struct RoutePanel: View {
                         withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { cardHover = h }
                         (h ? NSCursor.pointingHand : NSCursor.arrow).set()
                     }
-                    .help("Open the climb sheet: a large poster and the climb's settings")
+                    .help("Open the poster and the climb settings")
                     .accessibilityLabel("Plan the climb of \(m.name)")
                     .accessibilityHint("Opens a sheet with a large poster and the climb settings")
                     .id(m.id)

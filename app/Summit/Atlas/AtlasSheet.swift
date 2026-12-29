@@ -347,28 +347,36 @@ struct TapedPoster: View {
     }
 }
 
-/// The Atlas card's printed affordance: a small paper slip on the card ("Poster & plan" with an
-/// expand mark: it opens a larger poster and the climb's settings). While the card is hovered the
-/// slip fills with ink (paper type), so the cue never uses accent type that would compete with Begin.
+/// The Atlas card's printed affordance (card A's tab, picked 2026-12-28 with sheet B): a paper tab
+/// that names what a click gives ("Poster & settings" with an expand mark). Hovered, the tab inverts
+/// to ink with paper type (and a paper keyline so it still reads on dark night art) while the card lifts.
 struct CardOpenSlip: View {
     var lifted: Bool
 
     var body: some View {
-        let ink = lifted ? PlanForm.paper : PlanForm.ink
         HStack(spacing: 6) {
-            Text("Poster & plan").formLabel(ink, size: 10)
-            Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 8.5, weight: .bold)).foregroundStyle(ink)
+            Text("Poster & settings")
+                .font(.custom(PlanForm.labelFace, size: 11.5))
+                .textCase(.uppercase)
+                .tracking(1.3)
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 9.5, weight: .bold))
         }
-        .padding(.horizontal, 8)
-        .frame(height: 22)
+        .foregroundStyle(lifted ? PlanForm.paper : PlanForm.ink)
+        .padding(.horizontal, 9)
+        .frame(height: 24)
         .background {
-            ZStack {
-                Rectangle().fill(Color.black.opacity(0.28)).offset(x: 2, y: 2)
-                Rectangle().fill(lifted ? PlanForm.ink : PlanForm.paper)
-            }
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(Color.black.opacity(0.22))
+                .offset(x: 1.5, y: lifted ? 2.5 : 1.5)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lifted ? PlanForm.ink : PlanForm.paper)
         }
-        // Hovered over a night picture the ink slip keeps its edge with a 1 pt paper keyline.
-        .overlay { if lifted { Rectangle().strokeBorder(PlanForm.paper.opacity(0.85), lineWidth: 1) } }
+        .overlay {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .strokeBorder(PlanForm.paper, lineWidth: 1.5)
+                .opacity(lifted ? 1 : 0)
+        }
         .accessibilityHidden(true)
     }
 }
