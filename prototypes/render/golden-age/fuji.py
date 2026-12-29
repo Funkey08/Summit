@@ -119,9 +119,8 @@ for _x, _y, _h, _n, _sd in SUSUKI:
 # maple leaves drifting down from the corner maple: (x0, y0, x1, y1, phase at the still, radius)
 # (two of the four are between falls in the still, so the still shows only two leaves, near the tree)
 LEAVES = [(1262, 790, 1212, 944, 0.42, 5.2), (1318, 796, 1350, 952, 0.28, 4.6), (1240, 786, 1164, 934, 0.0, 4.8),
-          (1366, 792, 1304, 962, 0.995, 5.0)]
-for _k in range(len(LEAVES)):
-    FRAMES[f"maple-leaf-{_k}"] = (48, 8)
+          (1366, 792, 1304, 962, 0.86, 5.0)]
+LEAF_END_Y = 1000.0     # below the view's bottom edge (989): a leaf leaves the picture instead of vanishing
 # lenses of light on the open lake (x, y, length): below the reflections, longer toward the viewer
 RIPPLES = [(332, 742, 30), (566, 756, 40), (760, 738, 26), (980, 760, 34), (452, 800, 52), (704, 818, 46),
            (1010, 806, 38), (560, 872, 60), (880, 902, 50), (320, 900, 56)]
@@ -144,6 +143,34 @@ def mirror_tint(mode):
 
 
 TAU = 2 * math.pi
+
+
+def leaf_path(k, n=24):
+    """The k-th falling leaf's swaying path from inside the maple's crown to below the bottom edge."""
+    x0, y0, x1, y1, ph, r = LEAVES[k]
+    xe = x0 + (x1 - x0) * (LEAF_END_Y - y0) / (y1 - y0)
+    return [(x0 + (xe - x0) * t + 18.0 * math.sin(TAU * 2 * t + ph * 5), y0 + (LEAF_END_Y - y0) * t)
+            for t in (i / n for i in range(n + 1))]
+
+
+def path_at(pts, u):
+    """Point at arc-length fraction u of a polyline (the app's path maths)."""
+    segs = [(a, b, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(pts, pts[1:])]
+    s_ = u * sum(L for _, _, L in segs)
+    for a, b, L in segs:
+        if s_ <= L:
+            f = s_ / L if L else 0.0
+            return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+        s_ -= L
+    return pts[-1]
+
+
+# the falling leaves are movers on a path (each a 12-frame turn-over at 8 fps, falling for 6 s): the app slides the
+# small leaf sprite along its path instead of storing 48 full-height frames per leaf
+for _k, _lf in enumerate(LEAVES):
+    VEHICLES[f"maple-leaf-{_k}"] = {"still": path_at(leaf_path(_k), _lf[4]), "points": leaf_path(_k),
+                                    "phase": _lf[4], "period": 6.0, "frames": (12, 8), "on_top": True,
+                                    "mirror_y": None}
 _mixc = FA._mix
 
 # inks of the new parts, per time of day
@@ -670,8 +697,12 @@ def build(mode, W, H):
     FA.big_maple(s, 1372, 1004, 292, MB, 7, light=LT)
     for k_, (x0_, y0_, x1_, y1_, ph_, r_) in enumerate(LEAVES):
         nm_ = f"maple-leaf-{k_}"
+        v_ = ANIM.get(nm_, 0.0)            # the turn-over phase (a five-pointed leaf repeats every fifth of a turn)
+        lx_, ly_ = VEHICLES[nm_]["still"]
         mopen(s, nm_, "plants")
-        FA.falling_leaf(s, x0_, y0_, x1_, y1_, ANIM.get(nm_, 0.0), ph_, r_, MB["lit"] if k_ % 2 else MB["mid"])
+        if True:
+            FA.leaf(s, lx_, ly_, r_, ph_ * 3 + TAU / 5 * v_, 0.35 + 0.6 * abs(math.cos(math.pi * v_ + ph_ * 5)),
+                    MB["lit"] if k_ % 2 else MB["mid"])
         mclose(s)
     return s.text()
 
