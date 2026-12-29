@@ -674,6 +674,11 @@ def near_bank(s, c, KI, mode, W, H):
     for k, (x, h) in enumerate([(272, 28), (520, 20), (1262, 26), (1456, 30), (1514, 22)]):
         yb = (942 if x == 520 else bank_y(x) + 6)
         RB.sedge(s, x, yb, h, N["sedge"], 200 + k, lt, n=6)
+    # near accents at the bottom corners (sized by nearness): a low flat stone seated in the heather at the left,
+    # a big sedge tuft beside it and one at the right corner
+    RB.slab(s, 168, 1004, 104, N["stone"], 72, lt, wet=N["heather"]["shade"])
+    RB.sedge(s, 250, 1010, 40, N["sedge"], 230, lt, n=8)
+    RB.sedge(s, 1496, 1014, 44, N["sedge"], 231, lt, n=8)
     # ---- the swaying sedge clump on the right (frames in the app: a slow breeze across the bank)
     x_, y_, h_ = SEDGE
     u_ = ANIM.get("near-sedge", 0.0)
