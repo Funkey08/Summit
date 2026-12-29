@@ -222,9 +222,10 @@ def build(mode, W, H):
     s.add("</g>")
 
     # Devil's Peak's rock cap: a shade plane turned left and a lit face turned right, a blunt angular foot
-    s.p(path([(352, 352), (342, 358), (326, 370), (306, 390), (314, 414), (328, 438), (342, 428), (350, 400)]), c["rock_dark"])
-    s.p(path([(352, 352), (361, 356), (374, 367), (392, 381), (386, 402), (372, 410), (358, 434), (342, 428), (350, 400)]),
-        c["rock_lit"])
+    s.p(path([(352, 352), (342, 358), (326, 370), (306, 390), (310, 412), (320, 417), (324, 432), (336, 436), (348, 424)]),
+        c["rock_dark"])
+    s.p(path([(352, 352), (361, 356), (374, 367), (392, 381), (390, 404), (381, 409), (378, 433), (368, 440), (354, 438),
+              (348, 424)]), c["rock_lit"])
 
     # the dark foot band above the city: pines and gardens, a calm undulating top line (no teeth)
     ft = [(x, 598 - 34 * math.exp(-((x - 950) / 200.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
