@@ -40,7 +40,7 @@ VEHICLES = {"dala-dala": {"still": (DALA_X, road_y(DALA_X)), "start": (DALA_SPAN
                           "end": (DALA_SPAN[1], road_y(DALA_SPAN[1])), "period": 36.0, "mirror_y": None}}
 # swaying things: the corner grass tufts and the framing bananas (small sideways bob)
 TUFTS = [("tuft-l", 380, 1006, 40), ("tuft-r1", 1310, 992, 46), ("tuft-r2", 1552, 1010, 56)]
-BANANAS = [("banana-0", 70, 1060, 440, 1), ("banana-1", 232, 1050, 360, 2), ("banana-2", 330, 1040, 250, 3)]
+BANANAS = [("banana-0", 62, 1060, 440, 1), ("banana-1", 214, 1050, 350, 2), ("banana-2", 302, 1040, 236, 3)]
 MOTION = {}
 for _k, (_n, _x, _y, _h) in enumerate(TUFTS):
     MOTION[_n] = {"type": "bob", "ax": 1.2, "ay": 0, "period": (3.6, 4.5, 6.0)[_k], "phase": round(0.31 * _k, 3)}
@@ -286,8 +286,8 @@ def build(mode, W, H):
               (tl[0] - lt * 9, H + 20)]), FR["trunk_lit"])
     s.p(path([(140, 690), (60, 600), (52, 606), (128, 712)]), FR["trunk"])
     s.p(path([(156, 680), (250, 590), (258, 598), (168, 700)]), FR["trunk"])
-    crown = [(-40, 760, 110), (40, 640, 120), (150, 560, 125), (260, 550, 100), (306, 600, 72), (-20, 520, 110),
-             (90, 470, 100), (200, 470, 80)]
+    crown = [(-40, 760, 110), (30, 640, 120), (130, 560, 125), (236, 550, 96), (282, 600, 66), (-20, 520, 110),
+             (80, 470, 100), (186, 470, 80)]
     for cx, cy, r in crown:
         s.p(KK.lobe(cx, cy, r * 1.05, r * 0.82, g_), FR["crown"][0])
     for cx, cy, r in crown:
