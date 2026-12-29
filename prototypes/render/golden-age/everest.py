@@ -463,26 +463,26 @@ def build(mode, W, H):
     L = T["lodge"]
     lights = []
     # two dome tents by the first lodge (orange, yellow)
-    EK.tent(s, 366, 778, 19, T["tents"][0][0], T["tents"][0][1], T["door"], light=LT)
-    EK.tent(s, 390, 781, 15, T["tents"][1][0], T["tents"][1][1], T["door"], light=LT)
+    EK.tent(s, 374, 778, 19, T["tents"][0][0], T["tents"][0][1], T["door"], light=LT)
+    EK.tent(s, 397, 781, 15, T["tents"][1][0], T["tents"][1][1], T["door"], light=LT)
     # three stone lodges at different ground y, sized by distance (blue, green, red tin roofs)
-    EK.lodge(s, 548, 756, 46, L, T["roofs"][1], 2, light=LT, night=night, lights=lights, frame_ink=T["frames"][0],
+    EK.lodge(s, 524, 754, 46, L, T["roofs"][1], 2, light=LT, night=night, lights=lights, frame_ink=T["frames"][0],
              chimney=False)
-    chim = EK.lodge(s, 452, 772, 60, L, T["roofs"][0], 1, light=LT, night=night, lights=lights, frame_ink=T["frames"][2])
-    EK.lodge(s, 650, 774, 54, L, T["roofs"][2], 3, light=LT, night=night, lights=lights, frame_ink=T["frames"][1],
+    chim = EK.lodge(s, 456, 772, 60, L, T["roofs"][0], 1, light=LT, night=night, lights=lights, frame_ink=T["frames"][2])
+    EK.lodge(s, 606, 774, 54, L, T["roofs"][2], 3, light=LT, night=night, lights=lights, frame_ink=T["frames"][1],
              chimney=False)
     pass  # (the low stone wall read as a bench; dropped)
     # the chorten and one fan of lungta from its gilt spire to a pole and a cairn
-    tip = EK.chorten(s, 738, 768, 0.3, T["chorten"], light=LT)
-    ptop = EK.pole(s, 812, 776, 24, T["pole"], L["wall_dk"])
-    kp.cairn(s, 786, 784, 12, dict(lit=L["wall_lt"], shade=L["wall_dk"]), 5, light=LT)
+    tip = EK.chorten(s, 684, 770, 0.3, T["chorten"], light=LT)
+    ptop = EK.pole(s, 752, 778, 24, T["pole"], L["wall_dk"])
+    kp.cairn(s, 726, 785, 12, dict(lit=L["wall_lt"], shade=L["wall_dk"]), 5, light=LT)
     with galib.mark(s, "lungta", "flags"):
         u = ANIM.get("lungta", 0.0)
         EK.lungta(s, tip, ptop, 6, 5, T["flags"], T["string"], u, 1)
-        EK.lungta(s, tip, (786, 773), 4, 4, T["flags"], T["string"], u, 3)
+        EK.lungta(s, tip, (726, 774), 4, 3, T["flags"], T["string"], u, 3)
     # two trekkers in bright jackets on the path between the lodges
-    EK.trekker(s, 508, 783, 12, T["people"][0][0], T["people"][0][1], T["legs"], T["head"], T["pack"], facing=1)
-    EK.trekker(s, 524, 785, 11.5, T["people"][1][0], T["people"][1][1], T["legs"], T["head"], T["pack"], facing=1)
+    EK.trekker(s, 500, 784, 12, T["people"][0][0], T["people"][0][1], T["legs"], T["head"], T["pack"], facing=1)
+    EK.trekker(s, 515, 786, 11.5, T["people"][1][0], T["people"][1][1], T["legs"], T["head"], T["pack"], facing=1)
     with galib.mark(s, "lodge-smoke", "smoke"):
         MA.smoke_ribbon(s, chim[0], chim[1], 22, ANIM.get("lodge-smoke", 0.0), T["smoke"][0], T["smoke"][1], wind=1,
                         seed=4, light=LT)
@@ -519,7 +519,7 @@ def build(mode, W, H):
                 a_ = 0.5 * (1 - 0.55 * t_) * gr.uniform(0.5, 1.0)
                 s.p(f"M{x_ - ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ - th_:.1f} {x_ + ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},"
                     f"{y_ + th_ * 0.7:.1f} {x_ - ln_ / 2:.1f},{y_:.1f} Z", "#e8e6f6", f'fill-opacity="{a_:.2f}"')
-        galib.streaks(s, galib.palette("night"), [(452, 756, 0.5), (650, 758, 0.45)], WATER, name="lodge-streaks", seed=7)
+        galib.streaks(s, galib.palette("night"), [(456, 756, 0.5), (606, 758, 0.45)], WATER, name="lodge-streaks", seed=7)
     else:
         galib.glints(s, {"glint": "#eef6f6"}, 1100, WATER + 20, WATER + 70, 60, 200, 81, name="pond-glints", n=10)
         galib.birds(s, {"bird": T["bird"]}, [(1236, 214), (1264, 202), (1290, 222)], s=6.5, name="choughs")
