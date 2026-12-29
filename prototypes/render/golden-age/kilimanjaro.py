@@ -120,29 +120,26 @@ def build(mode, W, H):
         top = [(x, sky_y(x) - 1.5) for x in range(int(xa), int(xb) + 1, 6)] + [(xb, sky_y(xb) - 1.5)]
         bot = [(x, y + th * (1 - 0.5 * abs(2 * (x - xa) / (xb - xa) - 1) ** 3)) for x, y in top[::-1]]
         s.p(path(top + bot), I["ice_rim"])
-    # unequal tongues with clear rock between (>= 50 units): a mid one, a short narrow one, a long broad one
-    for (xt, ln, wt, wf, lean, sd) in [(806, 60, 60, 46, 0.55, 1), (912, 34, 36, 30, 0.3, 2),
-                                       (1036, 82, 70, 50, 0.45, 3)][:S["ice"]["tongues"]]:
+    # unequal tongues with clear rock between (>= 45 units at the rim): a mid one, a short narrow one, a long broad
+    # one; each flares into the rim (an ice field, not a tooth), leans down-left along the face and ends in a blunt
+    # rounded foot; the lit face toward the light, a pale-blue shade face taking the other half
+    for (xt, ln, wt, wf, lean, sd) in [(806, 58, 54, 40, 0.85, 1), (914, 30, 34, 28, 0.6, 2),
+                                       (1036, 80, 64, 44, 0.75, 3)][:S["ice"]["tongues"]]:
         yt = sky_y(xt)
-        g_ = random.Random(900 + sd)
-        # a broad blunt tongue: angular flanks with one step each, widest at the rim, a blunt rounded foot; the lit
-        # face toward the light, a pale-blue shade face along the other flank
-        fx, fy = xt - lean * ln, yt + ln
 
-        def at(u, v):   # u along the tongue (0 rim .. 1 foot), v across (-1 left .. 1 right)
-            w = (wt + (wf - wt) * u) / 2
-            return (xt - lean * ln * u + v * w, yt + ln * u + v * w * 0.25)
-        k1, k2 = g_.uniform(0.35, 0.5), g_.uniform(0.55, 0.7)
-        left = [at(0, -1.05), at(k1, -1.0), at(k1 + 0.04, -0.82), at(0.92, -0.86)]
-        foot = [at(0.99, -0.55), at(1.03, -0.1), at(1.0, 0.35), at(0.95, 0.7)]
-        right = [at(k2, 0.9), at(k2 - 0.05, 1.04), at(0, 1.05)]
-        s.p(path([(xt - wt / 2 - 4, yt - 2)] + left + foot + right + [(xt + wt / 2 + 4, yt - 2)]), ice)
-        if not night:
-            s.p(path([at(0, 0.1), at(k2 - 0.05, 0.2), at(0.97, 0.12), at(0.95, 0.7), at(k2, 0.9), at(k2 - 0.05, 1.04),
-                      at(0, 1.05)]), ice_sh)
-        else:      # moonlight from the right: the left flank is the shaded one
-            s.p(path([at(0, -1.05), at(k1, -1.0), at(k1 + 0.04, -0.82), at(0.92, -0.86), at(0.99, -0.55), at(0.92, -0.3),
-                      at(0, -0.35)]), ice_sh)
+        def at(u, v, xt=xt, yt=yt, ln=ln, wt=wt, wf=wf, lean=lean):   # u along (0 rim .. 1 foot), v across (-1 .. 1)
+            w = (wf + (wt * 1.4 - wf) * max(0.0, 1 - u) ** 1.8) / 2
+            return (xt - lean * ln * u + v * w, yt + ln * u + v * w * 0.3 * min(1.0, max(0.0, u) * 3))
+        left = [at(0, -1.0), at(0.18, -1.0), at(0.5, -1.0), at(0.84, -1.0)]
+        foot = [at(0.96, -0.8), at(1.02, -0.35), at(1.02, 0.2), at(0.96, 0.7)]
+        right = [at(0.84, 1.0), at(0.5, 1.0), at(0.18, 1.0), at(0, 1.0)]
+        tl_, tr_ = at(0, -1.0)[0], at(0, 1.0)[0]     # the root sits on the rim itself (no wing under it)
+        s.p(path([(tl_, sky_y(tl_) - 2)] + left + foot + right + [(tr_, sky_y(tr_) - 2)]), ice)
+        if not night:     # sun from the left: the right half in shade
+            s.p(path([at(0, 0.05), at(0.5, 0.0), at(0.9, 0.05), at(1.02, 0.2), at(0.96, 0.7)] + right), ice_sh)
+        else:             # moonlight from the right: the left half in shade
+            s.p(path([at(0, -0.05), at(0.5, -0.1), at(0.9, -0.1), at(1.02, -0.35), at(0.96, -0.8)] + left[::-1]),
+                ice_sh)
     s.add("</g>")
 
     # ---------------------------------------------------------------- the heath band (calm; a cloud belt may lie here)
