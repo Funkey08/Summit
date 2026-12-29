@@ -16,6 +16,8 @@ IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_PROCESS, IOPOL_MATERIALIZ
 
 
 def allow_materialize():
+    if sys.platform != "darwin":   # Windows OneDrive downloads a cloud-only file when it is opened
+        return
     try:
         libc = ctypes.CDLL("/usr/lib/libc.dylib")
         libc.setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_PROCESS, IOPOL_MATERIALIZE_DATALESS_FILES_ON)
