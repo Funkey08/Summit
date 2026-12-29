@@ -112,8 +112,7 @@ def build(mode, W, H):
     # ---- the ice: a thin broken rim line and three blunt glacier tongues (Decken, Kersten, Heim) hanging diagonally
     # down-left from the rim on the south face; the shoulders and the east side bare
     ice, ice_sh = I["ice"], I["ice_sh"]
-    for (xa, xb, th) in [(706, 760, 3.2), (776, 884, 4.6), (900, 1000, 5.2), (1018, 1076, 4.4), (1094, 1150, 3.6),
-                         (1172, 1206, 2.8)]:
+    for (xa, xb, th) in [(712, 760, 3.0), (776, 884, 4.6), (900, 1000, 5.2), (1018, 1076, 4.4), (1094, 1146, 3.4)]:
         top = [(x, sky_y(x) - 1.5) for x in range(int(xa), int(xb) + 1, 6)] + [(xb, sky_y(xb) - 1.5)]
         bot = [(x, y + th * (1 - 0.5 * abs(2 * (x - xa) / (xb - xa) - 1) ** 3)) for x, y in top[::-1]]
         s.p(path(top + bot), I["ice_rim"])
@@ -261,9 +260,12 @@ def build(mode, W, H):
     FR = I["frame"]
     g_ = random.Random(404)
     s.p(path([(112, H + 20), (122, 700), (136, 640), (148, 640), (156, 700), (162, H + 20)]), FR["trunk"])
+    tl = (112, 122, 136) if lt < 0 else (162, 156, 148)
+    s.p(path([(tl[0], H + 20), (tl[1], 700), (tl[2], 640), (tl[2] - lt * 4, 640), (tl[1] - lt * 7, 700),
+              (tl[0] - lt * 9, H + 20)]), FR["trunk_lit"])
     s.p(path([(140, 690), (60, 600), (52, 606), (128, 712)]), FR["trunk"])
     s.p(path([(156, 680), (250, 590), (258, 598), (168, 700)]), FR["trunk"])
-    crown = [(-40, 760, 110), (40, 640, 120), (150, 560, 125), (260, 560, 100), (320, 640, 70), (-20, 520, 110),
+    crown = [(-40, 760, 110), (40, 640, 120), (150, 560, 125), (260, 550, 100), (306, 600, 72), (-20, 520, 110),
              (90, 470, 100), (200, 470, 80)]
     for cx, cy, r in crown:
         s.p(KK.lobe(cx, cy, r * 1.05, r * 0.82, g_), FR["crown"][0])
