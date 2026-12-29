@@ -305,14 +305,13 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- the Khumbu Icefall (a tumble of big blocks)
     icd = path([(874, 572), (902, 580), (1000, 650), (1110, 740), (760, 740), (830, 650)])
-    s.p(icd, c["ice2"])
+    s.p(icd, c["ice_sh"])
     icc = s.clip(icd)
     s.add(f'<g clip-path="url(#{icc})">')
-    s.p(path([(896, 560), (1000, 650), (1100, 740), (1010, 740), (930, 640)]), c["ice_sh"])
-    # the tumbling ice in big angular planes (lit steps facing the sun, blue planes turned away), no floating slabs
-    s.p(path([(874, 572), (902, 580), (930, 640), (880, 700), (840, 740), (760, 740), (830, 650)]), c["ice1"])
-    s.p(path([(902, 600), (960, 640), (1000, 700), (940, 690), (912, 660)]), c["ice1"])
-    s.p(path([(930, 640), (912, 660), (940, 690), (900, 740), (840, 740), (880, 700)]), c["ice2"])
+    # c8: two big planes only (a lit tumble facing the sun, the rest turned away in blue) and one mid step; the
+    # thin planes between them showed as slivers at 4K
+    s.p(path([(860, 560), (906, 572), (936, 640), (960, 700), (930, 740), (760, 740), (830, 650)]), c["ice1"])
+    s.p(path([(936, 640), (990, 690), (1010, 740), (930, 740), (960, 700)]), c["ice2"])
     s.add("</g>")
 
     # ---------------------------------------------------------------- the West Shoulder (broad snowy pyramid)
@@ -351,7 +350,6 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{nuc})">')
     # fluting as a few big calm planes (the standard's angular facets): each crest summit throws a shade facet
     # down its lee side, leaning down the fall line; a brighter sun plane on the wall's upper left
-    nu_crest = nu[3:-1]
     s.p(path([(896, 560), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368), (1290, 352),
               (1240, 450), (1140, 530), (1020, 590), (896, 630)]), c["sn1"])
     # c7: one ridge from Nuptse's highest summit splits the wall into a sun face (left) and a shade face (right), as
@@ -374,13 +372,15 @@ def build(mode, W, H):
                      (1300, 712), (1610, 708)], close=False) + f" L1610,{WATER + 4} L-10,{WATER + 4} Z", c["gl1"])
     # the icefall's snout: one broken ice front seated on the glacier, its top in a few big uneven blocks, the
     # blocks' sides turned from the sun in blue (one mass, never a row of boxes)
-    sn = [(796, 730), (808, 714), (834, 708), (850, 694), (876, 700), (900, 686), (928, 698), (958, 692), (986, 704),
-          (1016, 700), (1046, 714), (1072, 730)]
+    sn = [(796, 736), (808, 714), (834, 708), (850, 694), (876, 700), (900, 686), (928, 698), (958, 692), (986, 704),
+          (1016, 700), (1046, 714), (1072, 736)]
     s.p(path(sn), c["ice1"])
     for (a, b, c_) in [((850, 694), (876, 700), (868, 730)), ((900, 686), (928, 698), (920, 730)),
                        ((958, 692), (986, 704), (990, 730)), ((1016, 700), (1046, 714), (1050, 730))]:
         s.p(path([a, b, (c_[0] + 8, c_[1]), (c_[0] - 10, c_[1])]), c["ice_sh"])
-    s.p(path([(796, 730), (1072, 730), (1066, 724), (800, 724)]), c["ice2"])
+    # rubble lumps over the snout's foot so the ice never ends on a ruled line
+    s.p(smooth_path([(780, 744), (800, 734), (842, 732), (872, 727), (906, 733), (934, 731), (982, 734), (1012, 729),
+                     (1048, 733), (1090, 744)]), c["gl1"])
     # one countable line of white ice pinnacles down the glacier (varied size)
     for k, (x, h) in enumerate([(1072, 13), (1110, 19), (1150, 10), (1196, 16), (1240, 22), (1284, 12), (1330, 15),
                                 (1372, 9), (1418, 14)]):
