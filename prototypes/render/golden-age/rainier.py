@@ -636,7 +636,7 @@ def near_bank(s, c, KI, mode, W, H):
     # flowers at the left edge, under the stand (the swaying clumps are drawn last)
     kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4, floor=bank_y)
     # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
-    walk = [(560, 908), (470, 893), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
+    walk = [(538, 921), (462, 900), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
             (118, 985), (98, 1040)]
     kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9,
                   kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
