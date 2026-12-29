@@ -4,6 +4,7 @@ the shared peak queue, rendered lead/wrap-up prompts, and the cron job specs to 
 usage (from the main clone, e.g. ~/Code/Summit-polish):
   uv run -q python tools/ga/setup_run.py --stop 22:00 [--name 2026-12-29-pc] [--slots 3] [--heavy 2]
                                          [--build-min 60] [--base art/golden-age-set] [--dry-run]
+--stop is HH:MM (the next such time) or a full "YYYY-MM-DD HH:MM".
 It never deletes anything and is safe to re-run (existing worktrees, state and queue are kept).
 It prints, and writes to <run>/jobs-to-create.json, the cron jobs for the agent to create with cronjob_manage.
 Inputs it needs: the branch --base (from GitHub), and the OneDrive folder "Summit Overnight/handoff" with
@@ -68,10 +69,13 @@ def main():
     repo = fw(os.path.abspath(a.repo))
     sh("git", "-C", repo, "rev-parse", "--git-dir")
     now = dt.datetime.now().astimezone().replace(second=0, microsecond=0)
-    hh, mm = (int(x) for x in a.stop.split(":"))
-    stop = now.replace(hour=hh, minute=mm)
-    if stop <= now:
-        stop += dt.timedelta(days=1)
+    if " " in a.stop.strip() or "T" in a.stop:      # a full date and time, e.g. "2026-12-30 22:00"
+        stop = dt.datetime.fromisoformat(a.stop.strip().replace(" ", "T")).astimezone()
+    else:
+        hh, mm = (int(x) for x in a.stop.split(":"))
+        stop = now.replace(hour=hh, minute=mm)
+        if stop <= now:
+            stop += dt.timedelta(days=1)
     hours = (stop - now).total_seconds() / 3600
     if hours < 2.5:
         sys.exit(f"only {hours:.1f} h until the stop: too short for one peak")
@@ -98,8 +102,10 @@ def main():
     HO = f"{OD}/handoff"
     hermes_home = fw(os.environ.get("HERMES_HOME") or os.path.join(HOME, ".hermes"))
     SKILLS = f"{hermes_home}/skills"
-    UV = find_exe("uv", ["~/.local/bin/uv.exe", "~/.local/bin/uv", "~/.cargo/bin/uv*"]) or "uv"
+    UV = find_exe("uv", ["~/.local/bin/uv.exe", "~/.local/bin/uv", "~/AppData/Local/Microsoft/WinGet/Links/uv.exe",
+                         "~/AppData/Local/Microsoft/WinGet/Packages/astral-sh.uv*/**/uv.exe", "~/.cargo/bin/uv*"]) or "uv"
     FFMPEG = os.environ.get("FFMPEG") or find_exe("ffmpeg", [
+        "~/AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe",
         "~/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/**/bin/ffmpeg.exe",
         "~/.hermes/tools/ffmpeg-*/ffmpeg"])
     if not FFMPEG:
