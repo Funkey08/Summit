@@ -134,7 +134,7 @@ MOTION["pagoda-lights"] = {"type": "twinkle", "period": 7.2, "min": 0.75, "max":
 ISLET_Y = 799.0
 BOAT_Y = 791.0
 BOAT_STILL = (1100.0, BOAT_Y)
-VEHICLES = {"launch": {"still": BOAT_STILL, "start": (956.0, BOAT_Y), "end": (1480.0, BOAT_Y), "period": LOOP,
+VEHICLES = {"launch": {"still": BOAT_STILL, "start": (940.0, BOAT_Y), "end": (1480.0, BOAT_Y), "period": LOOP,
                        "mirror_y": None}}
 
 
@@ -611,7 +611,7 @@ def build(mode, W, H):
     IW = ISLET_Y
 
     def islet(sil=None):
-        rk = [(882, IW + 1), (892, IW - 8), (910, IW - 20), (936, IW - 27), (962, IW - 26), (988, IW - 16), (1004, IW - 6),
+        rk = [(858, IW + 1), (872, IW - 3), (892, IW - 9), (910, IW - 20), (936, IW - 27), (962, IW - 26), (988, IW - 16), (1004, IW - 6),
               (1012, IW + 1)]
         s.p(smooth_path(rk), N["stone"]["shade"])
         if sil is not None:
@@ -629,12 +629,12 @@ def build(mode, W, H):
         small_maple(960, IW - 12, 30, 41, ink=dict(MB, ground_sh=N["stone"]["shade"]))
         if sil is not None:
             sil.append(path([(944, IW - 12), (946, IW - 34), (976, IW - 34), (976, IW - 12)]))
-        s.p(path([(880, IW - 0.5), (1014, IW - 0.5), (1014, IW + 1.5), (880, IW + 1.5)]), N["stone"]["shade"])
+        s.p(path([(856, IW - 0.5), (1014, IW - 0.5), (1014, IW + 1.5), (856, IW + 1.5)]), N["stone"]["shade"])
     sil = []
     s.add(f'<g transform="translate(0,{2 * IW + 2}) scale(1,-1)">')
     islet(sil)
     icl = s.clip(" ".join(sil))
-    s.add(f'<g clip-path="url(#{icl})"><path d="M870,{IW - 70} H1030 V{IW + 2} H870 Z" fill="{c["lake_tint"]}" '
+    s.add(f'<g clip-path="url(#{icl})"><path d="M850,{IW - 70} H1030 V{IW + 2} H850 Z" fill="{c["lake_tint"]}" '
           f'fill-opacity="{min(0.8, c["lake_a"] + 0.15):.2f}"/></g>')
     s.add("</g>")
     islet()
