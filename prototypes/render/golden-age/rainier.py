@@ -366,6 +366,9 @@ def mountain(s, c, KI, mode):
     # shade plane 5: the Cowlitz-Ingraham glacier's shaded lower fold under Little Tahoma's saddle (one big plane)
     s.p(path([(1236, 352), (1300, 360), (1372, 366), (1384, 400), (1360, 440), (1318, 476), (1262, 500), (1210, 500),
               (1250, 452), (1270, 410)]), c["snow_shade"])
+    # shade plane 6: the Nisqually Glacier's shaded west half, a broad tongue between the two wedges (stepped edge)
+    s.p(path([(744, 268), (772, 300), (790, 336), (788, 370), (806, 404), (812, 452), (836, 512), (680, 512),
+              (684, 430), (694, 350), (708, 284)]), c["snow_shade"])
     # shade plane 4: the summit crown's lip seen from below: a narrow band that follows the dome's curve
     s.p(path([(752, 224), (800, 229), (850, 230), (900, 228), (940, 236), (972, 246), (960, 252), (930, 246), (890, 240),
               (850, 242), (800, 241), (764, 236)]), c["snow_shade"])
