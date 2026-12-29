@@ -567,7 +567,7 @@ def mix(a, b, t):
 # one); five flat flower drifts at the edges only (lupine, paintbrush, beargrass), each its own swaying mark.
 import rainier_a_kit as ak  # noqa: E402
 
-BK = [(-10, 834), (260, 852), (620, 878), (900, 888), (1180, 882), (1420, 866), (1610, 856)]
+BK = [(-10, 834), (260, 856), (420, 892), (560, 920), (800, 934), (1060, 930), (1230, 906), (1400, 876), (1610, 856)]
 DRIFTS = [("drift-lupine-l", "lupine", 250, 912, 100, 60), ("drift-brush-l", "paintbrush", 356, 1004, 112, 64),
           ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1556, 914, 76, 48),
           ("drift-bear-r", "beargrass", 1368, 1006, 100, 94)]
@@ -592,14 +592,13 @@ def near_bank(s, c, KI, mode, W, H):
     # the wet rim at the waterline, then three flat greens: the lit shore band, the body, the darker near foot
     s.p(path([(x, y - 2.5) for x, y in top] + foot), B["wet"])
     s.p(path(top + foot), mix(B["top"], B["body"], 0.3))
-    s.p(smooth_path([(-10, 878), (300, 898), (700, 922), (1100, 924), (1400, 906), (1610, 898)], close=False)
-        + f" L1620,{H + 10} L-10,{H + 10} Z", B["body"])
-    s.p(smooth_path([(-10, 962), (420, 978), (900, 992), (1300, 984), (1610, 972)], close=False)
-        + f" L1620,{H + 10} L-10,{H + 10} Z", B["low"])
+    s.p(path([(x, y + 34 + 8 * math.sin(x / 260.0)) for x, y in top] + foot), B["body"])
+    s.p(path([(x, max(y + 78, 962 + 0.012 * x + 6 * math.sin(x / 330.0))) for x, y in top] + foot), B["low"])
     # a few long calm lenses in the body's next tone, at the two sides only (the Matterhorn's crayon lenses, few)
-    for (lx, ly, ln, th) in [(330, 940, 120, 5), (470, 958, 90, 4), (1090, 950, 110, 5), (1290, 936, 100, 4),
-                             (560, 1010, 150, 6), (1180, 1004, 140, 6)]:
-        ink = mix(B["body"], B["top"], 0.35) if ly < 975 else mix(B["low"], B["body"], 0.4)
+    for (lx, off, ln, th) in [(330, 56, 120, 5), (470, 46, 90, 4), (1110, 44, 110, 5), (1290, 54, 100, 4),
+                              (560, 92, 150, 6), (1180, 92, 140, 6)]:
+        ly = bank_y(lx + ln / 2) + off
+        ink = mix(B["body"], B["top"], 0.35) if off < 78 else mix(B["low"], B["body"], 0.4)
         s.p(smooth_path([(lx, ly), (lx + ln * 0.5, ly - th * 0.5), (lx + ln, ly + 1), (lx + ln * 0.5, ly + th * 0.5)]), ink)
     # the walkers' path: from the bottom-left corner up to the shore by the lodge's bay
     path_ink = mix(KI["lodge"]["path"], B["top"], 0.22)
