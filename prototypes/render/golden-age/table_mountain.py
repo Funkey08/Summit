@@ -92,7 +92,7 @@ _NOON = dict(
     # ships
     hull="#2b3142", ship_red="#b8483c", deck="#4a5366", white="#f6f4ee", white_sh="#c6c8d2", funnel="#2b3142",
     # beach (season inks)
-    wet="#c7b38e", wet2="#b6a17c", sand="#efe3c6", sand2="#e3d3b0",
+    wet="#d2bf99", wet2="#b6a17c", sand="#efe3c6", sand2="#e4d5b3",
     # the framing mass: dune bank, dune scrub, restios, black shale
     dune="#38422f", dune_lit="#4b5538", dune_mid="#414b33", blowout="#b9a982", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
     seed="#a0703c", shale="#1f1f27", shale_mid="#33343f", shale_lit="#5a5c6a",
@@ -380,8 +380,8 @@ def build(mode, W, H):
         x = -20 + 1660 * k / 33
         edge.append((x, 922 + 7 * math.sin(x / 130.0 + 0.5) + wl.uniform(-2.5, 2.5) + (9 if k % 7 == 3 else 0)))
     s.p(smooth_path(edge, close=False) + " L1640,1040 L-20,1040 Z", c["sand"])
-    s.p(smooth_path([(-20, 1000), (500, 992), (900, 1000), (1300, 986), (1640, 994)], close=False) + " L1640,1040 L-20,1040 Z",
-        c["sand2"])
+    # a low swell of drier sand rising toward the right corner (one shape, not a full-width band)
+    s.p(smooth_path([(300, 1040), (520, 1012), (820, 998), (1100, 984), (1380, 972), (1640, 966), (1640, 1040)]), c["sand2"])
     # the bottom-right corner: a sour-fig mat in flower, two shells, a kelp strand
     FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], fig_sh=TK.mix(c["fig"], "#1e2418", 0.45), flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
               shell_sh=c["shell_sh"], kelp=c["kelp"], kelp_lit=c["kelp_lit"])

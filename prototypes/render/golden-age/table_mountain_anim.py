@@ -99,14 +99,14 @@ def surf_near(s, u, I):
     ph = TAU * u
     # near breaker: broad and white edge to edge with a turquoise curl under it
     xs = [-30 + 1660 * k / 32 for k in range(33)]
+    # the wash sheet: a thin white skin sliding up the wet sand, its lobed edge advancing and falling back
+    reach = 6.0 * math.sin(ph)
+    lob = [(x, 896 + reach + 5 * math.sin(x / 70.0 + 0.4) + 3 * math.sin(x / 23.0 + 1.1)) for x in xs]
+    s.p(smooth_path([(x, 868 + 2 * math.sin(x / 50.0)) for x in xs] + lob[::-1], close=True), I["wash"])
+    s.p(smooth_path([(x, y - 3) for x, y in lob] + [(x, y) for x, y in lob[::-1]], close=True), I["wash_edge"])
     crest = [(x, 862 + 4 * math.sin(x / 90.0 + 0.6) + 1.5 * math.sin(x / 31.0 - ph)) for x in xs]
     s.p(path([(x, y + 2) for x, y in crest] + [(x, y + 16 + 2 * math.sin(x / 47.0 + ph)) for x, y in crest[::-1]]),
         I["curl"])
     top = [(x, y - 7 - 2.5 * (1 + math.sin(x / 26.0 + ph * 2 + 1.3))) for x, y in crest]
     s.p(smooth_path(top + [(x, y + 4) for x, y in crest[::-1]], close=True), I["foam"])
     s.p(smooth_path([(x, y + 1) for x, y in crest] + [(x, y + 5) for x, y in crest[::-1]], close=True), I["foam_sh"])
-    # the wash sheet: a thin white skin sliding up the wet sand, its lobed edge advancing and falling back
-    reach = 6.0 * math.sin(ph)
-    lob = [(x, 896 + reach + 5 * math.sin(x / 70.0 + 0.4) + 3 * math.sin(x / 23.0 + 1.1)) for x in xs]
-    s.p(smooth_path([(x, 880 + 2 * math.sin(x / 50.0)) for x in xs] + lob[::-1], close=True), I["wash"])
-    s.p(smooth_path([(x, y - 3) for x, y in lob] + [(x, y) for x, y in lob[::-1]], close=True), I["wash_edge"])
