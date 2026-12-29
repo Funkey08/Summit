@@ -181,9 +181,9 @@ def lodge(s, x, y, w, I, night=False, lights=None):
         s.p(path([(bx - dw * 0.72, by - dh * 0.18), (bx, by - dh * 0.95), (bx + dw * 0.72, by - dh * 0.18)]), I["roof"])
         s.p(path([(bx, by - dh * 0.95), (bx + dw * 0.72, by - dh * 0.18), (bx + dw * 0.4, by - dh * 0.2)]), I["roof_lit"])
     # stone chimney at the left end, rising through the slope above the ridge
-    cx_ = x + w * 0.1
-    cw = w * 0.055
-    ctop = ry - rh * 0.22
+    cx_ = x + w * 0.12
+    cw = w * 0.085                 # a stout fieldstone chimney, standing a little above the ridge
+    ctop = ry - rh * 0.1
     s.p(path([(cx_ - cw / 2, ey - rh * 0.25), (cx_ + cw / 2, ey - rh * 0.25), (cx_ + cw / 2, ctop), (cx_ - cw / 2, ctop)]),
         I["stone"])
     s.p(path([(cx_ + cw * 0.05, ey - rh * 0.25), (cx_ + cw / 2, ey - rh * 0.25), (cx_ + cw / 2, ctop),
