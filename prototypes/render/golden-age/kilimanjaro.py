@@ -227,9 +227,14 @@ def build(mode, W, H):
              (1196, road_y(1196) + 7)]
     s.p(smooth_path(mound), B3[2])
     g_ = random.Random(77)
-    for (cx, cy, r) in [(1100, 790, 13), (1126, 782, 16), (1156, 783, 15), (1180, 792, 11)]:
-        s.p(KK.lobe(cx, cy, r * 1.25, r * 0.72, g_), B3[0])
-        s.p(KK.lobe(cx + lt * r * 0.3, cy - r * 0.28, r * 0.62, r * 0.34, g_, n=7), B3[1])
+    bushes = [(1100, 792, 13), (1128, 783, 16), (1158, 785, 15), (1182, 794, 11)]
+    for (cx, cy, r) in bushes:          # each bush: a shade body, then its sunward mid body
+        s.p(KK.lobe(cx, cy + r * 0.12, r * 1.3, r * 0.74, g_), B3[2])
+        s.p(KK.lobe(cx + lt * r * 0.18, cy - r * 0.06, r * 1.05, r * 0.6, g_), B3[0])
+    for (cx, cy, r) in bushes[1:3]:     # lit crescents on the two taller bushes only
+        g2 = random.Random(int(cx))
+        s.p(KK.lobe(cx + lt * r * 0.36, cy - r * 0.3, r * 0.7, r * 0.36, g2, n=7), B3[1])
+        s.p(KK.lobe(cx + lt * r * 0.12, cy - r * 0.14, r * 0.8, r * 0.4, g2, n=7), B3[0])
 
     # ---------------------------------------------------------------- foreground corner accents
     # the track over the meadow is drawn with the cluster (one strip from the bottom left to the shelf)
