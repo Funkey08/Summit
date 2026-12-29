@@ -117,10 +117,14 @@ def raster_box(sc, svg_text, box):
     return Image.fromarray(arr, "RGBA")
 
 
-def frames_sprite(sc, mode, name, n, margin=48):
+def frames_sprite(sc, mode, name, n, margin=24):
     texts = [mark_text(sc.build(mode, {name: i / n}), name) for i in range(n)]
-    a0 = np.asarray(sc.raster(texts[0], ss=1, alpha=True))[..., 3]
-    bb = Image.fromarray(a0).getbbox()
+    # the union of every frame's box (a frame may be empty, e.g. a falling leaf between falls in the still)
+    bb = None
+    for t in texts:
+        b = sc.raster(t, ss=1, alpha=True).getchannel("A").getbbox()
+        if b:
+            bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
     box = (max(0, bb[0] - margin), max(0, bb[1] - margin), min(SIZE[0], bb[2] + margin), min(SIZE[1], bb[3] + margin))
     ims = [raster_box(sc, t, box) for t in texts]
     ub = None
@@ -190,13 +194,44 @@ def export(peak, out_root=None, phases=("noon", "night")):
             ex.add_layer(nm, rgba)
 
         # ---- vehicles: sprite on a path, occluder layer(s), optional reflection
+        late = []          # on-top movers (falling leaves): added after every other sprite
         for vn, V in sc.vehicles.items():
             if vn not in marks:
                 report["warnings"].append(f"vehicle {vn}: no mark of that name in {mode}")
                 continue
-            T = sc.raster(mark_text(svg, vn), ss=1, alpha=True)
-            bb = T.getchannel("A").getbbox()
-            spr = T.crop(bb)
+            fr = V.get("frames")
+            if fr:
+                # a mover that changes shape as it goes (a leaf turning over): its frames drawn at the still
+                frs, fx, fy, warn = frames_sprite(sc, mode, vn, fr[0])
+                if warn:
+                    report["warnings"].append(warn)
+                spr = frs
+                bb = (fx, fy, fx + frs[0].size[0], fy + frs[0].size[1])
+            else:
+                T = sc.raster(mark_text(svg, vn), ss=1, alpha=True)
+                bb = T.getchannel("A").getbbox()
+                spr = T.crop(bb)
+            cx_s, cy_s = (bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0
+            ax_, ay_ = sc.cpx(*V["still"])
+            off = (cx_s - ax_, cy_s - ay_)
+            period = float(V.get("period", sc.loop))
+            if "points" in V:
+                pts = [[round(sc.cpx(*p)[0] + off[0], 2), round(sc.cpx(*p)[1] + off[1], 2)] for p in V["points"]]
+                phase = float(V["phase"])
+            else:
+                p0, p1 = sc.cpx(*V["start"]), sc.cpx(*V["end"])
+                pts = [[round(p0[0] + off[0], 2), round(p0[1] + off[1], 2)],
+                       [round(p1[0] + off[0], 2), round(p1[1] + off[1], 2)]]
+                dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+                sx_, sy_ = sc.cpx(*V["still"])
+                phase = round(((sx_ - p0[0]) * dx + (sy_ - p0[1]) * dy) / (dx * dx + dy * dy), 5)
+            mo = {"type": "path", "points": pts, "period": period, "phase": phase}
+            if fr:
+                mo["fps"] = fr[1]
+            if V.get("on_top"):
+                late.append((vn, spr, mo, bb))
+                continue
+            spr0 = spr[0] if isinstance(spr, list) else spr
             svgp = sc.build(mode, probe={vn})
             P1 = np.asarray(sc.raster(only_mark(svgp, vn), ss=1), dtype=np.int16)
             band = np.asarray(sc.raster(mark_text(svgp, vn), ss=1, alpha=True))[..., 3] >= 250
@@ -213,34 +248,24 @@ def export(peak, out_root=None, phases=("noon", "night")):
                 front_m = bandm & (occl | (rows < YW))
             else:
                 front = band & occl
-            cx_s, cy_s = (bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0
-            ax_, ay_ = sc.cpx(*V["still"])
-            off = (cx_s - ax_, cy_s - ay_)
-            p0, p1 = sc.cpx(*V["start"]), sc.cpx(*V["end"])
-            pts = [[round(p0[0] + off[0], 2), round(p0[1] + off[1], 2)], [round(p1[0] + off[0], 2), round(p1[1] + off[1], 2)]]
-            dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-            sx_, sy_ = sc.cpx(*V["still"])
-            phase = round(((sx_ - p0[0]) * dx + (sy_ - p0[1]) * dy) / (dx * dx + dy * dy), 5)
-            period = float(V.get("period", sc.loop))
             add_cover(f"{vn}-front", front)
-            ex.add_sprite(vn, spr, motion={"type": "path", "points": pts, "period": period, "phase": phase}, z=top,
-                          x=bb[0], y=bb[1])
+            ex.add_sprite(vn, spr, motion=mo, z=top, x=bb[0], y=bb[1])
             top = f"{vn}-front"
             names.append(f"{marks[vn][0]}:{vn}:path")
             cover = front
             if my is not None:
                 ink, a = (M.mirror_tint(mode) if hasattr(M, "mirror_tint") else ("#000000", 0.0))
-                sprm = tint_rgba(spr.transpose(Image.FLIP_TOP_BOTTOM), ink, float(a))
+                sprm = tint_rgba(spr0.transpose(Image.FLIP_TOP_BOTTOM), ink, float(a))
                 ptsm = [[p[0], round(2 * YW - p[1], 2)] for p in pts]
                 add_cover(f"{vn}-mirror-front", front_m)
-                ex.add_sprite(f"{vn}-mirror", sprm, motion={"type": "path", "points": ptsm, "period": period,
-                                                            "phase": phase}, z=top, x=bb[0], y=int(round(2 * YW - bb[3])))
+                ex.add_sprite(f"{vn}-mirror", sprm, motion=dict(mo, points=ptsm), z=top, x=bb[0],
+                              y=int(round(2 * YW - bb[3])))
                 top = f"{vn}-mirror-front"
                 names.append(f"{marks[vn][0]}:{vn}-mirror:path")
                 cover = front | front_m
                 report.setdefault("vehicle_visible_px_at_seam", {}).setdefault(mode, {})[vn + "-mirror"] = \
                     visible_at_ends(sprm, ptsm, front_m)
-            report.setdefault("vehicle_visible_px_at_seam", {}).setdefault(mode, {})[vn] = visible_at_ends(spr, pts, cover)
+            report.setdefault("vehicle_visible_px_at_seam", {}).setdefault(mode, {})[vn] = visible_at_ends(spr0, pts, cover)
 
         # ---- frame-animated marks
         for name, (n, fps) in sc.frames.items():
@@ -265,9 +290,17 @@ def export(peak, out_root=None, phases=("noon", "night")):
             sp = Image.fromarray(Ma, "RGBA").crop(b2)
             mo = dict(sc.motion.get(name) or EL.motion_for(name, group, sp, seed=hi * 100 + i))
             if mo["type"] == "twinkle" and not mo.get("cells") and not mo.get("points"):
-                mo = {"type": "static"}
+                # a scene's twinkle without cells: take the cells export_looks finds, keep the scene's timing
+                auto = EL.motion_for(name, group, sp, seed=hi * 100 + i)
+                if auto.get("type") == "twinkle" and (auto.get("cells") or auto.get("points")):
+                    mo = dict(auto, **{k: v for k, v in mo.items() if k in ("period", "min", "max")})
+                else:
+                    mo = {"type": "static"}
             ex.add_sprite(name, sp, motion=mo, z=top, x=b2[0], y=b2[1])
             names.append(f"{group}:{name}:{mo['type']}")
+        for (vn, spr, mo, bb) in late:
+            ex.add_sprite(vn, spr, motion=mo, z=top, x=bb[0], y=bb[1])
+            names.append(f"{marks[vn][0]}:{vn}:path" + (f" x{len(spr)}" if isinstance(spr, list) else ""))
         if os.path.exists(trail):
             ex.set_route_from_trail(trail, slot="back")
         ex.set_loop(sc.loop)
