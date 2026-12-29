@@ -97,7 +97,7 @@ PAL = {
         turf="#161c40", turf2="#121736", turf3="#0e122e", lip="#0b0e26", turf_tex="#13193a",
         rock_i=dict(lit="#3a3e74", mid="#2c3062", shade="#20244e", deep="#161a3c", lichen="#3e4278"),
         tuft=("#2a3462", "#182044"),
-        path="#3a3e6e", path_edge="#2a2e5a",
+        path="#2c3060", path_edge="#20244c",
         lupine=dict(leaf="#1a2246", leaf_sh="#121834", flower="#2c285c", flower_lit="#3a3676", tip="#5a5892"),
         lodge=dict(stone="#3a3c6a", stone_sh="#26284e", log="#3a2c48", log_sh="#24203a", log_dk="#1c182e",
                    roof="#1e2c48", roof_sh="#161f3a", roof_lit="#2a3a5c", roof_edge="#10162c", glass="#141630",
