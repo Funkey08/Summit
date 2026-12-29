@@ -50,9 +50,10 @@ def frame_fir(s, x, y, h, I, seed, light=1, hw_k=0.12, lit_share=0.4):
             e = 1.6 + 2.6 * t
             s.p(path(pts[:4] + [(x + sd * w * 0.8, yy + droop * 0.45 + e), (x + sd * w * 0.42, yy - st * 0.05 + e),
                                 (x, yy - st * 0.25 + e * 0.8)]), I["lit"])
-    s.p(path([top, (x + light * hw * 0.14, y - h * 0.9), (x + light * 0.5, y - h * 0.88), (x - light * hw * 0.1, y - h * 0.9)]),
-        I["shade"])
-    s.p(path([top, (x + light * hw * 0.14, y - h * 0.9), (x + light * 0.5, y - h * 0.88)]), I["lit"])
+    lw = hw * 0.07
+    s.p(path([top, (x + lw, y - h * 0.84), (x - lw, y - h * 0.84)]), I["shade"])
+    s.p(path([top, (x + light * lw, y - h * 0.84), (x + light * lw * 0.2, y - h * 0.84)]), I["mid"])
+    s.p(path([top, (x + light * hw * 0.06, y - h * 0.95), (x + light * hw * 0.015, y - h * 0.95)]), I["lit"])
     return top
 
 
