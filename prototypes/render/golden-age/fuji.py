@@ -36,7 +36,7 @@ PAL = {
         cloud="#5c609e", cloud_under="#353874", shore="#0e1030", shore2="#14173a", wall="#2a2a55", roof="#0b0c26",
         win="#ffcf6a", lake=[(0, "#1a1f55"), (1, "#0b0e30")], lake_tint="#0b0e30", lake_a=0.5, streak="#f3e3ae",
         bank="#1c1a3e", bank2="#16143a", bank3="#100e2c", grass="#2c2a58", plume="#8f8cc0",
-        leaf=["#2e2648", "#251e3e", "#3a2e54", "#1a1532"], trunk="#120a1c", light="left"),
+        leaf=["#2e2648", "#251e3e", "#3a2e54", "#1a1532"], trunk="#120a1c", light="right"),
     "dusk": dict(
         sky=[(0, "#2e3584"), (0.4, "#7a5d9e"), (0.72, "#e08f8f"), (1, "#f8c483")],
         lit="#9a6f9e", mid="#725e9c", shade="#4e4a88", forest="#33355f", forest2="#2a2c52",
@@ -117,8 +117,9 @@ SUSUKI = [(84, 982, 176, 10, 1), (300, 950, 88, 5, 2)]          # (x, y, height,
 for _x, _y, _h, _n, _sd in SUSUKI:
     FRAMES[f"susuki-{_sd}"] = (24, 10)
 # maple leaves drifting down from the corner maple: (x0, y0, x1, y1, phase at the still, radius)
-LEAVES = [(1196, 772, 1150, 944, 0.42, 5.2), (1262, 780, 1300, 952, 0.71, 4.6), (1170, 768, 1090, 934, 0.15, 4.8),
-          (1330, 776, 1262, 962, 0.86, 5.0)]
+# (two of the four are between falls in the still, so the still shows only two leaves, near the tree)
+LEAVES = [(1196, 772, 1150, 944, 0.42, 5.2), (1262, 780, 1300, 952, 0.28, 4.6), (1170, 768, 1090, 934, 0.0, 4.8),
+          (1330, 776, 1262, 962, 0.995, 5.0)]
 for _k in range(len(LEAVES)):
     FRAMES[f"maple-leaf-{_k}"] = (48, 8)
 # lenses of light on the open lake (x, y, length): below the reflections, longer toward the viewer
@@ -167,7 +168,7 @@ NEW["dusk"] = dict(NEW["noon"], hill="#3a3458", hill_lit="#4a4064", hill_sh="#2e
                    trees="#3a3658", trees_lit="#5a4a68", path="#d8a890", path_edge="#9a6a5a",
                    steam=("#e8d0d0", "#fff1e6"))
 MAPLE_BIG = {
-    "noon": dict(trunk="#3a2622", bark="#62463a", shade="#9a2a22", mid="#c83c26", lit="#ea6a30", ground_sh="#8a6a36"),
+    "noon": dict(trunk="#3a2622", bark="#62463a", shade="#8e2620", mid="#bc3824", lit="#de602c", ground_sh="#8a6a36"),
     "night": dict(trunk="#0e0a1c", bark="#241c3c", shade="#1a1030", mid="#2c1e44", lit="#46345e", ground_sh="#0e0c26"),
     "dusk": dict(trunk="#2e1d22", bark="#4e3238", shade="#8a2a2a", mid="#c04a3a", lit="#ec7a4a", ground_sh="#6a3e3a"),
 }
@@ -240,19 +241,26 @@ def build(mode, W, H):
         return yb0 + 7 * math.sin(x / 83.0 + 0.6) + 3 * math.sin(x / 29.0)
     sxl, sxr = cone_x(yb0 + 6, -1) + 16, cone_x(yb0 + 6, 1) - 16
     NT = 10
-    sp = (sxr - sxl) / NT
     rt = random.Random(4)
+    wts = [rt.uniform(0.7, 1.45) for _ in range(NT)]
+    tot = sum(wts)
     tongues = []
+    acc = sxl
     for i in range(NT):
-        cxt = sxl + sp * (i + 0.5) + rt.uniform(-0.12, 0.12) * sp
+        slot = (sxr - sxl) * wts[i] / tot
+        cxt = acc + slot * rt.uniform(0.42, 0.58)
+        acc += slot
         u = (cxt - sx) / ((sxr - sxl) / 2)
-        wt = sp * rt.uniform(0.46, 0.58)
-        Lt = (14 + 30 * max(0.0, 1 - abs(u)) ** 1.1) * rt.uniform(0.7, 1.25)
+        wt = slot * rt.uniform(0.4, 0.6)
+        Lt = (10 + 40 * max(0.0, 1 - abs(u)) ** 1.1) * rt.uniform(0.55, 1.35)
         tongues.append((cxt, wt, Lt))
     gaps = [((a[0] + a[1] / 2) + (b[0] - b[1] / 2)) / 2 for a, b in zip(tongues, tongues[1:])]
-    gx_ = min(gaps, key=lambda g: abs(g - (sx + 48)))
-    arete = [(sx + 22, sy - 8), (sx + 28, sy + 50), (gx_ - 4, yb0 - 40), (gx_ + 2, yb0 + 4), (gx_ + 22, yb0 + 60),
-             (sx + 98, sy + 330), (sx + 140, sy + 420), (sx + 190, WATER + 10)]
+    gx_ = min(gaps, key=lambda g: abs(g - (sx + 80)))
+    # the ridge slants down to the right from just right of the summit to that gap (a vertical split read as two
+    # pasted halves)
+    arete = [(sx + 18, sy - 8), (sx + 18 + (gx_ - sx - 18) * 0.3, sy + 50), (gx_ - 6, yb0 - 40), (gx_ + 2, yb0 + 4),
+             (gx_ + 24, yb0 + 60), (max(sx + 112, gx_ + 40), sy + 330), (max(sx + 150, gx_ + 70), sy + 420),
+             (max(sx + 200, gx_ + 110), WATER + 10)]
     left_face = path([(-10, sy - 8)] + arete + [(-10, WATER + 10)])
     right_face = path(arete + [(1610, WATER + 10), (1610, sy - 8)])
     lit_left = c["light"] == "left"
@@ -311,25 +319,27 @@ def build(mode, W, H):
     # shoulder (a lit-face gully read as a hanging post)
     snowclip = s.clip(snow)
     s.add(f'<g clip-path="url(#{snowclip})">')
-    lit_plane = [(sx - 40, sy + 40), (sx - 22, sy + 52), (sx - 70, yb0 - 20), (sx - 150, yb0 + 20), (sx - 250, yb0 + 20),
-                 (sx - 150, sy + 110)]
+    lit_plane = [(sx - 72, sy + 34), (sx - 58, sy + 56), (sx - 120, yb0 + 10), (sx - 160, yb0 + 70), (sx - 290, yb0 + 70),
+                 (sx - 170, sy + 100)]
     if not lit_left:
         lit_plane = [(2 * sx + 40 - x, y) for x, y in lit_plane]
     s.p(path(lit_plane), _mixc(c["snow_lit"], c["snow_mid"], 0.5))
     shade_side = [i for i in range(NT) if (tongues[i][0] > gx_) == lit_left]
     longest = sorted(shade_side, key=lambda i: -tongues[i][2])[:3]
+    s.add(f'<g clip-path="url(#{sr if lit_left else sl})">')
     for j, i in enumerate(sorted(longest)):
         cxt, wt, Lt = tongues[i]
         yb = ybase(cxt)
         lean = (cxt - sx) * 0.24 * Lt / 100
-        x_top = sx + (cxt - sx) * 0.45
-        y_top = sy + 78 + 22 * (j % 2)
+        x_top = sx + 18 + (cxt - sx - 18) * 0.18
+        y_top = sy + 24 + 14 * (j % 2)
         x_ft, y_ft = cxt + lean * 0.8, yb + Lt * 0.75
         wb = wt * 0.8
         xm, ym = x_top + (x_ft - x_top) * 0.5, y_top + (y_ft - y_top) * 0.5
         ink = _mixc(c["snow_shade"], c["gully"], 0.8)     # the gullies lie on the shade face
-        s.p(path([(x_top - 3, y_top), (x_top + 3, y_top), (xm + wb * 0.34, ym), (x_ft + wb * 0.5, y_ft),
-                  (x_ft - wb * 0.45, y_ft + 3), (xm - wb * 0.28, ym)]), ink)
+        s.p(path([(x_top, y_top), (xm + wb * 0.3, ym), (x_ft + wb * 0.5, y_ft),
+                  (x_ft - wb * 0.45, y_ft + 3), (xm - wb * 0.24, ym)]), ink)
+    s.add("</g>")
     s.add("</g>")
     s.add("</g>")
     s.add("</g>")
@@ -401,9 +411,9 @@ def build(mode, W, H):
     s.p(path([(262, 556), (340, 590), (470, 700), (470, WATER + 4), (250, WATER + 4), (300, 640)]),
         N["hill_sh"] if lit_left else N["hill_lit"])
     # two contour banks of crowns across the hill (it reads as wooded, never as a speck field)
-    crown_bank(lambda x: 548 + 0.32 * x, (26, 48), (0.3, 0.44), N["hill"], _mixc(N["hill"], N["hill_top"], 0.45), 75,
+    crown_bank(lambda x: 548 + 0.32 * x, (26, 48), (0.3, 0.44), N["hill"], N["hill"], 75,
                x0=-20, x1=260, bottom=WATER + 6)
-    crown_bank(lambda x: 618 + 0.22 * x, (30, 56), (0.28, 0.42), N["hill_deep"], _mixc(N["hill_deep"], N["hill"], 0.5), 76,
+    crown_bank(lambda x: 618 + 0.22 * x, (30, 56), (0.28, 0.42), N["hill_deep"], N["hill_deep"], 76,
                x0=-20, x1=300, bottom=WATER + 6)
     s.add("</g>")
     # the crowned skyline: crown bumps sitting on the hill's top edge (lit cap on the sun side)
@@ -422,19 +432,21 @@ def build(mode, W, H):
         s.p(smooth_path([(x_ + w_ * 0.08, yb_ - hh_ * 0.4), (x_ + w_ * 0.2, yb_ - hh_ * 0.85), (x_ + w_ * 0.56, yb_ - hh_),
                          (x_ + w_ * 0.55, yb_ - hh_ + 3.2), (x_ + w_ * 0.22, yb_ - hh_ * 0.85 + 3.4)]), N["hill_top"])
         x_ += w_ * g_.uniform(0.7, 0.9)
-    # the pagoda terrace (a stone platform seated on the shoulder) and the pagoda
+    # the pagoda's terrace: a low dark stone platform set into the shoulder (a pale plinth read as placed on top)
     PX, PY = 240.0, 556.0
-    s.p(path([(PX - 34, PY + 4), (PX - 30, PY - 2), (PX + 30, PY - 2), (PX + 36, PY + 4), (PX + 36, PY + 8), (PX - 34, PY + 8)]),
-        N["stone"]["shade"])
-    s.p(path([(PX - 30, PY - 2), (PX + 30, PY - 2), (PX + 32, PY + 1), (PX - 32, PY + 1)]), N["stone"]["lit"])
+    s.p(path([(PX - 28, PY + 6), (PX - 25, PY - 1), (PX + 25, PY - 1), (PX + 30, PY + 6), (PX + 30, PY + 10), (PX - 28, PY + 10)]),
+        _mixc(N["stone"]["shade"], N["hill"], 0.45))
+    s.p(path([(PX - 25, PY - 1), (PX + 25, PY - 1), (PX + 27, PY + 1.5), (PX - 27, PY + 1.5)]),
+        _mixc(N["stone"]["lit"], N["hill"], 0.35))
     MB = MAPLE_BIG[mode]
+    MBh = dict(MB, ground_sh=N["hill_deep"])      # maples on the hill cast their shadow on the hill's own green
 
-    def small_maple(x, y, h, sd):
-        FA.big_maple(s, x, y, h, MB, sd, light=LT, lobes=FA.SMALL_MAPLE)
-    small_maple(PX - 44, PY + 8, 44, 31)
-    kj.pagoda(s, PX, PY - 2, 112, J["pagoda"], 1, light=LT)
-    small_maple(PX + 46, PY + 12, 50, 32)
-    small_maple(PX + 84, PY + 40, 38, 33)
+    def small_maple(x, y, h, sd, lobes=None, ink=None):
+        FA.big_maple(s, x, y, h, ink or MB, sd, light=LT, lobes=lobes or FA.SMALL_MAPLE)
+    small_maple(PX - 42, PY + 9, 40, 31, ink=MBh)
+    kj.pagoda(s, PX, PY - 1, 112, J["pagoda"], 1, light=LT)
+    small_maple(PX + 46, PY + 13, 54, 32, lobes=FA.SMALL_MAPLE_B, ink=MBh)
+    small_maple(PX + 86, PY + 42, 34, 33, ink=MBh)
     # the town terrace at the hill's foot, then houses at three depths, trees mostly behind, one in front
     ter = [(-20, WATER + 2), (-20, 702), (90, 700), (170, 694), (224, 686), (262, 676), (318, 666), (380, 668), (430, 680),
            (468, 696), (486, WATER + 2)]
@@ -450,7 +462,8 @@ def build(mode, W, H):
                          (tx + rw, ty + 4)]), ink)
         s.p(smooth_path([(tx - rw * 0.7, ty - rw * 0.45), (tx - rw * 0.3, ty - rw * 0.95), (tx + rw * 0.2, ty - rw * 1.0),
                          (tx - rw * 0.2, ty - rw * 0.7)]), lit)
-    small_maple(392, 676, 30, 34)
+    MBt = dict(MB, ground_sh=N["terrace2"])
+    small_maple(350, 670, 30, 34, ink=MBt)
     HOUSE = J["house"]
     wins = []
     roofs = {}
@@ -463,7 +476,7 @@ def build(mode, W, H):
     CHX, CHY = bx_ + bw_ * 0.22, brt - 13
     s.p(path([(CHX - 2.0, brt + 3), (CHX - 1.6, CHY), (CHX + 1.6, CHY), (CHX + 2.0, brt + 3)]), HOUSE["roof2"])
     s.p(path([(CHX - 2.4, CHY), (CHX + 2.4, CHY), (CHX + 2.4, CHY - 1.6), (CHX - 2.4, CHY - 1.6)]), HOUSE["ridge"])
-    small_maple(236, 705, 32, 35)        # the one tree in front of the houses
+    small_maple(236, 705, 32, 35, lobes=FA.SMALL_MAPLE_B, ink=MBt)        # the one tree in front of the houses
     # the torii at the water's edge, standing on the shore
     kj.torii(s, 466, WATER - 1, 46, J["torii"], light=LT)
 
@@ -563,7 +576,7 @@ def build(mode, W, H):
                 sil.append(crown)
             s.p(smooth_path([(tx - rw * 0.8, ty - rw * 0.4), (tx - rw * 0.2, ty - rw * 0.95), (tx + rw * 0.35, ty - rw * 0.9),
                              (tx - rw * 0.1, ty - rw * 0.62), (tx - rw * 0.55, ty - rw * 0.22)]), N["trees_lit"])
-        small_maple(960, IW - 12, 30, 41)
+        small_maple(960, IW - 12, 30, 41, ink=dict(MB, ground_sh=N["stone"]["shade"]))
         if sil is not None:
             sil.append(path([(944, IW - 12), (946, IW - 34), (976, IW - 34), (976, IW - 12)]))
         s.p(path([(880, IW - 0.5), (1014, IW - 0.5), (1014, IW + 1.5), (880, IW + 1.5)]), N["stone"]["shade"])
@@ -589,7 +602,7 @@ def build(mode, W, H):
     kp.turf_texture(s, -20, 180, 950, 1040, c["bank2"], 81, slope=-0.02, n=26, ln=(18, 44), th=(2.6, 4.2), grow=1.6)
     kp.turf_texture(s, 1120, 1420, 900, 1040, c["bank2"], 83, slope=-0.04, n=26, ln=(18, 44), th=(2.6, 4.2), grow=1.6)
     calm_b = {"noon": "#c09a56", "night": "#1a183c", "dusk": "#a05f48"}[mode]
-    kp.turf_texture(s, 300, 1100, 925, 985, calm_b, 86, slope=-0.035, n=14, ln=(50, 120), th=(2.4, 3.4), grow=1.2)
+    pass  # (the calm centre keeps no texture lenses: they read as stray stripes on the sand)
     s.add("</g>")
     # wet edge where bank meets water
     s.p(smooth_path([(x, y - 3) for x, y in BK], close=False)
@@ -601,8 +614,8 @@ def build(mode, W, H):
             if xa <= x <= xb:
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return BK[-1][1]
-    kp.path_strip(s, [(520, bank_y(520) + 4), (420, 958 + DB), (300, 972 + DB), (170, 992 + DB), (60, 1012 + DB)], 7, 28,
-                  N["path"], N["path_edge"])
+    kp.path_strip(s, [(600, bank_y(600) + 3), (500, bank_y(500) + 6), (420, 958 + DB), (300, 972 + DB), (170, 992 + DB),
+                      (60, 1012 + DB)], 4, 28, N["path"], N["path_edge"])
 
     # two seated stones on the bank, one at each corner (two-tone, no crack, a short contact shadow)
     STN = dict(lit=N["stone"]["lit"], shade=N["stone"]["shade"])
@@ -615,7 +628,7 @@ def build(mode, W, H):
     lx, ly = 158, 970
     if night:
         with galib.mark(s, "lantern-glow", "lights"):
-            galib.glow(s, lx, ly - 76, 58, "#ffc56a", 0.34, steps=3)
+            galib.glow(s, lx, ly - 76, 64, "#ffc56a", 0.45, steps=3)
     LI = dict(J["lantern"], fire=("#ffcf6a" if night else ("#ffcf8a" if mode == "dusk" else J["lantern"]["deep"])))
     kj.lantern(s, lx, ly, 116, LI, 3, light=LT, lit=(mode != "noon"))
     for (x_, y_, h_, n_, sd) in SUSUKI:
@@ -629,7 +642,7 @@ def build(mode, W, H):
         mclose(s)
 
     # ---- right corner: the Japanese maple (Momiji corridor), cut by the frame edge, and its falling leaves
-    FA.big_maple(s, 1350, 980, 330, MB, 7, light=LT)
+    FA.big_maple(s, 1350, 1002, 348, MB, 7, light=LT)
     for k_, (x0_, y0_, x1_, y1_, ph_, r_) in enumerate(LEAVES):
         nm_ = f"maple-leaf-{k_}"
         mopen(s, nm_, "plants")

@@ -185,6 +185,8 @@ def big_maple(s, x, y, h, I, seed, light=-1, lobes=None):
 
 
 SMALL_MAPLE = [(-0.3, -0.68, 0.26, 0.2), (0.28, -0.68, 0.26, 0.19), (0.0, -0.9, 0.3, 0.23)]
+# a broader, lopsided crown (a big lobe leaning out to one side, a smaller one on top)
+SMALL_MAPLE_B = [(-0.36, -0.62, 0.3, 0.18), (0.12, -0.7, 0.32, 0.2), (0.44, -0.6, 0.22, 0.15), (-0.06, -0.88, 0.24, 0.18)]
 
 
 def leaf(s, x, y, r, rot, squash, ink):
