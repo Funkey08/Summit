@@ -57,7 +57,7 @@ KI = {
         # moonlit from the right: the east face carries the lit tones, the west face the shade tones
         lit=("#4a4c8a", "#40427e", "#363872", "#2c2e64"), shade=("#2a2c62", "#23255a", "#1c1e4e"),
         groove="#2e3068", groove_sh="#191b48",
-        ice="#8c96c8", ice_sh="#5a64a0", ice_rim="#9aa2d0",
+        ice="#7c86ba", ice_sh="#525c98", ice_rim="#8a92c4",
         heath=("#2c3068", "#262a5e"),
         forest_far=("#14183c", "#1c2048"), forest_near=("#0e1230", "#151a3c"), forest_em=("#121636", "#1a1f44"),
         frame=dict(crown=("#05071a", "#090b22", "#0f122c"), trunk="#05061a",
@@ -254,7 +254,7 @@ def crown_run(s, x0, x1, top, base, ink, cap, seed, r=(10, 22), lt=-1, emergent=
     return crowns
 
 
-def big_banana(s, x, y, h, I, seed, lt=-1, leaves=None):
+def big_banana(s, x, y, h, I, seed, lt=-1, leaves=None, broad=0.13):
     """A tall banana: a tapered pseudostem and big arching leaves, each a broad blade with a few torn notches along
     its lower edge, in two or three tones (lit upper surface, darker underside)."""
     g = random.Random(seed)
@@ -272,7 +272,7 @@ def big_banana(s, x, y, h, I, seed, lt=-1, leaves=None):
         ty = by - math.sin(a) * ln + droop * ln
         mx = bx + sd * math.cos(a) * ln * 0.55
         my = by - math.sin(a) * ln * 0.55 - 0.18 * ln
-        wv = ln * 0.13
+        wv = ln * broad
         n = 14
         tear = g.choice((6, 7, 8, 9))      # one torn notch on the lower edge
         upper, lower, rib = [], [], []

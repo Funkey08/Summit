@@ -163,6 +163,7 @@ def dala_dala(s, x, y, mode, night=False):
             'fill-opacity="0.22"')
 
 
-def dala_probe(s, x_start, x_end, y):
-    xs = [x_start - 4, x_end + DALA_L + 20]
-    s.p(path([(xs[0], y - DALA_H - 5), (xs[1], y - DALA_H - 5), (xs[1], y + 1.5), (xs[0], y + 1.5)]), "#ff00ff")
+def dala_probe(s, x_start, x_end, yfn):
+    """The whole swept band (body, rack, lamps, night beam) along the road y = yfn(x)."""
+    xs = [x_start - 4 + k * 20 for k in range(int((x_end + DALA_L + 24 - x_start) / 20) + 2)]
+    s.p(path([(x, yfn(x) - DALA_H - 6) for x in xs] + [(x, yfn(x) + 2.0) for x in xs[::-1]]), "#ff00ff")

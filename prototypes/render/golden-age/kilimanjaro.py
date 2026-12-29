@@ -178,10 +178,11 @@ def build(mode, W, H):
     gsh = I["house"]["ground_sh"]
     # trees behind the houses: mangoes, banana clumps and the one flame tree
     KK.mango(s, 448, 768, 78, F3, I["trunk"], 11, lt=lt)
-    KK.mango(s, 802, 776, 64, F3, I["trunk"], 12, lt=lt)
-    KK.flame_tree(s, 690, 760, 44, S["flame"], F3, I["trunk"], 13, lt=lt)
-    for (bx, by, bh, sd) in [(522, 762, 34, 21), (546, 764, 28, 22), (742, 768, 32, 23), (590, 756, 26, 24)]:
-        KK.big_banana(s, bx, by, bh, I["ban"], sd, lt=lt)
+    KK.mango(s, 830, 778, 64, F3, I["trunk"], 12, lt=lt)
+    KK.flame_tree(s, 768, 766, 44, S["flame"], F3, I["trunk"], 13, lt=lt)
+    for (bx, by, bh, sd) in [(522, 762, 34, 21), (546, 764, 28, 22), (590, 756, 26, 24)]:
+        KK.big_banana(s, bx, by, bh, I["ban"], sd, lt=lt, broad=0.22,
+                      leaves=[(-1, 26, 0.5), (1, 20, 0.5), (-1, 62, 0.15), (1, 66, 0.12)])
     # houses (single storey, iron roofs: one red, one rusty, the rest galvanised), sized by depth
     walls = I["house"]["walls"]
     roofs = I["house"]["roofs"]
@@ -213,31 +214,36 @@ def build(mode, W, H):
     # ---------------------------------------------------------------- the dala-dala and the thorn mound it comes from
     mopen(s, "dala-dala", "trains")
     if "dala-dala" in PROBE:
-        KN.dala_probe(s, DALA_SPAN[0], DALA_SPAN[1], road_y(DALA_X))
+        KN.dala_probe(s, DALA_SPAN[0], DALA_SPAN[1], road_y)
     else:
         KN.dala_dala(s, DALA_X, road_y(DALA_X), mode, night=night)
     mclose(s)
     B3 = I["bush"]
-    mound = [(1084, road_y(1084) + 8), (1092, 790), (1106, 780), (1124, 776), (1146, 777), (1164, 782), (1178, 792),
-             (1186, road_y(1186) + 8)]
-    s.p(smooth_path(mound), B3[0])
+    # a low thorn thicket on a laterite bank: a broad flat mass of a few countable bushes (shade base, mid
+    # bodies, lit tops sunward), wider than tall; the minibus comes out from behind it
+    mound = [(1076, road_y(1076) + 7), (1086, 796), (1100, 786), (1122, 781), (1150, 781), (1172, 786), (1188, 796),
+             (1196, road_y(1196) + 7)]
+    s.p(smooth_path(mound), B3[2])
     g_ = random.Random(77)
-    for (cx, cy, r) in [(1104, 784, 12), (1128, 777, 14), (1154, 780, 13), (1172, 790, 10)]:
-        s.p(KK.lobe(cx, cy, r * 1.2, r * 0.8, g_), B3[0])
-        s.p(KK.lobe(cx + lt * r * 0.3, cy - r * 0.3, r * 0.6, r * 0.38, g_, n=7), B3[1])
+    for (cx, cy, r) in [(1100, 790, 13), (1126, 782, 16), (1156, 783, 15), (1180, 792, 11)]:
+        s.p(KK.lobe(cx, cy, r * 1.25, r * 0.72, g_), B3[0])
+        s.p(KK.lobe(cx + lt * r * 0.3, cy - r * 0.28, r * 0.62, r * 0.34, g_, n=7), B3[1])
 
     # ---------------------------------------------------------------- foreground corner accents
     # the track over the meadow is drawn with the cluster (one strip from the bottom left to the shelf)
     # a laterite termite mound and a weathered rock at the bottom right, tufts, an aloe at the left
     M3 = I["mound"]
     mx, my = 1452, 968
-    s.p(smooth_path([(mx - 40, my + 1), (mx + 10, my - 4), (mx + 70, my + 2), (mx + 10, my + 8)]), gr[2])
-    s.p(path([(mx - 30, my), (mx - 24, my - 30), (mx - 14, my - 44), (mx - 8, my - 70), (mx + 2, my - 74), (mx + 8, my - 52),
-              (mx + 18, my - 40), (mx + 26, my - 14), (mx + 32, my)]), M3[0])
-    s.p(path([(mx + 2, my - 74), (mx + 8, my - 52), (mx + 18, my - 40), (mx + 26, my - 14), (mx + 32, my), (mx + 4, my)]),
-        M3[1] if not night else M3[2])
-    s.p(path([(mx - 24, my - 30), (mx - 14, my - 44), (mx - 8, my - 70), (mx - 6, my - 40), (mx - 16, my - 20)]),
-        M3[2] if not night else M3[1])
+    s.p(smooth_path([(mx - 44, my + 1), (mx + 10, my - 5), (mx + 74, my + 2), (mx + 10, my + 9)]), gr[2])
+    # a lumpy laterite mound: a broad rounded base, one main turret and a lower side turret (smooth outline)
+    body = [(mx - 34, my + 1), (mx - 30, my - 16), (mx - 22, my - 22), (mx - 18, my - 34), (mx - 10, my - 50),
+            (mx - 2, my - 56), (mx + 6, my - 50), (mx + 10, my - 34), (mx + 18, my - 26), (mx + 26, my - 14),
+            (mx + 34, my + 1)]
+    s.p(smooth_path(body), M3[0])
+    s.p(smooth_path([(mx - 2, my - 56), (mx + 6, my - 50), (mx + 10, my - 34), (mx + 18, my - 26), (mx + 26, my - 14),
+                     (mx + 34, my + 1), (mx + 2, my + 1), (mx + 4, my - 24)]), M3[1] if not night else M3[2])
+    s.p(smooth_path([(mx - 22, my - 22), (mx - 18, my - 34), (mx - 10, my - 50), (mx - 4, my - 52), (mx - 9, my - 36),
+                     (mx - 16, my - 22)]), M3[2] if not night else M3[1])
     R2 = I["rock"]
     s.p(smooth_path([(1352, 1002), (1362, 984), (1390, 976), (1412, 986), (1418, 1004)]), R2[1])
     s.p(path([(1356, 998), (1366, 984), (1390, 977), (1396, 990), (1380, 1000)]), R2[0] if not night else R2[1])
@@ -270,7 +276,7 @@ def build(mode, W, H):
     with galib.mark(s, "cook-smoke", "smoke"):
         MA.smoke_ribbon(s, chim[0], chim[1], 22, ANIM.get("cook-smoke", 0.0), I["smoke"][0], I["smoke"][1], wind=1,
                         seed=4, light=lt)
-    fpx, fpy = 664.0, 768.0
+    fpx, fpy = 698.0, 772.0
     with galib.mark(s, "tz-flag", "flags"):
         KN.tz_flag(s, fpx, fpy, 66, 26, ANIM.get("tz-flag", 0.0), mode, wind=1)
     if not night:
