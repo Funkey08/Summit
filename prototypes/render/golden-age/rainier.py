@@ -654,7 +654,7 @@ def near_bank(s, c, KI, mode, W, H):
     gx0, gx1 = 600, 720
     gtop = [(x, bank_y(x) - 2.5 * math.sin(math.pi * (x - gx0) / (gx1 - gx0)) ** 0.7) for x in range(gx0, gx1 + 1, 8)]
     s.p(smooth_path(gtop + [(gx1 - 30, bank_y(gx1) + 6), (gx0 + 40, bank_y(gx0) + 8)], close=True), N["gravel"])
-    for k, (x_, w_, dy_) in enumerate([(628, 24, 5), (668, 14, 8), (700, 18, 3)]):
+    for k, (x_, w_, dy_) in enumerate([(630, 34, 5), (670, 20, 8), (704, 26, 3)]):
         RB.slab(s, x_, bank_y(x_) + dy_, w_, N["stone"], 60 + k, lt, wet=N["peat"]["wet"])
     # ---- the framing clump at the left edge: tall narrow firs (a darker back row) and a young one, cut by the frame
     IF = N["fir"]
@@ -664,9 +664,11 @@ def near_bank(s, c, KI, mode, W, H):
     for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (168, 200, 4, -0.004)]:
         RB.frame_fir(s, x, bank_y(x) + 10, hh, IF, sd, lt, lean=ln)
     # huckleberry at the clump's foot (red-green in early autumn, ref-3), and one low patch cut by the right edge
-    for (x, w, h, sd, red) in [(14, 160, 46, 1, False), (132, 110, 34, 2, True), (222, 72, 22, 3, False),
+    for (x, w, h, sd, red) in [(10, 140, 38, 1, False), (132, 110, 34, 2, True), (222, 72, 22, 3, False),
                                (1584, 110, 30, 4, True)]:
         RB.huck_patch(s, x, bank_y(x) + 14, w, h, N["huck"], sd, lt, red=red)
+    # one flat stone at the right lip, half in the water beside the sedge clump
+    RB.slab(s, 1404, bank_y(1404) + 6, 40, N["stone"], 71, lt, wet=N["peat"]["wet"])
     # low sedge tufts along the lip (countable: five), the middle of the bank kept calm
     for k, (x, h) in enumerate([(272, 28), (520, 20), (1262, 26), (1456, 30), (1514, 22)]):
         yb = (942 if x == 520 else bank_y(x) + 6)
