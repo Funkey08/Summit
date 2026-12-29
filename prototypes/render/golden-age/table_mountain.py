@@ -17,7 +17,7 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 import galib  # noqa: E402
 from s3marks import mopen, mclose  # noqa: E402
-from poster import Svg, path, smooth_path, stars, render_all, moon_path  # noqa: E402
+from poster import Svg, path, smooth_path, stars, render_all  # noqa: E402
 import matterhorn_anim as MA  # noqa: E402  (ripple lenses)
 import table_mountain_kit as TK  # noqa: E402
 import table_mountain_anim as TA  # noqa: E402
@@ -94,9 +94,9 @@ _NOON = dict(
     # ships
     hull="#2b3142", ship_red="#b8483c", deck="#4a5366", white="#f6f4ee", white_sh="#c6c8d2", funnel="#2b3142",
     # beach (season inks)
-    wet="#d2bf99", wet2="#b6a17c", sand="#efe3c6", sand2="#e4d5b3",
+    wet="#d2bf99", sand="#efe3c6", sand2="#e4d5b3",
     # the framing mass: dune bank, dune scrub, restios, black shale
-    dune="#38422f", dune_lit="#4b5538", dune_mid="#414b33", blowout="#b9a982", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
+    dune="#38422f", dune_lit="#4b5538", dune_mid="#414b33", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
     seed="#a0703c", shale="#1f1f27", shale_mid="#33343f", shale_lit="#5a5c6a",
     fig="#5f7a3c", fig_lit="#8aa552", flower="#e2559a", flower_c="#f6d24a", shell="#fbf6ec", shell_sh="#d8cbb4",
     kelp="#4e3e22", kelp_lit="#7a6234",
@@ -123,8 +123,8 @@ def _make_night():
         fyn_lit="#2a3058", fyn_mid="#22284e", fyn_shade="#1b2044", fyn_foot="#151a3a", pine="#0f1330", pine_lit="#1c2244",
         sea=[(0, "#0f1446"), (0.4, "#141c56"), (1, "#1a2a66")], sea_far="#0f1446", sheen="#3a4890",
         foam="#8890c8", foam2="#6a72ac", foam_sh="#565e98", curl="#243070", wash="#6a72ac", wash_edge="#8890c8",
-        wet="#2a2a56", wet2="#24244c", sand="#3a3a6a", sand2="#33335f",
-        dune="#12162e", dune_lit="#1c2140", dune_mid="#171b36", blowout="#2c2c58", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
+        wet="#2a2a56", sand="#3a3a6a", sand2="#33335f",
+        dune="#12162e", dune_lit="#1c2140", dune_mid="#171b36", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
         shale_lit="#262a4c", white="#7a7eb4", white_sh="#5a5e94",
         win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44",
         house="#3a3c70", house_sh="#2c2e5e", tower="#3e4276", tower_sh="#2c2f60", tower_mid="#34376a",
