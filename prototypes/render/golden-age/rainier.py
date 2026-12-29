@@ -29,6 +29,10 @@ FRAMES = {"us-flag": (12, 10), "lodge-smoke": (24, 10)}
 LOOP = 36.0
 WATER = 770.0
 ROCK_BANDS = False   # (tried: small outcrops in the glaciers read as floating slabs)
+# broad rock bands on the lit west flank, in the language of the Success Cleaver's flank: each emerges from under the
+# summit cap, broadens downward and joins the flank's bare rock low down (thin tapering spurs read as needle streaks)
+RIBS2 = [([(552, 426), (522, 496), (488, 560), (452, 620)], 20, 80, "rock", "rock_mid")]
+# (a second band in the centre, from the forest up into the bright facet, read as an obelisk: dropped)
 
 # the lake road along the right shore: a gentle climb to the right; the bus hides behind the shore knoll at its
 # lower end and leaves the frame at the right
@@ -220,7 +224,7 @@ def build(mode, W, H):
     # cleavers as spurs along the dome's generators: each starts narrow under the summit snow and broadens downward
     # into the forest, curving outward on the flanks; a lit west face and a shade east face (notes.md: dark rock ribs
     # radiating from the summit between the glaciers)
-    for (pts_c, w0, w1, lit_ink, sh_ink) in []:   # (tried: three tapering spurs read as needle streaks; dropped)
+    for (pts_c, w0, w1, lit_ink, sh_ink) in RIBS2:
         n_ = len(pts_c)
         left, right = [], []
         for i_, (px_, py_) in enumerate(pts_c):
@@ -228,7 +232,8 @@ def build(mode, W, H):
             w_ = w0 + (w1 - w0) * t_ ** 0.8
             left.append((px_ - w_ * 0.45, py_))
             right.append((px_ + w_ * 0.55, py_))
-        nose = [(pts_c[0][0] - 1.5, pts_c[0][1] - 3), (pts_c[0][0] + 2.5, pts_c[0][1] - 2)]
+        nose = [(pts_c[0][0] - w0 * 0.35, pts_c[0][1] - 2), (pts_c[0][0] + w0 * 0.05, pts_c[0][1] - 6),
+                (pts_c[0][0] + w0 * 0.5, pts_c[0][1] - 2)]
         s.p(path(left[::-1] + nose + right), c[sh_ink])
         crest = [(px_ + (w0 + (w1 - w0) * (i_ / (n_ - 1)) ** 0.8) * 0.05, py_) for i_, (px_, py_) in enumerate(pts_c)]
         s.p(path(left[::-1] + nose[:1] + crest), c[lit_ink])
