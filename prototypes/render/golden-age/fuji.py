@@ -336,7 +336,7 @@ def build(mode, W, H):
         x_ft, y_ft = cxt + lean * 0.8, yb + Lt * 0.75
         wb = wt * 0.8
         xm, ym = x_top + (x_ft - x_top) * 0.5, y_top + (y_ft - y_top) * 0.5
-        ink = _mixc(c["snow_shade"], c["gully"], 0.8)     # the gullies lie on the shade face
+        ink = _mixc(c["snow_shade"], c["shade"], 0.12)    # the gullies lie on the shade face, a step darker
         s.p(path([(x_top, y_top), (xm + wb * 0.3, ym), (x_ft + wb * 0.5, y_ft),
                   (x_ft - wb * 0.45, y_ft + 3), (xm - wb * 0.24, ym)]), ink)
     s.add("</g>")
