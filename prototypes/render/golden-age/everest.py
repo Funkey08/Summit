@@ -365,6 +365,8 @@ def build(mode, W, H):
     s.p(path([(1290, 352), (1340, 364), (1400, 356), (1460, 374), (1520, 368), (1570, 386), (1610, 394), (1610, 740),
               (1360, 740), (1300, 520)]), c["sh1"])
     s.p(path([(1400, 357), (1414, 360), (1510, 600), (1430, 612)]), c["sh2"])
+    # (c11 tried two short rock bands crossing the ridge: they read as floating brown planks; Nuptse's rock is its
+    # lower wall only)
     # the lower wall: a broad band of grey-brown rock and shaded ice, its top edge in broad steps (ref-2)
     s.p(path([(896, 630), (1000, 606), (1150, 640), (1300, 604), (1470, 612), (1610, 600), (1610, 740), (890, 740)]), c["sh2"])
     s.p(path([(1000, 606), (1150, 640), (1220, 690), (1160, 740), (1040, 740), (1060, 680)]), c["rk_m"])
