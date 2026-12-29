@@ -70,12 +70,12 @@ def build(mode, W, H):
     s = Svg(W, H)
     s.rect(0, 0, W, H, s.vgrad(I["sky"], 0, 600))
     if night:
-        moon = (1430, 300)
+        moon = (1476, 176)
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(13), 200, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 60
                   or (x < 640 and y < 360 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 34)
-        galib.glow(s, *moon, 70, "#c9c3ef", 0.26, steps=3)
-        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=24, phase=0.5, tilt=180)
+        galib.glow(s, *moon, 56, "#c9c3ef", 0.22, steps=3)
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=20, phase=0.28, tilt=150)
 
     # ---------------------------------------------------------------- Kibo
     dome = smooth_path(SKY_PTS, close=False) + " L1620,620 L-20,620 Z"
@@ -103,8 +103,7 @@ def build(mode, W, H):
         east[1])
     # broad barranco grooves: narrow under the rim, broadening downward, darker than their plane (no streaks)
     # each runs down the dome's fall line (leaning outward on the flanks) and its foot is hidden in the heath band
-    for (x0, y0, lean, w1, ink) in [(812, 322, -0.42, 52, "w"), (668, 384, -0.62, 44, "w"),
-                                    (1262, 318, 0.5, 46, "e")]:
+    for (x0, y0, lean, w1, ink) in [(812, 322, -0.42, 52, "w"), (668, 384, -0.62, 44, "w")]:
         y1 = 600
         x1 = x0 + lean * (y1 - y0)
         xm, ym = x0 + lean * (y1 - y0) * 0.45, y0 + (y1 - y0) * 0.45
@@ -112,6 +111,9 @@ def build(mode, W, H):
         s.p(path([(x0, y0 - 4), (x0 + 3, y0), (xm + w1 * 0.45, ym), (x1 + w1 * 0.55, y1), (x1 - w1 * 0.5, y1),
                   (xm - w1 * 0.4, ym + 6), (x0 - 3, y0 + 2)]), col)
     s.p(lava, west[3])
+    # the east face's one barranco: a broad groove plane (narrow under the shoulder, widening to the heath), not a streak
+    s.p(path([(1236, 286), (1252, 290), (1330, 400), (1404, 560), (1270, 560), (1250, 420)]),
+        I["groove_sh"] if not night else L_[3])
     # ---- the ice: a thin broken rim line and three blunt glacier tongues (Decken, Kersten, Heim) hanging diagonally
     # down-left from the rim on the south face; the shoulders and the east side bare
     ice, ice_sh = I["ice"], I["ice_sh"]
@@ -119,8 +121,9 @@ def build(mode, W, H):
         top = [(x, sky_y(x) - 1.5) for x in range(int(xa), int(xb) + 1, 6)] + [(xb, sky_y(xb) - 1.5)]
         bot = [(x, y + th * (1 - 0.5 * abs(2 * (x - xa) / (xb - xa) - 1) ** 3)) for x, y in top[::-1]]
         s.p(path(top + bot), I["ice_rim"])
-    for (xt, ln, wt, wf, lean, sd) in [(838, 76, 80, 58, 0.55, 1), (930, 52, 60, 48, 0.3, 2),
-                                       (1030, 96, 84, 56, 0.45, 3)][:S["ice"]["tongues"]]:
+    # unequal tongues with clear rock between (>= 50 units): a mid one, a short narrow one, a long broad one
+    for (xt, ln, wt, wf, lean, sd) in [(806, 60, 60, 46, 0.55, 1), (912, 34, 36, 30, 0.3, 2),
+                                       (1036, 82, 70, 50, 0.45, 3)][:S["ice"]["tongues"]]:
         yt = sky_y(xt)
         g_ = random.Random(900 + sd)
         # a broad blunt tongue: angular flanks with one step each, widest at the rim, a blunt rounded foot; the lit
@@ -136,7 +139,7 @@ def build(mode, W, H):
         right = [at(k2, 0.9), at(k2 - 0.05, 1.04), at(0, 1.05)]
         s.p(path([(xt - wt / 2 - 4, yt - 2)] + left + foot + right + [(xt + wt / 2 + 4, yt - 2)]), ice)
         if not night:
-            s.p(path([at(0, 0.38), at(k2 - 0.05, 0.5), at(0.95, 0.42), at(0.95, 0.7), at(k2, 0.9), at(k2 - 0.05, 1.04),
+            s.p(path([at(0, 0.1), at(k2 - 0.05, 0.2), at(0.97, 0.12), at(0.95, 0.7), at(k2, 0.9), at(k2 - 0.05, 1.04),
                       at(0, 1.05)]), ice_sh)
         else:      # moonlight from the right: the left flank is the shaded one
             s.p(path([at(0, -1.05), at(k1, -1.0), at(k1 + 0.04, -0.82), at(0.92, -0.86), at(0.99, -0.55), at(0.92, -0.3),
@@ -144,10 +147,13 @@ def build(mode, W, H):
     s.add("</g>")
 
     # ---------------------------------------------------------------- the heath band (calm; a cloud belt may lie here)
-    hz = [(-20, 548)] + [(x, 540 + 6 * math.sin(x / 210.0 + 0.6) + 3 * math.sin(x / 77.0)) for x in range(0, 1621, 40)]
-    s.p(smooth_path(hz, close=False) + " L1620,700 L-20,700 Z", I["heath"][0])
-    s.p(smooth_path([(-20, 572)] + [(x, 566 + 4 * math.sin(x / 160.0 + 2.0)) for x in range(0, 1621, 40)], close=False)
-        + " L1620,700 L-20,700 Z", I["heath"][1])
+    def rise(x, c=960.0, w=430.0):     # the moorland swells a little under the dome, so the dome stands on land
+        return math.exp(-((x - c) / w) ** 2)
+    hz = [(x, 550 - 30 * rise(x) + 5 * math.sin(x / 260.0 + 0.6) + 3 * math.sin(x / 130.0 + 1.3))
+          for x in range(-40, 1661, 40)]
+    s.p(smooth_path(hz, close=False) + " L1660,700 L-40,700 Z", I["heath"][0])
+    hz2 = [(x, 574 - 14 * rise(x, 1000, 380) + 4 * math.sin(x / 190.0 + 2.0)) for x in range(-40, 1661, 40)]
+    s.p(smooth_path(hz2, close=False) + " L1660,700 L-40,700 Z", I["heath"][1])
 
     # ---------------------------------------------------------------- the dark forest ramp: two banks + emergent stands
     KK.crown_run(s, -20, 1640, lambda x: 596 - 0.006 * (x - 800), 720, I["forest_far"][0], I["forest_far"][1], 31,

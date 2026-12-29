@@ -38,7 +38,7 @@ KI = {
         lit=("#9a98c6", "#8584b8", "#7272a8", "#5e5f96"), shade=("#5a5b90", "#4b4d82", "#3e4174"),
         groove="#7272a8", groove_sh="#41447a",
         ice="#f6f7fb", ice_sh="#c3cde8", ice_rim="#ffffff",
-        heath=("#9ca9c6", "#8c9aba"),
+        heath=("#8a9890", "#77877c"),   # grey-green heath/moorland
         forest_far=("#2e4a4a", "#3c5c54"), forest_near=("#1e3530", "#2d4a3e"), forest_em=("#253f3a", "#38564a"),
         frame=dict(crown=("#121c17", "#1a2a20", "#25392a"), trunk="#141210", trunk_lit="#2e2a22",
                    ban=dict(leaf=("#203a22", "#2e4e2c", "#426a36"), stem=("#2a3a20", "#3e5228"), mid="#1a2c1c")),
@@ -59,8 +59,8 @@ KI = {
         # moonlit from the right: the east face carries the lit tones, the west face the shade tones
         lit=("#4a4c8a", "#40427e", "#363872", "#2c2e64"), shade=("#2a2c62", "#23255a", "#1c1e4e"),
         groove="#2e3068", groove_sh="#191b48",
-        ice="#7c86ba", ice_sh="#525c98", ice_rim="#8a92c4",
-        heath=("#2c3068", "#262a5e"),
+        ice="#6c76ac", ice_sh="#4a548e", ice_rim="#7a84b8",
+        heath=("#262c5e", "#212656"),
         forest_far=("#14183c", "#1c2048"), forest_near=("#0e1230", "#151a3c"), forest_em=("#121636", "#1a1f44"),
         frame=dict(crown=("#05071a", "#090b22", "#0f122c"), trunk="#05061a", trunk_lit="#0e1028",
                    ban=dict(leaf=("#080a20", "#0e1230", "#161a3e"), stem=("#0a0c24", "#10142e"), mid="#070920")),
