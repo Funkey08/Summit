@@ -107,6 +107,13 @@ def house_cluster(s, x0, yb, n, I, seed, hmin=5.0, hmax=9.0, wmin=7.0, wmax=12.0
     return blocks
 
 
+def landmark(s, x, yb, w, h, I, roof):
+    """One larger low civic block (a landmark mass among the houses): lit front, a shade end, a low hipped roof."""
+    s.p(path([(x, yb + 3), (x + w, yb + 3), (x + w, yb - h), (x, yb - h)]), I["lit"])
+    s.p(path([(x, yb + 3), (x + w * 0.16, yb + 3), (x + w * 0.16, yb - h), (x, yb - h)]), I["shade"])
+    s.p(path([(x - 0.8, yb - h), (x + w + 0.8, yb - h), (x + w - 4, yb - h - 4.5), (x + 4, yb - h - 4.5)]), roof)
+
+
 def gantry_crane(s, x, yb, H, I, boom_left=True):
     """A container gantry crane with its boom raised: two A-legs, a machinery house, the boom up at ~75 deg."""
     lw = H * 0.34   # leg spread
@@ -131,7 +138,7 @@ def gantry_crane(s, x, yb, H, I, boom_left=True):
 def stone_pine(s, x, yb, w, I, cap=False):
     """An umbrella stone pine: a short trunk and a flat-topped crown (dark body, a lit cap on the taller ones)."""
     hh = w * 0.27
-    th = hh * 1.5    # a tall bare trunk under a flat umbrella (a short thick stem read as a mushroom)
+    th = hh * 0.75   # a short trunk whose foot hides behind the roofs in front (tall bare trunks read as lollipops)
     s.p(path([(x - 1.1, yb), (x + 1.1, yb), (x + 0.8, yb - th), (x - 0.8, yb - th)]), I["trunk"])
     cy = yb - th
     crown = [(x - w / 2, cy), (x - w * 0.42, cy - hh * 0.7), (x - w * 0.18, cy - hh), (x + w * 0.2, cy - hh * 1.02),

@@ -86,8 +86,9 @@ _NOON = dict(
     trunk="#2a2a2e",
     # city
     house="#eee7d8", house2="#efdfbd", house3="#e1dfda", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
-    tower_mid="#8d9ab0", glass="#9fb2c6", glass_sh="#76869e", crane="#d65a3a", crane_sh="#9b3a2c", crane_mid="#b84a32",
-    bokaap=["#e98fae", "#b9d36a", "#5cc6c0", "#f3cf5a", "#e98fae", "#5cc6c0"], ribbon="#dcd6ca",
+    tower_mid="#8d9ab0", glass="#9fb2c6", glass_sh="#76869e", crane="#b25444", crane_sh="#7e3c34", crane_mid="#97473b",
+    # Bo-Kaap: muted pastels (hazed at 13 km), a few blocks on the slope
+    bokaap=["#d7a3b2", "#bccb94", "#9cc4bf", "#dcc88e"], ribbon="#dcd6ca", garden="#5f6a58",
     # sea
     sea=[(0, "#1d4a92"), (0.3, "#255f9f"), (0.62, "#2c86a6"), (1, "#45b2ae")], sea_far="#1d4a92", sheen="#8cc4dc",
     foam="#ffffff", foam2="#e4f2f4", foam_sh="#c9e6ea", curl="#2b9a9e", wash="#eaf6f2", wash_edge="#ffffff",
@@ -112,13 +113,13 @@ def _make_night():
         if isinstance(v, str):
             n[k] = _night(v)
         elif isinstance(v, list) and v and isinstance(v[0], str):
-            n[k] = [_night(x, 0.6) for x in v]
+            n[k] = [_night(x, 0.74) for x in v]   # no brighter than the rest of the city at night
         else:
             n[k] = v
     n.update(
         sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
         # the face stays a readable dark blue-grey, its planes a step apart
-        rock_lit2="#4e5590", rock_lit="#444a84", rock_mid="#383d74", rock_dark="#2c3064", rock_deep="#232656",
+        rock_lit2="#383f6a", rock_lit="#30365f", rock_mid="#282d55", rock_dark="#21254b", rock_deep="#1a1d42",
         back="#30346a", back_lit="#3a3f78",
         fyn_lit="#2a3058", fyn_mid="#22284e", fyn_shade="#1b2044", fyn_foot="#151a3a", pine="#0f1330", pine_lit="#1c2244",
         sea=[(0, "#0f1446"), (0.4, "#141c56"), (1, "#1a2a66")], sea_far="#0f1446", sheen="#3a4890",
@@ -223,7 +224,7 @@ def build(mode, W, H):
     if night:
         # a faint warm floodlight on the lower cliff band: the buttress feet only, following the band's own foot
         fl = [(x, y - 34) for x, y in sorted(feet)]
-        s.p(path(fl + [(x, y + 4) for x, y in sorted(feet, key=lambda p: -p[0])]), "#f0c890", 'fill-opacity="0.07"')
+        s.p(path(fl + [(x, y + 4) for x, y in sorted(feet, key=lambda p: -p[0])]), "#f0c890", 'fill-opacity="0.035"')
     s.add("</g>")
 
     # Devil's Peak's rock cap: a shade plane turned left and a lit face turned right, a blunt angular foot
@@ -232,9 +233,10 @@ def build(mode, W, H):
     s.p(path([(352, 352), (361, 356), (374, 367), (392, 381), (390, 404), (381, 409), (378, 433), (368, 440), (354, 438),
               (348, 424)]), c["rock_lit"])
 
-    # the dark foot band above the city: pines and gardens, a calm undulating top line (no teeth)
-    ft = [(x, 598 - 34 * math.exp(-((x - 950) / 200.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
-          for x in range(-20, 1281, 20)]
+    # the dark foot band above the city: pines and gardens, rising behind the City Bowl and tapering down toward both
+    # edges into the low ground by the shore (a full-width level band read as a stripe)
+    ft = [(x, 598 - 34 * math.exp(-((x - 950) / 200.0) ** 2) + 26 * (1 - math.exp(-((x - 900) / 420.0) ** 2))
+           + 3 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1)) for x in range(-20, 1281, 20)]
     s.p(smooth_path(ft, close=False) + " L1280,660 L-20,660 Z", c["fyn_foot"])
     s.add("</g>")
 
@@ -253,8 +255,8 @@ def build(mode, W, H):
     s.p(path([(1336, 452), (1346, 454), (1358, 466), (1370, 482), (1358, 494), (1346, 490), (1338, 470)]), c["rock_lit"])
     # Signal Hill's lit crest and the foot band
     s.p(smooth_path([(1440, 532), (1500, 544), (1540, 552), (1630, 572), (1630, 590), (1540, 572), (1480, 560)]), c["fyn_lit"])
-    s.p(smooth_path([(x, 596 + 4 * math.sin(x / 90.0)) for x in range(1180, 1661, 40)], close=False)
-        + " L1660,660 L1180,660 Z", c["fyn_foot"])
+    s.p(smooth_path([(x, 600 + 22 * ((x - 1180) / 480.0) ** 1.5 + 3 * math.sin(x / 90.0)) for x in range(1180, 1661, 40)],
+                    close=False) + " L1660,660 L1180,660 Z", c["fyn_foot"])
     s.add("</g>")
 
     s.add("</g>")
@@ -264,39 +266,43 @@ def build(mode, W, H):
     GI = dict(lit=c["glass"], shade=c["glass_sh"], mid=c["tower_mid"])
     HI = dict(lit=c["house"], shade=c["house_sh"], walls=[c["house"], c["house"], c["house"], c["house2"], c["house3"]])
     PI = dict(dark=c["pine"], lit=c["pine_lit"], trunk=c["trunk"])
-    # stone pines on the slope, mostly behind the houses
-    for (px, py, pw, cap) in [(858, 590, 26, True), (900, 574, 20, False), (950, 572, 28, True), (1012, 582, 24, True),
-                              (1072, 602, 20, False), (818, 606, 22, False), (1112, 612, 24, True)]:
+    # a green garden slope behind the houses (the Company's Garden / Oranjezicht), the stone pines standing on it
+    s.p(smooth_path([(842, 616), (870, 598), (912, 588), (960, 586), (1004, 592), (1040, 604), (1060, 618)], close=False)
+        + " L1060,622 L842,622 Z", c["garden"])
+    for (px, py, pw, cap) in [(922, 603, 28, True), (992, 601, 30, True), (1044, 612, 22, False)]:
         TK.stone_pine(s, px, py, pw, PI, cap)
-    # houses climbing the City Bowl: a few clumps at different ground y, thinning upward
+    # houses climbing the City Bowl: four clusters of larger blocks following the slope, shared roof colours
     lights = []
     rng_l = random.Random(77)
-    for (hx, hy, n, sd) in [(918, 574, 4, 1), (972, 576, 4, 2), (870, 588, 7, 3), (990, 590, 6, 4), (1052, 600, 4, 5),
-                            (846, 600, 9, 6), (928, 598, 8, 7), (1016, 606, 7, 8), (832, 612, 12, 9), (946, 612, 10, 10),
-                            (1050, 616, 6, 11), (884, 624, 9, 12), (996, 624, 7, 13)]:
-        bl = TK.house_cluster(s, hx, hy, n, HI, sd, roofs=[c["roof1"], c["roof2"]])
+    for (hx, hy, n, sd) in [(900, 606, 4, 2), (972, 604, 4, 4), (848, 618, 6, 6), (940, 620, 6, 10), (1018, 616, 4, 11),
+                            (880, 630, 6, 12)]:
+        bl = TK.house_cluster(s, hx, hy, n, HI, sd, hmin=7, hmax=11, wmin=12, wmax=17, roofs=[c["roof1"]])
         for (bx, by, bw, bb) in bl:
             if rng_l.random() < 0.6:
                 lights.append((bx + bw * 0.55, by + (bb - by) * 0.45))
-    # Bo-Kaap: a short run of coloured cubes on the right foot, toward Signal Hill
+    # one landmark mass: a long pale block with a terracotta roof (the Castle / civic buildings) in the middle
+    TK.landmark(s, 972, 628, 46, 12, HI, c["roof1"])
+    lights += [(980, 620), (996, 621), (1008, 619)]
+    # Bo-Kaap: a few muted pastel blocks on the right foot toward Signal Hill, part of the cluster
     bk = random.Random(9)
-    x = 1090.0
+    x = 1064.0
     for k, col in enumerate(c["bokaap"]):
-        w = bk.uniform(8, 10)
-        yb = 622 - k * 1.6
-        h = bk.uniform(6, 8)
+        w = bk.uniform(12, 15)
+        yb = 626 - k * 3.0
+        h = bk.uniform(8, 10)
         s.p(path([(x, yb + 4), (x + w, yb + 4), (x + w, yb - h), (x, yb - h)]), col)
-        s.p(path([(x, yb + 4), (x + w * 0.28, yb + 4), (x + w * 0.28, yb - h), (x, yb - h)]), TK.mix(col, c["house_sh"], 0.45))
-        s.p(path([(x - 0.4, yb - h), (x + w + 0.4, yb - h), (x + w + 0.4, yb - h - 1.8), (x - 0.4, yb - h - 1.8)]), c["house_sh"])
-        lights.append((x + w * 0.6, yb - h * 0.5))
-        x += w + 0.6
+        s.p(path([(x, yb + 4), (x + w * 0.28, yb + 4), (x + w * 0.28, yb - h), (x, yb - h)]), TK.mix(col, c["house_sh"], 0.5))
+        s.p(path([(x - 0.4, yb - h), (x + w + 0.4, yb - h), (x + w - 1.2, yb - h - 2.6), (x + 1.2, yb - h - 2.6)]), c["roof2"])
+        if k % 2 == 0:
+            lights.append((x + w * 0.6, yb - h * 0.5))
+        x += w * 0.85
     # the harbour: container gantry cranes with booms up (~80 m at 11 km), low sheds at their feet
     CI = dict(lit=c["crane"], shade=c["crane_sh"], mid=c["crane_mid"])
     crane_pts = []
     for k, cx in enumerate([612, 636, 662, 686]):
         TK.gantry_crane(s, cx, SEA - 2, 56 - (k % 2) * 4, CI, boom_left=True)
         crane_pts.append((cx + 7, SEA - 32))
-    TK.house_cluster(s, 600, SEA, 9, dict(lit=c["house"], shade=c["house_sh"]), 21, hmin=4, hmax=7, wmin=10, wmax=16)
+    TK.house_cluster(s, 600, SEA, 6, dict(lit=c["house"], shade=c["house_sh"]), 21, hmin=6, hmax=8, wmin=13, wmax=18)
     # the CBD towers (60-139 m at 13 km: the tallest ~81 units), varied heights and widths, flat facades
     for (tx, tw, th, kind, cr) in [(716, 14, 46, "t", 0), (731, 12, 62, "g", 2), (744, 17, 81, "t", 1), (762, 13, 54, "g", 3),
                                    (776, 16, 70, "t", 0), (793, 12, 42, "t", 1), (806, 17, 58, "g", 3), (825, 12, 36, "t", 0)]:
@@ -308,9 +314,9 @@ def build(mode, W, H):
                     if tr.random() < 0.45:
                         lights.append((tx + tw * (0.42 + 0.3 * col_), SEA - 6 - r_ * 7 - tr.uniform(0, 2)))
     # the waterfront in front of the towers
-    TK.house_cluster(s, 700, SEA + 1, 14, HI, 31, hmin=5, hmax=10, wmin=9, wmax=14, roofs=[c["roof2"]])
-    TK.house_cluster(s, 848, SEA + 1, 18, HI, 32, hmin=4, hmax=8, wmin=8, wmax=13, roofs=[c["roof1"], c["roof2"]])
-    TK.house_cluster(s, 1004, SEA + 1, 12, HI, 33, hmin=4, hmax=7, wmin=8, wmax=12, roofs=[c["roof1"], c["roof2"]])
+    TK.house_cluster(s, 700, SEA + 1, 9, HI, 31, hmin=6, hmax=11, wmin=12, wmax=17, roofs=[c["roof2"]])
+    TK.house_cluster(s, 848, SEA + 1, 11, HI, 32, hmin=6, hmax=9, wmin=12, wmax=17, roofs=[c["roof1"]])
+    TK.house_cluster(s, 1004, SEA + 1, 7, HI, 33, hmin=6, hmax=8, wmin=11, wmax=15, roofs=[c["roof1"]])
     # elsewhere only a thin quiet ribbon that fades toward both edges
     rb = random.Random(4)
     for (xa, xb, op) in [(360, 470, 0.3), (470, 600, 0.5), (1130, 1260, 0.55), (1260, 1420, 0.4), (1420, 1560, 0.25)]:
@@ -349,15 +355,15 @@ def build(mode, W, H):
             for (lx, ly) in (bow1, st1, bow2, st2):
                 s.circle(lx, ly, 1.9, "#fff6dc")
         with galib.mark(s, "moon-path", "glints"):
-            # sparse thin glints scattered broadly under the moon (the standard's technique), never a column
+            # a clear sparse glitter path from under the moon down to the shore break: thin glints, never a column
             gr = random.Random(95)
-            for _ in range(20):
-                t = gr.random() ** 1.3
-                yg = SEA + 14 + 190 * t
-                xg = moon[0] + gr.gauss(0, 22 + 70 * t)
-                ln = (6 + 16 * t) * gr.uniform(0.5, 1.3)
-                th = 0.8 + 0.9 * t
-                ag = 0.75 * (1 - 0.5 * t) * gr.uniform(0.5, 1.0)
+            for _ in range(30):
+                t = gr.random() ** 1.1
+                yg = SEA + 12 + 214 * t
+                xg = moon[0] + gr.gauss(0, 10 + 34 * t)
+                ln = (8 + 22 * t) * gr.uniform(0.5, 1.3)
+                th = 0.9 + 1.1 * t
+                ag = 0.95 * (1 - 0.35 * t) * gr.uniform(0.6, 1.0)
                 s.p(f"M{xg - ln / 2:.1f},{yg:.1f} Q{xg:.1f},{yg - th:.1f} {xg + ln / 2:.1f},{yg:.1f} Q{xg:.1f},{yg + th * 0.7:.1f} "
                     f"{xg - ln / 2:.1f},{yg:.1f} Z", "#e8e6f6", f'fill-opacity="{ag:.2f}"')
     for k, (rx, ry, rl) in enumerate(SHEEN):
@@ -371,14 +377,15 @@ def build(mode, W, H):
     TA.surf_far(s, SI_)
     with galib.mark(s, "surf", "water"):
         TA.surf_near(s, ANIM.get("surf", 0.0), SI_)
-    mopen(s, "kitesurfer", "people")
-    if "kitesurfer" in PROBE:
-        x0, y0, _, _ = TA.kite_box(KITE_SPAN[0], KITE_Y)
-        _, _, x1, y1 = TA.kite_box(KITE_SPAN[1], KITE_Y)
-        s.p(path([(x0 - 6, y0 - 6), (x1 + 6, y0 - 6), (x1 + 6, y1 + 6), (x0 - 6, y1 + 6)]), "#ff00ff")
-    else:
-        TA.kitesurfer(s, KITE_STILL, KITE_Y, c, ANIM.get("kitesurfer", 0.0))
-    mclose(s)
+    if not night:   # no kite in the moonlight: at night the mark is absent (the export skips the vehicle)
+        mopen(s, "kitesurfer", "people")
+        if "kitesurfer" in PROBE:
+            x0, y0, _, _ = TA.kite_box(KITE_SPAN[0], KITE_Y)
+            _, _, x1, y1 = TA.kite_box(KITE_SPAN[1], KITE_Y)
+            s.p(path([(x0 - 6, y0 - 6), (x1 + 6, y0 - 6), (x1 + 6, y1 + 6), (x0 - 6, y1 + 6)]), "#ff00ff")
+        else:
+            TA.kitesurfer(s, KITE_STILL, KITE_Y, c, ANIM.get("kitesurfer", 0.0))
+        mclose(s)
 
     # ---- the beach: a darker wet band with a wavy, broken lower edge, then cream dry sand
     wl = random.Random(12)
@@ -389,12 +396,8 @@ def build(mode, W, H):
     s.p(smooth_path(edge, close=False) + " L1640,1040 L-20,1040 Z", c["sand"])
     # a low swell of drier sand rising toward the right corner (one shape, not a full-width band)
     s.p(smooth_path([(300, 1040), (520, 1012), (820, 998), (1100, 984), (1380, 972), (1640, 966), (1640, 1040)]), c["sand2"])
-    # the bottom-right corner: a sour-fig mat in flower, two shells, a kelp strand
-    FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], fig_sh=TK.mix(c["fig"], "#1e2418", 0.45), flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
-              shell_sh=c["shell_sh"], kelp=c["kelp"], kelp_lit=c["kelp_lit"])
-    TK.kelp(s, [(1150, 968), (1176, 962), (1204, 965), (1228, 961)], 6.0, FI)
-    TK.shell(s, 1352, 992, 20, FI)
-    TK.shell(s, 1390, 1006, 15, FI)
+    # the bottom-right corner: a sour-fig mat in flower (kelp and shells read as a twig and specks: dropped)
+    FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], fig_sh=TK.mix(c["fig"], "#1e2418", 0.45), flower=c["flower"], flower_c=c["flower_c"])
     TK.sour_fig(s, 1530, 984, 210, FI, 3)
 
     # ---- the framing mass (left): black shale blocks awash at the dune's seaward foot, the dark dune bank
@@ -402,14 +405,19 @@ def build(mode, W, H):
     TK.shale_block(s, 452, 896, 80, 34, RI, 2, lean=4)
     TK.shale_block(s, 372, 904, 130, 60, RI, 1, lean=-6)
     TK.foam_skirt(s, 318, 500, 902, dict(foam=c["foam"], foam_sh=c["foam_sh"]), 5, depth=10)
-    DUNE = [(-20, 626), (30, 630), (80, 640), (130, 656), (180, 678), (225, 706), (262, 742), (290, 786), (312, 834),
-            (328, 888), (338, 950), (344, 1040)]
+    DUNE = [(-20, 626), (30, 630), (80, 640), (130, 656), (180, 678), (225, 706), (262, 742), (290, 786), (314, 830),
+            (340, 874), (372, 914), (414, 950), (470, 986), (540, 1018), (600, 1040)]
     dd = smooth_path(DUNE, close=False) + " L-20,1040 Z"
     s.p(dd, c["dune"])
     dc = s.clip(dd)
     s.add(f'<g clip-path="url(#{dc})">')
-    s.p(smooth_path([(222, 704), (262, 742), (290, 786), (312, 834), (328, 888), (338, 950), (344, 1040), (262, 1040),
-                     (270, 930), (250, 840), (222, 760)], close=True), c["dune_lit"])
+    # the lit seaward face: a broad plane along the bank's edge, widening into the toe that slopes out into the sand
+    s.p(smooth_path([(222, 704), (262, 742), (290, 786), (314, 830), (340, 874), (372, 914), (414, 950), (470, 986),
+                     (540, 1018), (620, 1044), (420, 1044), (360, 990), (300, 920), (262, 850), (236, 780)], close=True),
+        c["dune_lit"])
+    # two ledges: short darker steps across the lit face (the bank in planes, like the standard's crag)
+    s.p(path([(248, 846), (318, 852), (346, 880), (300, 872), (256, 862)]), c["dune_mid"])
+    s.p(path([(330, 950), (408, 956), (452, 988), (396, 978), (340, 966)]), c["dune_mid"])
     # the sunlit upper slope under the scrub line, a step lighter than the body (the bank in three tones, like the
     # standard's crag)
     s.p(path([(-20, 646), (60, 652), (130, 670), (190, 700), (236, 744), (226, 772), (178, 742), (110, 716), (40, 702),
@@ -418,8 +426,8 @@ def build(mode, W, H):
     SC = dict(scrub=c["dune"], scrub_lit=c["scrub"])
     TK.scrub_bank(s, [(0, 634, 14), (34, 628, 22), (74, 640, 15), (112, 650, 19), (150, 668, 12), (184, 680, 18)], SC, 1, 722)
     # the biggest shale block stands in front of the bank's foot, tying the rocks and the dune into one mass
-    TK.foam_skirt(s, 300, 410, 920, dict(foam=c["foam"], foam_sh=c["foam_sh"]), 7, depth=8)
-    TK.shale_block(s, 330, 922, 120, 70, RI, 4, lean=-8)
+    TK.foam_skirt(s, 356, 476, 912, dict(foam=c["foam"], foam_sh=c["foam_sh"]), 7, depth=8)
+    TK.shale_block(s, 392, 914, 120, 70, RI, 4, lean=-8)
     RS = dict(restio=c["restio"], restio_lit=c["restio_lit"], seed=c["seed"], foot=TK.mix(c["restio"], c["dune"], 0.55))
     for k, (rx, ry, rh) in enumerate([(96, 742, 76), (210, 830, 104), (52, 930, 128)]):
         nm = f"restio-{k}"

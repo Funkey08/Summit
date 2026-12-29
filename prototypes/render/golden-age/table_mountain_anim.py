@@ -24,10 +24,11 @@ def kitesurfer(s, x, y, I, u=0.0):
     bob = 2.0 * math.sin(TAU * u)
     s.add(f'<g transform="translate({x:.2f},{y:.2f}) scale({SC}) translate({-x:.2f},{-y:.2f})">')
     kx, ky = x + KITE_DX + 3.0 * math.sin(TAU * u + 1.0), y + KITE_DY + bob
-    # spray wake: one white tapering sheet trailing left from the board's tail, a shade under its lip
-    s.p(smooth_path([(x - 2, y + 0.5), (x - 18, y - 6), (x - 40, y - 2), (x - 56, y + 2), (x - 34, y + 4.5), (x - 8, y + 4)]),
-        I["spray"])
-    s.p(smooth_path([(x - 8, y + 3), (x - 30, y + 2), (x - 50, y + 3), (x - 30, y + 5.5)]), I["spray_sh"])
+    # spray wake: a white skin thick at the board's tail, tapering to a thin broken point astern, a shade under its lip
+    s.p(smooth_path([(x - 1, y + 0.5), (x - 9, y - 4.0), (x - 22, y - 2.2), (x - 38, y + 0.6), (x - 58, y + 2.4),
+                     (x - 40, y + 2.9), (x - 20, y + 3.8), (x - 5, y + 3.8)]), I["spray"])
+    s.p(smooth_path([(x - 6, y + 2.8), (x - 24, y + 2.4), (x - 44, y + 2.6), (x - 24, y + 4.0)]), I["spray_sh"])
+    s.p(smooth_path([(x - 62, y + 2.2), (x - 68, y + 1.8), (x - 74, y + 2.6), (x - 68, y + 3.0)]), I["spray_sh"])
     # board
     s.p(path([(x - 9, y + 1.5), (x + 10, y - 0.5), (x + 11, y + 1.5), (x - 8, y + 3.5)]), I["board"])
     # rider: legs braced, body leaning back toward the kite, arms to the bar
@@ -64,21 +65,10 @@ def kitesurfer(s, x, y, I, u=0.0):
 
 
 def surf_far(s, I):
-    """The far and middle breakers (static: a frames mark the full width of the bay was too heavy for the look)."""
+    """The swell line beyond the shore break: two short broken pieces only (static: a full-bay frames mark was too
+    heavy for the look; four full-width lines read as a stripe ladder)."""
     ph = 0.0
-    # far breaker: short, thin, broken in two
-    for (xa, xb, yb, th, sd) in [(430, 760, 746, 3.4, 1), (820, 1060, 750, 3.0, 2), (1220, 1420, 744, 2.8, 3)]:
-        pts_t, pts_b = [], []
-        for k in range(11):
-            t = k / 10
-            x = xa + (xb - xa) * t
-            env = math.sin(math.pi * t) ** 0.7
-            y = yb + 1.5 * math.sin(x / 40.0 + ph + sd)
-            pts_t.append((x, y - th * env))
-            pts_b.append((x, y + th * 0.4 * env))
-        s.p(smooth_path(pts_t + pts_b[::-1]), I["foam2"])
-    # middle breaker: longer, medium weight, one gap
-    for (xa, xb, yb, th, sd) in [(150, 820, 796, 5.0, 4), (900, 1560, 790, 4.6, 5)]:
+    for (xa, xb, yb, th, sd) in [(520, 860, 798, 4.2, 4), (1040, 1290, 792, 3.6, 5)]:
         pts_t, pts_b = [], []
         for k in range(17):
             t = k / 16
