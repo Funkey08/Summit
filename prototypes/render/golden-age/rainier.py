@@ -144,6 +144,7 @@ def kit_inks(mode):
 # one framing stand of big firs at the left; one life cluster (a Paradise-Inn-manner lodge, two log cabins, a US
 # flag) on a meadow shelf across the lake left of centre; a 1930s park bus on the right far shore.
 import rainier_anim as RA  # noqa: E402
+import rainier_b_kit as RB  # noqa: E402
 import galib  # noqa: E402
 import matterhorn_anim as MA  # noqa: E402
 from s3marks import mopen, mclose  # noqa: E402
@@ -160,16 +161,13 @@ BUS_SPAN = (1030.0, 1660.0)          # rear end: hidden behind the island knoll 
 VEHICLES = {"park-bus": {"still": (BUS_X, ROAD_Y), "start": (BUS_SPAN[0], ROAD_Y), "end": (BUS_SPAN[1], ROAD_Y),
                          "period": 36.0, "mirror_y": WATER}}
 RIPPLES = [(420, 712, 40), (640, 702, 30), (860, 724, 54), (1090, 708, 34), (1240, 744, 50), (560, 760, 58),
-           (760, 790, 44), (990, 772, 62), (1180, 812, 40), (680, 850, 56)]
+           (760, 790, 44), (990, 772, 62), (1130, 850, 48), (700, 902, 64)]   # B: the lower two follow the lake down
 MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 13, 10)[k], "ay": 0,
                                "period": (7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2)[k],
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["lodge-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 MOTION["flag-lamp"] = {"type": "twinkle", "period": 4.0, "phase": 0.5}
-SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 64),
-        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1420, 944, 70)]
-for _nm in SWAY:
-    FRAMES[_nm[0]] = (24, 10)
+FRAMES["near-sedge"] = (24, 10)
 
 
 def mirror_tint(mode):
@@ -255,7 +253,7 @@ def build(mode, W, H):
         # after the mirror, only in the open sky above the skyline; the framing firs are drawn over them later)
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(29), 220, 430, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
-                  or (x < 512 and y < 427 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 6)
+                  or (x < 240 and y < 427 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 6)
     gid = s.uid("lg")
     s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 60}" x2="0" '
                   f'y2="{WATER + 220}"><stop offset="0" stop-color="{c["tint"]}" stop-opacity="0"/>'
@@ -564,11 +562,18 @@ def mix(a, b, t):
     return kr.galib.mix(a, b, t)
 
 
-# the near bank (kept from g-details-b-rainier, gathered): the boardwalk from the bottom-left with the two hikers,
-# the deer and the marmot on its rock; ONE framing stand of big subalpine firs at the left edge; flowers gathered
-# into clumps at the two edges (lupine, paintbrush, beargrass), the middle calm; boulders seated at the corners.
-BK = [(-10, 800), (120, 806), (260, 838), (400, 884), (560, 920), (800, 934), (1060, 928), (1220, 904), (1330, 872),
-      (1460, 846), (1610, 838)]
+# the near bank, alternative B (from the photographs ref-1 and ref-3; report.md "What the photographs show"):
+# a LOW bank of sedge and heather ending in a dark peaty lip over the water; the lake comes to the last tenth of the
+# frame in the middle. One tight clump of narrow subalpine firs at the LEFT edge (the framing mass, cut by the frame)
+# with red-green huckleberry at its foot; a sedge spit reaching into the lake (ref-1's sedge tongue, ref-3's spit);
+# a small pale gravel patch with a few flat stones at the waterline (ref-1); one swaying sedge clump on the right.
+# No people, no boardwalk, no animals, nothing tall on the right.
+BK = [(-10, 872), (90, 882), (200, 906), (290, 936), (380, 970), (480, 988), (640, 990), (900, 988), (1080, 982),
+      (1200, 968), (1290, 950), (1380, 938), (1500, 932), (1610, 928)]
+SEDGE = (1330, 955, 46)                  # the swaying sedge clump at the right (x, foot y, height)
+# the spit: its top edge from the bank out to the tip, then its near edge back to the bank (a bay of water between)
+SPIT_TOP = [(236, 914), (320, 920), (410, 928), (490, 935), (546, 941), (566, 946)]
+SPIT_BOT = [(566, 946), (548, 952), (500, 956), (440, 960), (380, 963)]
 
 
 def bank_y(x):
@@ -580,95 +585,101 @@ def bank_y(x):
     return BK[-1][1] if x > 0 else BK[0][1]
 
 
+NB_NOON = dict(
+    sedge=dict(lit="#bcbc68", mid="#98a24e", shade="#6c7a36"),
+    heather=dict(lit="#7e9044", mid="#5e7238", shade="#46582a"),
+    peat=dict(lip="#3a3426", deep="#28241c", wet="#1f2c48"),
+    huck=dict(lit="#a8b45a", mid="#6a8638", shade="#3a4e24", red="#a8462e"),
+    stone=dict(lit="#cfc6b8", mid="#a89e92", shade="#7c7268"),
+    gravel="#a89e8a",
+    fir=dict(lit="#5c8650", mid="#2e5440", shade="#17301f"),
+)
+
+
+def nb_inks(mode):
+    if mode == "noon":
+        return NB_NOON
+    k, lk, to = (0.78, 0.6, "#0c1036") if mode == "night" else (0.32, 0.22, "#6a3a5a")
+    out = {}
+    for key, v in NB_NOON.items():
+        if isinstance(v, dict):
+            out[key] = {a: mix(b, to, lk if a == "lit" else k) for a, b in v.items()}
+        else:
+            out[key] = mix(v, to, k)
+    return out
+
+
 def near_bank(s, c, KI, mode, W, H):
     lt = 1
-    B = KI["bank"]
-    KI = dict(KI, huck=dict(KI["huck"], red=KI["huck"]["mid"]))
-    top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
-    s.p(path([(x, y - 3) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["wet"])
+    N = nb_inks(mode)
+    top = [(x, bank_y(x)) for x in range(-10, 1621, 8)]
+    # the peat lip of the main bank: a thin dark band in the water under the edge, and its dark reflection
+    s.p(path([(x, y + 7 + 2 * math.sin(x / 37.0)) for x, y in top] + [(x, y - 2) for x, y in top[::-1]]), N["peat"]["wet"])
+    s.p(path([(x, y + 4 + 1.5 * math.sin(x / 23.0)) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), N["peat"]["deep"])
+    s.p(path([(x, y + 1) for x, y in top] + [(x, y + 4 + 1.5 * math.sin(x / 23.0)) for x, y in top[::-1]]), N["peat"]["lip"])
+    # the bank: heather body, a sedge band along its top (lit on a few stretches of the crest), the foot in shade
     body = path([(x, y) for x, y in top] + [(1620, H + 10), (-10, H + 10)])
-    s.p(body, B["body"])
+    s.p(body, N["heather"]["mid"])
     bc = s.clip(body)
     s.add(f'<g clip-path="url(#{bc})">')
-    s.p(path([(x, y) for x, y in top] + [(x, y + 10 + 14 * math.sin(x / 140.0) ** 2) for x, y in top[::-1]]), B["top"])
-    s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
-    kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=14, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=12, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=4, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
+    s.p(path([(x, y - 1) for x, y in top] + [(x, y + 9 + 7 * math.sin(x / 160.0 + 1) ** 2) for x, y in top[::-1]]),
+        N["sedge"]["mid"])
+    s.p(path([(x, y - 1) for x, y in top] + [(x, y - 1 + 4.5 * max(0.0, math.sin(x / 75.0 + 0.6)) ** 0.6)
+                                             for x, y in top[::-1]]), N["sedge"]["lit"])
+    s.p(path([(x, max(y + 30, 1004 + 6 * math.sin(x / 190.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]),
+        N["heather"]["shade"])
+    # two long calm lenses in the heather (its next tone), one each side, so the bank is a surface and not a band
+    for (xa, xb, yy, th) in [(40, 300, 950, 7), (1220, 1520, 972, 5)]:
+        s.p(smooth_path([(xa, yy), ((xa + xb) / 2, yy - th), (xb, yy + 2), ((xa + xb) / 2, yy + th * 0.4)]),
+            N["heather"]["lit"])
     s.add("</g>")
-    # a few shore stones at the two ends of the lip (graded, of different habits)
-    g = random.Random(5)
-    for k, x in enumerate([300, 342, 1180, 1262]):
-        w = g.uniform(14, 26)
-        kr.rock(s, x + g.uniform(-10, 10), bank_y(x) + 4, w, w * g.uniform(0.4, 0.6), KI["rock"], 500 + k, lt, sink=0.3)
-    # ---- left: the framing stand, four big subalpine firs and a hemlock in dark layered boughs
-    IF = KI["fir_frame"]
-    tops = []
-    for (x, hh, kind, sd) in [(-6, 520, "f", 11), (70, 400, "f", 12), (128, 470, "f", 13), (196, 340, "f", 14),
-                              (246, 230, "f", 15)]:
-        y = bank_y(x) + 8
-        if kind == "h":
-            kr.hemlock(s, x, y, hh, IF, 900 + sd, lt)
-        else:
-            tops.append(kr.subalpine_fir(s, x, y, hh, IF, 900 + sd, lt))
-    for (x, w) in [(10, 80), (110, 70), (200, 80)]:
-        kr.huckleberry(s, x, bank_y(x) + 16, w, w * 0.45, KI["huck"], int(x) + 3, lt)
-    # a Clark's nutcracker on the leader of the second tall fir (notes.md: nutcrackers at the lake)
-    kr.nutcracker(s, tops[1][0], tops[1][1] + 6, 22, KI["bird"], 5, facing=1)
-    # flowers at the left edge, under the stand (the swaying clumps are drawn last)
-    kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4, floor=bank_y)
-    # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
-    walk = [(538, 921), (462, 900), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
-            (118, 985), (98, 1040)]
-    kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9,
-                  kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
-    RA.deck(s, walk, 12, 72, KI["walk"])
-    rk = KI["rock"]
-    kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
-    kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "paintbrush", 236, 900, 50, 10, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=4, floor=bank_y)
-    # two hikers on the boardwalk and a black-tailed deer beyond the knoll
-    kr.deer(s, 650, bank_y(650) + 5, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
-    coats = KI["coats"]
-    kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
-    kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
-    if c["lamp"]:
-        for (hx_, hy_, hh_) in [(395, 879, 66), (318, 866, 60)]:
-            lx_, ly_ = hx_ + hh_ * 0.11, hy_ - hh_ * 0.92
-            kr.galib.glow(s, lx_, ly_, 9, c["lamp"], 0.3)
-            s.p(blob(lx_, ly_, 1.9, 1.5, random.Random(hx_), n=6, jitter=0.05), c["lamp"])
-            s.p(smooth_path([(hx_ + hh_ * 0.15, hy_ + 2), (hx_ + hh_ * 0.45, hy_ - 2), (hx_ + hh_ * 0.75, hy_ + 1),
-                             (hx_ + hh_ * 0.45, hy_ + 4)]), c["lamp"], 'fill-opacity="0.22"')
-    # ---- right: the marmot on its boulder, flowers gathered at the edge, a big seated boulder in the corner
-    kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
-    kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "lupine", 1480, 896, 110, 30, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=4, floor=bank_y)
-    kr.rock(s, 1530, 990, 170, 92, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1296, 852, 36, KI["marmot"], 9, facing=-1, light=lt)
-    kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
-    kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
-    kr.plants_drift(s, "paintbrush", 1380, 1000, 60, 14, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
-    for k, x in enumerate([560, 760, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
-        kr.galib.tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
-                         700 + k, light=-1, culture="alpine")
-    # ---- the swaying clumps at the edges (frames in the app: a gust travels left to right across the meadow)
-    for (nm, kind, x_, y_, h_) in SWAY:
-        u_ = ANIM.get(nm, 0.0)
-        lean = -(2.0 + 1.8 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.6 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
-        mopen(s, nm, "plants")
-        s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
-        if kind == "lupine":
-            gg = random.Random(x_)
-            for j in range(5):
-                px_ = x_ + (j - 2) * h_ * 0.42 + gg.uniform(-4, 4)
-                kr.lupine(s, px_, y_ + abs(j - 2) * 3, h_ * gg.uniform(0.8, 1.15), KI["lupine"], int(x_) * 10 + j, lt)
-        else:
-            gg = random.Random(x_)
-            for j in range(3):
-                RA.beargrass(s, x_ + (j - 1) * h_ * 0.34 + gg.uniform(-3, 3), y_ + (j % 2) * 4, h_ * gg.uniform(0.8, 1.1),
-                             KI["bear"], int(x_) * 10 + j, lt)
-        s.add("</g>")
-        mclose(s)
+    # the spit (after the main bank, closing along the bank's own sedge band so its root has no seam): its dark
+    # reflection and peat lip along its near edge, the sedge body, the lit crest
+    root = [(x, bank_y(x) + 7) for x in (370, 330, 290, 250)]
+    edge = [(566 - 8 * i, 0.0) for i in range(17)]          # x from the tip back to the bay's head (x 438)
+    eyf = crest_fn([(x, y) for x, y in SPIT_BOT[::-1]])
+
+    def strip(d0, d1, ink, x_end):
+        pts = [(x, eyf(x)) for x, _ in edge if x >= x_end]
+        tp = [min(1.0, (x - x_end) / 50.0) for x, _ in pts]
+        s.p(smooth_path([(x, y + d0 * t) for (x, y), t in zip(pts, tp)]
+                        + [(x, y + d1 * t) for (x, y), t in list(zip(pts, tp))[::-1]], close=True), ink)
+    strip(1.0, 10.0, N["peat"]["wet"], 452)
+    strip(-1.0, 4.0, N["peat"]["lip"], 440)
+    s.p(smooth_path(SPIT_TOP + [(x, y - 0.5) for x, y in SPIT_BOT[1:-1]] + [(416, 966)] + root, close=True),
+        N["sedge"]["mid"])
+    s.p(smooth_path(SPIT_TOP[:-1] + [(528, 942), (450, 936), (360, 930), (270, bank_y(270) + 3)], close=True),
+        N["sedge"]["lit"])
+    # the gravel patch at the waterline right of the spit (ref-1): pale mud and gravel, three flat stones half in it
+    gx0, gx1 = 600, 720
+    gtop = [(x, bank_y(x) - 2.5 * math.sin(math.pi * (x - gx0) / (gx1 - gx0)) ** 0.7) for x in range(gx0, gx1 + 1, 8)]
+    s.p(smooth_path(gtop + [(gx1 - 30, bank_y(gx1) + 6), (gx0 + 40, bank_y(gx0) + 8)], close=True), N["gravel"])
+    for k, (x_, w_, dy_) in enumerate([(628, 24, 5), (668, 14, 8), (700, 18, 3)]):
+        RB.slab(s, x_, bank_y(x_) + dy_, w_, N["stone"], 60 + k, lt, wet=N["peat"]["wet"])
+    # ---- the framing clump at the left edge: tall narrow firs (a darker back row) and a young one, cut by the frame
+    IF = N["fir"]
+    IB = dict(IF, mid=mix(IF["mid"], IF["shade"], 0.45), lit=IF["mid"])
+    for (x, hh, sd, ln) in [(18, 560, 5, 0.003), (86, 440, 6, -0.004)]:
+        RB.frame_fir(s, x, bank_y(x) + 4, hh, IB, sd, lt, lean=ln)
+    for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (168, 200, 4, -0.004)]:
+        RB.frame_fir(s, x, bank_y(x) + 10, hh, IF, sd, lt, lean=ln)
+    # huckleberry at the clump's foot (red-green in early autumn, ref-3), and one low patch cut by the right edge
+    for (x, w, h, sd, red) in [(14, 160, 46, 1, 0.35), (138, 120, 34, 2, 0.5), (226, 70, 22, 3, 0.4),
+                               (1584, 110, 30, 4, 0.45)]:
+        RB.huck_patch(s, x, bank_y(x) + 14, w, h, N["huck"], sd, lt, red=red)
+    # low sedge tufts along the lip (countable: five), the middle of the bank kept calm
+    for k, (x, h) in enumerate([(272, 22), (520, 16), (1262, 20), (1456, 24), (1512, 16)]):
+        yb = (942 if x == 520 else bank_y(x) + 6)
+        RB.sedge(s, x, yb, h, N["sedge"], 200 + k, lt, n=6)
+    # ---- the swaying sedge clump on the right (frames in the app: a slow breeze across the bank)
+    x_, y_, h_ = SEDGE
+    u_ = ANIM.get("near-sedge", 0.0)
+    lean = -(2.0 + 1.6 * math.sin(TAU * u_) + 0.5 * math.sin(TAU * 2 * u_ + 1.0))
+    mopen(s, "near-sedge", "plants")
+    s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
+    RB.sedge(s, x_, y_, h_, N["sedge"], 9, lt, n=11, spread=1.1)
+    s.add("</g>")
+    mclose(s)
 
 
 TAU = 2 * math.pi
