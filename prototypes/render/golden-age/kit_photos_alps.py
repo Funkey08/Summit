@@ -53,13 +53,14 @@ def spruce(svg, x, y, h, I, seed, light=-1):
     svg.p(path([(x - tk * 0.5, y - h * 0.9), (x, y - h * 1.04), (x + tk * 0.5, y - h * 0.9)]), I["shade"])
 
 
-def boulder(svg, x, y, w, h, I, seed, light=-1, sink=0.18, lichen=True, tufts=None):
+def boulder(svg, x, y, w, h, I, seed, light=-1, sink=0.18, lichen=True, tufts=None, crack=None):
     """kit_photos.boulder with varied marks (c2 review: 'every boulder carries the same black slash and lichen blob'):
     each block picks its own structure from the photos - a forked crack, a bedding ledge across the lit face (a lit
     step over a thin shade line), a chipped corner, or no mark - and lichen as 1-4 crusts of different sizes and two
-    tones, or none."""
+    tones, or none. `crack` (optional) inks the crack and ledge lines (default the deep ink)."""
     import galib
     from poster import blob
+    ck = crack or I["deep"]
     g = _rng(seed + 909)
     base = y + h * sink
     n = g.choice((6, 7, 8))
@@ -91,12 +92,12 @@ def boulder(svg, x, y, w, h, I, seed, light=-1, sink=0.18, lichen=True, tufts=No
         j1 = g.uniform(-0.08, 0.08) * w
         mx, my = cx + j1, cy0 + h * g.uniform(0.2, 0.3)
         svg.p(path([(cx - cw, cy0), (cx + cw, cy0), (mx + cw * 0.6, my), (mx + g.uniform(0.06, 0.12) * w, my + h * 0.2),
-                    (mx, my + cw), (mx - g.uniform(0.04, 0.1) * w, my + h * 0.25), (mx - cw * 0.6, my)]), I["deep"])
+                    (mx, my + cw), (mx - g.uniform(0.04, 0.1) * w, my + h * 0.25), (mx - cw * 0.6, my)]), ck)
     elif kind == "ledge":
         ly = hi + h * g.uniform(0.35, 0.55)
         x0, x1 = x - w * g.uniform(0.3, 0.42), x + w * g.uniform(0.2, 0.4)
         tilt = g.uniform(-0.08, 0.08) * w
-        svg.p(path([(x0, ly), (x1, ly + tilt), (x1 - w * 0.04, ly + tilt + cw * 1.6), (x0 + w * 0.03, ly + cw * 1.8)]), I["deep"])
+        svg.p(path([(x0, ly), (x1, ly + tilt), (x1 - w * 0.04, ly + tilt + cw * 1.6), (x0 + w * 0.03, ly + cw * 1.8)]), ck)
         svg.p(path([(x0 + w * 0.04, ly - h * 0.08), (x1 - w * 0.06, ly + tilt - h * 0.07), (x1 - w * 0.05, ly + tilt),
                     (x0 + w * 0.03, ly)]), I["lit"])
     elif kind == "chip":

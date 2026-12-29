@@ -108,6 +108,16 @@ cloud is one smooth outline with no visible circles (used by Kilimanjaro's belt,
   split-rail fence, all sized by distance. Noon, moonlit night (lit visitor-centre windows), dusk wallpaper.
 Set `GA_OUT=<dir>` (with a `wallpaper/` subdir) to render drafts somewhere other than the night folder.
 
+**Matterhorn clean-up (art/golden-age-matterhorn-clean, from g-details-b, the user's standard):** the Hornli hut is
+gone; the Swiss flag waves on a slender white pole (`matterhorn_anim.swiss_flag`, 12 frames); the chimney smoke is a
+billowing ribbon (24 frames); the cotton grass sways (24 frames each); the red Gornergrat train (two cars) climbs a
+rack line cut into the right-hand slope, out from behind a shore knoll with larches, and leaves the frame; lake
+ripples drift; north-face snow ledges start inside the face; moraine snow lies as tongues; no black cracks on small
+stones. `matterhorn.ANIM` holds each frame mark's phase (u = 0 is the still), `matterhorn.FRAMES` their frame counts.
+`export_matterhorn_look.py` writes the app look: frames sprites, the train and its tinted reflection on `path`
+motions (36 s loop), and two occluder layers (`train-front`, `mirror-front`) found by drawing the train's swept band
+in magenta (`matterhorn.PROBE_TRAIN`) and keeping the band pixels the probe leaves unchanged.
+
 Run (deterministic, ~1-3 s per image, well under 1 GB):
 
     nice uv run --with numpy --with pillow --with skia-python python fuji.py

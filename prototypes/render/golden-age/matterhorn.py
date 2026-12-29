@@ -14,13 +14,45 @@ from poster import (Svg, load_peak, ridge_pts, path, smooth_path, mirror, stars,
 import kit_photos as kp  # noqa: E402  (g-details-b: details redrawn from photographs)
 import kit_photos_alps as ka  # noqa: E402  (g-details-b c3: new alpine kit functions)
 from matterhorn_kit_inks import KIT  # noqa: E402
+import matterhorn_anim as MA  # noqa: E402  (clean-up: waving flag, smoke ribbon, train, ripples)
 
 PEAK = load_peak("matterhorn")
 DY = 40.0
 
+# ---- clean-up (art/golden-age-matterhorn-clean): animation phases and the app export's hooks
+# ANIM[mark name] = phase u in [0, 1) for the frame-animated marks (u = 0 is the still); export_matterhorn_look.py
+# renders FRAMES[name] = (frames, fps) of each. PROBE_TRAIN draws the train's whole swept band in magenta instead of
+# the train, so the exporter can find what stands in front of the track (and of its reflection).
+ANIM = {}
+PROBE_TRAIN = False
+FRAMES = {"swiss-flag": (12, 10), "chalet-smoke": (24, 10)}
+FRAME = (1.25, 700)
+# the Gornergrat line on the right-hand slope: a straight rack gradient climbing to the right; the train hides
+# behind the shore knoll at its lower end and leaves the frame at the right
+RAIL_X0, RAIL_Y0, RAIL_G = 1060.0, 762.0, 0.12
+
+
+def rail_y(x):
+    return RAIL_Y0 - RAIL_G * (x - RAIL_X0)
+
+
+TRAIN_X = 1140.0            # the still: the rear end of the train (design x)
+TRAIN_SPAN = (962.0, 1700.0)   # the rear end's travel: hidden behind the knoll -> well past the right edge
+# lenses of light on the open lake (x, y, length): below the reflections, longer toward the viewer
+RIPPLES = [(318, 806, 44), (552, 797, 28), (742, 826, 58), (918, 803, 36), (1062, 840, 52), (1196, 816, 32),
+           (452, 846, 62), (842, 856, 40), (1150, 866, 66), (640, 868, 54)]
+MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 13, 10)[k], "ay": 0,
+                               "period": (7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2)[k],
+                               "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
+
 
 def ymap(y):
     return y + DY
+
+
+def _mixc(a, b, t):
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
 
 
 PAL = {
@@ -237,19 +269,55 @@ def build(mode, W, H):
     s.add("</g>")
     nc = s.clip(north)
     s.add(f'<g clip-path="url(#{nc})">')
+    # clean-up (user: small layering faults): the north-face snow bands were wedges whose thick end was cut by
+    # the Hornli ridge, so they stuck out of the ridge like pennants. Now each band lies wholly inside the shade
+    # face, starts a little in from the ridge, is thickest in its middle and tapers at both ends, dipping
+    # down-right with the face, seated on a darker rock step; the old loop still runs for its rng draws
     y = sy + 30
     while y < sy + 420:
         x = sx
         while x < sx + 560:
             w = rng.uniform(40, 150)
             t = rng.uniform(4, 14)
-            if rng.random() < 0.65:
-                # g-details-b: seated on a darker rock step like the east-face ledges
-                s.p(path([(x + 8, y + t * 0.6), (x + w, y + w * 0.14), (x + w * 0.97, y + w * 0.14 + t * 0.8),
-                          (x + w * 0.6, y + w * 0.12 + t * 1.6), (x + 10, y + t * 1.5)]), c.get("north_step", c["north"]))
-                s.p(path([(x, y), (x + w * 0.4, y + w * 0.02), (x + w, y + w * 0.14), (x + w * 0.6, y + w * 0.12 + t), (x + 6, y + t)]), c["north_snow"])
+            rng.random()
             x += w + rng.uniform(6, 30)
         y += rng.uniform(30, 48)
+
+    def ridge_x(yq):
+        for (xa, ya), (xb, yb) in zip(hornli, hornli[1:]):
+            if ya <= yq <= yb:
+                return xa + (xb - xa) * (yq - ya) / max(1e-6, yb - ya)
+        return hornli[-1][0]
+    nb = random.Random(9073)
+
+    def face_right(yq):
+        """x where the mountain's right skyline crosses height yq (the north face's outer edge)."""
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa >= sx and (ya - yq) * (yb - yq) <= 0 and ya != yb:
+                return xa + (xb - xa) * (yq - ya) / (yb - ya)
+        return 1600.0
+    yq = sy + 50
+    while yq < sy + 410:
+        xq = ridge_x(yq) + nb.uniform(8, 26)
+        for _k in range(nb.choice((1, 1, 1, 2))):
+            # the north face's own ledge language (a blunt thick end tapering to a torn point, seated on a darker
+            # step), but started inside the face so the ridge never cuts its thick end into a pennant
+            w = nb.uniform(40, 120) * (0.7 + 0.5 * (yq - sy) / 410)
+            t = nb.uniform(4, 11)
+            x, y = xq, yq
+            room = face_right(y) - x
+            if room < 16:                  # (no stubs cut off at the sky edge where the face is narrow)
+                xq += w
+                continue
+            w = min(w, room * 1.25)        # only the thin torn end may run past the skyline
+            s.p(path([(x + 8, y + t * 0.6), (x + w, y + w * 0.14), (x + w * 0.97, y + w * 0.14 + t * 0.8),
+                      (x + w * 0.6, y + w * 0.12 + t * 1.6), (x + 10, y + t * 1.5)]), c.get("north_step", c["north"]))
+            kink = nb.uniform(0.3, 0.6)
+            s.p(path([(x + 1.5, y + t * 0.1), (x + 4, y - 0.6), (x + w * kink, y + w * kink * 0.08), (x + w, y + w * 0.14),
+                      (x + w * 0.62, y + w * 0.12 + t * nb.uniform(0.8, 1.1)), (x + w * 0.3, y + t * nb.uniform(0.9, 1.15)),
+                      (x + 5, y + t), (x, y + t * 0.6)]), c["north_snow"])
+            xq += w + nb.uniform(26, 80)
+        yq += nb.uniform(40, 60)
     s.add("</g>")
     s.p(path([(0, 688), (500, 694), (900, 700), (1600, 706), (1600, WATER + 6), (0, WATER + 6)]), c["foot"])
     # g-details-b c2 (ref-1: under the pyramid the glaciers end on dark grey-violet moraine and lower rock): the
@@ -287,28 +355,48 @@ def build(mode, W, H):
         # (c2: the dark ledge dashes read as stray strokes; dropped, draws kept so the snow stays put)
         mr.uniform(0.3, 0.5), mr.uniform(0.55, 0.7)
         # moraine blocks strewn down the lit face (ref-1: the moraine is blocky debris), graded larger toward the lake
+        # clean-up: 7 small blocks per spur with dark cracks and contact shadows read as rows of tents; now three
+        # larger two-tone stones per spur, low on the lit face (the rng draws stay, so the snow keeps its place)
         br_ = random.Random(5150 + i)
         BI = dict(lit=MO["lit"], mid=MO["mid"], shade=MO["shade"], deep=MO["deep"])
         for j in range(7):
             u = br_.uniform(0.25, 0.95)
             bx_ = xt + (L * 0.6 * u - hh_ * 0.35 * (1 - u) * br_.random()) if lit_e else xt + L * (0.4 + 0.7 * u)
             by_ = yt + hh_ * u * br_.uniform(0.75, 1.0)
-            if by_ > yb_ - 6:
+            if by_ > yb_ - 6 or j % 3 or u < 0.45:
                 continue
-            bw_ = 5 + 7 * u
-            kp.boulder(s, bx_, by_, bw_, bw_ * 0.5, BI, 5200 + i * 10 + j, light=LT, lichen=False)
+            bw_ = 9 + 8 * u
+            MA.stone(s, bx_, by_, bw_, dict(lit=_mixc(MO["lit"], MO["snow2"], 0.3), shade=MO["mid"]), 5200 + i * 10 + j,
+                     light=LT, flat=0.55)
         # short blunt snow patches on the upper bench (depth <= half the width; shade lip on the lower edge)
         if i % 3 != 2:
             pw = wd * mr.uniform(0.28, 0.42)
-            # snow lying on the ridge head and down the upper crest on the lit face (ref-1), blunt lower end
             q = mr.uniform(0.26, 0.36)
-            sn = [(xt - 4, yt - 1), (xt + L * 0.18, yt + hh_ * 0.12), (xt + L * q, yt + hh_ * (q - 0.03)),
-                  (xt + L * (q - 0.05), yt + hh_ * q + 4), (xt + L * 0.1, yt + hh_ * 0.2 + 2), (xt - 9, yt + 9)]
-            if not lit_e:
-                sn = [(xt + 4, yt - 1), (xt + L * 0.18, yt + hh_ * 0.12), (xt + L * q, yt + hh_ * (q - 0.03)),
-                      (xt + L * (q + 0.03), yt + hh_ * q + 4), (xt + L * 0.24, yt + hh_ * 0.2 + 2), (xt + 9, yt + 9)]
-            s.p(path([(x_, y_ + 3) for x_, y_ in sn]), MO["snow2"])
-            s.p(path(sn), MO["snow"])
+            # clean-up (the patches read as white planks pasted on the spurs): snow as a tongue lying along the
+            # crest from the ridge head, widest at the head and tapering to a point down the crest, its lower edge
+            # lobed, on the lit side of the crest only; the shade lip is a thin cool line under it
+            def crest_at(f):
+                tot = f * (len(crest) - 1)
+                k = min(len(crest) - 2, int(tot))
+                fr = tot - k
+                return (crest[k][0] + (crest[k + 1][0] - crest[k][0]) * fr, crest[k][1] + (crest[k + 1][1] - crest[k][1]) * fr)
+            dx_, dy_ = crest[-1][0] - crest[0][0], crest[-1][1] - crest[0][1]
+            dm_ = math.hypot(dx_, dy_) or 1
+            nx_, ny_ = (-dy_ / dm_, dx_ / dm_) if lit_e else (dy_ / dm_, -dx_ / dm_)   # toward the lit side
+            if lit_e:
+                nx_, ny_ = -abs(nx_), abs(ny_)
+            T_ = 5.5 + 3.0 * (L / 270)
+            qq = q * 0.8
+            topl, botl = [], []
+            for k in range(9):
+                f = qq * k / 8
+                cx_, cy_ = crest_at(f)
+                th_ = T_ * (1 - (k / 8) ** 1.4) * (0.85 + 0.25 * math.sin(k * 1.9 + i))
+                topl.append((cx_, cy_ - 0.8))
+                botl.append((cx_ + nx_ * th_, cy_ + ny_ * th_))
+            head = [(crest[0][0] - 3, crest[0][1] + 1.5)]
+            s.p(smooth_path([(x_ + 0.6, y_ + 2.2) for x_, y_ in head + topl + botl[::-1]]), MO["snow2"])
+            s.p(smooth_path(head + topl + botl[::-1]), MO["snow"])
     # a second, nearer row of short low spurs (smaller, darker, uneven spacing) breaks the even rhythm of the ridges
     MO2 = dict(noon=("#8a8aa6", "#3c4468"), night=("#262a5e", "#141740"), dawn=("#7c6080", "#3e3870"))[mode]
     for (xt, yt, L) in [(250, 728, 90), (470, 736, 120), (760, 724, 70), (980, 738, 140), (1180, 730, 85), (1480, 734, 110)]:
@@ -322,8 +410,9 @@ def build(mode, W, H):
         for j in range(4):
             u = br2.uniform(0.3, 0.9)
             bw_ = 4 + 5 * u
-            kp.boulder(s, xt + L * 0.45 * u - hh_ * 0.2 * (1 - u), yt + hh_ * u * 0.85, bw_, bw_ * 0.5,
-                       dict(lit=MO2[0], mid=MO["mid"], shade=MO2[1], deep=MO["deep"]), int(xt) + j, light=LT, lichen=False)
+            if j == 1:   # clean-up: one stone per low spur (four read as a row of specks)
+                MA.stone(s, xt + L * 0.45 * u - hh_ * 0.2 * (1 - u), yt + hh_ * u * 0.85, bw_ + 5,
+                         dict(lit=_mixc(MO2[0], MO["snow2"], 0.2), shade=MO["mid"]), int(xt) + j, light=LT, flat=0.55)
     s.add("</g>")  # layer 2
     if banner:
         s.add(banner)
@@ -343,22 +432,9 @@ def build(mode, W, H):
     s.p(path(tt + [(1620, WATER + 6), (520, WATER + 6)]), c["turf2"])
     tl = [(x, y + 3 + tg4.uniform(0, 2)) for x, y in tt]
     s.p(path([(x, y) for x, y in tl] + [(1620, WATER + 6), (520, WATER + 6)]), c["turf"])
-    # Hornli hut and Hotel Belvedere at the foot of the ridge (a tiny lit speck at night)
-    # g-details-b c4 (audit: a lit window floating on the ridge at night with no hut by day): the hut is drawn in
-    # every mode, a small stone house in three-quarter view seated on its ledge (lit wall, shaded gable, dark roof
-    # with eaves), and the night window sits in its wall
+    # Hornli hut: clean-up (user: "a random house sitting in the middle of the mountain itself - remove that"):
+    # the hut and its night window are gone; at this size it read as a house stuck on the face
     hx, hy = 880, ymap(517)
-    HU = dict(noon=("#f2ece0", "#bdb6aa", "#55545e", "#3a3a44"), night=("#3c4274", "#262a58", "#14163a", "#0e1030"),
-              dawn=("#ffe8d0", "#c8a49a", "#5a4660", "#3e3048"))[mode]
-    s.p(path([(hx - 9, hy + 1.5), (hx + 8, hy + 1.5), (hx + 9.5, hy + 3), (hx - 10, hy + 3)]), HU[3])    # seat shadow
-    s.p(path([(hx - 8, hy + 1.5), (hx + 2, hy + 1.5), (hx + 2, hy - 6), (hx - 8, hy - 6)]), HU[0])   # long wall
-    s.p(path([(hx + 2, hy + 1.5), (hx + 7, hy + 1), (hx + 7, hy - 6), (hx + 4.5, hy - 9.5), (hx + 2, hy - 6)]), HU[1])  # gable
-    s.p(path([(hx - 9.5, hy - 5.4), (hx + 2.6, hy - 5.4), (hx + 4.5, hy - 10), (hx - 7.6, hy - 10)]), HU[2])  # roof plane
-    s.p(path([(hx - 9.5, hy - 5.4), (hx + 2.6, hy - 5.4), (hx + 2.6, hy - 4.4), (hx - 9.5, hy - 4.4)]), HU[3])  # eave shadow
-    if c["hutwin"]:
-        with galib.mark(s, "hornli-hut-light", "lights"):
-            # c2: one warm window dash, no glow (a stepped glow around two square windows read as a face)
-            s.rect(hx - 6, hy - 3, 6, 2.4, c["hutwin"])
 
     # ---- near ground (layer 3): the Riffelhorn crag (left) and the turf slope (right)
     near = PEAK["layers"][3]["ridge"]
@@ -396,7 +472,7 @@ def build(mode, W, H):
         t1, t2 = gb.uniform(24, 32), gb.uniform(16, 22)
         s.p(path([(x0 + 8, y0), (x0 + L, y0 + L * dip), (x0 + L - 30, y0 + L * dip + t2), (x0 + 24, y0 + t2 + 4)]), K["mid"])
         s.p(path([(x0 + 22, y0 - t1), (x0 + L * 0.8, y0 + L * dip - t1 * 0.5), (x0 + L, y0 + L * dip), (x0, y0)]), K["bed"])
-    for (lx, ly, lw, lh) in [(80, 300, 40, 26), (210, 440, 30, 22)]:
+    for (lx, ly, lw, lh) in []:   # clean-up: the two big pale lichen ovals read as puddles in the rock; dropped
         s.p(blob(lx, ly, lw / 2, lh / 2, gb, n=7, jitter=0.3), K["lichen"])
     # c2 polish (ref-4/ref-5: the Riffelhorn's serpentinite is broken into many short beds and steps, not a few big
     # planes): a field of short bedding steps dipping right, each a lit top over a dark undercut, graded in length,
@@ -488,7 +564,9 @@ def build(mode, W, H):
         return crest_pts[-1][1]
     gk = random.Random(4646)
     xk = 30.0
-    while xk < 700:
+    # clean-up: the crest blocks stop where the crag comes down to the shore (past x 540 they stood on the
+    # waterline as dark boulders with black slits)
+    while xk < 540:
         w_ = gk.uniform(30, 80)
         h_ = gk.uniform(14, 40) * (1.0 - 0.4 * xk / 760)
         if gk.random() < 0.72:
@@ -514,18 +592,35 @@ def build(mode, W, H):
     s.add("</g>")
     slope = [(1100, WATER + 3)] + [(x, y) for x, y in npts if x >= 1120] + [(1600, WATER + 3)]
     slope = [(1020, WATER + 3), (1090, WATER - 4), (1140, WATER - 11), (1185, WATER - 18)] + [(x, min(y, WATER - 14)) for x, y in npts if x >= 1200] + [(1600, WATER + 3)]
+    # clean-up (user: "an animated red train on the right-hand side ... right now it's unfinished, and not red"):
+    # the right-hand slope rises into a grassy shoulder that carries the Gornergrat line: a straight rack gradient
+    # climbing to the right, its ballast and rail cut into the slope, the slope below the line a step darker. The
+    # train runs on it (a moving sprite in the app) and hides behind a shore knoll at its lower end.
+    def sl_top(x):
+        u_ = max(0.0, x - 1030)
+        return WATER - 3 - 0.2 * u_ - 0.00012 * u_ * u_ + 1.6 * math.sin(x / 37.0) * min(1.0, u_ / 60)
+    slope = [(1012, WATER + 3), (1022, WATER - 1)] + [(x, sl_top(x)) for x in range(1030, 1601, 10)] + [(1600, WATER + 3)]
     sd = path(slope)
     s.p(sd, c["slope"])
     sc = s.clip(sd)
-    s.add(f'<g clip-path="url(#{sc})"><path d="{path([(1000, 772), (1180, 740), (1400, 700), (1600, 660), (1600, 800), (1000, 800)])}" fill="{c["slope2"]}"/>')
-    kp.turf_texture(s, 1020, 1300, WATER - 40, WATER + 2, KI["turf_tex2"], 61, slope=-0.18, n=9, ln=(26, 50), th=(3.0, 4.0))
+    s.add(f'<g clip-path="url(#{sc})">')
+    # the upper slope's lit grass rim and a few long crayon lenses along it
+    s.p(path([(x, sl_top(x) - 1) for x in range(1020, 1601, 10)] + [(x, sl_top(x) + 4 + 2.5 * math.sin(x / 23.0)) for x in range(1600, 1019, -10)]),
+        _mixc(c["slope"], c["turf"], 0.55))
+    kp.turf_texture(s, 1080, 1300, 700, WATER - 8, KI["turf_tex2"], 61, slope=-0.16, n=7, ln=(30, 56), th=(3.0, 4.0))
+    # below the line the slope falls toward the lake a step darker
+    s.p(path([(x, rail_y(x) + 3.0) for x in range(900, 1601, 20)] + [(1600, WATER + 8), (900, WATER + 8)]), c["slope2"])
+    kp.turf_texture(s, 1100, 1300, 745, WATER, _mixc(c["slope2"], c["slope"], 0.45), 64, slope=-0.12, n=6, ln=(26, 46), th=(2.6, 3.6))
+    # ballast and the rail (the wheels run on the rail's top edge, rail_y)
+    BAL = dict(noon=("#8e8476", "#6a6058", "#34313a"), night=("#2a2c5a", "#1a1c44", "#0b0c22"),
+               dawn=("#8e7280", "#5e4c60", "#2e2638"))[mode]
+    s.p(path([(x, rail_y(x) + 0.4) for x in range(900, 1601, 20)] + [(x, rail_y(x) + 3.6) for x in range(1600, 899, -20)]), BAL[0])
+    s.p(path([(x, rail_y(x) + 2.6) for x in range(900, 1601, 20)] + [(x, rail_y(x) + 3.6) for x in range(1600, 899, -20)]), BAL[1])
+    s.p(path([(x, rail_y(x) - 0.6) for x in range(900, 1601, 20)] + [(x, rail_y(x) + 0.6) for x in range(1600, 899, -20)]), BAL[2])
     s.add('</g>')
-    def slope_top(x, pts=slope):
-        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-            if ax <= x <= bx:
-                return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax) + 3
-        return WATER
-    kp.scree(s, 1050, 1290, WATER - 22, WATER + 1, KI["scree"], 62, light=LT, n=8, s0=6, s1=10, top=slope_top)
+    # a few stones below the line (graded, two-tone, no black cracks)
+    for k_, (sx_, sw_) in enumerate([(1128, 7), (1166, 9), (1203, 6), (1262, 10)]):
+        MA.stone(s, sx_, rail_y(sx_) + 9 + 4 * (k_ % 2), sw_, KI["scree"], 6200 + k_, light=LT, ground=c["slope2"])
     # scree at the Riffelhorn's foot (ref-5: pale talus where the crag meets the shore), graded by size
     cpts = [(x, WATER * (1 - ck) + ck * y) for x, y in npts if x <= 760]
 
@@ -534,21 +629,49 @@ def build(mode, W, H):
             if ax <= x <= bx:
                 return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax)
         return WATER
-    kp.scree(s, 590, 760, WATER - 30, WATER + 1, KI["scree"], 63, light=LT, n=14, s0=6, s1=12, top=crag_top)
-    # the red Gornergrat train on the slope (lit windows at night)
-    def ry(x):
-        i = min(400, max(0, int(round(x / 4))))
-        return ymap(near[i])
+    # clean-up: the talus as fewer, flatter stones in toned-down inks (the pale little pyramids on the dark crag
+    # foot read as a row of tents)
+    tg_ = random.Random(6363)
+    TAL = dict(lit=_mixc(KI["scree"]["lit"], KI["crag"]["mid"], 0.35), shade=_mixc(KI["scree"]["shade"], KI["crag"]["mid"], 0.3))
+    for k_ in range(8):
+        tx_ = 596 + k_ * 20 + tg_.uniform(-6, 6)
+        ty_ = max(crag_top(tx_) + 8, WATER - 14 + tg_.uniform(-4, 10))
+        if ty_ > WATER - 1:
+            continue
+        MA.stone(s, tx_, ty_, 8 + 7 * (ty_ - (WATER - 30)) / 30, TAL, 6300 + k_, light=LT, flat=0.7)
+    # the red Gornergrat train (lit windows at night): two cars climbing to the right; in the app it travels the
+    # line (export_matterhorn_look.py), here it stands at its still position
     mopen(s, "gornergrat-train", "trains")
-    for k in range(2):
-        tx = 1110 + k * 56
-        ty = ry(tx) + 26
-        ang = math.degrees(math.atan2(ry(tx + 54) - ry(tx), 54))
-        s.add(f'<g transform="translate({tx:.1f},{ty:.1f}) rotate({ang:.1f}) scale(1.55)">'
-              f'<rect x="0" y="-7" width="34" height="7" fill="{c["train"]}"/>'
-              + "".join(f'<rect x="{3 + j * 7}" y="-5.5" width="4" height="2.6" fill="{c["twin"]}"/>' for j in range(4))
-              + "</g>")
+    if PROBE_TRAIN:
+        xs_ = list(range(int(TRAIN_SPAN[0]) - 60, int(TRAIN_SPAN[1]) + 120, 10))
+        s.p(path([(x, rail_y(x) - 20) for x in xs_] + [(x, rail_y(x) + 1.8) for x in xs_[::-1]]), "#ff00ff")
+    else:
+        MA.gornergrat_train(s, TRAIN_X, rail_y(TRAIN_X), RAIL_G, mode)
     mclose(s)
+    # the shore knoll in front of the line's lower end (the train climbs out from behind it): a turf hump with a
+    # lit crest, a shaded foot at the water, crayon lenses, a seated boulder and sedge tufts
+    kn = [(928, WATER + 3), (942, WATER - 5), (958, 752.5), (978, 746), (1004, 742.4), (1030, 741.0), (1056, 741.2),
+          (1078, 742.2), (1091, 747.5), (1102, 754.5), (1111, 760.5), (1119, WATER + 3)]
+    knd = smooth_path(kn)
+    s.p(knd, c["turf"])
+    knc = s.clip(knd)
+    s.add(f'<g clip-path="url(#{knc})">')
+    s.p(smooth_path([(930, 760), (960, 750), (1000, 744.5), (1040, 743.6), (1080, 745.2), (1112, 758), (1080, 748.6),
+                     (1040, 747.8), (1000, 749), (960, 755)]), _mixc(c["turf"], KI["larch"]["lit"], 0.16))
+    s.p(smooth_path([(920, WATER + 4), (960, 759), (1010, 757), (1060, 757.5), (1100, 759), (1125, WATER + 4)]), c["turf2"])
+    kp.turf_texture(s, 940, 1100, 744, WATER, KI["turf_tex2"], 66, slope=0.03, n=10, ln=(18, 40), th=(2.6, 3.8))
+    s.add("</g>")
+    # the knoll's right flank turns away from the sun into shade, and a few larches and an arolla pine stand on
+    # its end: the train climbs out from behind the knoll and its trees
+    s.p(smooth_path([(1066, 744), (1082, 742.4), (1096, 748), (1108, 756), (1118, WATER + 3), (1092, WATER + 3),
+                     (1084, 754), (1074, 748)]), c["turf2"])
+    ka.spruce(s, 1068, 745, 40, KI["pine"], 21, light=LT)
+    kp.larch(s, 1086, 747, 52, KI["larch"], 22, light=LT)
+    kp.larch(s, 1101, 754, 36, KI["larch"], 23, light=LT)
+    ka.boulder(s, 1000, 758.5, 26, 11, KI["rock"], 67, light=LT, lichen=False, crack=KI["rock"]["shade"])
+    for k_, tx_ in enumerate((968, 1040)):
+        galib.tussock(s, tx_, 744.5 + (k_ == 0) * 4, 7 + 2 * (k_ % 2), KI["tuft"][0], KI["tuft"][1], 6600 + k_, light=LT,
+                      culture="alpine")
 
     # g-details-b: the hamlet on the left shore, redrawn from the Findeln/Zermatt photographs: a turf shelf
     # with crayon texture, stone pines and larches behind, two larch-log chalets on white masonry bases, a
@@ -575,7 +698,9 @@ def build(mode, W, H):
     # g-details-b: the hamlet is mirrored with the shelf (the reflection is the point of this view)
     # trees behind the houses (stone pines dark, larches lighter), bases on the shelf's back edge
     for (tx_, h_, kind, sd) in [(148, 60, "pine", 1), (182, 84, "larch", 2), (232, 56, "pine", 3), (300, 66, "larch", 4),
-                                (452, 74, "larch", 5), (488, 62, "pine", 6), (548, 52, "pine", 7)]:
+                                (452, 74, "larch", 5), (494, 44, "pine", 6), (548, 52, "pine", 7)]:
+        # clean-up: the pine behind the flag (488, h 62) stands a little right and lower (494, h 44), so the flag
+        # flies against the moraine above its tip instead of being pasted on a dark tree
         ty_ = shore_y - 30 - 18 * math.sin(math.pi * min(1.0, max(0.0, (tx_ - 120) / 460)))
         if kind == "larch":
             kp.larch(s, tx_, ty_ + 4, h_, KI["larch"], sd, light=LT)
@@ -589,20 +714,16 @@ def build(mode, W, H):
     ch_lights = kp.chapel(s, 318, shore_y - 40, 28, CH, 13, light=LT, night=night)
     _, chim = kp.chalet(s, 398, shore_y - 36, 28, HI, 14, light=LT, night=night, lights=lights, storeys=2)
     WR = dict(lit=KI["rock"]["mid"], shade=KI["rock"]["shade"], deep=KI["rock"]["deep"])
-    kp.dry_wall(s, [(168, shore_y - 10), (232, shore_y - 16)], 7, dict(lit=KI["rock"]["shade"], shade=KI["rock"]["deep"], deep=KI["rock"]["deep"]), 21, light=LT)
+    # clean-up: the dry-stone wall in front of the left chalet read as a dark tray floating on the shelf (and a
+    # seated field wall as a string of beads); the chalet now stands on open turf
     kp.path_strip(s, [(350, shore_y - 40), (330, shore_y - 30), (296, shore_y - 18), (250, shore_y - 8), (205, WATER + 2)], 4, 8,
                   KI["path"], KI["path_edge"])
     kp.larch(s, 522, shore_y - 16, 64, KI["larch"], 9, light=LT)   # one tree in front of the houses
-    kp.flower_drift(s, 470, shore_y - 18, 60, 10, KI["flowers"][:3], 31, n=7, size=3.8)
     if night:
         with galib.mark(s, "hamlet-lights", "lights"):
             kp.draw_lights(s, lights, HI["lamp"])
         with galib.mark(s, "chapel-light", "lights"):
             kp.draw_lights(s, ch_lights, HI["lamp"])
-    else:
-        import kit_photos_alps_c4 as ka4   # c4 (audit: the smoke was a column of grey beads): one drifting ribbon
-        ka4.wood_smoke(s, GP["smoke"], chim[0], chim[1], h=26, seed=4, name="chalet-smoke", wind=1,
-                       lit={"noon": "#fbf8f2", "dawn": "#fff1e6"}.get(mode))
     # Valais Blacknose sheep grazing at the shelf's edge and on the far slope (culture notes; bigger than true)
     SH = dict(noon=dict(fleece="#f4ecd8", fleece2="#c2bcbc", face="#1e1a1e"),
               night=dict(fleece="#8a8ec4", fleece2="#4a4e88", face="#0a0a1e"),
@@ -610,14 +731,7 @@ def build(mode, W, H):
     SH["ground_sh"] = HI["ground_sh"]
     for (sx_, sy_, L_, f_, sd) in [(540, shore_y - 20, 22, -1, 1), (566, shore_y - 9, 19, 1, 2), (1232, WATER - 4, 15, -1, 3)]:
         kp.valais_sheep(s, sx_, sy_, L_, SH, sd, facing=f_, light=LT)
-    # Swiss flag on a pole beside the chapel
-    fx_ = 470
-    fgy = shore_y - 40
-    s.rect(fx_ - 1.4, fgy - 62, 2.8, 62, pole_)
-    with galib.mark(s, "swiss-flag", "flags"):
-        s.rect(fx_ + 1.4, fgy - 62, 18, 18, flag_r)
-        s.rect(fx_ + 8.6, fgy - 58.4, 3.6, 10.8, flag_w)
-        s.rect(fx_ + 5.0, fgy - 54.8, 10.8, 3.6, flag_w)
+    # (the Swiss flag, the chimney smoke and the flower drift are drawn after the lake: clean-up, see below)
 
     # ---- the Riffelsee mirrors everything above
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 920))
@@ -660,6 +774,29 @@ def build(mode, W, H):
         galib.streaks(s, GP, [(204, shore_y - 30, 0.55), (332, shore_y - 44, 0.6), (412, shore_y - 44, 0.5)], WATER,
                       name="hamlet-streaks", seed=7)
 
+    # ---- clean-up: drawn after the lake (no reflection: the flag's and the smoke's mirrored copies showed only
+    # as red and grey slivers at the near shore, and a moving flag over a still reflection would read as wrong)
+    # the flower drift on the shelf (its reflection was a scatter of coloured specks on the water)
+    kp.flower_drift(s, 470, shore_y - 18, 60, 10, KI["flowers"][:3], 31, n=7, size=3.8)
+    # chimney smoke (user: high-quality smoke animation): one ribbon whose billows climb it as it sways downwind
+    smk = dict(noon=("#e8e4dc", "#fbf8f2"), night=("#4e5288", "#6a70aa"), dawn=("#e8d0d0", "#fff1e6"))[mode]
+    with galib.mark(s, "chalet-smoke", "smoke"):
+        MA.smoke_ribbon(s, chim[0], chim[1], 23, ANIM.get("chalet-smoke", 0.0), smk[0], smk[1], wind=1, seed=4, light=LT)
+    # the Swiss flag (user: "the red swiss flag"): a square flag on a slender white pole with a gilt ball, flying
+    # against the moraine above the pine; the cloth waves (frames in the app) with crisp lit and shaded folds
+    fpx, fpy = 468.0, shore_y - 39.5
+    s.p(smooth_path([(fpx - 4, fpy + 1.2), (fpx, fpy - 0.6), (fpx + 4.5, fpy + 1.0), (fpx, fpy + 2.0)]), HI["ground_sh"])
+    with galib.mark(s, "swiss-flag", "flags"):
+        MA.swiss_flag(s, fpx, fpy, 72, 16, ANIM.get("swiss-flag", 0.0), mode, wind=1)
+    # water: a few lenses of light lying on the lake that drift (each its own sprite), and sun glints that twinkle
+    rip_ink = dict(noon=("#6fa2b0", 0.5), night=("#40488a", 0.55), dawn=("#9a92c8", 0.5))[mode]
+    for k_, (rx_, ry_, rl_) in enumerate(RIPPLES):
+        with galib.mark(s, f"lake-ripple-{k_}", "water"):
+            MA.ripple(s, rx_, ry_, rl_, 1.1 + 1.4 * (ry_ - WATER) / 100, rip_ink[0], rip_ink[1])
+    if not night:
+        galib.glints(s, {"glint": "#eef6f6"}, 1010, WATER + 24, WATER + 84, 60, 230, 81, name="lake-glints", n=12)
+        galib.birds(s, {"bird": "#1e1c26"}, [(1046, 330), (1076, 318), (1018, 350)], s=6.5, name="choughs")
+
     # ---- near shore (g-details-b, ref-2/ref-3/ref-5): turf rising to the left, crayon texture along the slope,
     # the walkers' path and a cairn, glacier-polished boulders seated with lichen and tufts, cotton-grass tufts
     # with drooping heads and drifts of Geum/gentian; the calm foot (centre) keeps only low-contrast texture
@@ -684,12 +821,14 @@ def build(mode, W, H):
     kp.turf_texture(s, 200, 1090, 866, 1030, calm, 49, slope=0.035, n=60, ln=(40, 110), th=(3.0, 5.0), grow=1.7)
     s.add("</g>")
     # the wet bank at the waterline: a dark rim with small water-worn stones graded by nearness (ref-1/ref-2)
+    # clean-up: two-tone stones with no black crack (on stones this small the crack read as a black tick)
     for k, x0 in enumerate(range(-10, 1300, 22)):
         yb = 846 + 58 * (x0 + 10) / 1620 - 2
         g = random.Random(9000 + k)
         if g.random() < 0.55 and not (170 < x0 < 1100 and yb > 851):
             w = g.uniform(5, 9) * (1.4 if (x0 < 190 or x0 > 1090) else 0.8)
-            kp.boulder(s, x0 + g.uniform(0, 14), yb + g.uniform(2, 7), w, w * 0.45, KI["rock"], 9100 + k, light=LT, lichen=False)
+            MA.stone(s, x0 + g.uniform(0, 14), yb + g.uniform(2, 7) + w * 0.2, w * 1.1, KI["rock"], 9100 + k, light=LT,
+                     ground=c["turf2"])
     # side banks: graded stones (small far, large near) and more sedge tussocks, a second path edge of stones
     gs2 = random.Random(8181)
     for i in range(18):
@@ -699,7 +838,8 @@ def build(mode, W, H):
         if side == 1 and y_ < 890:
             y_ += 20
         sc_ = 0.5 + 1.3 * (y_ - 860) / 160
-        ka.boulder(s, x_, y_, 8 * sc_ * gs2.uniform(0.8, 1.3), 4 * sc_, KI["rock"], 8200 + i, light=LT, lichen=(sc_ > 1.2))
+        ka.boulder(s, x_, y_, 8 * sc_ * gs2.uniform(0.8, 1.3), 4 * sc_, KI["rock"], 8200 + i, light=LT, lichen=(sc_ > 1.2),
+                   crack=KI["rock"]["shade"])
     for i in range(22):
         side = i % 2
         x_ = gs2.uniform(-10, 165) if side == 0 else gs2.uniform(1115, 1300)
@@ -721,12 +861,12 @@ def build(mode, W, H):
             side = 1 if pg.random() < 0.5 else -1
             nx_, ny_ = -(by - ay) / L_, (bx - ax) / L_
             sw = pg.uniform(4, 7) * (0.7 + (py_ - 860) / 120)
-            kp.boulder(s, px_ + side * nx_ * (wloc * 0.5 + sw * 0.3), py_ + side * ny_ * (wloc * 0.5 + 1) + sw * 0.2, sw, sw * 0.5,
-                       KI["rock"], 4600 + int(t_) + int(ax), light=LT, lichen=False)
+            MA.stone(s, px_ + side * nx_ * (wloc * 0.5 + sw * 0.3), py_ + side * ny_ * (wloc * 0.5 + 1) + sw * 0.2, sw * 1.1,
+                     KI["rock"], 4600 + int(t_) + int(ax), light=LT, ground=c["turf2"])
             t_ += pg.uniform(10, 22)
     # g-details-b c4 (audit: the cairn stood on the water at the lip): moved up the left bank onto the turf,
-    # beside the path, outside the calm foot
-    kp.cairn(s, 186, 872, 40, KI["rock"], 3, light=LT)
+    # beside the path, outside the calm foot; clean-up: off the big boulder's shoulder, onto the path's upper edge
+    kp.cairn(s, 238, 866, 38, KI["rock"], 3, light=LT)
     kp.flower_drift(s, 210, 870, 120, 16, KI["flowers"], 51, n=12, size=4.2)
     kp.flower_drift(s, 1100, 932, 100, 18, KI["flowers"], 52, n=12, size=4.4)
     # sedge tussocks and pebbles across the near turf, thinning into the calm foot
@@ -740,18 +880,35 @@ def build(mode, W, H):
     for i in range(7):
         px_ = gt.choice([gt.uniform(0, 190), gt.uniform(1090, 1290), gt.uniform(400, 900)])
         py_ = 870 + gt.uniform(0, 30) + (px_ / 1600) * 20
-        ka.boulder(s, px_, py_, gt.uniform(14, 22), gt.uniform(6, 9), KI["rock"], 700 + i, light=LT, lichen=False)
+        ka.boulder(s, px_, py_, gt.uniform(14, 22), gt.uniform(6, 9), KI["rock"], 700 + i, light=LT, lichen=False,
+                   crack=KI["rock"]["shade"])
     # (centre drift dropped: the calm foot)
     T = KI["tuft"]
+    # clean-up: the near boulders' cracks in the rock's shade ink (the black forked crack on the big right-hand
+    # boulder read as a scribble)
     for (bx, by, bw, bh, sd) in [(1150, 912, 130, 56, 1), (1250, 926, 64, 28, 2), (980, 900, 52, 20, 3),
                                  (95, 902, 150, 68, 4)]:
-        ka.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None)
+        ka.boulder(s, bx, by, bw, bh, KI["rock"], sd, light=LT, tufts=T if bw > 45 else None, crack=KI["rock"]["shade"])
     cot = KI["cotton"]
     for (x_, y_, h_, n_, sd) in [(175, 912, 92, 6, 1), (720, 932, 70, 4, 2), (1128, 940, 86, 5, 3), (20, 940, 96, 6, 4),
                                  (1220, 958, 100, 6, 5)]:
         # g-details-b c3 (review: tulip heads, white balls on straws): hair-thin stems, small wispy nodding heads
+        # clean-up: each tuft sways in the breeze (frames in the app): the stems lean about their foot, a gust
+        # travelling left to right across the meadow
+        nm_ = f"cotton-{sd}"
+        u_ = ANIM.get(nm_, 0.0)
+        lean = -(2.2 + 2.0 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.6 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
+        mopen(s, nm_, "plants")
+        s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
         ka.cotton_grass(s, x_, y_, h_ * 0.85, cot, sd, n=n_ + 3, spread=44, light=LT)
+        s.add("</g>")
+        mclose(s)
     return s.text()
+
+
+TAU = 2 * math.pi
+for _sd in range(1, 6):
+    FRAMES[f"cotton-{_sd}"] = (24, 10)
 
 
 if __name__ == "__main__":
