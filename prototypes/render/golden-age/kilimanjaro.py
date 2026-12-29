@@ -174,8 +174,8 @@ def build(mode, W, H):
     s.p(smooth_path([(330, 812), (420, 796), (600, 790), (780, 794), (900, 806), (880, 818)]), sh[1])
     # the laterite track: from the bottom left, winding back to the cluster (one strip over meadow, plain and shelf)
     tp = [(470, H + 30), (520, 980), (600, 930), (650, 888), (630, 852), (590, 826), (566, 806), (560, 794)]
+    KK.strip(s, [(x + 7, y + 3) for x, y in tp], 72, 7, I["track"][1])     # the shaded far edge
     KK.strip(s, tp, 70, 6, I["track"][0])
-    KK.strip(s, [(x + 7, y + 2) for x, y in tp[:-1]], 28, 3, I["track"][1])
     F3 = S["foliage"]
     gsh = I["house"]["ground_sh"]
     # trees behind the houses: mangoes, banana clumps and the one flame tree
@@ -247,6 +247,7 @@ def build(mode, W, H):
     s.p(smooth_path([(mx - 22, my - 22), (mx - 18, my - 34), (mx - 10, my - 50), (mx - 4, my - 52), (mx - 9, my - 36),
                      (mx - 16, my - 22)]), M3[2] if not night else M3[1])
     R2 = I["rock"]
+    s.p(smooth_path([(1340, 1004), (1384, 996), (1436, 1003), (1388, 1010)]), I["meadow_sh"])
     s.p(smooth_path([(1352, 1002), (1362, 984), (1390, 976), (1412, 986), (1418, 1004)]), R2[1])
     s.p(path([(1356, 998), (1366, 984), (1390, 977), (1396, 990), (1380, 1000)]), R2[0] if not night else R2[1])
     for (nm, tx, ty, th) in TUFTS:
