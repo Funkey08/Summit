@@ -73,7 +73,7 @@ def build(mode, W, H):
         moon = (1430, 300)
         with galib.mark(s, "stars", "stars"):
             stars(s, random.Random(13), 200, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 60
-                  or (x < 640 and y < 360 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 8)
+                  or (x < 640 and y < 360 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 34)
         galib.glow(s, *moon, 70, "#c9c3ef", 0.26, steps=3)
         galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=24, phase=0.5, tilt=180)
 
