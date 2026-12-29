@@ -38,7 +38,10 @@ struct AtlasView: View {
                         .equatable()
                     AtlasMarkers(labels: labels, from: from, to: state, hovered: hovered,
                                  emphasis: emphasis, target: emphasisTarget, rect: rect)
+                        .opacity(1 - model.atlasSheetStepOut)
                     AtlasLabels(labels: labels, state: state, hovered: hovered)
+                        // Under the climb sheet the names and markers would be cut at its edges: they step out.
+                        .opacity(1 - model.atlasSheetStepOut)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .coordinateSpace(.named(Self.space))
@@ -72,6 +75,10 @@ struct AtlasView: View {
             .padding(.trailing, 24)
             .padding(.bottom, 24)
             .padding(.top, 8)
+            // While the climb sheet is open it replaces the time scale and the route panel (one Begin,
+            // nothing cut at the sheet's edges); the map stays behind the dimmed scrim.
+            .opacity(1 - model.atlasSheetStepOut)
+            .accessibilityHidden(model.poster != nil)
         }
         .background(Palette.sand)
         .onAppear {
@@ -387,10 +394,15 @@ struct TimeScale: View {
 /// The route panel: the chosen (or inspected) peak with its scene card and facts.
 /// The scene card opens the poster (a large postcard of the art).
 struct RoutePanel: View {
+    /// The card's details and row labels: darker than Palette.muted (3.5-3.9:1 measured on the
+    /// panel at 12 pt) to read at >= 4.5:1.
+    static let detailInk = Color(hex: 0x4E525B)
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.posterNamespace) private var posterNS
     @State private var cardHover = false
+    /// The hiker's point on the card's scene (to keep the slip off it).
+    @State private var cardHiker: CGPoint?
 
     static let card = CGSize(width: 236, height: 176)
 
@@ -400,30 +412,47 @@ struct RoutePanel: View {
         let m = model.mountain(id)
         HStack(alignment: .top, spacing: 18) {
             ZStack {
-                if let m, model.poster != m.id {
+                if let m {
+                    // The card opens the climb sheet (AtlasSheet). It reads as a print you can pick
+                    // up: a flat offset shadow (no blur) that deepens as the card lifts on hover, the
+                    // pointing hand, and a printed "Plan this climb" slip that turns accent.
+                    let lifted = cardHover || model.snapshotCardHover
+                    // The slip sits bottom-left, or bottom-right when the hiker stands in that corner.
+                    let slipRight = cardHiker.map { $0.x < Self.card.width * 0.5 && $0.y > Self.card.height - 64 } ?? false
                     Button {
                         withAnimation(Motion.respecting(reduceMotion, .smooth(duration: 0.42))) { model.poster = m.id }
                     } label: {
                         ScaledScene(renderSize: Self.card, scene: SceneHost(mountain: m, progress: 0, look: model.look))
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(alignment: .bottomTrailing) {
-                                Label("Poster", systemImage: "arrow.up.left.and.arrow.down.right")
-                                    .font(Typo.body(11.5, .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 9)
-                                    .frame(height: 24)
-                                    .background(Capsule().fill(Palette.glass))
-                                    .padding(8)
-                                    .opacity(cardHover ? 1 : 0)
-                                    .scaleEffect(cardHover ? 1 : 0.92, anchor: .bottomTrailing)
+                            .onPreferenceChange(SceneHikerKey.self) { value in
+                                MainActor.assumeIsolated { if value != cardHiker { cardHiker = value } }
                             }
-                            .scaleEffect(cardHover ? 1.015 : 1)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            // Hovered: a printed 2 pt ink outline round the picture (with the lift and
+                            // the ink-filled slip) says the whole card is the button.
+                            .overlay {
+                                if lifted {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(PlanForm.ink, lineWidth: 2)
+                                }
+                            }
+                            .overlay(alignment: slipRight ? .bottomTrailing : .bottomLeading) {
+                                CardOpenSlip(lifted: lifted).padding(.horizontal, 10).padding(.bottom, 10)
+                            }
                     }
                     .buttonStyle(PressableStyle())
-                    .onHover { h in withAnimation(Motion.quick) { cardHover = h } }
-                    .help("Open the poster")
-                    .accessibilityLabel("Open the poster of \(m.name)")
-                    .posterMatch(m.id, in: posterNS)
+                    .background {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.black.opacity(lifted ? 0.24 : 0.14))
+                            .offset(x: lifted ? 4 : 2, y: lifted ? 6 : 2)
+                    }
+                    .offset(y: lifted ? -3 : 0)
+                    .onHover { h in
+                        withAnimation(Motion.respecting(reduceMotion, Motion.quick)) { cardHover = h }
+                        (h ? NSCursor.pointingHand : NSCursor.arrow).set()
+                    }
+                    .help("Open the climb sheet: a large poster and the climb's settings")
+                    .accessibilityLabel("Plan the climb of \(m.name)")
+                    .accessibilityHint("Opens a sheet with a large poster and the climb settings")
                     .id(m.id)
                     .transition(.opacity)
                 }
@@ -443,18 +472,21 @@ struct RoutePanel: View {
                         FlagView(code: m.countryCode, height: 10)
                         Text("\(m.country) · \(m.trail.name) · \(m.minutes) min")
                             .font(Typo.body(12))
-                            .foregroundStyle(Palette.muted)
+                            .foregroundStyle(RoutePanel.detailInk)
                             .lineLimit(1)
                     }
                     .padding(.top, 2)
-                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
-                        GridRow {
-                            rowLabel("Summit"); rowValue(f.summit)
-                            rowLabel("Set off"); rowValue(f.setOff)
+                    // Two fact pairs; the right pair starts on Begin's left edge (x 250 of the
+                    // 400 pt column, Begin is 150 wide) so it lines up with a real column.
+                    HStack(alignment: .top, spacing: 0) {
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Summit"); rowValue(f.summit) }
+                            GridRow { rowLabel("Climb"); rowValue(f.gain) }
                         }
-                        GridRow {
-                            rowLabel("Climb"); rowValue(f.gain)
-                            rowLabel("Top"); rowValue(f.top)
+                        .frame(width: 250, alignment: .leading)
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                            GridRow { rowLabel("Set off"); rowValue(f.setOff) }
+                            GridRow { rowLabel("Top"); rowValue(f.top) }
                         }
                     }
                     .padding(.top, 10)
@@ -478,7 +510,7 @@ struct RoutePanel: View {
                         HStack(spacing: 10) {
                             Text("A \(m.minutes)-minute climb.")
                                 .font(Typo.body(12.5))
-                                .foregroundStyle(Palette.muted)
+                                .foregroundStyle(RoutePanel.detailInk)
                             Spacer()
                             Button("Choose \(m.minutes) min to climb it") {
                                 withAnimation(Motion.respecting(reduceMotion, Motion.standard)) {
@@ -505,7 +537,7 @@ struct RoutePanel: View {
     }
 
     private func rowLabel(_ s: String) -> some View {
-        Text(s).font(Typo.body(12.5)).foregroundStyle(Palette.muted)
+        Text(s).font(Typo.body(12.5)).foregroundStyle(RoutePanel.detailInk)
     }
 
     private func rowValue(_ s: String) -> some View {

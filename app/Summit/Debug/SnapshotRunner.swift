@@ -135,7 +135,38 @@ enum SnapshotRunner {
             }),
             ("01f-expedition-long-name", { m in m.selectPeak("villarrica") }),
             ("03-atlas", { m in m.tab = .atlas }),
-            ("04-atlas-peak-selected", { m in m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn") }),
+            // The closed card shows the same morning plan as its hovered/open captures (the base left the
+            // look on the real clock, which the frozen snapshot clock puts at night in Zermatt).
+            ("04-atlas-peak-selected", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning)
+            }),
+            // The Atlas card hovered and opened as the climb sheet, day (morning) and night scene.
+            ("04h-atlas-card-hover", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.snapshotCardHover = true
+            }),
+            ("04hn-atlas-card-hover-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.snapshotCardHover = true
+            }),
+            ("04o-atlas-card-open", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.poster = "matterhorn"
+            }),
+            ("04on-atlas-card-open-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.poster = "matterhorn"
+            }),
+            // The climb sheet with keyboard focus on Begin (its printed focus ring), day and night.
+            ("04of-atlas-card-open-focus", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .morning); m.snapshotSheetFocus = "begin"; m.poster = "matterhorn"
+            }),
+            ("04ofn-atlas-card-open-focus-night", { m in
+                m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                m.look = SceneLook(timeOfDay: .night); m.snapshotSheetFocus = "begin"; m.poster = "matterhorn"
+            }),
             ("05-atlas-other-time", { m in m.tab = .atlas; m.atlasFocus = "kilimanjaro" }),
             // The torn-tag start (Settings > Start a climb by: Tearing the tag), unchanged.
             ("06-permit-before-tear", { m in m.snapshotStartGesture = .tear; m.openPermitForPlan() }),
@@ -269,6 +300,24 @@ enum SnapshotRunner {
             }
             frames.append(("clip-16", { m in m.snapshotClipped = true; m.openPermitForPlan() }))
             shots = frames
+        }
+        // SUMMIT_SNAPSHOT_SHEETGIF=1: only the Atlas climb sheet sliding up, as motion frames (ease out).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_SHEETGIF"] != nil {
+            var frames: [(String, (AppModel) -> Void)] = []
+            for i in 0...9 {
+                let r = 1 - pow(1 - Double(i) / 9, 3)
+                frames.append((String(format: "sheet-%02d", i), { m in
+                    m.tab = .atlas; m.atlasFocus = "matterhorn"; m.selectPeak("matterhorn")
+                    m.look = SceneLook(timeOfDay: .morning); m.snapshotSheetRise = r; m.poster = "matterhorn"
+                }))
+            }
+            shots = frames
+        }
+        // SUMMIT_SNAPSHOT_CARDS=1: only the Atlas with each peak's card (the card slip vs hiker check).
+        if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_CARDS"] != nil {
+            shots = freshModel().entries.map { e in
+                ("card-" + e.id, { m in m.tab = .atlas; m.atlasFocus = e.id; m.selectPeak(e.id) })
+            }
         }
         if ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"] != nil {
             let only = ProcessInfo.processInfo.environment["SUMMIT_SNAPSHOT_ONLY"]!.split(separator: ",").map(String.init)

@@ -66,11 +66,22 @@ struct SectionsView: View {
                 .id(model.tab)
                 .transition(pageTransition)
             TopBar()
+                // The Atlas climb sheet rises over the top bar's height: the bar steps out (no
+                // half-covered tabs); Esc, the close mark or a click outside bring it back.
+                .opacity(model.tab == .atlas ? 1 - model.atlasSheetStepOut : 1)
+                .allowsHitTesting(!(model.poster != nil && model.tab == .atlas))
             // The poster sits over everything, the top bar included.
             if let id = model.poster {
-                PosterView(id: id)
-                    .transition(.opacity)
-                    .zIndex(5)
+                if model.tab == .atlas {
+                    // The Atlas card opens the climb sheet (paper form + taped poster).
+                    AtlasSheet(id: id)
+                        .transition(.opacity)
+                        .zIndex(5)
+                } else {
+                    PosterView(id: id)
+                        .transition(.opacity)
+                        .zIndex(5)
+                }
             }
         }
         .environment(\.posterNamespace, posterNS)
