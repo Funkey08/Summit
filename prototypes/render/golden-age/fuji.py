@@ -148,7 +148,7 @@ _mixc = FA._mix
 # inks of the new parts, per time of day
 NEW = {
     "noon": dict(hill="#2c4a40", hill_lit="#3c5e4a", hill_sh="#213a36", hill_deep="#1a2e2e", hill_top="#4a6a4e",
-                 terrace="#6e7648", terrace2="#58613c", knoll="#35544c", knoll_lit="#4a6a52",
+                 terrace="#6e7648", terrace2="#58613c", knoll="#2a463f", knoll_lit="#46664e",
                  trees="#2f4c44", trees_lit="#4c6a50", path="#e2d2a8", path_edge="#b8975a",
                  jetty=dict(deck="#7a5a40", deck_lit="#a8845c", post="#3e2c24"),
                  gold=dict(shade="#b07a1e", mid="#d8a22c", lit="#f2c84a"),
@@ -232,8 +232,27 @@ def build(mode, W, H):
     s.p(cone, c["mid"])
     # two calm faces: the lit (west-lit at noon: left) flank and the shade flank, split on a ridge a little right
     # of the summit that bends gently down the cone (no zigzag)
-    arete = [(sx + 22, sy - 8), (sx + 28, sy + 50), (sx + 40, sy + 130), (sx + 62, sy + 230), (sx + 98, sy + 330),
-             (sx + 140, sy + 420), (sx + 190, WATER + 10)]
+    # the snow line's tongues are placed first, so the lit/shade ridge can come down through a rock gap between
+    # two tongues (a ridge splitting a tongue left a thin white sliver that read as an icicle)
+    yb0 = 440.0
+
+    def ybase(x):
+        return yb0 + 7 * math.sin(x / 83.0 + 0.6) + 3 * math.sin(x / 29.0)
+    sxl, sxr = cone_x(yb0 + 6, -1) + 16, cone_x(yb0 + 6, 1) - 16
+    NT = 10
+    sp = (sxr - sxl) / NT
+    rt = random.Random(4)
+    tongues = []
+    for i in range(NT):
+        cxt = sxl + sp * (i + 0.5) + rt.uniform(-0.12, 0.12) * sp
+        u = (cxt - sx) / ((sxr - sxl) / 2)
+        wt = sp * rt.uniform(0.46, 0.58)
+        Lt = (14 + 30 * max(0.0, 1 - abs(u)) ** 1.1) * rt.uniform(0.7, 1.25)
+        tongues.append((cxt, wt, Lt))
+    gaps = [((a[0] + a[1] / 2) + (b[0] - b[1] / 2)) / 2 for a, b in zip(tongues, tongues[1:])]
+    gx_ = min(gaps, key=lambda g: abs(g - (sx + 48)))
+    arete = [(sx + 22, sy - 8), (sx + 28, sy + 50), (gx_ - 4, yb0 - 40), (gx_ + 2, yb0 + 4), (gx_ + 22, yb0 + 60),
+             (sx + 98, sy + 330), (sx + 140, sy + 420), (sx + 190, WATER + 10)]
     left_face = path([(-10, sy - 8)] + arete + [(-10, WATER + 10)])
     right_face = path(arete + [(1610, WATER + 10), (1610, sy - 8)])
     lit_left = c["light"] == "left"
@@ -260,20 +279,6 @@ def build(mode, W, H):
     # ---- the snow cap: two big planes (lit and pale lavender shade, split on the ridge), its lower edge a run of
     # angular blunt tongues down the gullies (longest near the middle) with broad rock between them
     yb0 = 440.0
-
-    def ybase(x):
-        return yb0 + 7 * math.sin(x / 83.0 + 0.6) + 3 * math.sin(x / 29.0)
-    sxl, sxr = cone_x(yb0 + 6, -1) + 16, cone_x(yb0 + 6, 1) - 16
-    NT = 10
-    sp = (sxr - sxl) / NT
-    rt = random.Random(4)
-    tongues = []
-    for i in range(NT):
-        cxt = sxl + sp * (i + 0.5) + rt.uniform(-0.12, 0.12) * sp
-        u = (cxt - sx) / ((sxr - sxl) / 2)
-        wt = sp * rt.uniform(0.46, 0.58)
-        Lt = (14 + 30 * max(0.0, 1 - abs(u)) ** 1.1) * rt.uniform(0.7, 1.25)
-        tongues.append((cxt, wt, Lt))
     edge = [(1300, ybase(1300))]
     rev = list(reversed(tongues))
     for j, (cxt, wt, Lt) in enumerate(rev):           # right to left
@@ -299,9 +304,18 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{sr})"><path d="{snow}" fill="{c["snow_shade"] if lit_left else c["snow_lit"]}"/></g>')
     # inside the snow: four broad, long, low-contrast gully planes (narrow under the rim, widening to a blunt foot
     # that runs into one of the longer tongues)
+    # inside the snow: on the shade face two or three broad, long, low-contrast gully planes (narrow under the rim,
+    # widening to a blunt foot that runs into a tongue); on the lit face one broad shallow plane down the west
+    # shoulder (a lit-face gully read as a hanging post)
     snowclip = s.clip(snow)
     s.add(f'<g clip-path="url(#{snowclip})">')
-    longest = sorted(range(NT), key=lambda i: -tongues[i][2])[:3]
+    lit_plane = [(sx - 40, sy + 40), (sx - 22, sy + 52), (sx - 70, yb0 - 20), (sx - 150, yb0 + 20), (sx - 250, yb0 + 20),
+                 (sx - 150, sy + 110)]
+    if not lit_left:
+        lit_plane = [(2 * sx + 40 - x, y) for x, y in lit_plane]
+    s.p(path(lit_plane), _mixc(c["snow_lit"] if lit_left else c["snow_shade"], c["snow_mid"], 0.5))
+    shade_side = [i for i in range(NT) if (tongues[i][0] > gx_) == lit_left]
+    longest = sorted(shade_side, key=lambda i: -tongues[i][2])[:3]
     for j, i in enumerate(sorted(longest)):
         cxt, wt, Lt = tongues[i]
         yb = ybase(cxt)
@@ -311,7 +325,7 @@ def build(mode, W, H):
         x_ft, y_ft = cxt + lean * 0.8, yb + Lt * 0.75
         wb = wt * 0.8
         xm, ym = x_top + (x_ft - x_top) * 0.5, y_top + (y_ft - y_top) * 0.5
-        on_lit = (cxt < sx + 30) == lit_left
+        on_lit = False if lit_left else True
         ink = _mixc(c["snow_lit"], c["snow_mid"], 0.7) if on_lit else _mixc(c["snow_shade"], c["gully"], 0.8)
         s.p(path([(x_top - 3, y_top), (x_top + 3, y_top), (xm + wb * 0.34, ym), (x_ft + wb * 0.5, y_ft),
                   (x_ft - wb * 0.45, y_ft + 3), (xm - wb * 0.28, ym)]), ink)
@@ -364,8 +378,8 @@ def build(mode, W, H):
     s.p(path(shore + [(1600, WATER + 2), (0, WATER + 2)]), c["shore2"])
     # the knoll (left of centre, under the cone's foot), a rounded wooded hump
     kn_top = [(x, WATER - 8 - 22 * math.sin(math.pi * (x - 600) / 300) ** 1.3) for x in range(600, 901, 12)]
-    crown_bank(lambda x: WATER - 8 - 22 * max(0.0, math.sin(math.pi * min(1, max(0, (x - 600) / 300)))) ** 1.3,
-               (18, 34), (0.3, 0.45), N["knoll"], N["knoll_lit"], 73, x0=600, x1=900)
+    crown_bank(lambda x: WATER - 8 - 34 * max(0.0, math.sin(math.pi * min(1, max(0, (x - 600) / 300)))) ** 1.3,
+               (22, 40), (0.3, 0.45), N["knoll"], N["knoll_lit"], 73, x0=600, x1=900)
     crown_bank(lambda x: WATER - 6 + 2 * math.sin(x / 37.0), (16, 30), (0.28, 0.42), N["trees"], N["trees_lit"], 74,
                x0=380, x1=1640)
     s.p(path([(0, WATER - 4)] + [(x, WATER - 4 + 1.2 * math.sin(x / 9)) for x in range(0, 1601, 16)]
