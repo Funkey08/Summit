@@ -177,7 +177,7 @@ def mirror_tint(mode):
 
 
 EXTRA = {
-    "noon": dict(ridge="#6c8a80", ridge_lit="#86a08a", ridge_snow="#e8eef4", ridge_meadow="#9aac5c",
+    "noon": dict(ridge="#6c8a80", ridge_lit="#86a08a", ridge_snow="#e8eef4", ridge_meadow="#8aa266",
                  snow_shade2="#9fb0d6", crack="#9aaad2", cleaver_lit="#aa9ca4", gib="#4e4458", gib_lit="#7a6c7e",
                  clearing="#93a654", road="#b8a888", shelf="#86a046", shelf2="#6e8a3c"),
     "night": dict(ridge="#1d2350", ridge_lit="#252b5c", ridge_snow="#626aa6", ridge_meadow="#20264e",
@@ -236,9 +236,6 @@ def build(mode, W, H):
     mark = s.mark()          # before the sky: the lake mirrors the sky (and the moon as one disc)
     s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
     if night:
-        with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(29), 220, 430, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
-                  or (x < 512 and y < 427 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 6)
         galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)
         galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=38, phase=0.5, tilt=180)
 
@@ -251,6 +248,12 @@ def build(mode, W, H):
     # ---- the lake: a true mirror of everything above the shore, fading toward the near bank
     s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, H))
     mirror(s, mark, WATER, c["tint"], c["tint_a"])
+    if night:
+        # the stars twinkle in the app, so they are a mark of their own and stay out of the mirrored group (drawn
+        # after the mirror, only in the open sky above the skyline; the framing firs are drawn over them later)
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(29), 220, 430, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70
+                  or (x < 512 and y < 427 and int(x * 7 + y * 13) % 4 != 0) or y > sky_y(x) - 6)
     gid = s.uid("lg")
     s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 70}" x2="0" '
                   f'y2="{WATER + 240}"><stop offset="0" stop-color="{c["tint"]}" stop-opacity="0"/>'
