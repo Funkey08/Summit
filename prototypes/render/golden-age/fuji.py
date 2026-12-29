@@ -134,7 +134,7 @@ MOTION["pagoda-lights"] = {"type": "twinkle", "period": 7.2, "min": 0.75, "max":
 ISLET_Y = 799.0
 BOAT_Y = 791.0
 BOAT_STILL = (1100.0, BOAT_Y)
-VEHICLES = {"launch": {"still": BOAT_STILL, "start": (940.0, BOAT_Y), "end": (1480.0, BOAT_Y), "period": LOOP,
+VEHICLES = {"launch": {"still": BOAT_STILL, "start": (950.0, BOAT_Y), "end": (1480.0, BOAT_Y), "period": LOOP,
                        "mirror_y": None}}
 
 
@@ -618,7 +618,7 @@ def build(mode, W, H):
             sil.append(smooth_path(rk))
         s.p(smooth_path([(892, IW - 8), (910, IW - 20), (936, IW - 27), (952, IW - 26), (944, IW - 20), (920, IW - 12),
                          (900, IW - 4)]), N["stone"]["lit"])
-        for (tx, ty, rw) in [(902, IW - 18, 17), (978, IW - 22, 19), (938, IW - 30, 23)]:
+        for (tx, ty, rw) in [(900, IW - 18, 20), (978, IW - 22, 19), (938, IW - 30, 23)]:
             crown = smooth_path([(tx - rw, ty + 6), (tx - rw * 0.9, ty - rw * 0.55), (tx - rw * 0.2, ty - rw * 1.0),
                                  (tx + rw * 0.5, ty - rw * 0.92), (tx + rw, ty - rw * 0.3), (tx + rw * 0.9, ty + 6)])
             s.p(crown, N["trees"])
