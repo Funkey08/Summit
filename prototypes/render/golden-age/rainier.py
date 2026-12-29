@@ -661,7 +661,7 @@ def near_bank(s, c, KI, mode, W, H):
     IB = dict(IF, mid=mix(IF["mid"], IF["shade"], 0.45), lit=IF["mid"])
     for (x, hh, sd, ln) in [(18, 560, 5, 0.003), (86, 440, 6, -0.004)]:
         RB.frame_fir(s, x, bank_y(x) + 4, hh, IB, sd, lt, lean=ln)
-    for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (168, 200, 4, -0.004)]:
+    for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (92, 280, 7, -0.006), (176, 190, 4, -0.004)]:
         RB.frame_fir(s, x, bank_y(x) + 10, hh, IF, sd, lt, lean=ln)
     # huckleberry at the clump's foot (red-green in early autumn, ref-3), and one low patch cut by the right edge
     for (x, w, h, sd, red) in [(10, 140, 38, 1, False), (132, 110, 34, 2, True), (222, 72, 22, 3, False),
