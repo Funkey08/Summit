@@ -568,8 +568,8 @@ def mix(a, b, t):
 import rainier_a_kit as ak  # noqa: E402
 
 BK = [(-10, 834), (260, 852), (620, 878), (900, 888), (1180, 882), (1420, 866), (1610, 856)]
-DRIFTS = [("drift-lupine-l", "lupine", 268, 912, 100, 50), ("drift-brush-l", "paintbrush", 356, 1004, 112, 60),
-          ("drift-lupine-r", "lupine", 1238, 930, 116, 56), ("drift-brush-r", "paintbrush", 1556, 914, 76, 44),
+DRIFTS = [("drift-lupine-l", "lupine", 250, 912, 100, 60), ("drift-brush-l", "paintbrush", 356, 1004, 112, 64),
+          ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1556, 914, 76, 48),
           ("drift-bear-r", "beargrass", 1368, 1006, 100, 94)]
 for _nm in DRIFTS:
     FRAMES[_nm[0]] = (24, 10)
@@ -620,6 +620,8 @@ def near_bank(s, c, KI, mode, W, H):
     ak.boulder(s, 1488, 1000, 210, 96, rk, 4, lt, ground=B["low"])
     kr.marmot(s, 1470, 908, 34, KI["marmot"], 9, facing=-1, light=lt)
     T = KI["tuft"]
+    if mode == "night":     # no green specks under the moon
+        T = (mix(T[0], B["body"], 0.6), mix(T[1], B["body"], 0.3))
     for k, (tx, ty, th) in enumerate([(412, 934, 26), (530, 1012, 34), (1012, 990, 30), (1140, 948, 24), (262, 1016, 34)]):
         kr.galib.tussock(s, tx, ty, th, T[0], T[1], 720 + k, light=-lt, culture="alpine")
     # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)

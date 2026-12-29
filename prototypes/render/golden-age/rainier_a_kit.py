@@ -131,6 +131,27 @@ def _leaf_mound(s, x, y, w, h, ink, ink2, g, light):
         s.p(path([(x + light * w * 0.04, y + 1)] + (half if light > 0 else half[::-1]) + [(x + light * w / 2, y + 1)]), ink2)
 
 
+def _palm_mound(s, x, y, w, h, ink, ink2, g, light):
+    """Lupine's palmate leaves: a mound of 5-6 rounded leaf fans of unequal size, the sun-side fans lighter."""
+    m = g.randint(5, 6)
+    fans = []
+    for k in range(m):
+        u = (k + g.uniform(0.3, 0.7)) / m
+        r = h * (0.55 + 0.45 * math.sin(math.pi * u)) * g.uniform(0.8, 1.1)
+        fans.append((x - w / 2 + w * u, r))
+    for ink_pass in (0, 1):
+        for fx, r in fans:
+            if ink_pass == 1 and (fx - x) * light < -w * 0.05:
+                continue
+            ww = max(r * 1.6, w / m * 1.4)
+            pts = [(fx - ww * 0.5, y + 1), (fx - ww * 0.48, y - r * 0.45), (fx - ww * 0.3, y - r * 0.88), (fx, y - r),
+                   (fx + ww * 0.3, y - r * 0.88), (fx + ww * 0.48, y - r * 0.45), (fx + ww * 0.5, y + 1)]
+            if ink_pass == 0:
+                s.p(smooth_path(pts), ink)
+            else:
+                s.p(smooth_path([(fx, y + 1), (fx, y - r)] + (pts[4:] if light > 0 else pts[:3][::-1])), ink2)
+
+
 def _spike(s, x, y, hh, wd, dark, mid, top, light, g, bumps=6, sharp=1.0):
     """A flower spike as one silhouette with a floret edge: a tapering cone whose sides step out in small rounded
     bumps (florets), the whole in the dark tone, the sun side mid, the top in a paler tone."""
@@ -190,19 +211,28 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
             sun = Rr[::-1] if light > 0 else left[::-1]
             s.p(smooth_path([(cx, cy + 2), (cx, cy - ch * 1.04)] + sun), I["white"])
         return
+    # spikes gathered in two or three clumps of unequal size (never an evenly spaced row), heights falling off
+    # from each clump's tallest spike, back spikes drawn first
     rows = []
     n = g.randint(6, 8)
-    for j in range(n):
-        u = (j + g.uniform(0.3, 0.7)) / n
-        back = j % 2 == 0
-        edge = math.sin(math.pi * u) ** 0.6
-        hh = size * g.uniform(0.75, 1.0) * (0.6 + 0.4 * edge) * (1.06 if back else 0.86)
-        rows.append((0 if back else 1, x - w * 0.44 + w * 0.88 * u, hh))
+    xs = sorted(g.uniform(-0.44, 0.44) for _ in range(n))
+    for j in range(1, n):
+        if xs[j] - xs[j - 1] < 0.07:
+            xs[j] = xs[j - 1] + 0.07
+    peak = g.choice(range(n))
+    for j, u in enumerate(xs):
+        back = g.random() < 0.5
+        fall = 1.0 - 0.06 * abs(j - peak)
+        hh = size * max(0.55, fall) * g.uniform(0.78, 1.0) * (1.05 if back else 0.88)
+        rows.append((0 if back else 1, x + w * u, hh))
     rows.sort(key=lambda r: r[0])
     for r, px, hh in rows:
-        fy = y - size * (0.1 if r == 0 else 0.02)
+        fy = y - size * (0.12 if r == 0 else 0.03)
         if kind == "lupine":
             _spike(s, px, fy, hh, size * 0.3, I["shade"], I["mid"], I["tip"], light, g, bumps=6, sharp=0.6)
         else:
             _spike(s, px, fy, hh * 0.68, size * 0.3, I["shade"], I["mid"], I["lit"], light, g, bumps=4, sharp=1.6)
+    if kind == "lupine":
+        _palm_mound(s, x, y, w * 1.02, size * 0.24, leaf, leaf2, g, light)
+        return
     _leaf_mound(s, x, y, w * 1.05, size * 0.2, leaf, leaf2, g, light)
