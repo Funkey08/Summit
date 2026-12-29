@@ -76,8 +76,8 @@ PAL = {
         tuft=("#8fa04c", "#5a6a32"),
         path="#c8b48a", path_edge="#a08c66",
         lupine=dict(leaf="#5f7c3c", leaf_sh="#3f5a2e", flower="#6a5ab0", flower_lit="#9486d4", tip="#d8d0ee"),
-        lodge=dict(stone="#a9a39a", stone_sh="#7b766f", log="#a86a3e", log_sh="#6e4428", log_dk="#5a3620",
-                   roof="#4f7a62", roof_sh="#3a5c4a", roof_lit="#6c967a", roof_edge="#2c4438", glass="#2a2e38",
+        lodge=dict(stone="#b9b3a8", stone_sh="#857f76", log="#b8773f", log_sh="#7a4c2c", log_dk="#5e3a22",
+                   roof="#55846a", roof_sh="#3e624e", roof_lit="#76a184", roof_edge="#2c4438", glass="#2a2e38",
                    door="#4a2e1e", pipe="#2a2a2a"),
         deer=dict(coat="#9c6c46", coat_sh="#70492e", leg="#4e3624", tail="#2a201c"),
         smoke=("#e6e2da", "#fbf8f2"), lamp="#ffcf6a", bird="#1e1c26"),
@@ -340,10 +340,10 @@ def build(mode, W, H):
         c["shelf3"])
     s.add("</g>")
     LO = c["lodge"]
-    chim, lights = RK.lodge(s, 196, 742, 96, LO, night=night, light=LT)
+    chim, lights = RK.lodge(s, 190, 742, 106, LO, night=night, light=LT)
     cab_pipe, cab_lights = RK.cabin(s, 356, 744, 42, LO, night=night, light=LT)
     lights += cab_lights
-    kp.path_strip(s, [(250, 743), (262, 752), (250, 762), (236, WATER + 2)], 3.5, 6, c["path"], c["path_edge"])
+    kp.path_strip(s, [(208, 743), (220, 752), (214, 762), (204, WATER + 2)], 3.5, 6, c["path"], c["path_edge"])
     for (x_, y_, L_, f_, gz) in [(474, 742, 21, -1, False), (506, 749, 20, 1, True)]:
         RK.deer(s, x_, y_, L_, c["deer"], facing=f_, grazing=gz)
     RK.fir(s, 548, 760, 46, c["fir"], 46, light=LT)   # one tree in front of the houses
@@ -367,7 +367,7 @@ def build(mode, W, H):
         with galib.mark(s, "lodge-lights", "lights"):
             for (x_, y_, w_, h_) in lights:
                 s.rect(x_, y_, w_, h_, c["lamp"])
-        galib.streaks(s, galib.palette("night"), [(214, 736, 0.5), (262, 736, 0.55), (374, 738, 0.45)], WATER,
+        galib.streaks(s, galib.palette("night"), [(205, 736, 0.5), (262, 736, 0.55), (366, 738, 0.45)], WATER,
                       name="lodge-streaks", seed=5)
         with galib.mark(s, "lake-glints", "glints"):
             gr_ = random.Random(95)
