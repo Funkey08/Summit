@@ -116,9 +116,12 @@ def mango(s, x, y, h, I3, trunk, seed, lt=-1, ground=None, lobes=7):
         s.p(lobe(cx, cy + r * 0.12, r * 1.12, r * 0.9, g), I3[0])
     for cx, cy, r in cl:
         s.p(lobe(cx + lt * r * 0.12, cy - r * 0.06, r * 0.9, r * 0.72, g), I3[1])
-    # lit crescents only on the upper sunward lobes
+    # lit crescents only on the upper sunward lobes: a lit lobe, then the base tone redrawn offset away from the
+    # light, so only a crescent on the sunward top edge stays lit (never a pale oval floating in the crown)
     for cx, cy, r in sorted(cl, key=lambda q: q[1] + lt * q[0] * 0.3)[:3]:
-        s.p(lobe(cx + lt * r * 0.32, cy - r * 0.3, r * 0.48, r * 0.34, g, n=7), I3[2])
+        g2 = random.Random(int(cx * 7 + cy))
+        s.p(lobe(cx + lt * r * 0.3, cy - r * 0.32, r * 0.56, r * 0.4, g2, n=7), I3[2])
+        s.p(lobe(cx + lt * r * 0.1, cy - r * 0.16, r * 0.62, r * 0.42, g2, n=7), I3[1])
 
 
 def flame_tree(s, x, y, h, F3, G3, trunk, seed, lt=-1, ground=None):
@@ -237,7 +240,9 @@ def crown_run(s, x0, x1, top, base, ink, cap, seed, r=(10, 22), lt=-1, emergent=
         hh = rr * g.uniform(0.35, 1.0)
         for ex, eh, ew in emergent:
             if abs(x - ex) < ew:
-                hh += eh * (1 - abs(x - ex) / ew) ** 0.6
+                f = (1 - abs(x - ex) / ew) ** 0.6
+                rr *= 1 + 0.7 * f          # emergent crowns are broader as well as taller (never fingers)
+                hh += eh * f
         crowns.append((x + rr, top(x + rr) - hh, rr))
         x += rr * 2.0
     pts = [(x0 - 20, base)]

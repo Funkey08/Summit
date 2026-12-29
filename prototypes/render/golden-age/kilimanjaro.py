@@ -148,9 +148,9 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- the dark forest ramp: two banks + emergent stands
     KK.crown_run(s, -20, 1640, lambda x: 596 - 0.006 * (x - 800), 720, I["forest_far"][0], I["forest_far"][1], 31,
-                 r=(8, 26), lt=lt, emergent=[(470, 14, 30), (1040, 12, 26), (1380, 16, 34)])
+                 r=(8, 26), lt=lt, emergent=[(470, 30, 34), (1040, 26, 30), (1390, 32, 36)])
     KK.crown_run(s, -20, 1640, lambda x: 632 - 0.004 * (x - 800), 720, I["forest_near"][0], I["forest_near"][1], 32,
-                 r=(12, 36), lt=lt, emergent=[(760, 12, 36), (1210, 10, 30)])
+                 r=(12, 36), lt=lt, emergent=[(1210, 22, 40)])
 
     # ---------------------------------------------------------------- the plain: two long flat field planes
     pl = S["plain"]
@@ -268,7 +268,9 @@ def build(mode, W, H):
     for cx, cy, r in crown:
         s.p(KK.lobe(cx + lt * r * 0.1, cy - r * 0.08, r * 0.84, r * 0.64, g_), FR["crown"][1])
     for cx, cy, r in sorted(crown, key=lambda q: q[1])[:4]:
-        s.p(KK.lobe(cx + lt * r * 0.34, cy - r * 0.32, r * 0.46, r * 0.3, g_, n=7), FR["crown"][2])
+        g2 = random.Random(int(cx * 7 + cy))
+        s.p(KK.lobe(cx + lt * r * 0.3, cy - r * 0.34, r * 0.56, r * 0.36, g2, n=7), FR["crown"][2])
+        s.p(KK.lobe(cx + lt * r * 0.08, cy - r * 0.18, r * 0.64, r * 0.4, g2, n=7), FR["crown"][1])
     for (nm, bx, by, bh, sd) in BANANAS:
         mopen(s, nm, "plants")
         KK.big_banana(s, bx, by, bh, FR["ban"], sd, lt=lt)
