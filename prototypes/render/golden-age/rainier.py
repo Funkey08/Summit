@@ -117,7 +117,7 @@ KI_NOON = dict(
                log_dk="#4e321e", door="#4a2e1e", shake="#5e5048", shake_lit="#80705e", shake_sh="#3a3030",
                path="#c4b088", ground_sh="#5a6a2e"),
     fir_frame=dict(lit="#5e8a52", mid="#2e5440", shade="#16301f"),
-    bear=dict(white="#fbf8ee", shade="#d8d6c8", tip="#f2e6b8", stem="#9aa06a", leaf="#7e9a4a", leaf2="#566e30"),
+    bear=dict(white="#f8f2dc", shade="#d8d2bc", tip="#efe2b0", stem="#9aa06a", leaf="#7e9a4a", leaf2="#566e30"),
 )
 
 
@@ -177,7 +177,7 @@ def mirror_tint(mode):
 
 
 EXTRA = {
-    "noon": dict(ridge="#6c8a80", ridge_lit="#86a08a", ridge_snow="#e8eef4", ridge_meadow="#8aa266",
+    "noon": dict(ridge="#6c8a80", ridge_lit="#86a08a", ridge_snow="#e8eef4", ridge_meadow="#7f9a6c",
                  snow_shade2="#9fb0d6", crack="#9aaad2", cleaver_lit="#aa9ca4", gib="#4e4458", gib_lit="#7a6c7e",
                  clearing="#93a654", road="#b8a888", shelf="#86a046", shelf2="#6e8a3c"),
     "night": dict(ridge="#1d2350", ridge_lit="#252b5c", ridge_snow="#626aa6", ridge_meadow="#20264e",
@@ -190,10 +190,10 @@ EXTRA = {
 
 # ---- the mountain, traced from ref-1/ref-2 at the notes' frame positions (design units, app = x 0.8)
 SKY_PTS = [(40, 520), (60, 512), (140, 476), (240, 432), (340, 388), (430, 346), (510, 308), (580, 276), (636, 250),
-           (684, 230), (712, 218), (734, 211), (760, 213), (800, 218), (840, 220), (872, 217), (890, 216), (914, 219),
+           (684, 230), (712, 218), (730, 209), (748, 211), (772, 217), (810, 216), (850, 214), (886, 213), (916, 218),
            (940, 225), (966, 233), (988, 240), (1012, 247), (1038, 255), (1058, 263), (1086, 282), (1122, 304), (1170, 326),
            (1226, 342), (1290, 352), (1346, 357), (1384, 352), (1410, 344), (1430, 336), (1442, 330), (1450, 328),
-           (1460, 333), (1486, 350), (1520, 370), (1560, 392), (1600, 414), (1640, 436)]
+           (1460, 333), (1486, 350), (1520, 374), (1560, 404), (1600, 438), (1640, 470)]
 
 
 def sky_y(x):
@@ -207,15 +207,15 @@ def sky_y(x):
 # high on the dome and widens downslope into a broad bay, with a shoulder on one side (an asymmetric profile, never a
 # tooth standing on a baseline): (top, bottom, top width, bottom width, shoulder side -1/+1, shoulder size)
 CLEAVERS = [
-    ((690, 296), (572, 512), 10, 84, -1, 16),     # Kautz Cleaver, long, leaning down-left
-    ((784, 384), (764, 512), 18, 66, 1, 10),      # Wapowety Cleaver, short and stout
-    ((918, 318), (980, 512), 10, 80, 1, 14),      # between the Nisqually and Wilson glaciers, long, leaning right
-    ((1064, 362), (1122, 512), 10, 60, 1, 10),    # Cathedral Rocks, below Gibraltar
-    ((1238, 414), (1262, 512), 16, 58, -1, 8),    # a short stout rib in the Ingraham-Cowlitz snow
+    ((704, 270), (572, 512), 18, 86, -1, 16, -18),   # Kautz Cleaver, long, from below Point Success, curving down-left
+    ((786, 322), (762, 512), 18, 62, 1, 10, -6),     # Wapowety Cleaver
+    ((926, 286), (984, 512), 18, 82, 1, 14, 14),     # between the Nisqually and Wilson glaciers, curving down-right
+    ((1064, 362), (1122, 512), 16, 60, 1, 10, 6),    # Cathedral Rocks, below Gibraltar
+    ((1226, 372), (1260, 512), 18, 56, -1, 8, 6),    # a rib in the Ingraham-Cowlitz snow
 ]
 
 
-def rib_shape(T, B, w0, w1, side, sh, n=8):
+def rib_shape(T, B, w0, w1, side, sh, bend=0.0, n=10):
     """Left edge, right edge (top -> bottom) and the lit face's fall line of one rib."""
     tx, ty = T
     bx, by = B
@@ -230,6 +230,7 @@ def rib_shape(T, B, w0, w1, side, sh, n=8):
     for i in range(n + 1):
         f = i / n
         cx, cy = tx + (bx - tx) * f, ty + (by - ty) * f
+        cx += bend * math.sin(math.pi * f)            # the rib curves with the dome's slope
         w = w0 + (w1 - w0) * f ** 1.25
         if f > 0.8:
             w *= 1 + 0.9 * ((f - 0.8) / 0.2) ** 2      # the broad bay at the foot
@@ -256,6 +257,7 @@ def build(mode, W, H):
         # the firs' sun-side tiers would glow green under the moon: pull their lit ink down to the moonlit set
         for key in ("fir_far", "fir_near", "fir_bank", "fir_frame"):
             KI[key] = dict(KI[key], lit=mix(KI_NOON[key]["lit"], "#0c1036", 0.68))
+        KI["walk"] = {k_: mix(v_, "#0c1036", 0.72) for k_, v_ in KI_NOON["walk"].items()}
     s = Svg(W, H)
     LT = 1
     moon = (1330, 130)
@@ -381,15 +383,8 @@ def mountain(s, c, KI, mode):
         sl = -0.44
         s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + sl * ln * 0.5 - th * 0.55), (x0 + ln, y0 + sl * ln),
                   (x0 + ln * 0.92, y0 + sl * ln + th * 0.5), (x0 + ln * 0.45, y0 + sl * ln * 0.45 + th * 0.6)]), c["snow_shade"])
-    # the rock skirt along the glaciers' foot: low, its top only just above the ridge, with the white tongues running
-    # down behind the ridge between the ribs (no crests: the ribs carry the cleavers)
-    band = [(1640, 560), (-30, 560), (-30, 474)]
-    for (ta, tb) in [(530, 600), (812, 900), (1010, 1080), (1150, 1222), (1300, 1400)]:
-        band += [(ta - 6, 474 + (ta % 5)), (ta + 4, 486), (ta + 10, 520), (tb - 10, 520), (tb - 4, 486), (tb + 6, 475)]
-    band += [(1640, 474)]
-    s.p(path(band), c["rock"])
-    for k, (T, B, w0, w1, side, sh) in enumerate(CLEAVERS):
-        left, right, fall = rib_shape(T, B, w0, w1, side, sh)
+    for k, (T, B, w0, w1, side, sh, bend) in enumerate(CLEAVERS):
+        left, right, fall = rib_shape(T, B, w0, w1, side, sh, bend)
         s.p(path(left + right[::-1]), c["rock"])
         s.p(path(right + fall[::-1]), c["cleaver_lit"])
     # Gibraltar Rock: the dark wedge seated on the dome's right shoulder (its top IS the skyline), a paler sun face
@@ -403,9 +398,9 @@ def mountain(s, c, KI, mode):
     # Little Tahoma: the sharp dark pyramid on the right (about half the summit's height above the ridge), a lit east
     # face, a snowfield on its west face, the Cowlitz Cleaver falling to the right
     lt = [(1372, 520), (1384, 470), (1400, 420), (1418, 380), (1434, 350), (1442, 336), (1450, 328), (1460, 333),
-          (1486, 350), (1520, 370), (1560, 392), (1600, 414), (1640, 436), (1640, 520)]
+          (1486, 350), (1520, 374), (1560, 404), (1600, 438), (1640, 470), (1640, 520)]
     s.p(path(lt), c["rock2"])
-    s.p(path([(1450, 328), (1460, 333), (1486, 350), (1520, 370), (1560, 392), (1600, 414), (1640, 436), (1640, 520),
+    s.p(path([(1450, 328), (1460, 333), (1486, 350), (1520, 374), (1560, 404), (1600, 438), (1640, 470), (1640, 520),
               (1500, 520), (1482, 450), (1464, 396), (1458, 356)]), c["rock_lit"])
     s.p(path([(1440, 344), (1446, 364), (1436, 396), (1418, 424), (1398, 430), (1410, 398), (1426, 366)]), c["snow_shade"])
     for (x0, y0, ln) in [(1470, 352, 16), (1500, 380, 20), (1478, 420, 16)]:
@@ -420,10 +415,6 @@ def mountain(s, c, KI, mode):
     s.add(f'<g clip-path="url(#{rc})">')
     s.p(path([(1050, 480), (1640, 466), (1640, 540), (1100, 540)]), c["ridge_lit"])
     s.p(path([(250, 520), (420, 508), (600, 506), (560, 524), (420, 532), (300, 530)]), c["ridge_meadow"])
-    # two late snowfields lying in the ridge's folds (broad, angular, a soft value step from the ridge)
-    for pts in ([(1160, 512), (1236, 500), (1320, 498), (1352, 506), (1300, 518), (1200, 522)],
-                [(780, 516), (850, 506), (920, 506), (900, 518), (820, 524)]):
-        s.p(path(pts), mix(c["ridge_snow"], c["ridge"], 0.5))
     s.add("</g>")
 
 
@@ -477,8 +468,9 @@ def forest(s, c, KI, mode):
     with a dip behind the lodge, three white snags, a thin calm meadow strip at the shore."""
     def far_y(x):
         return 548 + 7 * math.sin(x / 140.0) + 5 * math.sin(x / 53.0 + 1)
-    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 40), w=(18, 28), run=(2, 5), dip=(50, 150), step=(0.6, 0.8),
-               low=lambda x: far_y(x) + 30 + 6 * math.sin(x / 90.0))
+    for (xa, xb, sd) in [(-20, 660, 7), (980, 1640, 8)]:
+        spire_bank(s, xa, xb, far_y, KI["fir_far"], sd, h=(18, 40), w=(18, 28), run=(2, 5), dip=(50, 150),
+                   step=(0.6, 0.8), low=lambda x: far_y(x) + 30 + 6 * math.sin(x / 90.0))
     # the meadow clearing behind the lodge (Paradise's meadows), rising as a gentle lit slope over the far bank
     cl = [(250, 640), (290, 600), (340, 584), (400, 578), (470, 580), (540, 588), (600, 604), (650, 640)]
     s.p(smooth_path(cl), c["clearing"])
@@ -493,7 +485,7 @@ def forest(s, c, KI, mode):
         return 330 < x < 580
     spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 6), dip=(36, 100), step=(0.55, 0.75),
                low=lambda x: near_y(x) + 26 + 5 * math.sin(x / 70.0), skip=skip)
-    for (x, h_, sd) in [(752, 74, 1), (938, 62, 2), (1192, 70, 3)]:
+    for (x, h_, sd) in [(748, 74, 1), (772, 58, 2), (1192, 70, 3)]:
         kr.snag(s, x, near_y(x) + 16, h_ * 0.82, {k_: mix(v_, KI["fir_near"]["mid"], 0.22) for k_, v_ in KI["snag"].items()}, sd)
     # the thin far-shore meadow strip at the water, breaking where the forest comes down to it
     rm = random.Random(73)
@@ -594,6 +586,7 @@ def bank_y(x):
 def near_bank(s, c, KI, mode, W, H):
     lt = 1
     B = KI["bank"]
+    KI = dict(KI, huck=dict(KI["huck"], red=KI["huck"]["mid"]))
     top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
     s.p(path([(x, y - 3) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["wet"])
     body = path([(x, y) for x, y in top] + [(1620, H + 10), (-10, H + 10)])
@@ -602,8 +595,8 @@ def near_bank(s, c, KI, mode, W, H):
     s.add(f'<g clip-path="url(#{bc})">')
     s.p(path([(x, y) for x, y in top] + [(x, y + 10 + 14 * math.sin(x / 140.0) ** 2) for x, y in top[::-1]]), B["top"])
     s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
-    kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=30, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=26, ln=(18, 46), th=(2.6, 4.6), grow=1.6)
+    kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=14, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
+    kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=12, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
     kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=4, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
     s.add("</g>")
     # a few shore stones at the two ends of the lip (graded, of different habits)
@@ -654,7 +647,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.plants_drift(s, "lupine", 1470, 900, 150, 50, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=8, floor=bank_y)
     kr.rock(s, 1530, 990, 170, 92, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1296, 852, 44, KI["marmot"], 9, facing=-1, light=lt)
+    kr.marmot(s, 1296, 852, 38, KI["marmot"], 9, facing=-1, light=lt)
     kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
     kr.plants_drift(s, "paintbrush", 1440, 1000, 70, 16, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)

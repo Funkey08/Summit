@@ -318,13 +318,14 @@ def beargrass(s, x, y, h, I, seed, light=1):
                   (sx + 0.7, y - h * 0.1)]), I["stem"])
         # the raceme: a tapering white torch, broad at its foot, rounded at the tip, its edge stepped by floret
         # bumps (two tones split down the middle and a creamy cap)
-        cw, ch = hh * 0.075, hh * 0.3
+        cw, ch = hh * 0.095, hh * 0.3
         cx, cyb = top[0], top[1] + ch * 0.82
         L_, R_ = [], []
-        nb = 5
+        nb = 7
         for i in range(nb + 1):
             f = i / nb                                    # 0 foot -> 1 tip
-            wv = cw * (1 - f ** 1.6) * (1.0 if i % 2 == 0 else 0.86) + cw * 0.12
+            body = math.sin(math.pi * (0.18 + 0.72 * f)) ** 0.7     # a club: swelling above its foot, rounding off
+            wv = cw * body * (1.0 if i % 2 == 0 else 0.84) + cw * 0.1
             yy = cyb - ch * f
             L_.append((cx - wv, yy))
             R_.append((cx + wv, yy))
