@@ -1,6 +1,14 @@
-"""Mount Everest from Kala Patthar, as a golden-age travel poster.
+"""Mount Everest from Kala Patthar, as a golden-age travel poster (rebuilt to the Matterhorn standard).
 
-Run: nice uv run --with numpy --with pillow --with skia-python python everest.py
+Run: GA_OUT=<dir> nice uv run --with numpy --with pillow --with skia-python python everest.py
+
+The view (ref-1, ref-2): Everest's black summit pyramid between the West Shoulder (left) and the Nuptse wall
+(right), Changtse small behind at the left, the Khumbu Icefall and glacier at their foot, Gorak Shep's lodges on
+the sand flat across the pond, the dark Kala Patthar crag framing the left. Not at the real viewpoint (for the
+user's veto): Gorak Shep and its pond really lie below and to the right, mostly out of frame; the pond is drawn
+open in its middle (in spring it is mostly frozen) so it can mirror the walls.
+
+Note: four other peaks import `facets` from this module (ama_dablam, aoraki, denali, rainier); it stays as it was.
 """
 import math
 import random
@@ -10,7 +18,7 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 import galib  # noqa: E402  (c2: motion marks + stepped halos)
 from s3marks import mopen, mclose  # noqa: E402
-from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)
+from poster import (Svg, load_peak, ridge_pts, path, smooth_path, stars, render_all, cumulus, cloud_mass)  # noqa: E402,F401
 
 PEAK = load_peak("everest")
 HZ = PEAK["projection"]["horizonY"]
@@ -18,33 +26,6 @@ HZ = PEAK["projection"]["horizonY"]
 
 def ymap(y):
     return 700 + (y - HZ) * 1.12
-
-
-PAL = {
-    "noon": dict(
-        sky=[(0, "#0f2a78"), (0.55, "#2f5cae"), (1, "#8fb3dc")],
-        far="#e9eef8", far_shade="#aab8dc", far_rock="#7d8aa8",
-        pyr="#56576f", pyr_shade="#34344e", band="#c9b07a", band_shade="#8f7c5c", plume="#f4f6fb",
-        near="#f7f8fb", near_shade="#b4c2e2", near_rock="#7a7f96",
-        sea="#f4f2ec", sea_under="#c8cfe4", crest="#4a4038", crest2="#352d28", crest_lit="#6e5f50",
-        flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], string="#3a3030", light="right"),
-    "night": dict(
-        sky=[(0, "#060822"), (0.6, "#16184e"), (1, "#2f2f6e")],
-        # G-s1 c4: designed night (balance-c3 sev 3: snow nearly as bright as noon read as a blue day): the
-        # hero's moonlit snow is the brightest land value, Nuptse's wall one step down, shade faces hard
-        far="#bcc4ee", far_shade="#3e4684", far_rock="#2c3270",
-        pyr="#3a4078", pyr_shade="#1c2050", band="#6a6488", band_shade="#3a365e", plume="#8a92c8",
-        near="#7e86bc", near_shade="#30366e", near_rock="#22265a",
-        sea="#3a3e7a", sea_under="#242862", crest="#0d0d24", crest2="#08081a", crest_lit="#1c1c3c",
-        flags=["#24306a", "#5a5e94", "#4a2a50", "#244a50", "#5a5230"], string="#05050f", light="left"),
-    "dusk": dict(
-        sky=[(0, "#26307a"), (0.5, "#6c5aa0"), (0.85, "#e09a8c"), (1, "#f2be8c")],
-        far="#ffd2b0", far_shade="#9c8cc0", far_rock="#8a6a8a",
-        pyr="#8a4a48", pyr_shade="#5a3448", band="#f2b878", band_shade="#b07a5c", plume="#ffe0c8",
-        near="#ffc8a8", near_shade="#8f80bc", near_rock="#7a5a7a",
-        sea="#e8b8b0", sea_under="#9a86b8", crest="#2a2236", crest2="#1c1828", crest_lit="#4a3a48",
-        flags=["#3a5ab0", "#f2e6d8", "#c8402e", "#3e8a58", "#f0b83a"], string="#1c1420", light="left"),
-}
 
 
 def facets(s, pts, base, col, light, lean=0.28):
@@ -66,458 +47,519 @@ def facets(s, pts, base, col, light, lean=0.28):
             s.p(path(poly), col)
 
 
+# ======================================================================== the rebuild (art/golden-age-everest)
+import everest_kit as EK  # noqa: E402
+import matterhorn_anim as MA  # noqa: E402  (smoke ribbon, ripples, stones: the standard's own animation marks)
+import kit_photos as kp  # noqa: E402
+import kit_photos_alps as ka  # noqa: E402
+
+TAU = 2 * math.pi
+WATER = 788.0          # the Gorak Shep pond's waterline (design units; app crop = design, FRAME k 1)
+SUMMIT = (912.0, 205.0)
+
+# ---- the animation contract (export_anim_look.py)
+FRAME = (1.0, 0.0)     # the design is drawn straight at the app crop: summit at x 0.57, y 0.20, no reframing
+LOOP = 72.0            # a slow dignified yak walk across the right of the picture
+ANIM = {}
+PROBE = set()
+FRAMES = {"lungta": (12, 10), "lodge-smoke": (24, 10), "cairn-flags": (12, 10)}
+CUSHIONS = [(46, 906, 30, 1), (262, 944, 24, 2), (1236, 918, 26, 3), (1574, 934, 32, 4), (1120, 1004, 34, 5)]
+for _k in range(len(CUSHIONS)):
+    FRAMES[f"cushion-{_k + 1}"] = (24, 10)
+RIPPLES = [(470, 812, 30), (640, 826, 44), (820, 806, 26), (960, 836, 52), (1120, 818, 34), (1290, 846, 58),
+           (1460, 822, 36), (760, 858, 60)]
+MOTION = {f"pond-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 11, 8, 12, 9, 13)[k], "ay": 0,
+                               "period": (7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 3.6, 7.2)[k],
+                               "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
+MOTION["lodge-lights"] = {"type": "twinkle", "period": 3.6, "min": 0.72, "max": 1.0}
+MOTION["stars"] = {"type": "static"}
+MOTION["choughs"] = {"type": "static"}
+
+
+# the moraine trail on the far side of the pond, right of the lodges: the caravan walks it left to right, out
+# from behind the left knoll, and disappears behind the right knoll (both drawn after it)
+def trail_y(x):
+    return 751.0 - (x - 1100.0) * 0.012
+
+
+CARAVAN_STILL = 1330.0
+CARAVAN_START, CARAVAN_END = 1160.0, 1730.0
+CARAVAN_SC = 1.3
+VEHICLES = {"yak-caravan": {"still": (CARAVAN_STILL, trail_y(CARAVAN_STILL)),
+                            "start": (CARAVAN_START, trail_y(CARAVAN_START)),
+                            "end": (CARAVAN_END, trail_y(CARAVAN_END)), "period": LOOP, "mirror_y": None,
+                            "frames": (6, 5)}}
+KNOLL_L = [(1018, 764), (1034, 742), (1058, 722), (1094, 713), (1136, 713), (1166, 721), (1186, 739), (1200, 764)]
+KNOLL_R = [(1478, 764), (1494, 746), (1520, 729), (1560, 720), (1600, 717), (1640, 717), (1640, 764)]
+
+
+# ---- inks: noon is designed; night is derived (pressed toward the night sky) with designed overrides
+NOON = dict(
+    sky=[(0, "#18287a"), (0.45, "#2f58b0"), (0.8, "#6f97d2"), (1, "#b4cde8")],
+    plume="#f2f5fb",
+    # Everest's black pyramid: 3 lit tones, 2 shade tones, the Yellow Band, ledge snow
+    ev_l1="#7c6c62", ev_l2="#66574e", ev_l3="#54473f", ev_s1="#3c3547", ev_s2="#2f2a3b",
+    band="#c9ad78", band_sh="#77684f", ev_snow="#f4f2ee", ev_lip="#c9cfdf", ev_step="#3e342e",
+    ev_snow_sh="#8f9cc6", ev_step_sh="#29243a",
+    # snow walls (Changtse, West Shoulder, Nuptse): 3 lit, 2 shade, grey-brown rock
+    sn1="#f7f8fb", sn2="#e6ebf4", sn3="#d2dbec", sh1="#a9b7da", sh2="#8e9dc8",
+    rk_l="#8a7d74", rk_m="#6e6466", rk_s="#575166",
+    far1="#e3e9f4", far_sh="#aebcdc", far_rk="#7a7486",
+    # the icefall
+    ice1="#f4f8fc", ice2="#dce5f2", ice_sh="#a7b9dc",
+    # glacier, moraine, sand flat
+    gl1="#857a72", gl2="#6f6660", mo_l="#9a8a7a", mo_m="#82736a", mo_s="#6a5d57",
+    sand="#b9a07a", sand2="#a48b68", sand3="#8f7859",
+    # the crag (dark grey-brown gneiss)
+    cr_bed="#6a605a", cr_l="#585049", cr_m="#433d3b", cr_s="#33302f", cr_d="#272425",
+    # the pond
+    lake=[(0, "#3e7f92"), (1, "#1c4a5c")], lake_tint="#1b4656", lake_a=0.42, ice="#e3ecf1", ice_rim="#b7c7d4",
+    lip="#7a6a5a",
+    # foreground scree
+    sc1="#ad9070", sc2="#977a5c", sc3="#7e644b", path="#c7b18c", path_edge="#a48c6a",
+    grass="#c49a4a", grass_sh="#8f6c34",
+    stone_l="#958a82", stone_m="#736a66", stone_s="#565052", stone_d="#423d3e",
+)
+NIGHT_OVER = dict(
+    sky=[(0, "#060826"), (0.5, "#171a52"), (0.85, "#2c2e6c"), (1, "#3a3a7a")],
+    plume="#7c84bc",
+    ev_l1="#3e4478", ev_l2="#343a6c", ev_l3="#2c3160", ev_s1="#1c1f4a", ev_s2="#16183e",
+    band="#5e5c86", band_sh="#2e2e58", ev_snow="#b4bde8", ev_lip="#6e78b2", ev_step="#20234e",
+    ev_snow_sh="#4c5490", ev_step_sh="#121436",
+    sn1="#b9c2ec", sn2="#a3addc", sn3="#8f99cc", sh1="#4a5292", sh2="#3c4384",
+    far1="#98a2d6", far_sh="#3e4684",
+    ice1="#b2bce6", ice2="#9aa4d6", ice_sh="#4a5290",
+    lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45, ice="#8a94c8", ice_rim="#4c5490",
+)
+
+
+def _night(c):
+    out = {}
+    for k, v in c.items():
+        if isinstance(v, str) and v.startswith("#"):
+            out[k] = EK.mix(v, "#14163e", 0.74)
+        else:
+            out[k] = v
+    out.update(NIGHT_OVER)
+    return out
+
+
+PAL = {"noon": NOON, "night": _night(NOON)}
+# small things' own inks (lodges, chorten, flags, tents, people, yaks)
+THINGS = {
+    "noon": dict(
+        lodge=dict(wall="#8c8178", wall_dk="#6a6058", wall_lt="#a59a8e", gable="#a89c90", eave_sh="#4e4642",
+                   frame="#3f6fb8", glass="#2a2430"),
+        roofs=[("#2f63c2", "#22468c"), ("#3e8a58", "#2b6440"), ("#c43a2a", "#8c2a22")],
+        frames=["#d6a640", "#2f63c2", "#3e8a58"],
+        chorten=dict(white="#f6efdc", white_sh="#b9b8cc", gold="#d9a63c", gold_sh="#9c7428", red="#b8452e",
+                     eye="#2a2440"),
+        flags=["#2f62c4", "#f4f2ea", "#d23a2a", "#3e9a50", "#f2c230"], string="#4a3c34", pole="#6a5444",
+        tents=[("#ec7a2a", "#b4561e"), ("#f2c230", "#b88f22")], door="#3a2a24",
+        people=[("#d23a2a", "#9a2a22"), ("#2f62c4", "#22468c")], legs="#2e2a34", head="#e0b48c", pack="#4a4a3a",
+        yak=dict(body="#3a2e2a", deep="#271f1d", lit="#6a5646", horn="#e6dcc8", pack_top="#d8cdb4",
+                 load1="#c8452e", load1_lt="#e06a4a", load2="#2f62c4", load2_lt="#5a86d8", load3="#d6a640",
+                 load3_lt="#ecc468", legs="#2e2a34", coat="#7a3a2e", coat_lt="#a2503c", head="#d8aa84",
+                 stick="#5a4434"),
+        smoke=("#e6e2da", "#fbf8f2"), lamp="#ffcf6a", bird="#1e1c2a"),
+}
+
+
+def _things_night():
+    n = {}
+    for k, v in THINGS["noon"].items():
+        if isinstance(v, dict):
+            n[k] = {kk: EK.mix(vv, "#14163e", 0.72) for kk, vv in v.items()}
+        elif isinstance(v, list):
+            n[k] = [tuple(EK.mix(x, "#14163e", 0.7) for x in e) if isinstance(e, tuple) else EK.mix(e, "#14163e", 0.7)
+                    for e in v]
+        elif isinstance(v, tuple):
+            n[k] = tuple(EK.mix(x, "#14163e", 0.7) for x in v)
+        else:
+            n[k] = EK.mix(v, "#14163e", 0.7)
+    n["lodge"]["glass"] = "#0c0d24"
+    n["smoke"] = ("#4e5288", "#6a70aa")
+    n["lamp"] = "#ffcf6a"
+    n["tents"] = [("#f0a850", "#b86a30"), ("#e8c060", "#a88a3a")]   # lit from inside at night
+    return n
+
+
+THINGS["night"] = _things_night()
+
+
+def ledge(s, x, y, L, t, sl, top, lip, step):
+    """One short snow ledge in the standard's language: a lit snow top with blunt ends over a shaded snow lip,
+    seated on a dark rock step; it rises gently to the right with the strata (slope sl per unit x)."""
+    def ty(u):
+        return y + u * L * sl
+    s.p(path([(x + 1, ty(0) + t * 0.7), (x + L + 2, ty(1) + t * 0.5), (x + L, ty(1) + t + 2.4),
+              (x + L * 0.5, ty(0.5) + t + 3.2), (x + 3, ty(0) + t + 2)]), step)
+    s.p(path([(x, ty(0) + t * 0.45), (x + L, ty(1) + t * 0.35), (x + L - 1.5, ty(1) + t * 0.9),
+              (x + L * 0.6, ty(0.6) + t * 1.12), (x + L * 0.3, ty(0.3) + t * 1.2), (x + 1.5, ty(0) + t * 1.05)]), lip)
+    s.p(path([(x, ty(0) + t * 0.5), (x + 1.2, ty(0) - 0.6), (x + L * 0.45, ty(0.45) - 0.6), (x + L * 0.45 + 1.5, ty(0.45) + 0.6),
+              (x + L - 1, ty(1) + 0.4), (x + L, ty(1) + t * 0.4), (x + L * 0.5, ty(0.5) + t * 0.62), (x + 1, ty(0) + t * 0.6)]), top)
+
+
+def band(s, x0, x1, y0, th, sl, ink, seed):
+    """A short rock band lying across a snow face: blunt stepped ends, uneven thickness (never a ruled stripe)."""
+    g = random.Random(seed)
+    n = 5
+    top, bot = [], []
+    for k in range(n + 1):
+        t = k / n
+        x = x0 + (x1 - x0) * t
+        y = y0 + (x - x0) * sl
+        w = th * (0.55 + 0.45 * math.sin(math.pi * (0.15 + 0.7 * t))) * g.uniform(0.85, 1.15)
+        top.append((x, y - w * 0.4 + g.uniform(-0.8, 0.8)))
+        bot.append((x + 3, y + w * 0.6))
+    s.p(path(top + bot[::-1]), ink)
+
+
 def build(mode, W, H):
     c = PAL[mode]
+    T = THINGS[mode]
+    night = mode == "night"
+    LT = -1                      # light from the left (the sun at noon, the moon at night)
     s = Svg(W, H)
-    s.rect(0, 0, W, H, s.vgrad(c["sky"], 0, 640))
-    if mode == "night":
-        moon = (1052, 89)  # eve c4: app (1010, 85); the halo at app 662 still reached the title sky
-        with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(14), 300, 520, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 70)
-        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)  # c2: stepped crisp rings, no soft glow
-        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=34, phase=0.2, tilt=-30)  # G-s1 c5: a thin crescent over the Khumbu (set stamp)
+    sx, sy = SUMMIT
 
-    base = 760
-    # ---- far range (layer 2): Changtse, Lho La, Everest's black summit pyramid
-    far = ridge_pts(PEAK["layers"][2]["ridge"], ymap, tol=3.0)
-    fd = path(far + [(1600, base), (0, base)])
-    fc = s.clip(fd)
-    s.add(f'<g clip-path="url(#{fc})">')
-    s.p(fd, c["far"])
-    facets(s, far, base, c["far_shade"], c["light"])
-    sx, sy = min(far, key=lambda p: p[1])
-    # the black pyramid: dark rock with snow only on its ledges, and the Yellow Band
-    # left edge (SW face against the West Shoulder snow) broken into short uneven steps, not one ruled line
-    er = random.Random(31)
-    ledge = [(sx - 2, sy - 4)]
-    for k in range(1, 9):
-        t = k / 9
-        ledge.append((sx - 230 * t + er.uniform(-6, 6), sy + 330 * t + er.uniform(-4, 4)))
-    pyr = path(ledge + [(sx - 230, sy + 330), (sx - 120, sy + 300), (sx - 40, sy + 330), (sx + 60, sy + 290), (sx + 170, sy + 330), (sx + 260, sy + 330), (sx + 4, sy - 4)])
-    s.p(pyr, c["pyr"])
-    pc = s.clip(pyr)
-    s.add(f'<g clip-path="url(#{pc})">')
-    shade_poly = ([(sx + 2, sy - 4), (sx + 110, sy + 340), (sx + 300, sy + 340), (sx + 300, sy - 4)] if c["light"] == "left" else
-                  [(sx + 2, sy - 4), (sx - 14, sy + 60), (sx - 34, sy + 150), (sx - 60, sy + 340), (sx - 300, sy + 340), (sx - 300, sy - 4)])
-    # the Yellow Band: a tilted stratum (rising to the right, ref-2/ref-3) of uneven thickness with ragged edges
-    br = random.Random(5)
-    top, bot = [], []
-    for k in range(15):
-        x = sx - 150 + k * 22
-        yc = sy + 92 - (x - sx) * 0.22 + 3 * math.sin(k * 1.3)
-        th = 6 + 6 * math.sin(k * 0.7 + 1.0) ** 2 + br.uniform(-1.5, 1.5)
-        top.append((x, yc - th * 0.5 + br.uniform(-1.5, 1.5)))
-        bot.append((x, yc + th * 0.5 + br.uniform(-1.5, 1.5)))
-    band_d = path(top + bot[::-1])
-    # snow on the pyramid: streaks lying along the strata (same tilt as the band), tapering, of uneven
-    # length, a few broken in two; plus a couple of gullies down the fall line from the summit ridge
-    sr = random.Random(2)
-    snow = []
-    # (y below summit, start fraction across the face, length fraction, width): uneven gaps, both sides
-    for (dyk, f0, fl, wd) in [(30, 0.30, 0.45, 4.0), (52, 0.05, 0.30, 3.5), (61, 0.55, 0.35, 5.0),
-                              (118, 0.62, 0.30, 4.5), (132, -0.02, 0.38, 6.0), (150, 0.40, 0.22, 3.5),
-                              (196, 0.12, 0.30, 5.5), (205, 0.70, 0.22, 4.0), (232, 0.30, 0.42, 6.5),
-                              (268, -0.02, 0.26, 5.0), (281, 0.52, 0.30, 4.0)]:
-        lo_x, hi_x = sx - dyk * 0.62, sx + dyk * 0.8
-        ln = fl * (hi_x - lo_x)
-        x0 = lo_x + f0 * (hi_x - lo_x)
-        y0 = sy + dyk + (x0 - sx) * 0.22 * 0.5
-        ph = sr.uniform(0, 6)
-        sr.random()  # eve c4: no ledge is broken in two any more (broken pieces read as scattered dashes)
-        segs = [(0.0, 1.0)]
-        if fl <= 0.22:  # eve c4: the shortest ledges read as stray strokes; dropped (draws above kept)
-            for _ in range(2 * 10):
-                sr.uniform(-1, 1)
-            continue
-        wd *= 1.35
-        for a, b in segs:
-            m = 9
-            up, dn = [], []
-            for j in range(m + 1):
-                t = a + (b - a) * j / m
-                u = (t - a) / (b - a)
-                x = x0 + ln * t
-                y = y0 - (x - x0) * 0.22 + 0.9 * math.sin(t * 5 + ph)
-                ww = wd * math.sin(math.pi * min(1.0, 0.08 + u * 0.92)) ** 0.6 + 0.6
-                up.append((x, y - ww * 0.35 + sr.uniform(-0.6, 0.6)))
-                dn.append((x, y + ww * 0.65 + sr.uniform(-1.2, 1.2)))
-            snow.append(path(up + dn[::-1]))
-    # c14: snow tongues where the rock meets the snowfields (ref-1: the pyramid is joined to the ridges by
-    # snow-streaked faces, never a clean cut): tapering gullies rising from the lower edges into the rock, longer
-    # and denser toward the foot, each leaning up the fall line toward the summit
-    tg = random.Random(140)
-    for k in range(26):
-        u = tg.uniform(0.18, 1.0)              # depth below the summit (fraction of the 330 px face)
-        yb_ = sy + 330 * u + 8
-        side = tg.choice([-1, 1])
-        # foot of the tongue on the face's edge, pulled a little inside
-        ex = sx - 230 * u if side < 0 else sx + 260 * u
-        bx_ = ex + (-side) * tg.uniform(14, 80) * u
-        ln = tg.uniform(40, 120) * (0.4 + u)
-        wd = tg.uniform(3, 8) * (0.5 + u)
-        tx_ = bx_ + (sx - bx_) * ln / max(60.0, (yb_ - sy)) * 0.9
-        ty_ = yb_ - ln
-        mx, my = (bx_ + tx_) / 2 + tg.uniform(-4, 4), (yb_ + ty_) / 2
-        snow.append(smooth_path([(bx_ - wd, yb_ + 6), (mx - wd * 0.45, my), (tx_, ty_), (mx + wd * 0.35, my + 3),
-                                 (bx_ + wd, yb_ + 6)]))
-    # snow skirt: the lowest part of the face is mostly snow with rock ribs, so the dark rock ends in a ragged hem
-    hem = [(sx - 260, sy + 360)]
-    for k in range(29):
-        x = sx - 240 + k * 18
-        dy_ = 205 + 22 * math.sin(k * 1.7) + tg.uniform(-14, 14) + (26 if k % 3 == 0 else 0) + max(0, x - sx) * 0.12
-        hem.append((x, sy + dy_ + (x - sx) * 0.08))
-    hem.append((sx + 300, sy + 360))
-    snow.append(path(hem))
-    # lit face: band + snow; shade face: drawn again in shade tones, clipped to the shade side
-    s.p(band_d, c["band"])
-    for d in snow:
-        s.p(d, c["far"])
-    shc = s.clip(path(shade_poly))
+    # ---------------------------------------------------------------- sky
+    s.rect(0, 0, W, WATER + 2, s.vgrad(c["sky"], 0, WATER))
+    if night:
+        moon = (668, 118)      # on the lit (left) side, outside the title box
+        with galib.mark(s, "stars", "stars"):
+            stars(s, random.Random(14), 240, 560, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80
+                  or (x < 640 and y < 360 and int(x * 7 + y * 13) % 4 != 0))
+        galib.glow(s, *moon, 112, "#c9c3ef", 0.3, steps=3)
+        galib.moon(s, {"moon": "#fbf3d6"}, *moon, r=34, phase=0.2, tilt=-30)
+
+    mark = s.mark()
+
+    # ---------------------------------------------------------------- Changtse (small, white, behind at the left)
+    ch = [(0, 500), (80, 452), (160, 410), (238, 372), (262, 378), (300, 400), (350, 432), (430, 470), (430, 720), (0, 720)]
+    s.p(path(ch), c["far1"])
+    chc = s.clip(path(ch))
+    s.add(f'<g clip-path="url(#{chc})">')
+    s.p(path([(238, 372), (262, 378), (300, 400), (350, 432), (430, 470), (430, 720), (300, 720), (262, 470)]), c["far_sh"])
+    for (x0, y0, x1, y1, w) in []:   # (c3: the one rock streak read as a fang; Changtse stays plain white)
+        s.p(path([(x0 - w * 0.3, y0), (x0 + w * 0.3, y0), (x1 + w * 0.7, y1), (x1 - w * 0.6, y1 - 4)]), c["far_rk"])
+    s.add("</g>")
+
+    # ---------------------------------------------------------------- Everest's black pyramid (the hero)
+    left_sky = [(sx, sy), (862, 250), (814, 298), (772, 344), (736, 386), (700, 432)]
+    right_sky = [(sx, sy), (950, 240), (1000, 288), (1050, 338), (1100, 390), (1146, 444), (1200, 500)]
+    ridge = [(sx, sy), (928, 268), (952, 350), (980, 470), (996, 720)]
+    ev = left_sky[::-1] + right_sky[1:] + [(1200, 720), (700, 720)]
+    evd = path(ev)
+    s.p(evd, c["ev_l2"])
+    evc = s.clip(evd)
+    s.add(f'<g clip-path="url(#{evc})">')
+    # lit planes: a bright upper-left facet, the main face, a darker lower plane
+    s.p(path([(sx, sy), (862, 250), (814, 298), (800, 318), (884, 300), (918, 236)]), c["ev_l1"])
+    s.p(path([(736, 386), (700, 432), (700, 720), (990, 720), (972, 430), (900, 404), (812, 400)]), c["ev_l3"])
+    # shade face right of the ridge, a deeper lower plane
+    shade = ridge + [(1160, 720), (1160, sy - 10), (sx + 2, sy - 10)]
+    s.p(path(shade), c["ev_s1"])
+    s.p(path([(1000, 288), (1050, 338), (1100, 390), (1160, 450), (1160, 720), (1040, 720), (1012, 430)]), c["ev_s2"])
+    # the Yellow Band: a pale stratum rising to the right, blunt ends, lit on the face, dull in shade
+    bt, bb = [], []
+    for k in range(9):
+        x = 760 + k * 34
+        yc = 346 - (x - 770) * 0.12 + 1.2 * math.sin(k * 1.7)
+        th = 11 + 3 * math.sin(k * 0.9 + 0.5)
+        bt.append((x, yc - th * 0.5))
+        bb.append((x + 2, yc + th * 0.5))
+    bd = path(bt + bb[::-1])
+    s.p(bd, c["band"])
+    shc = s.clip(path(shade))
     s.add(f'<g clip-path="url(#{shc})">')
-    s.p(path(shade_poly), c["pyr_shade"])
-    s.p(band_d, c["band_shade"])
-    for d in snow:
-        s.p(d, c["far_shade"])
+    s.p(bd, c["band_sh"])
+    s.add("</g>")
+    # short snow ledges: 12 on the lit face, 6 on the shade face (the standard's ledge language)
+    for (x, y, L, t) in [(880, 250, 18, 4.0), (858, 271, 30, 4.4), (900, 286, 18, 3.8), (830, 302, 40, 5.0),
+                         (893, 312, 26, 4.4), (796, 368, 44, 5.6), (866, 376, 36, 5.0), (926, 368, 20, 4.2),
+                         (764, 398, 40, 6.0), (842, 404, 52, 6.0), (918, 410, 30, 5.2), (790, 426, 34, 5.6)]:
+        ledge(s, x, y, L, t, -0.12, c["ev_snow"], c["ev_lip"], c["ev_step"])
+    s.add(f'<g clip-path="url(#{shc})">')
+    for (x, y, L, t) in [(938, 262, 22, 4.0), (958, 300, 36, 4.6), (994, 324, 30, 4.4), (972, 380, 44, 5.4),
+                         (1032, 386, 38, 5.0), (1006, 424, 50, 5.6)]:
+        ledge(s, x, y, L, t, 0.1, c["ev_snow_sh"], c["ev_step_sh"], c["ev_step_sh"])
     s.add("</g>")
     s.add("</g>")
-    s.add("</g>")
-    # the summit plume: a torn, wind-blown streak streaming right (east) off the top, as in ref-1 — several
-    # thin tapering strands that fan out and break into wisps, never one solid lens
-    # c15: the long curling ribbons read as a sticker; ref-1 shows a SHORT wedge of blown snow leaving the summit on
-    # the lee (east) side, widening downwind and fading out: one wedge (crisp top edge, frayed lower edge) whose
-    # opacity falls along its length, a fainter wider layer behind, both seated on the summit ridge
-    # c17 (audit: the gradient wedge read as a soft blurred grey smudge): the plume is now flat poster colour with
-    # crisp edges, two tones (a longer outer streamer mixed toward the sky, a shorter bright core), each tapering
-    # to a point downwind; no opacity ramps
-    def mix(a, b, t):
-        a, b = a.lstrip("#"), b.lstrip("#")
-        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
-    pr = random.Random(12)
-    for (ln, wd, drop, tone, sd) in [(220, 34, 24, 0.45, 121), (130, 20, 12, 0.0, 122)]:
+    # the summit plume: a small crisp two-tone wedge streaming right (no puffs, no gradient)
+    for (ln, wd, drop, tone, sd) in [(150, 22, 16, 0.45, 121), (92, 13, 8, 0.0, 122)]:
         g = random.Random(sd)
         top, bot = [], []
-        n = 16
+        n = 14
         for j in range(n + 1):
             t = j / n
             x = sx - 2 + ln * t
             yc = sy + 3 + drop * t ** 1.2
             w = (3 + wd * t ** 0.8) * (1 - 0.85 * t ** 3)
-            top.append((x, yc - w * 0.45 - (1.5 + 4 * t) * abs(math.sin(t * 9.0 + sd)) + g.uniform(-0.5, 0.5)))
+            top.append((x, yc - w * 0.45 - (1.0 + 2.5 * t) * abs(math.sin(t * 7.0 + sd)) + g.uniform(-0.3, 0.3)))
             bot.append((x, yc + w * 0.55))
-        bot[0] = (sx + 10, sy + 16)
+        bot[0] = (sx + 8, sy + 12)
         tip = (sx - 2 + ln * 1.08, sy + 3 + drop * 1.1)
-        s.p(smooth_path(top + [tip] + bot[::-1]), mix(c["plume"], c["sky"][1][1], tone))
-    for k, (dy0, ln, wd, drop, op) in enumerate([]):
-        x0, y0 = sx + 4, sy + dy0
-        top, bot = [], []
-        n = 9
-        for j in range(n + 1):
-            t = j / n
-            x = x0 + ln * t
-            y = y0 + drop * t ** 1.4 + 4 * math.sin(t * 7 + k)
-            w = wd * math.sin(math.pi / 2 * min(1.0, t * 3 + 0.1)) ** 0.7 * (1 - 0.75 * t) + 0.8
-            top.append((x, y - w * pr.uniform(0.6, 1.1)))
-            bot.append((x, y + w * pr.uniform(0.3, 0.8)))
-        s.p(smooth_path(top + bot[::-1]), c["plume"], f'fill-opacity="{op}"')
-        # torn-off wisps beyond the strand's end
-        for q in range(2):  # c13: torn-off wisps dropped (read as detached paper flecks); rng draws kept
-            t0 = 1.05 + 0.18 * q + pr.uniform(0, 0.08)
-            wl = pr.uniform(14, 30) * (1 - 0.3 * q)
+        s.p(smooth_path(top + [tip] + bot[::-1]), EK.mix(c["plume"], c["sky"][1][1], tone))
 
-    # ---- near range (layer 3): the West Shoulder and Nuptse's great fluted wall
-    # c13: Nuptse pressed down about the valley floor (a poster liberty) so Everest's dark pyramid is the one
-    # highest summit; blended in from x 950 to 1150 so the col keeps its shape
-    def nup(x, y, base_=base + 40, k=0.84, kl=0.92):
-        # eve c2 (Nuptse/West Shoulder larger than the pyramid at thumbnail size): the left part is pressed too (kl)
-        t = min(1.0, max(0.0, (x - 950) / 200.0))
-        t = t * t * (3 - 2 * t)
-        return base_ - (base_ - y) * (kl + (k - kl) * t)
-    near = [(x, nup(x, y)) for x, y in ridge_pts(PEAK["layers"][3]["ridge"], ymap, tol=3.0)]
-    nd = path(near + [(1600, base + 40), (0, base + 40)])
-    nc = s.clip(nd)
-    s.add(f'<g clip-path="url(#{nc})">')
-    s.p(nd, c["near"])
-    facets(s, near, base + 40, c["near_shade"], c["light"], lean=0.22)
-    # ice flutes and rock ribs on Nuptse (ref-1): many narrow fluted runnels hanging from the crest, unevenly
-    # spaced, of different length, each tapering and gently curving down the fall line, a few forking; short
-    # rock ribs show between them near the crest. Replaces the nine plain wedges.
-    rr = random.Random(4)
-    ridge3 = PEAK["layers"][3]["ridge"]
-
-    def flute(x, y, ln, w, lean, col, g):
-        n = 6
-        left, right = [], []
-        for k in range(n + 1):
-            t = k / n
-            ww = w * (1 - t) ** 0.9 + 0.6
-            px = x + lean * ln * t + 3 * math.sin(t * 3.1 + x) * t
-            py = y + ln * t
-            left.append((px - ww * 0.5 + g.uniform(-0.6, 0.6), py))
-            right.append((px + ww * 0.5, py + g.uniform(-1, 1)))
-        s.p(path(left + right[::-1]), col)
-    for (lo_i, hi_i, lean, scale) in [(222, 400, -0.1, 1.0), (82, 210, 0.08, 0.7)]:
-        x = lo_i * 4.0
-        while x < hi_i * 4.0:
-            i = int(x / 4)
-            y = nup(x, ymap(ridge3[i])) + rr.uniform(2, 10)
-            # eve c4 (shared: Nuptse's flutes read as spiky fingers): fewer, broader, shorter flutes, no forks
-            ln = rr.uniform(70, 280) * scale * (0.6 if rr.random() < 0.35 else 1.0) * 0.5
-            w = rr.uniform(6, 15) * scale * 1.9
-            flute(x, y, ln, w, lean, c["near_shade"], rr)
-            rr.random()  # (the old fork draw, kept so later draws stay put)
-            x += rr.uniform(14, 40) / scale * 2.4
+    # ---------------------------------------------------------------- the West Shoulder (broad snowy pyramid)
+    # lowered about its foot (a poster liberty, like the standard's crag) so Everest reads as the summit
+    KW = 0.86
+    s.add(f'<g transform="translate(0,{720 * (1 - KW):.1f}) scale(1,{KW})">')
+    ws = [(0, 560), (120, 500), (260, 430), (400, 368), (520, 330), (610, 318), (700, 372), (790, 425), (850, 470),
+          (884, 520), (872, 600), (846, 740), (0, 740)]
+    wsd = path(ws)
+    s.p(wsd, c["sn2"])
+    wsc = s.clip(wsd)
+    s.add(f'<g clip-path="url(#{wsc})">')
+    s.p(path([(610, 318), (520, 330), (400, 368), (330, 440), (470, 470), (600, 420)]), c["sn1"])
+    s.p(path([(260, 430), (120, 500), (0, 560), (0, 740), (250, 740), (300, 560), (330, 470)]), c["sn3"])
+    # the face turned to the icefall, in shade, with one darker spur plane broadening downward
+    s.p(path([(610, 318), (700, 372), (790, 425), (850, 470), (884, 520), (872, 600), (846, 740), (700, 740),
+              (668, 540), (640, 430)]), c["sh1"])
+    s.p(path([(744, 400), (760, 412), (840, 740), (770, 740)]), c["sh2"])
+    # (c2: the crest rock ribs read as hanging fangs; the shoulder's rock is its lower buttresses only)
+    # the lower face: rock buttresses rising out of the moraine (broad blunt shapes, two tones)
+    s.p(path([(0, 650), (90, 610), (170, 600), (240, 632), (300, 610), (380, 640), (470, 618), (560, 650), (640, 630),
+              (700, 660), (720, 740), (0, 740)]), c["rk_l"])
+    s.p(path([(170, 600), (240, 632), (300, 610), (330, 660), (300, 740), (200, 740), (220, 660)]), c["rk_m"])
+    s.p(path([(470, 618), (560, 650), (640, 630), (700, 660), (720, 740), (600, 740), (580, 680)]), c["rk_m"])
+    s.p(path([(700, 660), (760, 640), (820, 670), (846, 740), (720, 740)]), c["rk_s"])
+    s.add("</g>")
     s.add("</g>")
 
-    # ---- a sea of cloud filling the Khumbu valley (ref-4): a flat sheet whose top heaves into a few broad,
-    # low swells of different size, each lit on top and shaded below
-    sea_y = 700
-    lt = 1 if c["light"] == "right" else -1
-    def wavy(y0, amp, seed, step=16):
-        g = random.Random(seed)
-        ph = [g.uniform(0, 6.28) for _ in range(3)]
-        return [(x, y0 + amp * (0.55 * math.sin(x / 37.0 + ph[0]) + 0.3 * math.sin(x / 13.0 + ph[1])
-                                 + 0.35 * math.sin(x / 91.0 + ph[2])) + g.uniform(-1.2, 1.2))
-                for x in range(-20, 1661, step)]
-    s.p(path(wavy(sea_y - 6, 5, 61) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
-    for (cx, w, h, sd) in [(140, 420, 34, 41), (520, 360, 26, 42), (930, 520, 40, 43), (1420, 460, 30, 44)]:
-        with galib.mark(s, f"cloud-sea-{sd}", "clouds"):
-            cloud_mass(s, cx, sea_y - 4, w, h, sd, c["sea"], c["sea_under"], light=lt, aspect=1.5)
-    s.p(path(wavy(sea_y - 13, 4, 62) + [(1660, H + 10), (-20, H + 10)]), c["sea"])
-    # lower cloud tops in shadow: broken lobes of different widths, never one ruled line
-    lob = random.Random(63)
-    pts_ = [(-20, sea_y + 34)]
-    x = -20.0
-    while x < 1660:
-        wl = lob.uniform(40, 150)
-        hl = lob.uniform(4, 13)
-        for k in range(1, 7):
-            t = k / 6
-            pts_.append((x + wl * t, sea_y + 34 + lob.uniform(-2, 4) * 0 - hl * math.sin(math.pi * t) ** 0.8))
-        x += wl
-    s.p(smooth_path(pts_ + [(1660, H + 10), (-20, H + 10)]), c["sea_under"])
-
-    # ---- Kala Patthar's crest: a ridge of angular gneiss boulders (ref-5, ref-6), diagonal up to the right,
-    # each boulder an irregular polygon with one lit facet toward the light, smaller rubble lower down
-    cr = random.Random(9)
-    ctrl = [(-10, 800), (300, 784), (620, 768), (900, 748), (1120, 706), (1250, 684), (1380, 690), (1610, 744)]
-
-    def crest_y(x):
-        for (xa, ya), (xb, yb) in zip(ctrl, ctrl[1:]):
-            if xa <= x <= xb:
-                return ya + (yb - ya) * (x - xa) / (xb - xa)
-        return ctrl[-1][1]
-    crest_pts = []
-    x = -10.0
-    while x < 1610:
-        crest_pts.append((x, crest_y(x) + cr.uniform(-9, 9)))
-        x += cr.uniform(22, 70)
-    crest_pts.append((1610, crest_y(1610)))
-    ground = path(crest_pts + [(1610, H + 10), (-10, H + 10)])
-    s.p(ground, c["crest"])
-    cc = s.clip(ground)
-    s.add(f'<g clip-path="url(#{cc})">')
-    lo = random.Random(19)
-    lower = []
-    x = -10.0
-    while x < 1620:
-        lower.append((x, 990 - (x + 10) * 0.103 + lo.uniform(-14, 14)))
-        x += lo.uniform(40, 110)
-    lower.append((1610, 826))
-    s.p(path(lower + [(1610, H + 10), (-10, H + 10)]), c["crest2"])
+    # ---------------------------------------------------------------- Nuptse (broad white wall, lowered)
+    KN = 0.80
+    s.add(f'<g transform="translate(0,{720 * (1 - KN):.1f}) scale(1,{KN})">')
+    nu = [(890, 740), (896, 560), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368),
+          (1290, 352), (1340, 364), (1400, 356), (1460, 374), (1520, 368), (1570, 386), (1610, 394), (1610, 740)]
+    nud = path(nu)
+    s.p(nud, c["sn2"])
+    nuc = s.clip(nud)
+    s.add(f'<g clip-path="url(#{nuc})">')
+    # fluting as a few big calm planes (the standard's angular facets): each crest summit throws a shade facet
+    # down its lee side, leaning down the fall line; a brighter sun plane on the wall's upper left
+    nu_crest = [(890, 600)] + nu[1:-1]
+    s.p(path([(896, 560), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368), (1290, 352),
+              (1240, 450), (1140, 530), (1020, 590), (896, 630)]), c["sn1"])
+    facets(s, nu_crest, 740, c["sh1"], "left", lean=0.35)
+    s.p(path([(1520, 368), (1570, 386), (1610, 394), (1610, 740), (1590, 600), (1556, 520)]), c["sh1"])
+    # the lower wall: a broad band of grey-brown rock and shaded ice, its top edge in broad steps (ref-2)
+    s.p(path([(896, 620), (960, 600), (1040, 640), (1110, 612), (1200, 644), (1290, 600), (1380, 630), (1470, 596),
+              (1560, 620), (1610, 610), (1610, 740), (890, 740)]), c["sh2"])
+    s.p(path([(1040, 640), (1110, 612), (1200, 644), (1250, 680), (1180, 740), (1060, 740), (1080, 690)]), c["rk_m"])
+    s.p(path([(1290, 600), (1380, 630), (1470, 596), (1560, 620), (1610, 610), (1610, 740), (1330, 740), (1360, 680)]), c["rk_l"])
+    s.p(path([(1470, 596), (1560, 620), (1610, 610), (1610, 740), (1520, 740), (1540, 660)]), c["rk_s"])
     s.add("</g>")
-    lsign = 1 if c["light"] == "right" else -1
+    s.add("</g>")
 
-    def boulder(bx, by, r, g):
-        n = g.randint(5, 7)
-        pts_ = []
-        for k in range(n):
-            a = math.pi + math.pi * k / (n - 1) + g.uniform(-0.15, 0.15)
-            rr_ = r * g.uniform(0.7, 1.15)
-            pts_.append((bx + rr_ * math.cos(a) * 1.3, by + rr_ * math.sin(a) * g.uniform(0.6, 0.95)))
-        pts_ = [(bx - r * 1.25, by + 2)] + pts_ + [(bx + r * 1.25, by + 2)]
-        d = path(pts_)
-        s.p(d, c["crest2"])
-        # three values per block: the light-side face (split by a break line from the top vertex), the top,
-        # and the shadow side
-        top_i = min(range(len(pts_)), key=lambda i: pts_[i][1])
-        tx, ty = pts_[top_i]
-        bxk = bx - lsign * r * g.uniform(0.1, 0.4)
-        bc = s.clip(d)
-        s.add(f'<g clip-path="url(#{bc})">')
-        s.p(path([(tx, ty - 2), (bxk, by + 4), (bx + lsign * r * 3, by + 4), (bx + lsign * r * 3, ty - 2)]), c["crest"])
-        s.p(path([(tx, ty - 2), (tx - lsign * r * 0.2, ty + r * 0.35), (bx + lsign * r * 3, ty + r * 0.25 + g.uniform(0, r * 0.2)),
-                  (bx + lsign * r * 3, ty - 2)]), c["crest_lit"])
+    # ---------------------------------------------------------------- the Khumbu Icefall (a tumble of big blocks)
+    icd = smooth_path([(872, 548), (896, 546), (910, 580), (944, 624), (996, 660), (1044, 690), (1078, 722), (1030, 728),
+                       (900, 730), (770, 728), (752, 722), (800, 690), (834, 650), (856, 600)])
+    s.p(icd, c["ice2"])
+    icc = s.clip(icd)
+    s.add(f'<g clip-path="url(#{icc})">')
+    s.p(path([(912, 556), (940, 560), (966, 604), (1004, 640), (1044, 676), (1084, 730), (1010, 730), (968, 650)]), c["ice_sh"])
+    # two broken terraces: a pale top of a few big blocks over a blue-grey shadowed front
+    for (y0, x0, x1, sd) in [(640, 846, 984, 2), (700, 790, 1050, 3)]:
+        g = random.Random(sd)
+        pts_top, x = [], x0
+        while x < x1 - 20:
+            w_ = g.uniform(44, 70)
+            h_ = g.uniform(10, 16)
+            pts_top += [(x, y0 + g.uniform(-2, 2)), (x + w_ * 0.15, y0 - h_), (x + w_ * 0.8, y0 - h_ * g.uniform(0.75, 1.0))]
+            x += w_
+        pts_top.append((x1, y0))
+        s.p(path(pts_top + [(x1 + 6, y0 + 3), (x0 - 6, y0 + 3)]), c["ice1"])
+        s.p(path([(x0 - 6, y0 + 3)] + [(p[0], p[1] + 1) for p in pts_top[::3]] + [(x1 + 6, y0 + 3), (x1 + 6, y0 + 9), (x0 - 6, y0 + 9)]),
+            c["ice_sh"])
+    s.add("</g>")
+
+    # ---------------------------------------------------------------- glacier trough, moraine, trail
+    # the rubble band in front of every wall base (so no snow slab ends on a straight line)
+    s.p(smooth_path([(-10, 692), (200, 688), (420, 696), (640, 704), (760, 716), (900, 722), (1060, 718),
+                     (1300, 712), (1610, 708)], close=False) + f" L1610,{WATER + 4} L-10,{WATER + 4} Z", c["gl1"])
+    # one countable line of white ice pinnacles down the glacier (varied size)
+    for k, (x, h) in enumerate([(884, 10), (930, 15), (968, 8), (1012, 13), (1066, 17), (1104, 9), (1162, 12),
+                                (1214, 7), (1270, 11)]):
+        EK.pinnacle(s, x, 733 - k * 0.4, h, c["ice1"], c["ice_sh"], 40 + k, light=LT)
+    # the lateral moraine the trail runs on, one tone, the worn trail a pale strip along its crest
+    s.p(smooth_path([(840, 762), (900, 748), (1100, 742), (1300, 740), (1610, 736)], close=False)
+        + f" L1610,{WATER + 4} L840,{WATER + 4} Z", c["mo_m"])
+    s.p(path([(x, trail_y(x) + 0.8) for x in range(900, 1611, 30)] + [(x, trail_y(x) + 3.0) for x in range(1610, 899, -30)]),
+        c["mo_l"])
+
+    def knoll(pts):
+        d = smooth_path(pts)
+        s.p(d, c["mo_m"])
+        kc = s.clip(d)
+        s.add(f'<g clip-path="url(#{kc})">')
+        top = min(pts, key=lambda p: p[1])
+        s.p(path([(pts[0][0], pts[0][1]), pts[1], pts[2], (top[0] + 4, top[1] - 2), (top[0] - 20, pts[0][1])]), c["mo_l"])
         s.add("</g>")
-    for k in range(16):
-        bx = -40 + k * 108 + cr.uniform(-30, 30)
-        if 1210 < bx < 1290:
-            continue
-        r = cr.uniform(26, 58) * (0.8 + 0.4 * (1 - bx / 1600))
-        by_ = crest_y(bx) + cr.uniform(4, 14)
-        if bx - r * 1.5 < 0 and bx + r * 1.5 < 60:
-            continue  # would leave only a sliver at the left frame edge
-        boulder(bx, by_, r, cr)
-    for k in range(9):  # a few big blocks on the slope below the crest (no confetti)
-        bx = -20 + k * 190 + cr.uniform(-40, 40)
-        by = crest_y(bx) + cr.uniform(70, 160)
-        if by > H - 10:
-            continue
-        boulder(bx, by, cr.uniform(18, 34), cr)
-    # cairn: seated on a low pile of blocks that merges into the crest (never on the cloud behind)
-    cx, cy = 1250, 692
-    s.p(path([(cx - 92, cy + 26), (cx - 70, cy + 2), (cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 96, cy + 26)]), c["crest"])
-    s.p(path([(cx - 40, cy - 6), (cx + 36, cy - 8), (cx + 66, cy + 0), (cx + 20, cy + 2)]), c["crest_lit"])
-    # c13: built from irregular stacked stones (the four even trapezoids read as a wedding cake)
-    cg = random.Random(77)
-    rows = [(-36, 36, 0, 3), (-28, 28, -17, 3), (-22, 20, -33, 2), (-15, 14, -48, 2), (-10, 8, -61, 1)]
-    rows = []  # eve c1: the chorten below replaces the stacked-stone cairn
-    for (xa, xb, dy, nst) in rows:
-        cuts = sorted([xa] + [cg.uniform(xa + 8, xb - 8) for _ in range(nst - 1)] + [xb])
-        for a_, b_ in zip(cuts, cuts[1:]):
-            hh = cg.uniform(13, 18)
-            yb_ = cy + dy + cg.uniform(-1, 1.5)
-            st = [(cx + a_ + 1, yb_), (cx + a_ - 1, yb_ - hh * 0.45), (cx + a_ + 3, yb_ - hh * cg.uniform(0.85, 1.0)),
-                  (cx + (a_ + b_) / 2, yb_ - hh * cg.uniform(0.95, 1.1)), (cx + b_ - 2, yb_ - hh * cg.uniform(0.8, 0.95)),
-                  (cx + b_ + 1, yb_ - hh * 0.4), (cx + b_ - 1, yb_)]
-            s.p(path(st), c["crest2"])
-            lit = [st[2], st[3], st[4], ((st[4][0] + st[5][0]) / 2, (st[4][1] + st[5][1]) / 2 + 2),
-                   (cx + (a_ + b_) / 2 + 3, yb_ - hh * 0.5), ((st[1][0] + st[2][0]) / 2 + 1, (st[1][1] + st[2][1]) / 2)]
-            s.p(path(lit), c["crest_lit"])
-    s.add(f'<path d="M{cx},{cy - 66} L{cx},{cy - 140}" stroke="{c["string"]}" stroke-width="4"/>') if rows else None
+    knoll(KNOLL_L)
+    knoll(KNOLL_R)
 
-    # eve c1 (culture at a glance): a whitewashed Sherpa chorten on the block pile replaces the stone cairn, the
-    # prayer-flag strings tied to its gilt spire; two yaks with a red saddle cloth stand on the crest against
-    # the cloud sea (bigger than true: they give life, as on the posters).
-    ch = dict(noon=("#f8efd6", "#8d93b6", "#d6a640", "#9c7428", "#b8452e"),
-              night=("#8a92c8", "#4a5090", "#6e6a7c", "#46425c", "#3c2a4a"),
-              dusk=("#ffe2cc", "#b89cbc", "#f0b850", "#a8743a", "#b8452e"))
-    mode_key = [k for k in PAL if PAL[k] is c][0]
-    wh, wsh, gold, gold2, red = ch[mode_key]
-    by0 = cy - 4
-    sh_ = -1 if c["light"] == "right" else 1  # shade on the side away from the light
-    # two-step plinth
-    for (hw, y0, y1) in [(40, by0 - 18, by0), (31, by0 - 34, by0 - 18)]:
-        s.rect(cx - hw, y0, 2 * hw, y1 - y0, wh)
-        s.rect(cx + (0 if sh_ > 0 else -hw), y0, hw, y1 - y0, wsh)
-    # the bell-shaped dome (bumpa)
-    dy0 = by0 - 34
-    s.p(f"M{cx - 27},{dy0} C{cx - 29},{dy0 - 22} {cx - 18},{dy0 - 36} {cx},{dy0 - 37} "
-        f"C{cx + 18},{dy0 - 36} {cx + 29},{dy0 - 22} {cx + 27},{dy0} Z", wh)
-    s.p(f"M{cx},{dy0} L{cx},{dy0 - 37} C{cx + sh_ * 18},{dy0 - 36} {cx + sh_ * 29},{dy0 - 22} {cx + sh_ * 27},{dy0} Z", wsh)
-    # harmika box and the tapered gilt spire of rings with its parasol
-    hy = dy0 - 37
-    s.rect(cx - 9, hy - 12, 18, 12, wh)
-    s.rect(cx + (0 if sh_ > 0 else -9), hy - 12, 9, 12, wsh)
-    s.rect(cx - 10, hy - 14, 20, 3, red)
-    # the painted Buddha eyes on the harmika, facing the viewer
-    for ex in (-4.5, 4.5):
-        s.p(f"M{cx + ex - 3},{hy - 6} Q{cx + ex},{hy - 9} {cx + ex + 3},{hy - 6} Q{cx + ex},{hy - 7.4} {cx + ex - 3},{hy - 6} Z",
-            "#2a2440" if mode_key != "night" else "#1a1c40")
-    sy0, sy1 = hy - 14, cy - 140
-    s.p(path([(cx - 7, sy0), (cx - 2.5, sy1 + 10), (cx + 2.5, sy1 + 10), (cx + 7, sy0)]), gold)
-    s.p(path([(cx, sy0), (cx, sy1 + 10), (cx + sh_ * 2.5, sy1 + 10), (cx + sh_ * 7, sy0)]), gold2)
-    for k in range(1, 7):
-        yy = sy0 + (sy1 + 10 - sy0) * k / 7
-        s.rect(cx - 7 + 4.5 * k / 7, yy - 0.8, 14 - 9 * k / 7, 1.6, gold2)
-    s.p(f"M{cx - 9},{sy1 + 11} Q{cx},{sy1 + 2} {cx + 9},{sy1 + 11} Z", gold)
-    s.p(path([(cx - 1.6, sy1 + 4), (cx, sy1 - 2), (cx + 1.6, sy1 + 4)]), gold)
+    # ---------------------------------------------------------------- Gorak Shep's sand flat (the cluster's shelf)
+    shelf = [(330, WATER + 4), (344, 766), (380, 752), (460, 744), (560, 740), (660, 742), (760, 748), (840, 760),
+             (880, WATER + 4)]
+    s.p(smooth_path(shelf), c["sand"])
+    s.p(smooth_path([(600, 760), (700, 754), (800, 758), (870, 772), (880, WATER + 4), (560, WATER + 4)]), c["sand2"])
 
-    def yak(x, flip, seed, load):
-        g = random.Random(seed)
-        y = crest_y(x) - 6
-        f = -1 if flip else 1
-        body = c["crest2"]
-        lit = c["crest_lit"]
-        s.add(f'<g transform="translate({x},{y}) scale(1.45) translate({-x},{-y})">')
-        pts_ = [(x - 30 * f, y - 30), (x - 18 * f, y - 40), (x + 4 * f, y - 42), (x + 14 * f, y - 50), (x + 24 * f, y - 44),
-                (x + 30 * f, y - 34), (x + 38 * f, y - 36), (x + 46 * f, y - 30), (x + 44 * f, y - 20), (x + 34 * f, y - 22),
-                (x + 30 * f, y - 16), (x + 26 * f, y - 10), (x + 24 * f, y), (x + 19 * f, y), (x + 18 * f, y - 9),
-                (x + 12 * f, y - 12), (x + 4 * f, y - 10), (x - 10 * f, y - 11), (x - 16 * f, y - 8), (x - 18 * f, y),
-                (x - 23 * f, y), (x - 24 * f, y - 10), (x - 30 * f, y - 14), (x - 34 * f, y - 22)]
-        s.p(path(pts_), body)
-        # lit back on the light side
-        s.p(path([(x - 18 * f, y - 40), (x + 4 * f, y - 42), (x + 14 * f, y - 50), (x + 24 * f, y - 44), (x + 12 * f, y - 40),
-                  (x - 14 * f, y - 36)]), lit)
-        # horns (pale) and the tail
-        s.add(f'<path d="M{x + 36 * f},{y - 35} q{3 * f},-9 {9 * f},-10 M{x + 41 * f},{y - 34} q{4 * f},-5 {8 * f},-3" '
-              f'stroke="#e8e0cc" stroke-width="2" fill="none" stroke-linecap="round"/>' if c["light"] == "right" else
-              f'<path d="M{x + 36 * f},{y - 35} q{3 * f},-9 {9 * f},-10 M{x + 41 * f},{y - 34} q{4 * f},-5 {8 * f},-3" '
-              f'stroke="{lit}" stroke-width="2" fill="none" stroke-linecap="round"/>')
-        s.p(path([(x - 32 * f, y - 26), (x - 40 * f, y - 14), (x - 36 * f, y - 12), (x - 30 * f, y - 22)]), body)
-        if load:
-            s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 13 * f, y - 26), (x - 12 * f, y - 24)]), red)
-            s.p(path([(x - 12 * f, y - 40), (x + 12 * f, y - 44), (x + 11 * f, y - 41), (x - 11 * f, y - 37)]), gold)
-        s.add("</g>")
-    # G-s1 c4: a trekkers' camp on the crest (Gorak Shep / Kala Patthar tents: orange and yellow domes by day,
-    # glowing from inside at night) and a low stone lodge with a lit window: the night's people and lights.
-    # inks reused from the scene's palette (flags, rock, plume), so the camp adds ~2 inks, not 10
-    fl = c["flags"]
-    tc = dict(noon=[(fl[4], c["band_shade"]), (fl[2], c["band_shade"]), (fl[4], c["band_shade"])],
-              dusk=[(fl[4], c["band_shade"]), (fl[2], c["band_shade"]), (fl[4], c["band_shade"])],
-              night=[("#f0a850", "#b86a30")] * 3)[mode_key]
-    # lodge: dry-stone walls, a low blue tin roof, the window warm only at night
-    lx, lw = 120, 92
-    ly = crest_y(lx + lw / 2) + 8
-    wall, wall_sh = (c["near_rock"], c["pyr"]) if mode != "night" else (c["near_rock"], c["pyr_shade"])
-    roof, roof_sh = (fl[0], c["pyr_shade"]) if mode != "night" else (c["sea"], c["sea_under"])
-    s.p(path([(lx, ly), (lx, ly - 34), (lx + lw, ly - 34), (lx + lw, ly)]), wall)
-    s.p(path([(lx + lw * 0.62, ly), (lx + lw * 0.62, ly - 34), (lx + lw, ly - 34), (lx + lw, ly)]), wall_sh)
-    s.p(path([(lx - 8, ly - 32), (lx + 10, ly - 50), (lx + lw - 6, ly - 50), (lx + lw + 8, ly - 32)]), roof)
-    s.p(path([(lx + lw * 0.58, ly - 32), (lx + lw * 0.66, ly - 50), (lx + lw - 6, ly - 50), (lx + lw + 8, ly - 32)]), roof_sh)
-    wc = "#ffcf6a" if mode == "night" else c["string"]
-    for wx in (lx + 14, lx + 36):
-        s.rect(wx, ly - 26, 12, 10, wc)
-    s.rect(lx + 64, ly - 24, 12, 24, wc)
+    # ---------------------------------------------------------------- the Kala Patthar crag (the one framing mass)
+    cr = [(0, 404), (48, 416), (96, 444), (150, 490), (196, 546), (232, 596), (268, 648), (300, 700), (330, 748),
+          (356, WATER + 4), (0, WATER + 4)]
+    crd = path(cr)
+    s.p(crd, c["cr_m"])
+    crc = s.clip(crd)
+    s.add(f'<g clip-path="url(#{crc})">')
+    s.p(path([(0, 404), (48, 416), (96, 444), (150, 490), (120, 590), (40, 640), (0, 650)]), c["cr_l"])
+    s.p(path([(150, 490), (196, 546), (232, 596), (210, 690), (150, 650), (120, 590)]), c["cr_m"])
+    s.p(path([(232, 596), (268, 648), (300, 700), (330, 748), (360, 800), (250, 800), (210, 690)]), c["cr_s"])
+    s.p(path([(0, 650), (40, 640), (120, 590), (150, 650), (210, 690), (250, 800), (0, 800)]), c["cr_m"])
+    s.p(path([(160, 520), (188, 540), (176, 600), (150, 580)]), c["cr_d"])
+    # bedding ledges dipping right: a lit top over a dark undercut, unequal lengths
+    for (x0, y0, L, t1, t2) in [(10, 470, 80, 9, 7), (40, 548, 110, 10, 8), (6, 612, 70, 8, 7), (110, 642, 90, 9, 8),
+                                (180, 720, 80, 8, 7), (20, 700, 120, 10, 8)]:
+        dip = 0.36
+        s.p(path([(x0 + 4, y0 + 2), (x0 + L, y0 + L * dip + 2), (x0 + L - 10, y0 + L * dip + t2), (x0 + 8, y0 + t2 + 2)]), c["cr_d"])
+        s.p(path([(x0 + 10, y0 - t1), (x0 + L * 0.85, y0 + L * dip - t1 * 0.6), (x0 + L, y0 + L * dip), (x0, y0)]), c["cr_bed"])
+    s.add("</g>")
+    # crest blocks on the crag's skyline: a few seated angular blocks (lit top, shade drop face)
+    for (xk, w_, h_) in []:   # (crest blocks dropped: they read as teeth on the skyline)
+        def ctop(x):
+            for (ax, ay), (bx, by) in zip(cr, cr[1:]):
+                if ax <= x <= bx:
+                    return ay + (by - ay) * (x - ax) / max(1e-6, bx - ax)
+            return cr[-1][1]
+        ya, yb = ctop(xk), ctop(xk + w_)
+        tl = (xk + w_ * 0.2, ya - h_)
+        tr = (xk + w_ * 0.75, ya + (yb - ya) * 0.75 - h_ * 0.7)
+        s.p(path([(xk, ya + 4), tl, tr, (xk + w_, yb + 4), (xk + w_, yb + 20), (xk, ya + 20)]), c["cr_m"])
+        s.p(path([tr, (xk + w_, yb + 4), (xk + w_, yb + 16), (xk + w_ * 0.8, tr[1] + h_ * 0.5)]), c["cr_s"])
+        s.p(path([(xk + 2, ya + 3), tl, tr, (tr[0] - 4, tr[1] + h_ * 0.25), (xk + 4, ya + 10)]), c["cr_bed"])
+
+    # ---------------------------------------------------------------- the pond mirrors everything above (squeezed)
+    s.rect(0, WATER, W, H - WATER, s.vgrad(c["lake"], WATER, 900))
+    K_M = 0.42
+    content_ = s.since(mark)
+    wc_ = s.clip(f"M0,{WATER} H{W} V{H} H0 Z")
+    s.add(f'<g clip-path="url(#{wc_})"><g transform="translate(0,{WATER * (1 + K_M):.1f}) scale(1,{-K_M})">{content_}</g>'
+          f'<rect x="0" y="{WATER}" width="{W}" height="{H - WATER}" fill="{c["lake_tint"]}" fill-opacity="{c["lake_a"]}"/></g>')
+    gid = s.uid("lg")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 40}" x2="0" '
+                  f'y2="{WATER + 100}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.8"/></linearGradient>')
+    s.rect(0, WATER + 40, W, H - WATER, f"url(#{gid})")
+    # the far shore lip redrawn over the feet, and a pale ice rim at the pond's edges (blunt plates)
+    s.p(path([(340, WATER - 1)] + [(x, WATER - 1.5 + 0.8 * math.sin(x / 17.0)) for x in range(360, 1611, 25)]
+             + [(1610, WATER + 2.5), (340, WATER + 2.5)]), c["lip"])
+    for (x0, x1, th) in [(380, 470, 5.0), (1440, 1560, 5.5)]:
+        s.p(path([(x0, WATER + 2), (x0 + 6, WATER + 1.5), (x1 - 8, WATER + 1.5), (x1, WATER + 2.2), (x1 - 12, WATER + 2 + th),
+                  (x0 + 14, WATER + 2 + th * 0.8)]), c["ice"])
+        s.p(path([(x0 + 14, WATER + 2 + th * 0.8), (x1 - 12, WATER + 2 + th), (x1 - 16, WATER + 3.4 + th),
+                  (x0 + 18, WATER + 3.2 + th * 0.8)]), c["ice_rim"])
+
+    # ---------------------------------------------------------------- the life cluster: Gorak Shep
+    L = T["lodge"]
+    lights = []
+    # two dome tents by the first lodge (orange, yellow)
+    EK.tent(s, 366, 778, 19, T["tents"][0][0], T["tents"][0][1], T["door"], light=LT)
+    EK.tent(s, 390, 781, 15, T["tents"][1][0], T["tents"][1][1], T["door"], light=LT)
+    # three stone lodges at different ground y, sized by distance (blue, green, red tin roofs)
+    EK.lodge(s, 548, 756, 46, L, T["roofs"][1], 2, light=LT, night=night, lights=lights, frame_ink=T["frames"][0],
+             chimney=False)
+    chim = EK.lodge(s, 452, 772, 60, L, T["roofs"][0], 1, light=LT, night=night, lights=lights, frame_ink=T["frames"][2])
+    EK.lodge(s, 650, 774, 54, L, T["roofs"][2], 3, light=LT, night=night, lights=lights, frame_ink=T["frames"][1],
+             chimney=False)
+    pass  # (the low stone wall read as a bench; dropped)
+    # the chorten and one fan of lungta from its gilt spire to a pole and a cairn
+    tip = EK.chorten(s, 738, 768, 0.3, T["chorten"], light=LT)
+    ptop = EK.pole(s, 812, 776, 24, T["pole"], L["wall_dk"])
+    kp.cairn(s, 786, 784, 12, dict(lit=L["wall_lt"], shade=L["wall_dk"]), 5, light=LT)
+    with galib.mark(s, "lungta", "flags"):
+        u = ANIM.get("lungta", 0.0)
+        EK.lungta(s, tip, ptop, 6, 5, T["flags"], T["string"], u, 1)
+        EK.lungta(s, tip, (786, 773), 4, 4, T["flags"], T["string"], u, 3)
+    # two trekkers in bright jackets on the path between the lodges
+    EK.trekker(s, 508, 783, 12, T["people"][0][0], T["people"][0][1], T["legs"], T["head"], T["pack"], facing=1)
+    EK.trekker(s, 524, 785, 11.5, T["people"][1][0], T["people"][1][1], T["legs"], T["head"], T["pack"], facing=1)
     with galib.mark(s, "lodge-smoke", "smoke"):
-        sm = c["plume"] if mode != "night" else c["sea"]
-        # one tapering wisp leaning downwind (circles read as bubbles)
-        cxs, cys = lx + 22, ly - 52
-        left_, right_ = [], []
-        for k in range(7):
-            t = k / 6
-            xc = cxs + 30 * t ** 1.4 + 3 * math.sin(t * 5)
-            yc = cys - 52 * t
-            w = 4.5 + 3 * math.sin(math.pi * min(t * 1.3, 1)) - 3 * t
-            left_.append((xc - w, yc))
-            right_.append((xc + w, yc))
-        s.p(smooth_path(left_ + right_[::-1]), sm)
-    for k, (tx, tw) in enumerate([(262, 52), (330, 44), (392, 56)]):
-        ty = crest_y(tx) + 6 + (k % 2) * 4
-        lit_, sh2 = tc[k % 3]
-        s.p(f"M{tx - tw / 2},{ty} Q{tx - tw / 2 + 2},{ty - tw * 0.62} {tx},{ty - tw * 0.64} "
-            f"Q{tx + tw / 2 - 2},{ty - tw * 0.62} {tx + tw / 2},{ty} Z", lit_)
-        sx_ = 1 if c["light"] == "right" else -1
-        s.p(f"M{tx},{ty} L{tx},{ty - tw * 0.64} Q{tx - sx_ * (tw / 2 - 2)},{ty - tw * 0.62} {tx - sx_ * tw / 2},{ty} Z", sh2)
-        door = "#ffcf6a" if mode == "night" else c["string"]
-        s.p(path([(tx - 6, ty), (tx, ty - tw * 0.34), (tx + 6, ty)]), door)
-    yak(640, False, 3, True)
-    yak(770, False, 4, False)
+        MA.smoke_ribbon(s, chim[0], chim[1], 22, ANIM.get("lodge-smoke", 0.0), T["smoke"][0], T["smoke"][1], wind=1,
+                        seed=4, light=LT)
+    if night:
+        with galib.mark(s, "lodge-lights", "lights"):
+            kp.draw_lights(s, lights, T["lamp"])
 
-    # prayer-flag strings: catenaries from the pole down to rocks, small flat flags in the five colours
-    def string(x0, y0, x1, y1, sag, nflags, seed):
-        g = random.Random(seed)
-        pts_ = []
-        for k in range(nflags + 1):
-            t = k / nflags
-            x = x0 + (x1 - x0) * t
-            y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)
-            pts_.append((x, y))
-        s.add(f'<path d="{smooth_path(pts_, close=False)}" stroke="{c["string"]}" stroke-width="1.6" fill="none"/>')
-        for k in range(1, nflags):
-            x, y = pts_[k]
-            w, h = 13 + (k % 3) * 2, 17 + (k % 2) * 4
-            sk = g.uniform(-3, 3)
-            col = c["flags"][(2 * k + seed) % 5]  # G-s1 c4: own colour order (balance-c3: same line as Ama Dablam)
-            s.p(path([(x - w / 2, y), (x + w / 2, y + 1), (x + w / 2 + sk, y + h), (x - w / 2 + sk, y + h - 1)]), col)
-    for k_, a_ in enumerate([(860, 744, 40, 22, 1), (1600, 640, 30, 14, 2), (1040, 716, 22, 10, 3)]):
-        with galib.mark(s, f"prayer-flags-{k_}", "flags"):
-            string(cx, cy - (138, 130, 120)[k_], *a_)
-    if mode != "night":   # c2: a few alpine choughs riding the wind by the walls (marked: they glide in the app)
-        galib.birds(s, {"bird": "#2a2a3e" if mode == "noon" else "#3a2a3a"},
-                    [(1000, 198), (1030, 183), (1058, 206)], s=9, name="choughs")
+    # ---------------------------------------------------------------- the yak caravan (a vehicle) and its knolls
+    mopen(s, "yak-caravan", "animals")
+    if "yak-caravan" in PROBE:
+        xs_ = list(range(int(CARAVAN_START) - 120, int(CARAVAN_END) + 20, 10))
+        s.p(path([(x, trail_y(x) - 26) for x in xs_] + [(x, trail_y(x) + 3.0) for x in xs_[::-1]]), "#ff00ff")
+    else:
+        EK.caravan(s, CARAVAN_STILL, trail_y(CARAVAN_STILL) + 1.5, T["yak"], ANIM.get("yak-caravan", 0.0), slope=-0.012,
+                   sc=CARAVAN_SC)
+    mclose(s)
+    knoll(KNOLL_L)
+    knoll(KNOLL_R)
+
+    # ---------------------------------------------------------------- water accents
+    rip = dict(noon=("#79acbc", 0.5), night=("#40488a", 0.55))[mode]
+    for k, (rx, ry, rl) in enumerate(RIPPLES):
+        with galib.mark(s, f"pond-ripple-{k}", "water"):
+            MA.ripple(s, rx, ry, rl, 1.1 + 1.4 * (ry - WATER) / 100, rip[0], rip[1])
+    if night:
+        with galib.mark(s, "moon-path", "glints"):
+            gr = random.Random(95)
+            for _ in range(18):
+                t_ = gr.random() ** 1.3
+                y_ = WATER + 8 + 80 * t_
+                x_ = 668 + gr.gauss(0, 18 + 50 * t_)
+                ln_ = (5 + 12 * t_) * gr.uniform(0.5, 1.3)
+                th_ = 0.6 + 0.8 * t_
+                a_ = 0.5 * (1 - 0.55 * t_) * gr.uniform(0.5, 1.0)
+                s.p(f"M{x_ - ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ - th_:.1f} {x_ + ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},"
+                    f"{y_ + th_ * 0.7:.1f} {x_ - ln_ / 2:.1f},{y_:.1f} Z", "#e8e6f6", f'fill-opacity="{a_:.2f}"')
+        galib.streaks(s, galib.palette("night"), [(452, 756, 0.5), (650, 758, 0.45)], WATER, name="lodge-streaks", seed=7)
+    else:
+        galib.glints(s, {"glint": "#eef6f6"}, 1100, WATER + 20, WATER + 70, 60, 200, 81, name="pond-glints", n=10)
+        galib.birds(s, {"bird": T["bird"]}, [(1236, 214), (1264, 202), (1290, 222)], s=6.5, name="choughs")
+
+    # ---------------------------------------------------------------- the foreground: Kala Patthar's sandy scree
+    sh_ = [(-10, 874), (400, 880), (900, 888), (1610, 896)]
+    s.p(smooth_path(sh_, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc1"])
+    s.p(smooth_path([(-10, 934), (600, 948), (1610, 962)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc2"])
+    s.p(smooth_path([(-10, 988), (700, 998), (1610, 1008)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc3"])
+    # the near shore: a thin wet rim and an ice plate at the ends
+    s.p(smooth_path([(-10, 874), (400, 880), (900, 888), (1610, 896)], close=False)
+        + " " + " ".join(f"L{x},{y + 3}" for x, y in [(1610, 896), (900, 888), (400, 880), (-10, 874)]) + " Z", c["sc3"])
+    kp.path_strip(s, [(560, 886), (470, 900), (330, 934), (170, 978), (30, 1034)], 6, 28, c["path"], c["path_edge"])
+    ROCK = dict(lit=c["stone_l"], mid=c["stone_m"], shade=c["stone_s"], deep=c["stone_d"])
+    # angular gneiss boulders seated in the corners
+    for (bx, by, bw, bh, sd) in [(96, 962, 130, 56, 4), (232, 1004, 64, 28, 6), (1462, 972, 150, 62, 1), (1318, 1004, 62, 26, 2)]:
+        ka.boulder(s, bx, by, bw, bh, ROCK, sd, light=LT, lichen=False, crack=ROCK["shade"])
+    # a small cairn at the bottom right, its flags tied to the big boulder
+    kp.cairn(s, 1368, 954, 38, ROCK, 8, light=LT)
+    with galib.mark(s, "cairn-flags", "flags"):
+        u = ANIM.get("cairn-flags", 0.0)
+        EK.lungta(s, (1368, 918), (1424, 930), 5, 4, T["flags"], T["string"], u, 2, fw=6.5, fh=8.0, amp=1.4)
+    # cushions of brown-gold grass that sway a little (frames in the app)
+    for k, (x_, y_, w_, sd) in enumerate(CUSHIONS):
+        nm = f"cushion-{k + 1}"
+        u_ = ANIM.get(nm, 0.0)
+        lean = -(1.2 + 1.6 * math.sin(TAU * (u_ - x_ / 1400.0)))
+        mopen(s, nm, "plants")
+        s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
+        EK.cushion(s, x_, y_, w_, c["grass"], c["grass_sh"], sd, light=LT)
+        s.add("</g>")
+        mclose(s)
     return s.text()
 
 
+def mirror_tint(mode):
+    return PAL[mode]["lake_tint"], float(PAL[mode]["lake_a"])
+
+
 if __name__ == "__main__":
-    t = render_all(build, "everest", "dusk", frame=(1.2, 0))  # eve c1: summit to ~57% of the width
+    t = render_all(build, "everest", "noon", frame=FRAME)
     print("mean s", sum(t) / len(t))
