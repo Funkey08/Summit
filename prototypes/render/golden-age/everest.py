@@ -103,7 +103,7 @@ NOON = dict(
     band="#c9ad78", band_sh="#77684f", ev_snow="#f4f2ee", ev_lip="#c9cfdf", ev_step="#3e342e",
     ev_snow_sh="#8f9cc6", ev_step_sh="#29243a",
     # snow walls (Changtse, West Shoulder, Nuptse): 3 lit, 2 shade, grey-brown rock
-    sn1="#f7f8fb", sn2="#e6ebf4", sn3="#d2dbec", sh1="#a9b7da", sh2="#8e9dc8",
+    sn1="#f5f7fb", sn2="#dfe6f2", sn3="#cbd5e9", sh1="#a9b7da", sh2="#8e9dc8",
     rk_l="#8a7d74", rk_m="#776c6b", rk_s="#5f586a",
     far1="#e3e9f4", far_sh="#aebcdc", far_rk="#7a7486",
     # the icefall
@@ -481,13 +481,13 @@ def build(mode, W, H):
              chimney=False)
     pass  # (the low stone wall read as a bench; dropped)
     # the chorten and one fan of lungta from its gilt spire to a pole and a cairn
-    tip = EK.chorten(s, 684, 770, 0.3, T["chorten"], light=LT)
+    tip = EK.chorten(s, 684, 772, 0.36, T["chorten"], light=LT)
     ptop = EK.pole(s, 752, 778, 24, T["pole"], L["wall_dk"])
-    kp.cairn(s, 726, 785, 12, dict(lit=L["wall_lt"], shade=L["wall_dk"]), 5, light=LT)
+    kp.cairn(s, 726, 786, 20, dict(lit=L["wall_lt"], shade=L["wall_dk"]), 5, light=LT)
     with galib.mark(s, "lungta", "flags"):
         u = ANIM.get("lungta", 0.0)
-        EK.lungta(s, tip, ptop, 6, 5, T["flags"], T["string"], u, 1)
-        EK.lungta(s, tip, (726, 774), 4, 3, T["flags"], T["string"], u, 3)
+        EK.lungta(s, tip, ptop, 6, 5, T["flags"], T["string"], u, 1, fw=5.0, fh=6.0)
+        EK.lungta(s, tip, (726, 771), 4, 3, T["flags"], T["string"], u, 3, fw=5.0, fh=6.0)
     # two trekkers in bright jackets on the path between the lodges
     EK.trekker(s, 500, 784, 12, T["people"][0][0], T["people"][0][1], T["legs"], T["head"], T["pack"], facing=1)
     EK.trekker(s, 515, 786, 11.5, T["people"][1][0], T["people"][1][1], T["legs"], T["head"], T["pack"], facing=1)
