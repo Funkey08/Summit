@@ -386,9 +386,9 @@ def build(mode, W, H):
     # the bottom-right corner: a sour-fig mat in flower, two shells, a kelp strand
     FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], fig_sh=TK.mix(c["fig"], "#1e2418", 0.45), flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
               shell_sh=c["shell_sh"], kelp=c["kelp"], kelp_lit=c["kelp_lit"])
-    TK.kelp(s, [(1206, 966), (1232, 960), (1262, 963), (1292, 958), (1318, 964), (1336, 961)], 7.5, FI)
-    TK.shell(s, 1352, 990, 16, FI)
-    TK.shell(s, 1386, 1004, 12, FI)
+    TK.kelp(s, [(1150, 968), (1176, 962), (1204, 965), (1228, 961)], 6.0, FI)
+    TK.shell(s, 1352, 992, 20, FI)
+    TK.shell(s, 1390, 1006, 15, FI)
     TK.sour_fig(s, 1530, 984, 210, FI, 3)
 
     # ---- the framing mass (left): black shale blocks awash at the dune's seaward foot, the dark dune bank

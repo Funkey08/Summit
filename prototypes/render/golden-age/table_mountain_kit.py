@@ -238,21 +238,34 @@ def sour_fig(s, x, yb, w, I, seed):
 
 
 def shell(s, x, y, w, I):
-    """A small white fan shell (ribs only by its scalloped edge), a shade at its hinge."""
-    s.p(path([(x, y + w * 0.35), (x - w / 2, y - w * 0.05), (x - w * 0.3, y - w * 0.32), (x, y - w * 0.4),
-              (x + w * 0.3, y - w * 0.32), (x + w / 2, y - w * 0.05)]), I["shell"])
-    s.p(path([(x, y + w * 0.35), (x - w * 0.18, y + w * 0.05), (x + w * 0.18, y + w * 0.05)]), I["shell_sh"])
+    """A small white fan shell lying on the sand: a rounded fan (scalloped by its outline only), two ear tabs at the
+    hinge and a shade wedge toward the hinge."""
+    arc = [(x + w * 0.5 * math.cos(math.pi * (1 - k / 8)), y - w * 0.1 - w * 0.42 * math.sin(math.pi * k / 8)) for k in range(9)]
+    s.p(smooth_path([(x, y + w * 0.3)] + arc, close=True), I["shell"])
+    s.p(path([(x - w * 0.22, y + w * 0.28), (x + w * 0.22, y + w * 0.28), (x + w * 0.16, y + w * 0.14), (x - w * 0.16, y + w * 0.14)]),
+        I["shell"])
+    s.p(path([(x, y + w * 0.3), (x - w * 0.14, y + w * 0.02), (x + w * 0.14, y + w * 0.02)]), I["shell_sh"])
 
 
 def kelp(s, pts, w, I):
-    """A kelp strand lying on the sand: one thick tapering ribbon (dark) with a lit edge, a round float at its end."""
-    L, R = [], []
+    """Sea bamboo (Ecklonia) washed up: a stipe along pts ending in a hollow float bulb, from which a fan of broad, flat,
+    ragged fronds spreads on the sand (dark body, a lit edge on each frond)."""
     n = len(pts)
+    L, R = [], []
     for k, (x, y) in enumerate(pts):
-        ww = w * (1 - 0.6 * k / (n - 1))
+        ww = w * (0.45 + 0.35 * k / (n - 1))
         L.append((x, y - ww / 2))
         R.append((x, y + ww / 2))
     s.p(smooth_path(L + R[::-1]), I["kelp"])
-    s.p(smooth_path([(x, y - w * 0.45 * (1 - 0.6 * k / (n - 1))) for k, (x, y) in enumerate(pts)]
-                    + [(x, y - w * 0.1) for x, y in pts[::-1]]), I["kelp_lit"])
-    s.circle(pts[0][0] - 3, pts[0][1], w * 0.75, I["kelp"])
+    bx, by = pts[-1]
+    s.add(f'<ellipse cx="{bx + w * 0.9:.1f}" cy="{by:.1f}" rx="{w * 1.5:.1f}" ry="{w * 0.85:.1f}" fill="{I["kelp"]}"/>')
+    s.add(f'<ellipse cx="{bx + w * 0.7:.1f}" cy="{by - w * 0.3:.1f}" rx="{w * 0.9:.1f}" ry="{w * 0.35:.1f}" fill="{I["kelp_lit"]}"/>')
+    fx = bx + w * 2.2
+    for k, (ang, ln) in enumerate([(-0.32, 7.5), (-0.08, 9.0), (0.16, 8.0), (0.36, 6.5)]):
+        tx, ty = fx + math.cos(ang) * w * ln, by + math.sin(ang) * w * ln
+        mx, my = (fx + tx) / 2, (by + ty) / 2
+        nx, ny = -math.sin(ang), math.cos(ang)
+        fw = w * 0.75
+        s.p(smooth_path([(fx, by), (mx + nx * fw, my + ny * fw), (tx, ty), (mx - nx * fw, my - ny * fw)]), I["kelp"])
+        s.p(smooth_path([(fx + 1, by - 0.5), (mx - nx * fw * 0.9, my - ny * fw * 0.9), (tx - 1, ty),
+                         (mx - nx * fw * 0.4, my - ny * fw * 0.4)]), I["kelp_lit"])
