@@ -92,11 +92,18 @@ def house_cluster(s, x0, yb, n, I, seed, hmin=5.0, hmax=9.0, wmin=7.0, wmax=12.0
         blocks.append((x, yb - h + yoff, w, yb + yoff))
         x += w * g.uniform(0.7, 0.95)
     # back to front: draw in an order so the taller middle ones sit behind
+    g2 = random.Random(seed + 101)   # wall and roof variety (its own stream: the layout stays put)
+    walls = I.get("walls") or [I["lit"]]
     for (bx, by, bw, bb) in blocks:
-        s.p(path([(bx, bb + 3), (bx + bw, bb + 3), (bx + bw, by), (bx, by)]), I["lit"])
+        s.p(path([(bx, bb + 3), (bx + bw, bb + 3), (bx + bw, by), (bx, by)]), g2.choice(walls))
         s.p(path([(bx, bb + 3), (bx + bw * 0.28, bb + 3), (bx + bw * 0.28, by), (bx, by)]), I["shade"])
-        if roofs and g.random() < 0.55:
-            s.p(path([(bx - 0.4, by), (bx + bw + 0.4, by), (bx + bw - 1.2, by - 2.6), (bx + 1.2, by - 2.6)]), g.choice(roofs))
+        r = g.random()
+        if roofs and r < 0.55:
+            ink = g.choice(roofs)
+            if g2.random() < 0.35:   # a pitched gable roof
+                s.p(path([(bx - 0.6, by + 0.4), (bx + bw + 0.6, by + 0.4), (bx + bw * 0.5, by - bw * 0.3)]), ink)
+            else:
+                s.p(path([(bx - 0.4, by), (bx + bw + 0.4, by), (bx + bw - 1.2, by - 2.6), (bx + 1.2, by - 2.6)]), ink)
     return blocks
 
 

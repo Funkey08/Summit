@@ -85,7 +85,7 @@ _NOON = dict(
     fyn_lit="#788070", fyn_mid="#646d66", fyn_shade="#525b6c", fyn_foot="#505b62", pine="#2c3838", pine_lit="#4a5a4c",
     trunk="#2a2a2e",
     # city
-    house="#eee7d8", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
+    house="#eee7d8", house2="#efdfbd", house3="#e1dfda", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
     tower_mid="#8d9ab0", glass="#9fb2c6", glass_sh="#76869e", crane="#d65a3a", crane_sh="#9b3a2c", crane_mid="#b84a32",
     bokaap=["#e98fae", "#b9d36a", "#5cc6c0", "#f3cf5a", "#e98fae", "#5cc6c0"], ribbon="#dcd6ca",
     # sea
@@ -127,7 +127,7 @@ def _make_night():
         dune="#12162e", dune_lit="#1c2140", dune_mid="#171b36", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
         shale_lit="#262a4c", white="#7a7eb4", white_sh="#5a5e94",
         win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44",
-        house="#3a3c70", house_sh="#2c2e5e", tower="#3e4276", tower_sh="#2c2f60", tower_mid="#34376a",
+        house="#3a3c70", house2="#3e3d6c", house3="#363a6c", house_sh="#2c2e5e", tower="#3e4276", tower_sh="#2c2f60", tower_mid="#34376a",
         glass="#363a70", glass_sh="#282b5a", ribbon="#2e3062", kite_sh="#4a2034", kite_lit="#8a3e58", spray="#8890c8",
         spray_sh="#5a6298", flower="#6a3a70", flower_c="#8a7a5a", shell="#7276a8",
     )
@@ -262,7 +262,7 @@ def build(mode, W, H):
     # ---- the one life cluster: Cape Town's harbour, CBD and City Bowl under the table
     TI = dict(lit=c["tower"], shade=c["tower_sh"], mid=c["tower_mid"])
     GI = dict(lit=c["glass"], shade=c["glass_sh"], mid=c["tower_mid"])
-    HI = dict(lit=c["house"], shade=c["house_sh"])
+    HI = dict(lit=c["house"], shade=c["house_sh"], walls=[c["house"], c["house"], c["house"], c["house2"], c["house3"]])
     PI = dict(dark=c["pine"], lit=c["pine_lit"], trunk=c["trunk"])
     # stone pines on the slope, mostly behind the houses
     for (px, py, pw, cap) in [(858, 590, 26, True), (900, 574, 20, False), (950, 572, 28, True), (1012, 582, 24, True),
