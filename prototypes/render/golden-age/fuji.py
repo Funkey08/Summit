@@ -72,7 +72,7 @@ JI = {
         maple_far=dict(trunk="#0c0c22", shade="#121434", mid="#181a3c", lit="#202246", hi="#262a50", ground_sh="#0e1030"),
         kochia=dict(shade="#170f2e", mid="#2a1c46", lit="#4a3466", ground_sh="#0e0c26"),
         reeds=dict(blade="#16143a", blade2="#100e2c", stem="#2c2a58", plume="#6a6a9e", plume2="#44447a"),
-        susuki=dict(blade="#1c1a40", blade2="#100e2c", stem="#2c2a58", plume="#8f8cc0", plume2="#5a5890", ground_sh="#0e0c26"),
+        susuki=dict(blade="#1c1a40", blade2="#100e2c", stem="#2c2a58", plume="#6e6ca2", plume2="#48467e", ground_sh="#0e0c26"),
         lantern=dict(lit="#3a3868", mid="#2a2850", shade="#1c1a3c", deep="#100e26", moss="#1c2040", fire="#ffcf6a", ground_sh="#0e0c26"),
         pagoda=dict(verm="#4a2848", verm2="#2a1838", roof="#1a1c3e", roof2="#0e0f28", roof_lit="#3a3e70", dark="#0b0b20",
                     white="#5a5a8a", gold="#6a5a6a"),
@@ -113,7 +113,7 @@ FRAME = (1.15, 750)
 ANIM = {}
 PROBE = set()
 FRAMES = {"bath-steam": (24, 10)}
-SUSUKI = [(84, 982, 176, 10, 1), (300, 950, 88, 5, 2)]          # (x, y, height, plumes, seed): the left corner
+SUSUKI = [(70, 984, 176, 10, 1), (280, 952, 80, 5, 2)]          # (x, y, height, plumes, seed): the left corner
 for _x, _y, _h, _n, _sd in SUSUKI:
     FRAMES[f"susuki-{_sd}"] = (24, 10)
 # maple leaves drifting down from the corner maple: (x0, y0, x1, y1, phase at the still, radius)
@@ -240,7 +240,7 @@ def build(mode, W, H):
     def ybase(x):
         return yb0 + 7 * math.sin(x / 83.0 + 0.6) + 3 * math.sin(x / 29.0)
     sxl, sxr = cone_x(yb0 + 6, -1) + 16, cone_x(yb0 + 6, 1) - 16
-    NT = 10
+    NT = 9
     rt = random.Random(4)
     wts = [rt.uniform(0.7, 1.45) for _ in range(NT)]
     tot = sum(wts)
@@ -251,8 +251,10 @@ def build(mode, W, H):
         cxt = acc + slot * rt.uniform(0.42, 0.58)
         acc += slot
         u = (cxt - sx) / ((sxr - sxl) / 2)
-        wt = slot * rt.uniform(0.4, 0.6)
-        Lt = (10 + 40 * max(0.0, 1 - abs(u)) ** 1.1) * rt.uniform(0.55, 1.35)
+        wt = slot * (rt.uniform(0.58, 0.68) if i in (3, 5, 6) else rt.uniform(0.42, 0.62))
+        # three long tongues down the big gullies near the middle, the rest short and uneven (no even rhythm)
+        long_ = i in (3, 5, 6)
+        Lt = (24 + 20 * max(0.0, 1 - abs(u))) * rt.uniform(0.85, 1.15) if long_ else rt.uniform(8, 20)
         tongues.append((cxt, wt, Lt))
     gaps = [((a[0] + a[1] / 2) + (b[0] - b[1] / 2)) / 2 for a, b in zip(tongues, tongues[1:])]
     gx_ = min(gaps, key=lambda g: abs(g - (sx + 80)))
@@ -281,7 +283,7 @@ def build(mode, W, H):
             t = k / 10
             yy = Y_TOP - 24 + (Y_END - Y_TOP + 24) * t
             xx = sx + d * (yy - sy) + (xt - sx) * 0.3 * t * t
-            ww = w0 * (1 - t) ** 1.7 + 1.5
+            ww = w0 * (1 - 0.8 * t) ** 1.3 + 1.5
             crest.append((xx, yy))
             other.append((xx + side * ww * (1 if lit_left else -1), yy - ww * 0.18))
         on_lit_r = (side > 0) == lit_left
@@ -294,9 +296,9 @@ def build(mode, W, H):
     for j, (cxt, wt, Lt) in enumerate(rev):           # right to left
         yb = ybase(cxt)
         lean = (cxt - sx) * 0.24 * Lt / 100
-        edge += [(cxt + wt / 2, yb), (cxt + wt * 0.36 + lean * 0.7, yb + Lt * 0.68),
-                 (cxt + wt * 0.26 + lean, yb + Lt), (cxt - wt * 0.24 + lean, yb + Lt * 0.84),
-                 (cxt - wt * 0.4 + lean * 0.6, yb + Lt * 0.46), (cxt - wt / 2, yb)]
+        edge += [(cxt + wt / 2, yb), (cxt + wt * 0.4 + lean * 0.7, yb + Lt * 0.66),
+                 (cxt + wt * 0.32 + lean, yb + Lt), (cxt - wt * 0.3 + lean, yb + Lt * 0.86),
+                 (cxt - wt * 0.42 + lean * 0.6, yb + Lt * 0.46), (cxt - wt / 2, yb)]
         if j + 1 < len(rev):
             # the rock rib between this tongue and the next cuts up into the cap: an asymmetric notch (long gentle
             # side, short steep side), its height varied, never a flat battlement
@@ -378,9 +380,9 @@ def build(mode, W, H):
         return crowns
     f_lit = _mixc(c["forest"], c["lit"], 0.32)
     f2_lit = _mixc(c["forest2"], c["forest"], 0.75)
-    crown_bank(lambda x: 618 + 6 * math.sin(x / 190.0 + 1) + 3 * math.sin(x / 61.0), (22, 50), (0.3, 0.46),
+    crown_bank(lambda x: 616 + 10 * math.sin(x / 230.0 + 1) + 4 * math.sin(x / 71.0), (20, 64), (0.3, 0.46),
                c["forest"], f_lit, 71)
-    crown_bank(lambda x: 652 + 4 * math.sin(x / 150.0 + 2) + 2 * math.sin(x / 47.0), (30, 64), (0.28, 0.42),
+    crown_bank(lambda x: 652 + 6 * math.sin(x / 170.0 + 2) + 2 * math.sin(x / 47.0), (26, 80), (0.26, 0.42),
                c["forest2"], f2_lit, 72)
 
     # ---- far shore (Kodachi / Funatsu): a long low bank with one quiet tree line and one low wooded knoll
@@ -465,12 +467,18 @@ def build(mode, W, H):
     MBt = dict(MB, ground_sh=N["terrace2"])
     small_maple(350, 670, 30, 34, ink=MBt)
     HOUSE = J["house"]
+    # a few walls of dark weathered timber and one blue-grey roof among the pale plaster houses (no copied boxes)
+    TIMBER = {"noon": dict(wall="#8a6a50", wall2="#634a3a"), "night": dict(wall="#24224a", wall2="#1a1a3c"),
+              "dusk": dict(wall="#8a6470", wall2="#5e4458")}[mode]
+    BLUEROOF = {"noon": dict(roof="#4c5a70", roof_lit="#7a8aa2"), "night": dict(roof="#161a40", roof_lit="#2a3064"),
+                "dusk": dict(roof="#40406a", roof_lit="#6a6a90")}[mode]
+    HV = {3: dict(HOUSE, **TIMBER), 5: dict(HOUSE, **TIMBER), 2: dict(HOUSE, **BLUEROOF), 6: dict(HOUSE, **BLUEROOF)}
     wins = []
     roofs = {}
-    for (hx_, hy_, hw_, sd_, ryo) in [(300, 674, 20, 1, False), (372, 678, 21, 2, False),     # back row
-                                      (258, 690, 25, 3, False), (330, 688, 27, 4, True), (420, 692, 24, 5, False),  # middle
-                                      (290, 704, 30, 6, False), (384, 705, 32, 7, False)]:     # front row
-        roofs[sd_] = (hx_, kj.house_jp(s, hx_, hy_, hw_, HOUSE, 900 + sd_, light=LT, ryokan=ryo, wins=wins), hw_)
+    for (hx_, hy_, hw_, sd_, ryo) in [(300, 674, 19, 1, False), (374, 678, 23, 2, False),     # back row
+                                      (256, 690, 26, 3, False), (330, 688, 28, 4, True), (422, 692, 22, 5, False),  # middle
+                                      (292, 704, 31, 6, False), (384, 705, 34, 7, False)]:     # front row
+        roofs[sd_] = (hx_, kj.house_jp(s, hx_, hy_, hw_, HV.get(sd_, HOUSE), 900 + sd_, light=LT, ryokan=ryo, wins=wins), hw_)
     # the bath-house (front right): a tall slim chimney rising from behind its roof ridge
     bx_, brt, bw_ = roofs[7]
     CHX, CHY = bx_ + bw_ * 0.22, brt - 13
@@ -619,11 +627,11 @@ def build(mode, W, H):
 
     # two seated stones on the bank, one at each corner (two-tone, no crack, a short contact shadow)
     STN = dict(lit=N["stone"]["lit"], shade=N["stone"]["shade"])
-    MA.stone(s, 236, bank_y(236) + 32, 46, STN, 51, light=LT, ground=c["bank3"], flat=0.55)
+    MA.stone(s, 330, bank_y(330) + 30, 42, STN, 51, light=LT, ground=c["bank3"], flat=0.55)
     MA.stone(s, 1170, bank_y(1170) + 26, 38, STN, 52, light=LT, ground=c["bank3"], flat=0.55)
 
     # ---- left corner: crimson kochia, the stone lantern (lit at night), swaying susuki
-    for (kx, kr_) in [(352, 21), (264, 14), (30, 18)]:
+    for (kx, kr_) in [(216, 20), (250, 13)]:
         kj.kochia(s, kx, bank_y(kx) + 18 + (kx % 5), kr_, J["kochia"], kx, light=LT)
     lx, ly = 158, 970
     if night:
