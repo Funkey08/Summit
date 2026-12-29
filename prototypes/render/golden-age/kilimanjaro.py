@@ -195,8 +195,8 @@ def build(mode, W, H):
     KK.mango(s, 830, 778, 58, F3, I["trunk"], 12, lt=lt)
     KK.flame_tree(s, 768, 766, 42, S["flame"], F3, I["trunk"], 13, lt=lt)
     for (bx, by, bh, sd) in [(522, 762, 34, 21), (546, 764, 28, 22), (590, 756, 26, 24)]:
-        KK.big_banana(s, bx, by, bh, I["ban"], sd, lt=lt, broad=0.22,
-                      leaves=[(-1, 26, 0.5), (1, 20, 0.5), (-1, 62, 0.15), (1, 66, 0.12)])
+        KK.big_banana(s, bx, by, bh, I["ban"], sd, lt=lt, broad=0.27,
+                      leaves=[(-1, 12, 0.62), (1, 8, 0.66), (-1, 46, 0.26), (1, 52, 0.24), (-1, 80, 0.06)])
     # houses (single storey, iron roofs: one red, one rusty, the rest galvanised), sized by depth
     walls = I["house"]["walls"]
     roofs = I["house"]["roofs"]
