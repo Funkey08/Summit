@@ -150,7 +150,7 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- the dark forest ramp: two banks + emergent stands
     KK.crown_run(s, -20, 1640, lambda x: 596 - 0.006 * (x - 800), 720, I["forest_far"][0], I["forest_far"][1], 31,
-                 r=(8, 26), lt=lt, emergent=[(470, 30, 34), (1040, 26, 30), (1390, 32, 36)])
+                 r=(8, 26), lt=lt, emergent=[(470, 20, 46), (1040, 18, 40), (1390, 22, 48)])
     KK.crown_run(s, -20, 1640, lambda x: 632 - 0.004 * (x - 800), 720, I["forest_near"][0], I["forest_near"][1], 32,
                  r=(12, 36), lt=lt, emergent=[(1210, 22, 40)])
 
