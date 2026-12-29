@@ -29,7 +29,7 @@ FRAME = (1.0, 0.0)   # identity: the table's centre (x 808) already sits at 0.50
 # ---- the animation contract (export_anim_look.py)
 ANIM = {}
 LOOP = 36.0
-FRAMES = {"surf": (12, 4)}
+FRAMES = {"surf": (12, 4), "ship-smoke": (24, 10)}
 for _k in range(3):
     FRAMES[f"restio-{_k}"] = (24, 10)
 KITE_Y = 838.0
@@ -333,6 +333,10 @@ def build(mode, W, H):
               funnel=c["funnel"], win=c["win"])
     bow1, st1 = TK.ship(s, 420, SEA + 20, 126, SI, "bulk", night)
     bow2, st2 = TK.ship(s, 1262, SEA + 14, 100, SI, "tanker", night)
+    # a thin ribbon of exhaust from the bulk carrier's funnel, blown right by the south-easter (frames in the app)
+    smk = dict(noon=("#e6e4de", "#f8f6f0"), night=("#3e4278", "#525892"), dusk=("#e6e4de", "#f8f6f0"))[mode]
+    with galib.mark(s, "ship-smoke", "smoke"):
+        MA.smoke_ribbon(s, st1[0], st1[1] + 1, 16, ANIM.get("ship-smoke", 0.0), smk[0], smk[1], wind=1, seed=6, light=1)
     if night:
         with galib.mark(s, "ship-lights", "lights"):
             for (lx, ly) in (bow1, st1, bow2, st2):
