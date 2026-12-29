@@ -225,7 +225,7 @@ def build(mode, W, H):
     # darker rock step
     for (x0, y0, L, t) in [(784, 328, 28, 6.5), (806, 364, 38, 7.0), (848, 410, 32, 6.5)]:
         ledge(s, x0, y0, L, t, c["snow_mid"], c["rock_deep"])
-    for (x0, y0, L, t) in [(290, 536, 30, 7.0), (326, 540, 22, 6.5), (258, 598, 36, 7.0)]:
+    for (x0, y0, L, t) in [(290, 536, 30, 7.0), (326, 540, 22, 6.5)]:
         ledge(s, x0, y0, L, t, c["snow_lit2"], c["rock_sh"])
     # (the separate Cathedral Rocks slash and a Wapowety Cleaver post were tried: one read as a hanging fin, the other
     # as an obelisk poking out of the forest)
