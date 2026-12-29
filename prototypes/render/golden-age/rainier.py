@@ -28,6 +28,7 @@ ANIM = {}
 FRAMES = {"us-flag": (12, 10), "lodge-smoke": (24, 10)}
 LOOP = 36.0
 WATER = 770.0
+ROCK_BANDS = False   # (tried: small outcrops in the glaciers read as floating slabs)
 
 # the lake road along the right shore: a gentle climb to the right; the bus hides behind the shore knoll at its
 # lower end and leaves the frame at the right
@@ -174,6 +175,27 @@ def build(mode, W, H):
         bot = [(x0 + L * u, y0 + sag * math.sin(math.pi * u) + t * (0.35 + 0.65 * math.sin(math.pi * u) ** 0.6))
                for u in (1.0, 0.85, 0.6, 0.4, 0.15, 0.0)]
         s.p(path(top + bot), c[ink])
+    # rock bands showing through the glaciers (ref-1: the cliffs between the Nisqually, Kautz and Wilson glaciers):
+    # a few blunt outcrops lying along the dome's contours, each a dark undercut face under a narrow lit top, seated
+    # on a short shade apron in the snow below (so none floats)
+    if ROCK_BANDS:
+        for (x0, y0, L, t, sl, top_ink, face_ink, ap_ink) in [
+                (468, 500, 64, 10, 0.18, "rock", "rock_mid", "snow_lit2"),
+                (560, 470, 44, 8, 0.1, "rock", "rock_mid", "snow_lit2"),
+                (648, 520, 72, 11, 0.04, "rock", "rock_mid", "snow_lit2"),
+                (742, 486, 40, 8, -0.04, "rock_mid", "rock_sh", "snow_mid"),
+                (836, 520, 58, 10, -0.12, "rock_sh", "rock_deep", "snow_sh"),
+                (960, 470, 46, 9, -0.16, "rock_sh", "rock_deep", "snow_sh")]:
+            yy1 = y0 + L * sl
+            face = [(x0, y0), (x0 + L * 0.2, y0 - t * 0.4 + L * 0.2 * sl), (x0 + L * 0.7, y0 - t * 0.5 + L * 0.7 * sl),
+                    (x0 + L, yy1 - t * 0.1), (x0 + L * 0.94, yy1 + t * 0.7), (x0 + L * 0.5, y0 + L * 0.5 * sl + t * 0.9),
+                    (x0 + L * 0.08, y0 + t * 0.6)]
+            s.p(path([(x0 + 4, y0 + t * 0.5), (x0 + L * 0.9, yy1 + t * 0.6), (x0 + L * 0.8, yy1 + t * 1.6),
+                      (x0 + L * 0.3, y0 + L * 0.3 * sl + t * 1.5)]), c[ap_ink])
+            s.p(path(face), c[face_ink])
+            s.p(path([(x0, y0), (x0 + L * 0.2, y0 - t * 0.4 + L * 0.2 * sl), (x0 + L * 0.7, y0 - t * 0.5 + L * 0.7 * sl),
+                      (x0 + L, yy1 - t * 0.1), (x0 + L * 0.7, y0 + L * 0.7 * sl - t * 0.05),
+                      (x0 + L * 0.2, y0 + L * 0.2 * sl + t * 0.05)]), c[top_ink])
     s.add("</g>")
     for (nx_, ny_, fl, fr, share, bend) in []:   # (short noses at the forest line read as a row of teeth)
         fy = 720.0
