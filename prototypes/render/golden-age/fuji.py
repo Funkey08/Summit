@@ -523,7 +523,7 @@ def build(mode, W, H):
                 x = 1080 + gr.gauss(0, 24 + 50 * t)
                 ln = (5 + 14 * t) * gr.uniform(0.5, 1.3)
                 th = 0.6 + 0.8 * t
-                a = 0.46 * (1 - 0.55 * t) * gr.uniform(0.5, 1.0)
+                a = 0.72 * (1 - 0.5 * t) * gr.uniform(0.6, 1.0)
                 s.p(f"M{x - ln / 2:.1f},{y:.1f} Q{x:.1f},{y - th:.1f} {x + ln / 2:.1f},{y:.1f} Q{x:.1f},{y + th * 0.7:.1f} "
                     f"{x - ln / 2:.1f},{y:.1f} Z", "#e8e6f6", f'fill-opacity="{a:.2f}"')
     rip_ink = dict(noon=("#a9cdea", 0.5), night=("#3c4288", 0.55), dusk=("#ffd6a8", 0.4))[mode]
