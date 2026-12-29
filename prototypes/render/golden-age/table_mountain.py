@@ -67,6 +67,8 @@ LION = [(1192, 650), (1218, 586), (1246, 544), (1270, 516), (1290, 496), (1304, 
         (1336, 452), (1346, 454), (1358, 466), (1374, 486), (1398, 510), (1428, 527), (1462, 537), (1500, 544),
         (1540, 552), (1580, 561), (1630, 572)]
 TOP = 322.0
+HERO_K = 1.06              # the massif's poster enlargement about HERO_C (table top 322 -> ~303 = y 0.296)
+HERO_C = (808.0, 632.0)
 GULLIES = [(578, 0.5, 0), (716, 0.8, 0), (893, 1.0, 1), (1066, 0.45, 0)]   # (x, depth, Platteklip)
 
 
@@ -148,6 +150,8 @@ def build(mode, W, H):
         s.circle(*moon, 47, "#c9c3ef", 'fill-opacity="0.14"')
         s.circle(*moon, 40, "#fbf3d6")
 
+    # ---- the massif, scaled by HERO_K about the table's centre on the city line (x and y together: the true shape)
+    s.add(f'<g transform="translate({HERO_C[0]},{HERO_C[1]}) scale({HERO_K}) translate({-HERO_C[0]},{-HERO_C[1]})">')
     # ---- the back table beyond Kloof Nek (paler with distance)
     s.p(path(BACK + [(1400, 660), (1140, 660)]), c["back"])
     s.p(path([(1198, 394), (1222, 416), (1248, 436), (1274, 458), (1298, 478), (1292, 494), (1258, 468), (1224, 440),
@@ -251,6 +255,8 @@ def build(mode, W, H):
     s.p(smooth_path([(1440, 532), (1500, 544), (1540, 552), (1630, 572), (1630, 590), (1540, 572), (1480, 560)]), c["fyn_lit"])
     s.p(smooth_path([(x, 596 + 4 * math.sin(x / 90.0)) for x in range(1180, 1661, 40)], close=False)
         + " L1660,660 L1180,660 Z", c["fyn_foot"])
+    s.add("</g>")
+
     s.add("</g>")
 
     # ---- the one life cluster: Cape Town's harbour, CBD and City Bowl under the table
