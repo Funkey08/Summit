@@ -76,6 +76,7 @@ PAL = {
         tuft=("#8fa04c", "#5a6a32"),
         path="#c8b48a", path_edge="#a08c66",
         lupine=dict(leaf="#5f7c3c", leaf_sh="#3f5a2e", flower="#6a5ab0", flower_lit="#9486d4", tip="#d8d0ee"),
+        paint=dict(leaf="#5f7c3c", leaf_sh="#3f5a2e", flower="#b8325a", flower_lit="#dc5a7c", tip="#f2b4c4"),
         lodge=dict(stone="#b9b3a8", stone_sh="#857f76", log="#b8773f", log_sh="#7a4c2c", log_dk="#5e3a22",
                    roof="#55846a", roof_sh="#3e624e", roof_lit="#76a184", roof_edge="#2c4438", glass="#2a2e38",
                    door="#4a2e1e", pipe="#2a2a2a"),
@@ -99,6 +100,7 @@ PAL = {
         tuft=("#2a3462", "#182044"),
         path="#2c3060", path_edge="#20244c",
         lupine=dict(leaf="#1a2246", leaf_sh="#121834", flower="#2c285c", flower_lit="#3a3676", tip="#5a5892"),
+        paint=dict(leaf="#1a2246", leaf_sh="#121834", flower="#3a2450", flower_lit="#4a2e62", tip="#6a5a8c"),
         lodge=dict(stone="#3a3c6a", stone_sh="#26284e", log="#3a2c48", log_sh="#24203a", log_dk="#1c182e",
                    roof="#1e2c48", roof_sh="#161f3a", roof_lit="#2a3a5c", roof_edge="#10162c", glass="#141630",
                    door="#1a1424", pipe="#0c0c1e"),
@@ -440,7 +442,7 @@ def build(mode, W, H):
         lean -= 0.5 * math.sin(TAU * (0 - x_ / 1400.0)) * 0  # u = 0 is the still
         mopen(s, nm_, "plants")
         s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
-        RK.lupine_drift(s, x_, y_, w_, h_, c["lupine"], sd, n=max(4, int(w_ / 11)), light=LT)
+        RK.lupine_drift(s, x_, y_, w_, h_, c["paint"] if k_ == 1 else c["lupine"], sd, n=max(4, int(w_ / 11)), light=LT)
         s.add("</g>")
         mclose(s)
     return s.text()
