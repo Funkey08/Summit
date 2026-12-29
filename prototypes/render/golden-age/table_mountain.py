@@ -96,7 +96,7 @@ _NOON = dict(
     # beach (season inks)
     wet="#d2bf99", sand="#efe3c6", sand2="#e4d5b3",
     # the framing mass: dune bank, dune scrub, restios, black shale
-    dune="#38422f", dune_lit="#4b5538", dune_mid="#414b33", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
+    dune="#38422f", dune_lit="#4b5538", dune_mid="#465036", scrub="#56634a", scrub_lit="#7a8862", restio="#5e4a2c", restio_lit="#8c7140",
     seed="#a0703c", shale="#1f1f27", shale_mid="#33343f", shale_lit="#5a5c6a",
     fig="#5f7a3c", fig_lit="#8aa552", flower="#e2559a", flower_c="#f6d24a", shell="#fbf6ec", shell_sh="#d8cbb4",
     kelp="#4e3e22", kelp_lit="#7a6234",
@@ -219,7 +219,7 @@ def build(mode, W, H):
     # the bedding: two faint ledges in the palest tone, each broken, never edge to edge
     for (xa, xb, y) in [(618, 700, TOP + 46), (752, 860, TOP + 42), (912, 1036, TOP + 80), (1076, 1140, TOP + 76),
                         (486, 566, TOP + 84)]:
-        s.p(path([(xa, y), (xb, y - 1.5), (xb - 4, y + 3.5), (xa + 3, y + 4.5)]), c["rock_lit2"])
+        s.p(path([(xa, y), (xb, y - 1.5), (xb - 4, y + 3.0), (xa + 3, y + 3.8)]), TK.mix(c["rock_lit"], c["rock_lit2"], 0.65))
     if night:
         # a faint warm floodlight on the lower cliff band: the buttress feet only, following the band's own foot
         fl = [(x, y - 34) for x, y in sorted(feet)]
