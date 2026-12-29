@@ -336,6 +336,7 @@ def build(mode, W, H):
     s.p(path([(0, 640), (170, 604), (330, 632), (520, 610), (640, 636), (700, 660), (720, 740), (0, 740)]), c["rk_l"])
     s.p(path([(520, 610), (640, 636), (700, 660), (720, 740), (560, 740), (580, 676)]), c["rk_m"])
     s.p(path([(700, 660), (760, 640), (820, 670), (846, 740), (720, 740)]), c["rk_s"])
+    # (c6 tried a broad rock buttress on the icefall-facing face: it read as a dark monolith; dropped)
     s.add("</g>")
     s.add("</g>")
 
