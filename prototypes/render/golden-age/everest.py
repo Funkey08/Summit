@@ -547,6 +547,11 @@ def build(mode, W, H):
     s.p(smooth_path([(1100, 1040), (1400, 996), (1610, 962)], close=False) + f" L1610,{H + 10} Z", c["sc2"])
     s.p(smooth_path([(-10, 972), (300, 994), (640, 1040)], close=False) + f" L-10,{H + 10} Z", c["sc3"])
     # the near shore: a thin wet rim and an ice plate at the ends
+    for (x0, x1) in [(400, 560), (1290, 1440)]:
+        yb_ = 874 + 22 * (x0 + 10) / 1620
+        s.p(path([(x0, yb_ + 0.5), (x0 + 16, yb_ - 4.5), (x1 - 20, yb_ - 5.5 + (x1 - x0) * 0.004), (x1, yb_ + 1.5)]), c["ice"])
+        s.p(path([(x0 + 16, yb_ - 4.5), (x1 - 20, yb_ - 5.5 + (x1 - x0) * 0.004), (x1 - 24, yb_ - 3.2), (x0 + 20, yb_ - 2.4)]),
+            c["ice_rim"])
     s.p(smooth_path([(-10, 874), (400, 880), (900, 888), (1610, 896)], close=False)
         + " " + " ".join(f"L{x},{y + 3}" for x, y in [(1610, 896), (900, 888), (400, 880), (-10, 874)]) + " Z", c["sc3"])
     kp.path_strip(s, [(560, 886), (470, 900), (330, 934), (170, 978), (30, 1034)], 6, 28, c["path"], c["path_edge"])
