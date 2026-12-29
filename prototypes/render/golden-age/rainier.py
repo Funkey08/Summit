@@ -215,9 +215,9 @@ CLEAVERS = [
      [(694, 356), (684, 372), (672, 392), (666, 410), (672, 436), (664, 470), (682, 520)],
      [(682, 352), (668, 390), (650, 430), (642, 470), (640, 520)]),
     # the cleaver between the Nisqually and Wilson glaciers: a long rib leaning down-right
-    ([(898, 520), (904, 480), (898, 440), (892, 400), (892, 366)], (898, 358),
-     [(926, 370), (934, 392), (956, 428), (976, 448), (996, 476), (1032, 520)],
-     [(910, 364), (918, 400), (936, 452), (950, 520)]),
+    ([(898, 520), (904, 480), (898, 440), (894, 404), (896, 386)], (902, 378),
+     [(930, 390), (940, 408), (960, 432), (980, 450), (1000, 478), (1032, 520)],
+     [(914, 386), (920, 416), (936, 456), (950, 520)]),
 ]
 
 
@@ -364,12 +364,12 @@ def mountain(s, c, KI, mode):
         if i + 1 < len(tongues):
             a_, b_ = tb + 4, tongues[i + 1][0] - 4
             if (a_ + b_) / 2 < 830:      # left of the summit: gentle rise to the right, short drop
-                hx, hy = b_ - 22, 404 + (i * 9) % 17
-                crest = [(a_ + (hx - a_) * 0.45, 436 - (i % 2) * 6), (hx, hy), (b_ - 10, hy + 14)]
-                lit_faces.append([(hx, hy), (b_ - 10, hy + 14), (b_, 452), (hx - 6, 452)])
+                hx, hy = b_ - 26, 426 + (i * 7) % 9
+                crest = [(a_ + (hx - a_) * 0.4, 440 - (i % 2) * 4), (hx - 14, hy + 2), (hx, hy), (b_ - 10, hy + 10)]
+                lit_faces.append([(hx, hy), (b_ - 10, hy + 10), (b_, 452), (hx - 6, 452)])
             else:                        # right of the summit: short rise, gentle fall to the right (sun side lit)
-                hx, hy = a_ + 22, 404 + (i * 9) % 17
-                crest = [(a_ + 10, hy + 14), (hx, hy), (hx + (b_ - hx) * 0.55, 434 + (i % 2) * 5)]
+                hx, hy = a_ + 26, 426 + (i * 7) % 9
+                crest = [(a_ + 10, hy + 10), (hx, hy), (hx + 14, hy + 2), (hx + (b_ - hx) * 0.55, 440 + (i % 2) * 4)]
                 lit_faces.append([(hx, hy)] + crest[2:] + [(b_, 450), (hx + 8, 452)])
             band += crest
     band += [(1640, 450)]
@@ -473,7 +473,7 @@ def forest(s, c, KI, mode):
     with a dip behind the lodge, three white snags, a thin calm meadow strip at the shore."""
     def far_y(x):
         return 548 + 7 * math.sin(x / 140.0) + 5 * math.sin(x / 53.0 + 1)
-    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 40), w=(18, 28), run=(3, 6), dip=(24, 90), step=(0.6, 0.8),
+    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 40), w=(18, 28), run=(2, 5), dip=(50, 150), step=(0.6, 0.8),
                low=lambda x: far_y(x) + 30 + 6 * math.sin(x / 90.0))
     # the meadow clearing behind the lodge (Paradise's meadows), rising as a gentle lit slope over the far bank
     cl = [(250, 640), (290, 600), (340, 584), (400, 578), (470, 580), (540, 588), (600, 604), (650, 640)]
@@ -487,7 +487,7 @@ def forest(s, c, KI, mode):
 
     def skip(x):
         return 330 < x < 580
-    spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 7), dip=(22, 70), step=(0.55, 0.75),
+    spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 6), dip=(36, 100), step=(0.55, 0.75),
                low=lambda x: near_y(x) + 26 + 5 * math.sin(x / 70.0), skip=skip)
     for (x, h_, sd) in [(752, 74, 1), (938, 62, 2), (1192, 70, 3)]:
         kr.snag(s, x, near_y(x) + 16, h_, KI["snag"], sd)
@@ -539,7 +539,7 @@ def hamlet(s, c, KI, mode, lights):
 
 def bus_and_island(s, c, KI, mode):
     """The park road along the right far shore, the 1930s tour bus on it, and the tree island it comes out from."""
-    xs = list(range(990, 1650, 10))
+    xs = list(range(1012, 1650, 10))
     s.p(path([(x, ROAD_Y - 1.6) for x in xs] + [(x, ROAD_Y + 2.2) for x in xs[::-1]]), c["road"])
     s.p(path([(x, ROAD_Y + 1.4) for x in xs] + [(x, ROAD_Y + 2.4) for x in xs[::-1]]), mix(c["road"], c["meadow"], 0.5))
     mopen(s, "park-bus", "trains")
