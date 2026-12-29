@@ -592,6 +592,7 @@ NB_NOON = dict(
     huck=dict(lit="#a2b25a", mid="#6a8638", shade="#3a4e24", red="#a8462e", red_sh="#6a2c22", red_lit="#d06c42"),
     stone=dict(lit="#cfc6b8", mid="#a89e92", shade="#7c7268"),
     gravel="#a89e8a",
+    gravel_sh="#857a68",
     fir=dict(lit="#5c8650", mid="#2e5440", shade="#17301f"),
 )
 
@@ -629,7 +630,7 @@ def near_bank(s, c, KI, mode, W, H):
     s.p(path([(x, max(y + 30, 1004 + 6 * math.sin(x / 190.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]),
         N["heather"]["shade"])
     # two long calm lenses in the heather (its next tone), one each side, so the bank is a surface and not a band
-    for (xa, xb, yy, th) in [(40, 300, 950, 7), (1220, 1520, 972, 5)]:
+    for (xa, xb, yy, th) in [(70, 250, 954, 8), (1270, 1450, 978, 7)]:
         s.p(smooth_path([(xa, yy), ((xa + xb) / 2, yy - th), (xb, yy + 2), ((xa + xb) / 2, yy + th * 0.4)]),
             N["heather"]["lit"])
     s.add("</g>")
@@ -655,7 +656,7 @@ def near_bank(s, c, KI, mode, W, H):
     gtop = [(x, bank_y(x) - 2.5 * math.sin(math.pi * (x - gx0) / (gx1 - gx0)) ** 0.7) for x in range(gx0, gx1 + 1, 8)]
     s.p(smooth_path(gtop + [(gx1 - 30, bank_y(gx1) + 6), (gx0 + 40, bank_y(gx0) + 8)], close=True), N["gravel"])
     for k, (x_, w_, dy_) in enumerate([(630, 34, 5), (670, 20, 8), (704, 26, 3)]):
-        RB.slab(s, x_, bank_y(x_) + dy_, w_, N["stone"], 60 + k, lt, wet=N["peat"]["wet"])
+        RB.slab(s, x_, bank_y(x_) + dy_, w_, N["stone"], 60 + k, lt, wet=N["gravel_sh"])
     # ---- the framing clump at the left edge: tall narrow firs (a darker back row) and a young one, cut by the frame
     IF = N["fir"]
     IB = dict(IF, mid=mix(IF["mid"], IF["shade"], 0.45), lit=IF["mid"])
@@ -668,7 +669,7 @@ def near_bank(s, c, KI, mode, W, H):
                                (1584, 110, 30, 4, True)]:
         RB.huck_patch(s, x, bank_y(x) + 14, w, h, N["huck"], sd, lt, red=red)
     # one flat stone at the right lip, half in the water beside the sedge clump
-    RB.slab(s, 1404, bank_y(1404) + 6, 40, N["stone"], 71, lt, wet=N["peat"]["wet"])
+    RB.slab(s, 1404, bank_y(1404) + 1, 40, N["stone"], 71, lt, wet=N["peat"]["wet"])
     # low sedge tufts along the lip (countable: five), the middle of the bank kept calm
     for k, (x, h) in enumerate([(272, 28), (520, 20), (1262, 26), (1456, 30), (1514, 22)]):
         yb = (942 if x == 520 else bank_y(x) + 6)
