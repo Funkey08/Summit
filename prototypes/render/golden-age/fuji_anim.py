@@ -170,17 +170,28 @@ def big_maple(s, x, y, h, I, seed, light=-1, lobes=None):
     for (cx, cy, rx, ry) in L:
         gg = random.Random(int(cx * 3 + cy * 7) + seed)
         s.p(smooth_path(_lobe_pts(cx, cy + ry * 0.15, rx * 1.04, ry * 1.04, gg, flat=0.55, n=13)), I["shade"])
+    ymid = sorted(t[1] for t in L)[len(L) // 2]
+    # lead pass: each lobe's mid body and then its lit cap, lowest tier first, so a higher tier covers the caps of
+    # the tier below (caps drawn over everything showed through the upper lobes)
     for (cx, cy, rx, ry) in sorted(L, key=lambda t: -t[1]):
         gg = random.Random(int(cx * 3 + cy * 7) + seed)
-        s.p(smooth_path(_lobe_pts(cx + light * rx * 0.05, cy - ry * 0.12, rx * 0.93, ry * 0.86, gg, flat=0.1, n=13)), I["mid"])
-    ymid = sorted(t[1] for t in L)[len(L) // 2]
-    for (cx, cy, rx, ry) in L:
+        mid = _lobe_pts(cx + light * rx * 0.05, cy - ry * 0.12, rx * 0.93, ry * 0.86, gg, flat=0.1, n=13)
+        s.p(smooth_path(mid), I["mid"])
         if cy > ymid + 1 and (cx - x) * light < 0:
             continue
+        # the lit cap hugs the lobe's sunward top edge as a crescent (an inset blob read as a patch stuck on a
+        # cushion): the mid lobe's own top arc on the sun side, back along a scalloped inner line
+        arc = mid[:9] if light < 0 else mid[4:13][::-1]
         gl = random.Random(int(cx * 5 + cy * 11) + seed)
-        kr = gl.uniform(0.42, 0.64)
-        s.p(smooth_path(_lobe_pts(cx + light * rx * gl.uniform(0.18, 0.34), cy - ry * 0.4, rx * kr, ry * kr * 0.85, gl,
-                                  flat=0.2, n=9)), I["lit"])
+        th = ry * gl.uniform(0.22, 0.32)
+        ccx, ccy = cx, cy + ry * 0.2
+        inner = []
+        for k, (px, py) in enumerate(arc[::-1]):
+            vx, vy = ccx - px, ccy - py
+            m = math.hypot(vx, vy) or 1.0
+            f = th * (0.35 if k in (0, len(arc) - 1) else (1.0 + 0.18 * (k % 2)))
+            inner.append((px + vx / m * f, py + vy / m * f))
+        s.p(smooth_path(arc + inner), I["lit"])
     return L
 
 

@@ -118,8 +118,8 @@ for _x, _y, _h, _n, _sd in SUSUKI:
     FRAMES[f"susuki-{_sd}"] = (24, 10)
 # maple leaves drifting down from the corner maple: (x0, y0, x1, y1, phase at the still, radius)
 # (two of the four are between falls in the still, so the still shows only two leaves, near the tree)
-LEAVES = [(1196, 772, 1150, 944, 0.42, 5.2), (1262, 780, 1300, 952, 0.28, 4.6), (1170, 768, 1090, 934, 0.0, 4.8),
-          (1330, 776, 1262, 962, 0.995, 5.0)]
+LEAVES = [(1262, 790, 1212, 944, 0.42, 5.2), (1318, 796, 1350, 952, 0.28, 4.6), (1240, 786, 1164, 934, 0.0, 4.8),
+          (1366, 792, 1304, 962, 0.995, 5.0)]
 for _k in range(len(LEAVES)):
     FRAMES[f"maple-leaf-{_k}"] = (48, 8)
 # lenses of light on the open lake (x, y, length): below the reflections, longer toward the viewer
@@ -283,11 +283,15 @@ def build(mode, W, H):
             t = k / 10
             yy = Y_TOP - 24 + (Y_END - Y_TOP + 24) * t
             xx = sx + d * (yy - sy) + (xt - sx) * 0.3 * t * t
-            ww = w0 * (1 - 0.8 * t) ** 1.3 + 1.5
+            # lead pass: a spur starts narrow under its rock rib and broadens down the cone, ending blunt in the
+            # forest (planes wide at the top and pointed below read as spotlight beams)
+            ww = w0 * (0.16 + 0.62 * t ** 0.85) + 1.5
             crest.append((xx, yy))
             other.append((xx + side * ww * (1 if lit_left else -1), yy - ww * 0.18))
         on_lit_r = (side > 0) == lit_left
-        s.p(path(crest + other[::-1]), _mixc(c["lit"] if on_lit_r else c["shade"], c["mid"], 0.7))
+        # lead pass: on the shade face the spur is a darker groove (a paler streak there read as a light beam)
+        ink_ = _mixc(c["lit"], c["mid"], 0.5) if on_lit_r else _mixc(c["shade"], c["forest"], 0.22)
+        s.p(path(crest + other[::-1]), ink_)
     # ---- the snow cap: two big planes (lit and pale lavender shade, split on the ridge), its lower edge a run of
     # angular blunt tongues down the gullies (longest near the middle) with broad rock between them
     yb0 = 440.0
@@ -295,10 +299,15 @@ def build(mode, W, H):
     rev = list(reversed(tongues))
     for j, (cxt, wt, Lt) in enumerate(rev):           # right to left
         yb = ybase(cxt)
-        lean = (cxt - sx) * 0.24 * Lt / 100
-        edge += [(cxt + wt / 2, yb), (cxt + wt * 0.4 + lean * 0.7, yb + Lt * 0.66),
-                 (cxt + wt * 0.32 + lean, yb + Lt), (cxt - wt * 0.3 + lean, yb + Lt * 0.86),
-                 (cxt - wt * 0.42 + lean * 0.6, yb + Lt * 0.46), (cxt - wt / 2, yb)]
+        # lead pass: each tongue runs down its gully, i.e. along the cone's generator through its root (gullies
+        # radiate from the summit, so the flank tongues lean outward), narrowing to a blunt rounded foot; vertical
+        # tongues side by side read as a battlement
+        d = (cxt - sx) / max(60.0, yb - sy) * 0.85
+        wf = wt * rt.uniform(0.5, 0.62)
+        edge += [(cxt + wt / 2, yb), (cxt + wt * 0.4 + d * Lt * 0.5, yb + Lt * 0.5),
+                 (cxt + wf / 2 + d * Lt * 0.92, yb + Lt * 0.9), (cxt + wf * 0.12 + d * Lt, yb + Lt + 1.2),
+                 (cxt - wf * 0.3 + d * Lt * 0.98, yb + Lt * 0.97), (cxt - wf / 2 + d * Lt * 0.86, yb + Lt * 0.8),
+                 (cxt - wt * 0.42 + d * Lt * 0.42, yb + Lt * 0.4), (cxt - wt / 2, yb)]
         if j + 1 < len(rev):
             # the rock rib between this tongue and the next cuts up into the cap: an asymmetric notch (long gentle
             # side, short steep side), its height varied, never a flat battlement
@@ -369,7 +378,13 @@ def build(mode, W, H):
         for (x, w, hh, yb) in crowns:
             top += [(x, yb), (x + w * 0.22, yb - hh * 0.86), (x + w * 0.58, yb - hh), (x + w, yb - hh * 0.1)]
         s.p(smooth_path(top + [(x1 + 20, bottom), (x0 - 20, bottom)]), body)
-        for (x, w, hh, yb) in crowns:
+        # lead pass: lit caps only on the crowns that stand above their neighbours (a cap on every bump read as a
+        # row of wave crests)
+        tops = [yb - hh for (x, w, hh, yb) in crowns]
+        for i_, (x, w, hh, yb) in enumerate(crowns):
+            nb_ = [tops[j] for j in (i_ - 1, i_ + 1) if 0 <= j < len(tops)]
+            if nb_ and tops[i_] > min(nb_) - 2:
+                continue
             if lit_left:
                 cap = [(x + w * 0.08, yb - hh * 0.42), (x + w * 0.22, yb - hh * 0.86), (x + w * 0.56, yb - hh),
                        (x + w * 0.58, yb - hh + 3.2), (x + w * 0.24, yb - hh * 0.86 + 3.4), (x + w * 0.14, yb - hh * 0.38)]
@@ -380,9 +395,9 @@ def build(mode, W, H):
         return crowns
     f_lit = _mixc(c["forest"], c["lit"], 0.32)
     f2_lit = _mixc(c["forest2"], c["forest"], 0.75)
-    crown_bank(lambda x: 616 + 10 * math.sin(x / 230.0 + 1) + 4 * math.sin(x / 71.0), (20, 64), (0.3, 0.46),
+    crown_bank(lambda x: 616 + 10 * math.sin(x / 230.0 + 1) + 4 * math.sin(x / 71.0), (26, 96), (0.26, 0.44),
                c["forest"], f_lit, 71)
-    crown_bank(lambda x: 652 + 6 * math.sin(x / 170.0 + 2) + 2 * math.sin(x / 47.0), (26, 80), (0.26, 0.42),
+    crown_bank(lambda x: 652 + 6 * math.sin(x / 170.0 + 2) + 2 * math.sin(x / 47.0), (34, 110), (0.22, 0.38),
                c["forest2"], f2_lit, 72)
 
     # ---- far shore (Kodachi / Funatsu): a long low bank with one quiet tree line and one low wooded knoll
@@ -650,7 +665,9 @@ def build(mode, W, H):
         mclose(s)
 
     # ---- right corner: the Japanese maple (Momiji corridor), cut by the frame edge, and its falling leaves
-    FA.big_maple(s, 1350, 1002, 348, MB, 7, light=LT)
+    # lead pass: a size smaller and further into the corner (its crown cut by the frame), so the hill stays the
+    # one framing mass and the maple is the corner accent
+    FA.big_maple(s, 1372, 1004, 292, MB, 7, light=LT)
     for k_, (x0_, y0_, x1_, y1_, ph_, r_) in enumerate(LEAVES):
         nm_ = f"maple-leaf-{k_}"
         mopen(s, nm_, "plants")
