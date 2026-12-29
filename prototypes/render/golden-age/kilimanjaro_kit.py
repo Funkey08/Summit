@@ -151,10 +151,12 @@ def flame_tree(s, x, y, h, F3, G3, trunk, seed, lt=-1, ground=None):
                      (cx + w * 0.06, cy - v * 0.2), (cx - w * 0.06, cy - v * 0.17)]), F3[1])
 
 
-def house_tz(s, x, y, w, walls, roof, I, seed, lt=-1, night=False, lit=False, side=1):
-    """x, y = front-left ground corner (side=1: the side wall recedes right). Returns the chimney point."""
+def house_tz(s, x, y, w, walls, roof, I, seed, lt=-1, night=False, lit=False, side=1, storeys=1):
+    """x, y = front-left ground corner (side=1: the side wall recedes right). Returns the chimney point.
+    storeys=2: a two-storey town house (a second window row; the door stays storey high)."""
     g = random.Random(seed)
-    h = w * 0.42
+    hs = w * 0.42                    # one storey (eaves height of a single-storey house)
+    h = hs * (1 + 0.78 * (storeys - 1))
     d = w * 0.5
     dx, dy = side * d * 0.6, -d * 0.28
     fx0, fx1 = (x, x + w) if side > 0 else (x - w, x)
@@ -162,19 +164,23 @@ def house_tz(s, x, y, w, walls, roof, I, seed, lt=-1, night=False, lit=False, si
     lit_front = (lt < 0) == (side > 0)
     fcol, scol = (walls[0], walls[1]) if lit_front else (walls[1], walls[0])
     s.p(path([(fx0 - 2, y + 1), (sx0 + dx + 4, y + dy + 1), (sx0 + dx + 8, y + 2.5), (fx0 - 3, y + 3)]), I["ground_sh"])
-    gable = h * 0.55
+    gable = hs * 0.55
     s.p(path([(sx0, y), (sx0, y - h), (sx0 + dx * 0.5, y - h + dy * 0.5 - gable), (sx0 + dx, y - h + dy), (sx0 + dx, y + dy)]),
         scol)
     s.p(path([(fx0, y), (fx0, y - h), (fx1, y - h), (fx1, y)]), fcol)
     # eaves shadow, door, window
-    s.p(path([(fx0, y - h), (fx1, y - h), (fx1, y - h * 0.86), (fx0, y - h * 0.86)]), walls[1])
-    dw, dh = w * 0.14, h * 0.6
+    s.p(path([(fx0, y - h), (fx1, y - h), (fx1, y - h + hs * 0.14), (fx0, y - h + hs * 0.14)]), walls[1])
+    dw, dh = w * 0.14, hs * 0.6
     dxp = fx0 + w * g.uniform(0.2, 0.3)
     s.p(path([(dxp, y), (dxp, y - dh), (dxp + dw, y - dh), (dxp + dw, y)]), I["door"])
-    wx, ww, wh = fx0 + w * g.uniform(0.58, 0.66), w * 0.17, h * 0.3
-    s.p(path([(wx, y - h * 0.66), (wx + ww, y - h * 0.66), (wx + ww, y - h * 0.66 + wh), (wx, y - h * 0.66 + wh)]),
+    wx, ww, wh = fx0 + w * g.uniform(0.58, 0.66), w * 0.17, hs * 0.3
+    s.p(path([(wx, y - hs * 0.66), (wx + ww, y - hs * 0.66), (wx + ww, y - hs * 0.66 + wh), (wx, y - hs * 0.66 + wh)]),
         I["lamp"] if lit else I["win"])
-    lamp = (wx + ww / 2, y - h * 0.66 + wh / 2, ww) if lit else None
+    lamp = (wx + ww / 2, y - hs * 0.66 + wh / 2, ww) if lit else None
+    if storeys > 1:      # the upper floor: two windows over the door and the window
+        for ux in (dxp - w * 0.02, wx):
+            uy = y - h + hs * 0.3
+            s.p(path([(ux, uy), (ux + ww, uy), (ux + ww, uy + wh), (ux, uy + wh)]), I["win"])
     # roof: the front slope (lit) and the back slope seen past the gable (shade); two flat planes, no ribs
     ov = w * 0.07
     gx, gy = sx0 + dx * 0.5, y - h + dy * 0.5 - gable

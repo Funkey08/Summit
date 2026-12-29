@@ -204,7 +204,7 @@ def build(mode, W, H):
                                                 (560, 772, 30, 2, "rust", 3, True, 1), (744, 784, 34, 3, "grey", 4, True, -1),
                                                 (806, 774, 28, 1, "grey", 5, False, -1)]:
         c_, lamp = KK.house_tz(s, hx, hy, hw, walls[wi], roofs[rf], I["house"], sd, lt=lt, night=night, lit=night and lit,
-                               side=sdir)
+                               side=sdir, storeys=2 if sd == 4 else 1)   # one two-storey town house
         if sd == 3:
             chim = cpt(*c_)
         if lamp:
