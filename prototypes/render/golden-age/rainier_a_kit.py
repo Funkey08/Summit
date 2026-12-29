@@ -45,6 +45,8 @@ def frame_fir(s, x, y, h, I, seed, light=1, hw_k=0.12, lit_share=0.4):
                (x + sd * w * 1.04, yy + droop * 1.1), (x + sd * w * 0.8, yy + droop + th * 0.2), (x + sd * w * 0.62, yy + th * 0.62 + droop * 0.4),
                (x + sd * w * 0.48, yy + th * 0.8), (x + sd * w * 0.26, yy + th * 0.74), (x - sd * hw * 0.06, yy + th)]
         sun = sd == light
+        if g.random() < 0.4:       # a notch under the tip: the bough's spray splits in two (breaks the paddle look)
+            pts.insert(5, (x + sd * w * 0.7, yy + droop * 0.62 + th * 0.12))
         s.p(path(pts), I["mid"] if sun else I["shade"])
         if sun and t < 0.8 and g.random() < lit_share:
             e = 2.4 + 3.2 * t
