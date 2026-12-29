@@ -206,12 +206,18 @@ def sky_y(x):
 # rock cleavers: ribs radiating from the summit dome, of different lengths, each a band that starts narrow and blunt
 # high on the dome and widens downslope into a broad bay, with a shoulder on one side (an asymmetric profile, never a
 # tooth standing on a baseline): (top, bottom, top width, bottom width, shoulder side -1/+1, shoulder size)
-CLEAVERS = [
-    ((704, 270), (566, 512), 20, 96, -1, 18, -18, 1),   # Kautz Cleaver: major, long, curving down-left
-    ((790, 372), (766, 512), 16, 54, 1, 8, -4, 0),      # Wapowety Cleaver: minor, short
-    ((926, 286), (988, 512), 20, 92, 1, 16, 14, 1),     # Nisqually-Wilson cleaver: major, long, curving down-right
-    ((1064, 362), (1120, 512), 14, 52, 1, 8, 6, 0),     # Cathedral Rocks under Gibraltar: minor
-    ((1232, 404), (1258, 512), 14, 46, -1, 6, 4, 0),    # a minor rib in the Ingraham-Cowlitz snow
+WEDGES = [
+    # Kautz / Success wedge, left of the summit: a long gentle west edge with a shoulder, a short steep east edge
+    ([(470, 520), (520, 470), (566, 430), (590, 404), (604, 398), (640, 350), (676, 300), (696, 273)], (708, 270),
+     [(712, 284), (708, 330), (694, 380), (690, 430), (700, 520)],
+     [(704, 282), (688, 340), (668, 400), (660, 460), (662, 520)], 1),
+    # Nisqually-Wilson wedge, right of the summit: a short steep west edge, a long gentle east edge with a shoulder
+    ([(904, 520), (900, 440), (906, 380), (918, 320), (926, 291)], (938, 287),
+     [(944, 296), (962, 340), (980, 384), (998, 400), (1018, 404), (1046, 448), (1078, 490), (1100, 520)],
+     [(936, 300), (944, 360), (958, 430), (968, 520)], 1),
+    # Cathedral Rocks below Gibraltar: minor
+    ([(1048, 520), (1052, 460), (1060, 404), (1062, 368)], (1072, 365), [(1080, 372), (1094, 412), (1110, 454), (1136, 520)],
+     [(1070, 378), (1082, 430), (1092, 520)], 0),
 ]
 
 
@@ -357,6 +363,9 @@ def mountain(s, c, KI, mode):
     # shade plane 3: the Ingraham Glacier's broad swell under Gibraltar Rock (one plane, its lower edge stepped)
     s.p(path([(1058, 266), (1100, 300), (1136, 340), (1160, 372), (1146, 386), (1112, 392), (1084, 414), (1062, 420),
               (1050, 360)]), c["snow_shade"])
+    # shade plane 5: the Cowlitz-Ingraham glacier's shaded lower fold under Little Tahoma's saddle (one big plane)
+    s.p(path([(1236, 352), (1300, 360), (1372, 366), (1384, 400), (1360, 440), (1318, 476), (1262, 500), (1210, 500),
+              (1250, 452), (1270, 410)]), c["snow_shade"])
     # shade plane 4: the summit crown's lip seen from below: a narrow band that follows the dome's curve
     s.p(path([(752, 224), (800, 229), (850, 230), (900, 228), (940, 236), (972, 246), (960, 252), (930, 246), (890, 240),
               (850, 242), (800, 241), (764, 236)]), c["snow_shade"])
@@ -369,12 +378,6 @@ def mountain(s, c, KI, mode):
     # (a) the bergschrund under the summit crown: two long arcs following the crest, offset
     for (x0, x1, dy, th) in [(764, 876, 46, 3.4), (892, 966, 60, 3.0)]:
         crack(x0, x1, lambda x, dy=dy: sky_y(x) + dy, th, c["crack"])
-    # (b) the Nisqually Glacier: two arcs of unequal length, bowed downhill
-    for (x0, x1, y0, th) in [(806, 880, 404, 3.0), (800, 856, 452, 3.0)]:
-        crack(x0, x1, lambda x, y0=y0, x0=x0, x1=x1: y0 + 0.006 * (x - (x0 + x1) / 2) ** 2, th, c["crack"])
-    # (c) the Ingraham-Cowlitz snow: one arc
-    for (x0, x1, y0, th) in [(1280, 1360, 404, 3.0)]:
-        crack(x0, x1, lambda x, y0=y0, x0=x0, x1=x1: y0 + 0.004 * (x - (x0 + x1) / 2) ** 2, th, c["crack"])
     s.add("</g>")
     # the Success Cleaver's rock on the lower left flank: shade face with a paler lit band and two snow ledges
     s.p(path([(508, 308), (492, 330), (484, 372), (500, 424), (530, 476), (486, 490), (464, 440), (460, 388), (478, 334)]),
@@ -396,11 +399,10 @@ def mountain(s, c, KI, mode):
         sl = -0.44
         s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + sl * ln * 0.5 - th * 0.55), (x0 + ln, y0 + sl * ln),
                   (x0 + ln * 0.92, y0 + sl * ln + th * 0.5), (x0 + ln * 0.45, y0 + sl * ln * 0.45 + th * 0.6)]), c["snow_shade"])
-    for k, (T, B, w0, w1, side, sh, bend, major) in enumerate(CLEAVERS):
-        left, right, fall = rib_shape(T, B, w0, w1, side, sh, bend)
-        lift = 0.0 if major else 0.3            # minor ribs a value step toward the snow shade
-        s.p(path(left + right[::-1]), mix(c["rock"], c["snow_shade"], lift))
-        s.p(path(right + fall[::-1]), mix(c["cleaver_lit"], c["snow_shade"], lift))
+    for (L, ap, Rr, F, major) in WEDGES:
+        lift = 0.0 if major else 0.3            # minor wedges a value step toward the snow shade
+        s.p(path(L + [ap] + Rr), mix(c["rock"], c["snow_shade"], lift))
+        s.p(path([ap] + Rr + F[::-1]), mix(c["cleaver_lit"], c["snow_shade"], lift))
     # Gibraltar Rock: the dark wedge seated on the dome's right shoulder (its top IS the skyline), a paler sun face
     # on its right and a lit top plane along the skyline, its foot tapering into the snow
     gib = [(988, 240), (1012, 247), (1038, 255), (1058, 263), (1068, 280), (1064, 300), (1074, 318), (1066, 336),
