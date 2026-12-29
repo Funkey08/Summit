@@ -568,9 +568,9 @@ def mix(a, b, t):
 import rainier_a_kit as ak  # noqa: E402
 
 BK = [(-10, 834), (260, 852), (620, 878), (900, 888), (1180, 882), (1420, 866), (1610, 856)]
-DRIFTS = [("drift-lupine-l", "lupine", 268, 912, 96, 46), ("drift-brush-l", "paintbrush", 352, 1002, 84, 44),
-          ("drift-lupine-r", "lupine", 1238, 928, 110, 50), ("drift-brush-r", "paintbrush", 1556, 914, 72, 40),
-          ("drift-bear-r", "beargrass", 1372, 1004, 84, 74)]
+DRIFTS = [("drift-lupine-l", "lupine", 268, 912, 100, 50), ("drift-brush-l", "paintbrush", 356, 1004, 112, 60),
+          ("drift-lupine-r", "lupine", 1238, 930, 116, 56), ("drift-brush-r", "paintbrush", 1556, 914, 76, 44),
+          ("drift-bear-r", "beargrass", 1368, 1006, 100, 94)]
 for _nm in DRIFTS:
     FRAMES[_nm[0]] = (24, 10)
 
@@ -591,7 +591,7 @@ def near_bank(s, c, KI, mode, W, H):
     foot = [(1620, H + 10), (-10, H + 10)]
     # the wet rim at the waterline, then three flat greens: the lit shore band, the body, the darker near foot
     s.p(path([(x, y - 2.5) for x, y in top] + foot), B["wet"])
-    s.p(path(top + foot), B["top"])
+    s.p(path(top + foot), mix(B["top"], B["body"], 0.3))
     s.p(smooth_path([(-10, 878), (300, 898), (700, 922), (1100, 924), (1400, 906), (1610, 898)], close=False)
         + f" L1620,{H + 10} L-10,{H + 10} Z", B["body"])
     s.p(smooth_path([(-10, 962), (420, 978), (900, 992), (1300, 984), (1610, 972)], close=False)
