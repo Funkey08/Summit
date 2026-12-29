@@ -80,7 +80,7 @@ _NOON = dict(
     rock_lit2="#adb5c7", rock_lit="#9aa3b9", rock_mid="#808aa3", rock_dark="#68728f", rock_deep="#555f80",
     back="#6f7a8e", back_lit="#7a8599",
     # summer fynbos (season inks), hazed at 18 km: dry olive lit, blue-olive shade, a darker foot band of pines
-    fyn_lit="#788070", fyn_mid="#646d66", fyn_shade="#525b6c", fyn_foot="#4a5560", pine="#2c3838", pine_lit="#4a5a4c",
+    fyn_lit="#788070", fyn_mid="#646d66", fyn_shade="#525b6c", fyn_foot="#505b62", pine="#2c3838", pine_lit="#4a5a4c",
     trunk="#2a2a2e",
     # city
     house="#eee7d8", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
@@ -193,13 +193,17 @@ def build(mode, W, H):
     # buttress planes: each turns a broad lit face to the right with a slanted, stepped left edge (no columns);
     # its upper right corner catches the most light
     br = random.Random(14)
-    for a, b in zip(gx, gx[1:]):
+    # the palest tone only on three buttresses, each a different shape (one per buttress read as pasted patches)
+    CAPS = [(0.42, 30, 52), None, (0.3, 44, 70), (0.55, 24, 40), None]
+    for (a, b), cap in zip(zip(gx, gx[1:]), CAPS):
         w = b - a
         l0, l1, l2 = br.uniform(0.18, 0.34), br.uniform(0.3, 0.46), br.uniform(0.12, 0.3)
         s.p(path([(a + w * l0, TOP - 8), (b - 3, TOP - 8), (b - 2, TOP + 140), (a + w * l2, TOP + 140),
                   (a + w * l1, TOP + 70), (a + w * (l0 + 0.06), TOP + 40)]), c["rock_lit"])
-        s.p(path([(a + w * (l0 + 0.22), TOP - 8), (b - 5, TOP - 8), (b - 6, TOP + br.uniform(26, 40)),
-                  (a + w * (l0 + 0.32), TOP + br.uniform(40, 56))]), c["rock_lit2"])
+        if cap:
+            f, d1, d2 = cap
+            s.p(path([(a + w * f, TOP - 8), (b - 5, TOP - 8), (b - 6, TOP + d1), (a + w * (f + 0.18), TOP + d2),
+                      (a + w * (f + 0.05), TOP + d2 * 0.55)]), c["rock_lit2"])
     # the gullies: darker grooves, narrow at the skyline and widening down; Platteklip the deepest and the only one
     # running the whole band, the others ending part-way in a blunt foot
     for (x, d, pk) in GULLIES:
@@ -223,7 +227,7 @@ def build(mode, W, H):
         c["rock_lit"])
 
     # the dark foot band above the city: pines and gardens, a calm undulating top line (no teeth)
-    ft = [(x, 590 - 26 * math.exp(-((x - 960) / 190.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
+    ft = [(x, 598 - 34 * math.exp(-((x - 950) / 200.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
           for x in range(-20, 1281, 20)]
     s.p(smooth_path(ft, close=False) + " L1280,660 L-20,660 Z", c["fyn_foot"])
     s.add("</g>")
