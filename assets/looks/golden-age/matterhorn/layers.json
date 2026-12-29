@@ -6,7 +6,7 @@
  ],
  "phases": {
   "h12.00": {
-   "loop": 7.2,
+   "loop": 36.0,
    "layers": [
     {
      "name": "back",
@@ -15,6 +15,22 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "train-front",
+     "file": "h12.00/train-front.png",
+     "x": 1804,
+     "y": 1194,
+     "w": 415,
+     "h": 91
+    },
+    {
+     "name": "mirror-front",
+     "file": "h12.00/mirror-front.png",
+     "x": 1804,
+     "y": 1214,
+     "w": 415,
+     "h": 91
     }
    ],
    "sprites": [
@@ -24,61 +40,583 @@
      "frames": [
       "h12.00/gornergrat-train.png"
      ],
-     "x": 2268.0,
-     "y": 1223.0,
-     "w": 169,
-     "h": 38,
+     "x": 2278.0,
+     "y": 1168.0,
+     "w": 172,
+     "h": 56,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        2008.0,
+        1238.72
+       ],
+       [
+        3080.31,
+        1110.04
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.33199
+     }
+    },
+    {
+     "name": "gornergrat-train-mirror",
+     "z": "train-front",
+     "frames": [
+      "h12.00/gornergrat-train-mirror.png"
+     ],
+     "x": 2278.0,
+     "y": 1275.2,
+     "w": 172,
+     "h": 56,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        2008.0,
+        1260.48
+       ],
+       [
+        3080.31,
+        1389.16
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.33199
+     }
+    },
+    {
+     "name": "swiss-flag",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/swiss-flag-00.png",
+      "h12.00/swiss-flag-01.png",
+      "h12.00/swiss-flag-02.png",
+      "h12.00/swiss-flag-03.png",
+      "h12.00/swiss-flag-04.png",
+      "h12.00/swiss-flag-05.png",
+      "h12.00/swiss-flag-06.png",
+      "h12.00/swiss-flag-07.png",
+      "h12.00/swiss-flag-08.png",
+      "h12.00/swiss-flag-09.png",
+      "h12.00/swiss-flag-10.png",
+      "h12.00/swiss-flag-11.png"
+     ],
+     "x": 931.0,
+     "y": 1016.0,
+     "w": 38,
+     "h": 153,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 1.2
+     }
+    },
+    {
+     "name": "chalet-smoke",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/chalet-smoke-00.png",
+      "h12.00/chalet-smoke-01.png",
+      "h12.00/chalet-smoke-02.png",
+      "h12.00/chalet-smoke-03.png",
+      "h12.00/chalet-smoke-04.png",
+      "h12.00/chalet-smoke-05.png",
+      "h12.00/chalet-smoke-06.png",
+      "h12.00/chalet-smoke-07.png",
+      "h12.00/chalet-smoke-08.png",
+      "h12.00/chalet-smoke-09.png",
+      "h12.00/chalet-smoke-10.png",
+      "h12.00/chalet-smoke-11.png",
+      "h12.00/chalet-smoke-12.png",
+      "h12.00/chalet-smoke-13.png",
+      "h12.00/chalet-smoke-14.png",
+      "h12.00/chalet-smoke-15.png",
+      "h12.00/chalet-smoke-16.png",
+      "h12.00/chalet-smoke-17.png",
+      "h12.00/chalet-smoke-18.png",
+      "h12.00/chalet-smoke-19.png",
+      "h12.00/chalet-smoke-20.png",
+      "h12.00/chalet-smoke-21.png",
+      "h12.00/chalet-smoke-22.png",
+      "h12.00/chalet-smoke-23.png"
+     ],
+     "x": 840.0,
+     "y": 985.0,
+     "w": 76,
+     "h": 77,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-1",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/cotton-1-00.png",
+      "h12.00/cotton-1-01.png",
+      "h12.00/cotton-1-02.png",
+      "h12.00/cotton-1-03.png",
+      "h12.00/cotton-1-04.png",
+      "h12.00/cotton-1-05.png",
+      "h12.00/cotton-1-06.png",
+      "h12.00/cotton-1-07.png",
+      "h12.00/cotton-1-08.png",
+      "h12.00/cotton-1-09.png",
+      "h12.00/cotton-1-10.png",
+      "h12.00/cotton-1-11.png",
+      "h12.00/cotton-1-12.png",
+      "h12.00/cotton-1-13.png",
+      "h12.00/cotton-1-14.png",
+      "h12.00/cotton-1-15.png",
+      "h12.00/cotton-1-16.png",
+      "h12.00/cotton-1-17.png",
+      "h12.00/cotton-1-18.png",
+      "h12.00/cotton-1-19.png",
+      "h12.00/cotton-1-20.png",
+      "h12.00/cotton-1-21.png",
+      "h12.00/cotton-1-22.png",
+      "h12.00/cotton-1-23.png"
+     ],
+     "x": 286.0,
+     "y": 1406.0,
+     "w": 113,
+     "h": 146,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-2",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/cotton-2-00.png",
+      "h12.00/cotton-2-01.png",
+      "h12.00/cotton-2-02.png",
+      "h12.00/cotton-2-03.png",
+      "h12.00/cotton-2-04.png",
+      "h12.00/cotton-2-05.png",
+      "h12.00/cotton-2-06.png",
+      "h12.00/cotton-2-07.png",
+      "h12.00/cotton-2-08.png",
+      "h12.00/cotton-2-09.png",
+      "h12.00/cotton-2-10.png",
+      "h12.00/cotton-2-11.png",
+      "h12.00/cotton-2-12.png",
+      "h12.00/cotton-2-13.png",
+      "h12.00/cotton-2-14.png",
+      "h12.00/cotton-2-15.png",
+      "h12.00/cotton-2-16.png",
+      "h12.00/cotton-2-17.png",
+      "h12.00/cotton-2-18.png",
+      "h12.00/cotton-2-19.png",
+      "h12.00/cotton-2-20.png",
+      "h12.00/cotton-2-21.png",
+      "h12.00/cotton-2-22.png",
+      "h12.00/cotton-2-23.png"
+     ],
+     "x": 1400.0,
+     "y": 1484.0,
+     "w": 65,
+     "h": 107,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-3",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/cotton-3-00.png",
+      "h12.00/cotton-3-01.png",
+      "h12.00/cotton-3-02.png",
+      "h12.00/cotton-3-03.png",
+      "h12.00/cotton-3-04.png",
+      "h12.00/cotton-3-05.png",
+      "h12.00/cotton-3-06.png",
+      "h12.00/cotton-3-07.png",
+      "h12.00/cotton-3-08.png",
+      "h12.00/cotton-3-09.png",
+      "h12.00/cotton-3-10.png",
+      "h12.00/cotton-3-11.png",
+      "h12.00/cotton-3-12.png",
+      "h12.00/cotton-3-13.png",
+      "h12.00/cotton-3-14.png",
+      "h12.00/cotton-3-15.png",
+      "h12.00/cotton-3-16.png",
+      "h12.00/cotton-3-17.png",
+      "h12.00/cotton-3-18.png",
+      "h12.00/cotton-3-19.png",
+      "h12.00/cotton-3-20.png",
+      "h12.00/cotton-3-21.png",
+      "h12.00/cotton-3-22.png",
+      "h12.00/cotton-3-23.png"
+     ],
+     "x": 2210.0,
+     "y": 1475.0,
+     "w": 102,
+     "h": 133,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-4",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/cotton-4-00.png",
+      "h12.00/cotton-4-01.png",
+      "h12.00/cotton-4-02.png",
+      "h12.00/cotton-4-03.png",
+      "h12.00/cotton-4-04.png",
+      "h12.00/cotton-4-05.png",
+      "h12.00/cotton-4-06.png",
+      "h12.00/cotton-4-07.png",
+      "h12.00/cotton-4-08.png",
+      "h12.00/cotton-4-09.png",
+      "h12.00/cotton-4-10.png",
+      "h12.00/cotton-4-11.png",
+      "h12.00/cotton-4-12.png",
+      "h12.00/cotton-4-13.png",
+      "h12.00/cotton-4-14.png",
+      "h12.00/cotton-4-15.png",
+      "h12.00/cotton-4-16.png",
+      "h12.00/cotton-4-17.png",
+      "h12.00/cotton-4-18.png",
+      "h12.00/cotton-4-19.png",
+      "h12.00/cotton-4-20.png",
+      "h12.00/cotton-4-21.png",
+      "h12.00/cotton-4-22.png",
+      "h12.00/cotton-4-23.png"
+     ],
+     "x": 0.0,
+     "y": 1454.0,
+     "w": 84,
+     "h": 154,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-5",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/cotton-5-00.png",
+      "h12.00/cotton-5-01.png",
+      "h12.00/cotton-5-02.png",
+      "h12.00/cotton-5-03.png",
+      "h12.00/cotton-5-04.png",
+      "h12.00/cotton-5-05.png",
+      "h12.00/cotton-5-06.png",
+      "h12.00/cotton-5-07.png",
+      "h12.00/cotton-5-08.png",
+      "h12.00/cotton-5-09.png",
+      "h12.00/cotton-5-10.png",
+      "h12.00/cotton-5-11.png",
+      "h12.00/cotton-5-12.png",
+      "h12.00/cotton-5-13.png",
+      "h12.00/cotton-5-14.png",
+      "h12.00/cotton-5-15.png",
+      "h12.00/cotton-5-16.png",
+      "h12.00/cotton-5-17.png",
+      "h12.00/cotton-5-18.png",
+      "h12.00/cotton-5-19.png",
+      "h12.00/cotton-5-20.png",
+      "h12.00/cotton-5-21.png",
+      "h12.00/cotton-5-22.png",
+      "h12.00/cotton-5-23.png"
+     ],
+     "x": 2415.0,
+     "y": 1485.0,
+     "w": 96,
+     "h": 155,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lake-ripple-0",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-0.png"
+     ],
+     "x": 593.0,
+     "y": 1330.0,
+     "w": 86,
+     "h": 4,
      "motion": {
       "type": "bob",
-      "ax": 22,
+      "ax": 7,
       "ay": 0,
       "period": 7.2,
       "phase": 0.0
      }
     },
     {
-     "name": "chalet-smoke",
-     "z": "back",
+     "name": "lake-ripple-1",
+     "z": "mirror-front",
      "frames": [
-      "h12.00/chalet-smoke.png"
+      "h12.00/lake-ripple-1.png"
      ],
-     "x": 838.0,
-     "y": 995.0,
-     "w": 75,
-     "h": 68,
+     "x": 1079.0,
+     "y": 1312.0,
+     "w": 52,
+     "h": 4,
      "motion": {
-      "type": "breathe",
-      "amp": 0.07,
-      "anchor": [
-       0.5,
-       1.0
-      ],
-      "period": 2.4,
-      "phase": 0.181
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.37
      }
     },
     {
-     "name": "swiss-flag",
-     "z": "back",
+     "name": "lake-ripple-2",
+     "z": "mirror-front",
      "frames": [
-      "h12.00/swiss-flag.png"
+      "h12.00/lake-ripple-2.png"
      ],
-     "x": 942.0,
-     "y": 1041.0,
-     "w": 37,
-     "h": 37,
+     "x": 1427.0,
+     "y": 1370.0,
+     "w": 114,
+     "h": 4,
      "motion": {
       "type": "bob",
-      "ax": 2,
-      "ay": 1.5,
-      "period": 0.9,
-      "phase": 0.288
+      "ax": 6,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.74
+     }
+    },
+    {
+     "name": "lake-ripple-3",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-3.png"
+     ],
+     "x": 1801.0,
+     "y": 1324.0,
+     "w": 70,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 9,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.11
+     }
+    },
+    {
+     "name": "lake-ripple-4",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-4.png"
+     ],
+     "x": 2073.0,
+     "y": 1397.0,
+     "w": 102,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 12,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.48
+     }
+    },
+    {
+     "name": "lake-ripple-5",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-5.png"
+     ],
+     "x": 2361.0,
+     "y": 1350.0,
+     "w": 62,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.85
+     }
+    },
+    {
+     "name": "lake-ripple-6",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-6.png"
+     ],
+     "x": 843.0,
+     "y": 1409.0,
+     "w": 122,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 11,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.22
+     }
+    },
+    {
+     "name": "lake-ripple-7",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-7.png"
+     ],
+     "x": 1645.0,
+     "y": 1429.0,
+     "w": 78,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.59
+     }
+    },
+    {
+     "name": "lake-ripple-8",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-8.png"
+     ],
+     "x": 2235.0,
+     "y": 1449.0,
+     "w": 129,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 13,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.96
+     }
+    },
+    {
+     "name": "lake-ripple-9",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-9.png"
+     ],
+     "x": 1227.0,
+     "y": 1453.0,
+     "w": 106,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.33
+     }
+    },
+    {
+     "name": "lake-glints",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/lake-glints.png"
+     ],
+     "x": 1934.0,
+     "y": 1312.0,
+     "w": 273,
+     "h": 101,
+     "motion": {
+      "type": "twinkle",
+      "period": 2.4,
+      "min": 0.25,
+      "max": 1.0,
+      "cells": [
+       [
+        0,
+        0,
+        72,
+        28,
+        0.259
+       ],
+       [
+        72,
+        0,
+        72,
+        28,
+        0.685
+       ],
+       [
+        0,
+        28,
+        72,
+        28,
+        0.683
+       ],
+       [
+        0,
+        56,
+        72,
+        28,
+        0.848
+       ],
+       [
+        72,
+        56,
+        72,
+        28,
+        0.186
+       ],
+       [
+        0,
+        84,
+        72,
+        17,
+        0.23
+       ],
+       [
+        216,
+        84,
+        57,
+        17,
+        0.147
+       ]
+      ]
+     }
+    },
+    {
+     "name": "choughs",
+     "z": "mirror-front",
+     "frames": [
+      "h12.00/choughs.png"
+     ],
+     "x": 2020.0,
+     "y": 349.0,
+     "w": 148,
+     "h": 75,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.161
      }
     }
    ]
   },
   "h21.00": {
-   "loop": 7.2,
+   "loop": 36.0,
    "layers": [
     {
      "name": "back",
@@ -87,12 +625,341 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "train-front",
+     "file": "h21.00/train-front.png",
+     "x": 1804,
+     "y": 1194,
+     "w": 415,
+     "h": 91
+    },
+    {
+     "name": "mirror-front",
+     "file": "h21.00/mirror-front.png",
+     "x": 1804,
+     "y": 1214,
+     "w": 415,
+     "h": 91
     }
    ],
    "sprites": [
     {
-     "name": "stars",
+     "name": "gornergrat-train",
      "z": "back",
+     "frames": [
+      "h21.00/gornergrat-train.png"
+     ],
+     "x": 2278.0,
+     "y": 1168.0,
+     "w": 172,
+     "h": 56,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        2008.0,
+        1238.72
+       ],
+       [
+        3080.31,
+        1110.04
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.33199
+     }
+    },
+    {
+     "name": "gornergrat-train-mirror",
+     "z": "train-front",
+     "frames": [
+      "h21.00/gornergrat-train-mirror.png"
+     ],
+     "x": 2278.0,
+     "y": 1275.2,
+     "w": 172,
+     "h": 56,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        2008.0,
+        1260.48
+       ],
+       [
+        3080.31,
+        1389.16
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.33199
+     }
+    },
+    {
+     "name": "swiss-flag",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/swiss-flag-00.png",
+      "h21.00/swiss-flag-01.png",
+      "h21.00/swiss-flag-02.png",
+      "h21.00/swiss-flag-03.png",
+      "h21.00/swiss-flag-04.png",
+      "h21.00/swiss-flag-05.png",
+      "h21.00/swiss-flag-06.png",
+      "h21.00/swiss-flag-07.png",
+      "h21.00/swiss-flag-08.png",
+      "h21.00/swiss-flag-09.png",
+      "h21.00/swiss-flag-10.png",
+      "h21.00/swiss-flag-11.png"
+     ],
+     "x": 931.0,
+     "y": 1016.0,
+     "w": 38,
+     "h": 153,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 1.2
+     }
+    },
+    {
+     "name": "chalet-smoke",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/chalet-smoke-00.png",
+      "h21.00/chalet-smoke-01.png",
+      "h21.00/chalet-smoke-02.png",
+      "h21.00/chalet-smoke-03.png",
+      "h21.00/chalet-smoke-04.png",
+      "h21.00/chalet-smoke-05.png",
+      "h21.00/chalet-smoke-06.png",
+      "h21.00/chalet-smoke-07.png",
+      "h21.00/chalet-smoke-08.png",
+      "h21.00/chalet-smoke-09.png",
+      "h21.00/chalet-smoke-10.png",
+      "h21.00/chalet-smoke-11.png",
+      "h21.00/chalet-smoke-12.png",
+      "h21.00/chalet-smoke-13.png",
+      "h21.00/chalet-smoke-14.png",
+      "h21.00/chalet-smoke-15.png",
+      "h21.00/chalet-smoke-16.png",
+      "h21.00/chalet-smoke-17.png",
+      "h21.00/chalet-smoke-18.png",
+      "h21.00/chalet-smoke-19.png",
+      "h21.00/chalet-smoke-20.png",
+      "h21.00/chalet-smoke-21.png",
+      "h21.00/chalet-smoke-22.png",
+      "h21.00/chalet-smoke-23.png"
+     ],
+     "x": 840.0,
+     "y": 985.0,
+     "w": 76,
+     "h": 77,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-1",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/cotton-1-00.png",
+      "h21.00/cotton-1-01.png",
+      "h21.00/cotton-1-02.png",
+      "h21.00/cotton-1-03.png",
+      "h21.00/cotton-1-04.png",
+      "h21.00/cotton-1-05.png",
+      "h21.00/cotton-1-06.png",
+      "h21.00/cotton-1-07.png",
+      "h21.00/cotton-1-08.png",
+      "h21.00/cotton-1-09.png",
+      "h21.00/cotton-1-10.png",
+      "h21.00/cotton-1-11.png",
+      "h21.00/cotton-1-12.png",
+      "h21.00/cotton-1-13.png",
+      "h21.00/cotton-1-14.png",
+      "h21.00/cotton-1-15.png",
+      "h21.00/cotton-1-16.png",
+      "h21.00/cotton-1-17.png",
+      "h21.00/cotton-1-18.png",
+      "h21.00/cotton-1-19.png",
+      "h21.00/cotton-1-20.png",
+      "h21.00/cotton-1-21.png",
+      "h21.00/cotton-1-22.png",
+      "h21.00/cotton-1-23.png"
+     ],
+     "x": 286.0,
+     "y": 1406.0,
+     "w": 113,
+     "h": 146,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-2",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/cotton-2-00.png",
+      "h21.00/cotton-2-01.png",
+      "h21.00/cotton-2-02.png",
+      "h21.00/cotton-2-03.png",
+      "h21.00/cotton-2-04.png",
+      "h21.00/cotton-2-05.png",
+      "h21.00/cotton-2-06.png",
+      "h21.00/cotton-2-07.png",
+      "h21.00/cotton-2-08.png",
+      "h21.00/cotton-2-09.png",
+      "h21.00/cotton-2-10.png",
+      "h21.00/cotton-2-11.png",
+      "h21.00/cotton-2-12.png",
+      "h21.00/cotton-2-13.png",
+      "h21.00/cotton-2-14.png",
+      "h21.00/cotton-2-15.png",
+      "h21.00/cotton-2-16.png",
+      "h21.00/cotton-2-17.png",
+      "h21.00/cotton-2-18.png",
+      "h21.00/cotton-2-19.png",
+      "h21.00/cotton-2-20.png",
+      "h21.00/cotton-2-21.png",
+      "h21.00/cotton-2-22.png",
+      "h21.00/cotton-2-23.png"
+     ],
+     "x": 1400.0,
+     "y": 1484.0,
+     "w": 65,
+     "h": 107,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-3",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/cotton-3-00.png",
+      "h21.00/cotton-3-01.png",
+      "h21.00/cotton-3-02.png",
+      "h21.00/cotton-3-03.png",
+      "h21.00/cotton-3-04.png",
+      "h21.00/cotton-3-05.png",
+      "h21.00/cotton-3-06.png",
+      "h21.00/cotton-3-07.png",
+      "h21.00/cotton-3-08.png",
+      "h21.00/cotton-3-09.png",
+      "h21.00/cotton-3-10.png",
+      "h21.00/cotton-3-11.png",
+      "h21.00/cotton-3-12.png",
+      "h21.00/cotton-3-13.png",
+      "h21.00/cotton-3-14.png",
+      "h21.00/cotton-3-15.png",
+      "h21.00/cotton-3-16.png",
+      "h21.00/cotton-3-17.png",
+      "h21.00/cotton-3-18.png",
+      "h21.00/cotton-3-19.png",
+      "h21.00/cotton-3-20.png",
+      "h21.00/cotton-3-21.png",
+      "h21.00/cotton-3-22.png",
+      "h21.00/cotton-3-23.png"
+     ],
+     "x": 2210.0,
+     "y": 1475.0,
+     "w": 102,
+     "h": 133,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-4",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/cotton-4-00.png",
+      "h21.00/cotton-4-01.png",
+      "h21.00/cotton-4-02.png",
+      "h21.00/cotton-4-03.png",
+      "h21.00/cotton-4-04.png",
+      "h21.00/cotton-4-05.png",
+      "h21.00/cotton-4-06.png",
+      "h21.00/cotton-4-07.png",
+      "h21.00/cotton-4-08.png",
+      "h21.00/cotton-4-09.png",
+      "h21.00/cotton-4-10.png",
+      "h21.00/cotton-4-11.png",
+      "h21.00/cotton-4-12.png",
+      "h21.00/cotton-4-13.png",
+      "h21.00/cotton-4-14.png",
+      "h21.00/cotton-4-15.png",
+      "h21.00/cotton-4-16.png",
+      "h21.00/cotton-4-17.png",
+      "h21.00/cotton-4-18.png",
+      "h21.00/cotton-4-19.png",
+      "h21.00/cotton-4-20.png",
+      "h21.00/cotton-4-21.png",
+      "h21.00/cotton-4-22.png",
+      "h21.00/cotton-4-23.png"
+     ],
+     "x": 0.0,
+     "y": 1454.0,
+     "w": 84,
+     "h": 154,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "cotton-5",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/cotton-5-00.png",
+      "h21.00/cotton-5-01.png",
+      "h21.00/cotton-5-02.png",
+      "h21.00/cotton-5-03.png",
+      "h21.00/cotton-5-04.png",
+      "h21.00/cotton-5-05.png",
+      "h21.00/cotton-5-06.png",
+      "h21.00/cotton-5-07.png",
+      "h21.00/cotton-5-08.png",
+      "h21.00/cotton-5-09.png",
+      "h21.00/cotton-5-10.png",
+      "h21.00/cotton-5-11.png",
+      "h21.00/cotton-5-12.png",
+      "h21.00/cotton-5-13.png",
+      "h21.00/cotton-5-14.png",
+      "h21.00/cotton-5-15.png",
+      "h21.00/cotton-5-16.png",
+      "h21.00/cotton-5-17.png",
+      "h21.00/cotton-5-18.png",
+      "h21.00/cotton-5-19.png",
+      "h21.00/cotton-5-20.png",
+      "h21.00/cotton-5-21.png",
+      "h21.00/cotton-5-22.png",
+      "h21.00/cotton-5-23.png"
+     ],
+     "x": 2415.0,
+     "y": 1485.0,
+     "w": 96,
+     "h": 155,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "stars",
+     "z": "mirror-front",
      "frames": [
       "h21.00/stars.png"
      ],
@@ -397,52 +1264,8 @@
      }
     },
     {
-     "name": "hornli-hut-light",
-     "z": "back",
-     "frames": [
-      "h21.00/hornli-hut-light.png"
-     ],
-     "x": 1748.0,
-     "y": 828.0,
-     "w": 12,
-     "h": 5,
-     "motion": {
-      "type": "twinkle",
-      "period": 3.6,
-      "min": 0.72,
-      "max": 1.0,
-      "cells": [
-       [
-        0,
-        0,
-        12,
-        5,
-        0.581
-       ]
-      ]
-     }
-    },
-    {
-     "name": "gornergrat-train",
-     "z": "back",
-     "frames": [
-      "h21.00/gornergrat-train.png"
-     ],
-     "x": 2270.0,
-     "y": 1223.0,
-     "w": 167,
-     "h": 38,
-     "motion": {
-      "type": "bob",
-      "ax": 22,
-      "ay": 0,
-      "period": 7.2,
-      "phase": 0.0
-     }
-    },
-    {
      "name": "hamlet-lights",
-     "z": "back",
+     "z": "mirror-front",
      "frames": [
       "h21.00/hamlet-lights.png"
      ],
@@ -461,35 +1284,35 @@
         0,
         40,
         40,
-        0.978
+        0.148
        ],
        [
         40,
         0,
         40,
         40,
-        0.456
+        0.615
        ],
        [
         400,
         0,
         33,
         40,
-        0.718
+        0.17
        ],
        [
         0,
         40,
         40,
         39,
-        0.734
+        0.712
        ]
       ]
      }
     },
     {
      "name": "chapel-light",
-     "z": "back",
+     "z": "mirror-front",
      "frames": [
       "h21.00/chapel-light.png"
      ],
@@ -508,32 +1331,14 @@
         0,
         18,
         32,
-        0.959
+        0.978
        ]
       ]
      }
     },
     {
-     "name": "swiss-flag",
-     "z": "back",
-     "frames": [
-      "h21.00/swiss-flag.png"
-     ],
-     "x": 942.0,
-     "y": 1041.0,
-     "w": 37,
-     "h": 37,
-     "motion": {
-      "type": "bob",
-      "ax": 2,
-      "ay": 1.5,
-      "period": 0.9,
-      "phase": 0.288
-     }
-    },
-    {
      "name": "moon-path",
-     "z": "back",
+     "z": "mirror-front",
      "frames": [
       "h21.00/moon-path.png"
      ],
@@ -552,42 +1357,42 @@
         0,
         72,
         28,
-        0.71
+        0.959
        ],
        [
         360,
         0,
         72,
         28,
-        0.9
+        0.871
        ],
        [
         360,
         28,
         72,
         28,
-        0.017
+        0.731
        ],
        [
         144,
         56,
         72,
         28,
-        0.941
+        0.227
        ],
        [
         216,
         56,
         72,
         28,
-        0.82
+        0.33
        ],
        [
         288,
         56,
         72,
         28,
-        0.057
+        0.713
        ],
        [
         360,
@@ -601,84 +1406,84 @@
         56,
         42,
         28,
-        0.804
+        0.017
        ],
        [
         288,
         84,
         72,
         28,
-        0.188
+        0.167
        ],
        [
         360,
         84,
         72,
         28,
-        0.97
+        0.895
        ],
        [
         288,
         112,
         72,
         28,
-        0.364
+        0.118
        ],
        [
         360,
         112,
         72,
         28,
-        0.45
+        0.655
        ],
        [
         432,
         112,
         42,
         28,
-        0.653
+        0.329
        ],
        [
         0,
         140,
         72,
         28,
-        0.69
+        0.645
        ],
        [
         288,
         168,
         72,
         28,
-        0.746
+        0.861
        ],
        [
         360,
         168,
         72,
         28,
-        0.278
+        0.581
        ],
        [
         432,
         168,
         42,
         28,
-        0.484
+        0.391
        ],
        [
         216,
         196,
         72,
         13,
-        0.137
+        0.322
        ]
       ]
      }
     },
     {
      "name": "hamlet-streaks",
-     "z": "back",
+     "z": "mirror-front",
      "frames": [
       "h21.00/hamlet-streaks.png"
      ],
@@ -697,91 +1502,316 @@
         0,
         72,
         28,
-        0.246
+        0.877
        ],
        [
         216,
         0,
         72,
         28,
-        0.581
+        0.349
        ],
        [
         360,
         0,
         69,
         28,
-        0.971
+        0.79
        ],
        [
         0,
         28,
         72,
         28,
-        0.657
+        0.951
        ],
        [
         216,
         28,
         72,
         28,
-        0.482
+        0.312
        ],
        [
         360,
         28,
         69,
         28,
-        0.309
+        0.768
        ],
        [
         0,
         56,
         72,
         28,
-        0.138
+        0.334
        ],
        [
         216,
         56,
         72,
         28,
-        0.998
+        0.164
        ],
        [
         360,
         56,
         69,
         28,
-        0.754
+        0.348
        ],
        [
         216,
         84,
         72,
         28,
-        0.25
+        0.75
        ],
        [
         360,
         84,
         69,
         28,
-        0.594
+        0.147
        ],
        [
         216,
         112,
         72,
         8,
-        0.708
+        0.659
        ]
       ]
+     }
+    },
+    {
+     "name": "lake-ripple-0",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-0.png"
+     ],
+     "x": 593.0,
+     "y": 1330.0,
+     "w": 86,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "lake-ripple-1",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-1.png"
+     ],
+     "x": 1079.0,
+     "y": 1312.0,
+     "w": 52,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.37
+     }
+    },
+    {
+     "name": "lake-ripple-2",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-2.png"
+     ],
+     "x": 1427.0,
+     "y": 1370.0,
+     "w": 114,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 6,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.74
+     }
+    },
+    {
+     "name": "lake-ripple-3",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-3.png"
+     ],
+     "x": 1801.0,
+     "y": 1324.0,
+     "w": 70,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 9,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.11
+     }
+    },
+    {
+     "name": "lake-ripple-4",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-4.png"
+     ],
+     "x": 2073.0,
+     "y": 1397.0,
+     "w": 102,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 12,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.48
+     }
+    },
+    {
+     "name": "lake-ripple-5",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-5.png"
+     ],
+     "x": 2361.0,
+     "y": 1350.0,
+     "w": 62,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.85
+     }
+    },
+    {
+     "name": "lake-ripple-6",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-6.png"
+     ],
+     "x": 843.0,
+     "y": 1409.0,
+     "w": 121,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 11,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.22
+     }
+    },
+    {
+     "name": "lake-ripple-7",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-7.png"
+     ],
+     "x": 1645.0,
+     "y": 1429.0,
+     "w": 78,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.59
+     }
+    },
+    {
+     "name": "lake-ripple-8",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-8.png"
+     ],
+     "x": 2235.0,
+     "y": 1449.0,
+     "w": 129,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 13,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.96
+     }
+    },
+    {
+     "name": "lake-ripple-9",
+     "z": "mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-9.png"
+     ],
+     "x": 1227.0,
+     "y": 1453.0,
+     "w": 105,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.33
      }
     }
    ]
   }
  },
  "peak": "matterhorn",
- "look": "golden-age"
+ "look": "golden-age",
+ "route": {
+  "slot": "back",
+  "points": [
+   [
+    1876.0,
+    984.0,
+    0.0
+   ],
+   [
+    1796.0,
+    904.0,
+    0.1414
+   ],
+   [
+    1724.0,
+    804.0,
+    0.2954
+   ],
+   [
+    1664.0,
+    700.0,
+    0.4454
+   ],
+   [
+    1604.0,
+    592.0,
+    0.5998
+   ],
+   [
+    1544.0,
+    484.0,
+    0.7542
+   ],
+   [
+    1488.0,
+    388.0,
+    0.893
+   ],
+   [
+    1436.0,
+    320.0,
+    1.0
+   ]
+  ]
+ }
 }
