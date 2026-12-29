@@ -169,8 +169,8 @@ def build(mode, W, H):
 
     # the red road at the right: from the cluster across the plain to the right edge
     xs = list(range(820, 1661, 20))
-    s.p(path([(x, road_y(x) - 2.6) for x in xs] + [(x, road_y(x) + 2.8) for x in xs[::-1]]), I["road"][0])
-    s.p(path([(x, road_y(x) + 1.4) for x in xs] + [(x, road_y(x) + 2.8) for x in xs[::-1]]), I["road"][1])
+    s.p(path([(x, road_y(x) - 4.0) for x in xs] + [(x, road_y(x) + 4.4) for x in xs[::-1]]), I["road"][0])
+    s.p(path([(x, road_y(x) + 1.8) for x in xs] + [(x, road_y(x) + 4.4) for x in xs[::-1]]), I["road"][1])
 
     # ---------------------------------------------------------------- the life cluster: the edge of Moshi on a shelf
     # The cluster is laid out in its own units and drawn scaled K_C about its left foot (CX, CY), so the houses sit at
