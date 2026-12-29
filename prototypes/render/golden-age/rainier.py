@@ -622,7 +622,7 @@ def near_bank(s, c, KI, mode, W, H):
     ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
     ak.boulder(s, 316, 954, 58, 25, rk, 2, lt, ground=B["body"])
     ak.boulder(s, 1506, 1002, 190, 90, rk, 4, lt, ground=B["low"])
-    kr.marmot(s, 1490, 916, 34, KI["marmot"], 9, facing=-1, light=lt)
+    kr.marmot(s, 1522, 920, 34, KI["marmot"], 9, facing=-1, light=lt)
     T = KI["tuft"]
     if mode == "night":     # no green specks under the moon
         T = (mix(T[0], B["body"], 0.6), mix(T[1], B["body"], 0.3))
