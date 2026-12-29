@@ -210,7 +210,8 @@ def build(mode, W, H):
         ink = c["rock_deep"] if pk else c["rock_dark"]
         top_w = 4 if pk else 2.2
         yb = TOP + (130 if pk else 58 + 60 * d)
-        s.p(path([(x - top_w, TOP - 6), (x + top_w, TOP - 6), (x + 5 + 9 * d, yb - 8), (x + 2, yb), (x - 5 - 6 * d, yb - 6)]), ink)
+        s.p(path([(x - top_w, TOP - 6), (x + top_w, TOP - 6), (x + 5 + 9 * d, yb - 6), (x + 3 + 7 * d, yb),
+                  (x - 4 - 5 * d, yb - 1), (x - 5 - 6 * d, yb - 5)]), ink)
     # the bedding: two faint ledges in the palest tone, each broken, never edge to edge
     for (xa, xb, y) in [(618, 700, TOP + 46), (752, 860, TOP + 42), (912, 1036, TOP + 80), (1076, 1140, TOP + 76),
                         (486, 566, TOP + 84)]:
