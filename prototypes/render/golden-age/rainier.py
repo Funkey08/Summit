@@ -376,6 +376,16 @@ def mountain(s, c, KI, mode):
     # the Success Cleaver's rock on the lower left flank: shade face with a paler lit band and two snow ledges
     s.p(path([(508, 308), (492, 330), (484, 372), (500, 424), (530, 476), (486, 490), (464, 440), (460, 388), (478, 334)]),
         c["cleaver_lit"])
+    # the west flank's rock in three tones (the Matterhorn crag's planes): a sunlit band along the Success Cleaver's
+    # crest with a stepped lower edge, and a deeper shade plane in the lower flank's gully
+    crest = [(x, sky_y(x) + 1) for x in range(120, 509, 12)]
+    lower = []
+    for i, x in enumerate(range(508, 119, -24)):
+        d = 14 + 66 * ((x - 120) / 388.0) ** 1.2 + (9 if i % 3 == 1 else 0) + 4 * math.sin(x / 37.0)
+        lower.append((x, sky_y(x) + d))
+    s.p(path(crest + lower), mix(c["rock"], c["cleaver_lit"], 0.55))
+    s.p(path([(150, 520), (220, 482), (300, 466), (380, 452), (440, 446), (470, 470), (430, 500), (360, 520)]),
+        mix(c["rock"], c["rock2"], 0.5))
     # snow ledges on the shaded west flank (the Matterhorn's habit): thin lenses tilted with the slope, of unequal
     # length, gathered on the upper flank
     for (x0, y0, ln, th) in [(372, 384, 78, 6.5), (318, 414, 52, 5.5), (430, 372, 36, 5.0), (214, 460, 64, 6.0),
