@@ -166,7 +166,7 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["lodge-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 MOTION["flag-lamp"] = {"type": "twinkle", "period": 4.0, "phase": 0.5}
-SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 262, 940, 84),
+SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 84),
         ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1548, 960, 92)]
 for _nm in SWAY:
     FRAMES[_nm[0]] = (24, 10)
@@ -211,13 +211,13 @@ CLEAVERS = [
     # into a broad bay at the base. The upper dome stays one calm snowfield.
     # Kautz Cleaver: a long rib leaning down-left from high on the west face (a spoke of the dome), blunt at its
     # upper end, a shoulder on its sun side, widening into a broad bay at the base
-    ([(528, 520), (560, 470), (600, 420), (640, 372), (668, 338)], (680, 331),
-     [(690, 336), (684, 356), (672, 386), (666, 410), (672, 436), (664, 470), (682, 520)],
-     [(684, 342), (668, 384), (650, 430), (642, 470), (640, 520)]),
+    ([(528, 520), (560, 470), (600, 420), (636, 380), (660, 350)], (668, 344),
+     [(694, 356), (684, 372), (672, 392), (666, 410), (672, 436), (664, 470), (682, 520)],
+     [(682, 352), (668, 390), (650, 430), (642, 470), (640, 520)]),
     # the cleaver between the Nisqually and Wilson glaciers: a long rib leaning down-right
-    ([(898, 520), (904, 480), (898, 440), (892, 400), (896, 362)], (904, 348),
-     [(914, 352), (930, 388), (956, 428), (976, 448), (996, 476), (1032, 520)],
-     [(910, 358), (918, 400), (936, 452), (950, 520)]),
+    ([(898, 520), (904, 480), (898, 440), (892, 400), (892, 366)], (898, 358),
+     [(926, 370), (934, 392), (956, 428), (976, 448), (996, 476), (1032, 520)],
+     [(910, 364), (918, 400), (936, 452), (950, 520)]),
 ]
 
 
@@ -226,6 +226,10 @@ def build(mode, W, H):
     c.update(EXTRA[mode])
     KI = kit_inks(mode)
     night = mode == "night"
+    if night:
+        # the firs' sun-side tiers would glow green under the moon: pull their lit ink down to the moonlit set
+        for key in ("fir_far", "fir_near", "fir_bank", "fir_frame"):
+            KI[key] = dict(KI[key], lit=mix(KI_NOON[key]["lit"], "#0c1036", 0.68))
     s = Svg(W, H)
     LT = 1
     moon = (1330, 130)
@@ -341,9 +345,13 @@ def mountain(s, c, KI, mode):
     # the Success Cleaver's rock on the lower left flank: shade face with a paler lit band and two snow ledges
     s.p(path([(472, 306), (476, 330), (470, 372), (488, 420), (520, 470), (474, 484), (452, 436), (446, 384), (458, 336)]),
         c["cleaver_lit"])
-    for (x0, y0, ln, dd) in [(300, 396, 46, 0.36), (190, 444, 40, 0.32)]:
-        s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + dd * ln * 0.5 - 2), (x0 + ln, y0 + dd * ln), (x0 + ln * 0.5, y0 + dd * ln * 0.5 + 2.4)]),
-            c["snow_shade"])
+    # snow ledges on the shaded west flank (the Matterhorn's habit): thin lenses tilted with the slope, of unequal
+    # length, gathered on the upper flank
+    for (x0, y0, ln, th) in [(352, 376, 78, 6.5), (300, 404, 52, 5.5), (410, 370, 40, 5.0), (196, 446, 64, 6.0),
+                             (238, 432, 30, 4.5)]:
+        sl = -0.36
+        s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + sl * ln * 0.5 - th * 0.55), (x0 + ln, y0 + sl * ln),
+                  (x0 + ln * 0.92, y0 + sl * ln + th * 0.5), (x0 + ln * 0.45, y0 + sl * ln * 0.45 + th * 0.6)]), c["snow_shade"])
     # the rock base the cleavers rise from: a band along the glaciers' foot with the white tongues coming down into
     # it as blunt trapezoids (>= 30 units of rock between them), so the ribs read as the tops of one rock base
     # glacier tongues (Kautz, Nisqually, Wilson, Ingraham, Cowlitz) coming down into the rock skirt; the rock between
@@ -465,7 +473,7 @@ def forest(s, c, KI, mode):
     with a dip behind the lodge, three white snags, a thin calm meadow strip at the shore."""
     def far_y(x):
         return 548 + 7 * math.sin(x / 140.0) + 5 * math.sin(x / 53.0 + 1)
-    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 36), w=(15, 23), run=(4, 9), dip=(14, 60), step=(0.6, 0.8),
+    spire_bank(s, -20, 1640, far_y, KI["fir_far"], 7, h=(18, 40), w=(18, 28), run=(3, 6), dip=(24, 90), step=(0.6, 0.8),
                low=lambda x: far_y(x) + 30 + 6 * math.sin(x / 90.0))
     # the meadow clearing behind the lodge (Paradise's meadows), rising as a gentle lit slope over the far bank
     cl = [(250, 640), (290, 600), (340, 584), (400, 578), (470, 580), (540, 588), (600, 604), (650, 640)]
@@ -644,7 +652,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.marmot(s, 1296, 852, 44, KI["marmot"], 9, facing=-1, light=lt)
     kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
-    kr.plants_drift(s, "paintbrush", 1440, 1004, 70, 16, lambda y: 40 + (y - 880) * 0.45, KI["brush"], 34, n=4, floor=bank_y)
+    kr.plants_drift(s, "paintbrush", 1440, 1000, 70, 16, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
     for k, x in enumerate([560, 760, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
         kr.galib.tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
                          700 + k, light=-1, culture="alpine")

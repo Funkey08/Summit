@@ -316,13 +316,20 @@ def beargrass(s, x, y, h, I, seed, light=1):
         top = (sx + bend, y - hh)
         s.p(path([(sx - 0.7, y - h * 0.1), (top[0] - 0.5, top[1] + hh * 0.2), (top[0] + 0.5, top[1] + hh * 0.2),
                   (sx + 0.7, y - h * 0.1)]), I["stem"])
-        cw, ch = hh * 0.085, hh * 0.24
-        cx, cy = top[0], top[1] + ch * 0.45
-        club = [(cx + cw * math.cos(t) * (0.75 + 0.25 * math.sin(t)), cy + ch * 0.5 * math.sin(t))
-                for t in [TAU * i / 10 - math.pi / 2 for i in range(10)]]
-        s.p(smooth_path(club, close=True), I["white"])
-        half = [p for p in club if (p[0] - cx) * light < 0] + [(cx, cy + ch * 0.5), (cx, cy - ch * 0.5)]
-        s.p(smooth_path([(cx, cy - ch * 0.5)] + [p for p in club if (p[0] - cx) * light < -0.2] + [(cx, cy + ch * 0.5)],
-                        close=True), I["shade"])
-        s.p(smooth_path([(cx - cw * 0.5, cy - ch * 0.3), (cx, cy - ch * 0.55), (cx + cw * 0.5, cy - ch * 0.3),
-                         (cx, cy - ch * 0.15)], close=True), I["tip"])
+        # the raceme: a tapering white torch, broad at its foot, rounded at the tip, its edge stepped by floret
+        # bumps (two tones split down the middle and a creamy cap)
+        cw, ch = hh * 0.075, hh * 0.3
+        cx, cyb = top[0], top[1] + ch * 0.82
+        L_, R_ = [], []
+        nb = 5
+        for i in range(nb + 1):
+            f = i / nb                                    # 0 foot -> 1 tip
+            wv = cw * (1 - f ** 1.6) * (1.0 if i % 2 == 0 else 0.86) + cw * 0.12
+            yy = cyb - ch * f
+            L_.append((cx - wv, yy))
+            R_.append((cx + wv, yy))
+        tipp = (cx, cyb - ch * 1.06)
+        s.p(path(L_ + [tipp] + R_[::-1]), I["white"])
+        side = L_ if light > 0 else R_
+        s.p(path([(cx, cyb)] + side + [tipp]), I["shade"])
+        s.p(path([L_[-2], tipp, R_[-2], (cx, cyb - ch * 0.7)]), I["tip"])

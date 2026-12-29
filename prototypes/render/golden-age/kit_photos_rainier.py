@@ -195,6 +195,7 @@ def rock(svg, x, y, w, h, I, seed, light=1, sink=0.2, tufts=None, moss=None):
         a, b = topp[0], topp[-1]
         svg.p(path(topp + [(b[0] - light * w * 0.05, b[1] + h * 0.2), (a[0] + w * 0.1, a[1] + h * g.uniform(0.15, 0.3))]),
               I["lit"])
+    # (Rainier rebuild: cracks in the rock's shade ink; black cracks read as scribbles)
     habit = g.randrange(4)
     cw = max(1.1, min(2.0, w * 0.014))
     if habit == 1:   # zigzag down from the top edge
@@ -204,19 +205,19 @@ def rock(svg, x, y, w, h, I, seed, light=1, sink=0.2, tufts=None, moss=None):
         for k in range(3):
             pts.append((pts[-1][0] + g.uniform(-0.07, 0.07) * w, pts[-1][1] + h * g.uniform(0.12, 0.2)))
         svg.p(path([(px - cw * (1 - k / 4), py) for k, (px, py) in enumerate(pts)]
-                   + [(px + cw * (1 - k / 4), py) for k, (px, py) in list(enumerate(pts))[::-1]]), I["deep"])
+                   + [(px + cw * (1 - k / 4), py) for k, (px, py) in list(enumerate(pts))[::-1]]), I["shade"])
     elif habit == 2:  # a ledge: a thin shade lens across the face, tilted
         ly = hi + h * g.uniform(0.35, 0.55)
         lx0, lx1 = x - w * g.uniform(0.15, 0.35), x + w * g.uniform(0.15, 0.4)
         tilt = g.uniform(-0.12, 0.12) * w
-        svg.p(path([(lx0, ly), (lx1, ly + tilt * 0.3), (lx1 - 3, ly + tilt * 0.3 + cw * 1.6), (lx0 + 4, ly + cw * 1.4)]), I["deep"])
+        svg.p(path([(lx0, ly), (lx1, ly + tilt * 0.3), (lx1 - 3, ly + tilt * 0.3 + cw * 1.6), (lx0 + 4, ly + cw * 1.4)]), I["shade"])
     elif habit == 3:  # forked crack
         cx, cy = x + g.uniform(-0.1, 0.2) * w, hi + h * 0.15
         mx, my = cx + g.uniform(-0.05, 0.05) * w, cy + h * 0.25
         for ex in (-1, 1):
             ex_, ey_ = mx + ex * w * g.uniform(0.08, 0.16), my + h * g.uniform(0.15, 0.3)
-            svg.p(path([(mx - cw * 0.6, my), (ex_, ey_), (mx + cw * 0.6, my)]), I["deep"])
-        svg.p(path([(cx - cw, cy), (cx + cw, cy), (mx + cw * 0.6, my), (mx - cw * 0.6, my)]), I["deep"])
+            svg.p(path([(mx - cw * 0.6, my), (ex_, ey_), (mx + cw * 0.6, my)]), I["shade"])
+        svg.p(path([(cx - cw, cy), (cx + cw, cy), (mx + cw * 0.6, my), (mx - cw * 0.6, my)]), I["shade"])
     if w > 26 and g.random() < 0.45:
         for _ in range(g.randint(1, 3)):
             lx = x + g.uniform(-0.3, 0.3) * w
