@@ -83,7 +83,7 @@ def trail_y(x):
 
 
 CARAVAN_STILL = 1330.0
-CARAVAN_START, CARAVAN_END = 1160.0, 1730.0
+CARAVAN_START, CARAVAN_END = 1176.0, 1730.0
 CARAVAN_SC = 1.3
 VEHICLES = {"yak-caravan": {"still": (CARAVAN_STILL, trail_y(CARAVAN_STILL)),
                             "start": (CARAVAN_START, trail_y(CARAVAN_START)),
@@ -103,12 +103,12 @@ NOON = dict(
     ev_snow_sh="#8f9cc6", ev_step_sh="#29243a",
     # snow walls (Changtse, West Shoulder, Nuptse): 3 lit, 2 shade, grey-brown rock
     sn1="#f7f8fb", sn2="#e6ebf4", sn3="#d2dbec", sh1="#a9b7da", sh2="#8e9dc8",
-    rk_l="#8a7d74", rk_m="#6e6466", rk_s="#575166",
+    rk_l="#8a7d74", rk_m="#776c6b", rk_s="#5f586a",
     far1="#e3e9f4", far_sh="#aebcdc", far_rk="#7a7486",
     # the icefall
     ice1="#f4f8fc", ice2="#dce5f2", ice_sh="#a7b9dc",
     # glacier, moraine, sand flat
-    gl1="#857a72", gl2="#6f6660", mo_l="#9a8a7a", mo_m="#82736a", mo_s="#6a5d57",
+    gl1="#857a72", gl2="#6f6660", mo_l="#928474", mo_m="#82736a", mo_s="#6a5d57",
     sand="#b9a07a", sand2="#a48b68", sand3="#8f7859",
     # the crag (dark grey-brown gneiss)
     cr_bed="#6a605a", cr_l="#585049", cr_m="#433d3b", cr_s="#33302f", cr_d="#272425",
@@ -427,7 +427,7 @@ def build(mode, W, H):
             dip = dip_b + gb.uniform(-0.03, 0.03)
             t1, t2 = gb.uniform(7, 10), gb.uniform(6, 9)
             s.p(path([(x0 + 4, y0 + 2), (x0 + L, y0 + L * dip + 2), (x0 + L - 10, y0 + L * dip + t2), (x0 + 8, y0 + t2 + 2)]),
-                c["cr_d"])
+                c["cr_s"])
             s.p(path([(x0 + 10, y0 - t1), (x0 + L * 0.85, y0 + L * dip - t1 * 0.6), (x0 + L, y0 + L * dip), (x0, y0)]),
                 c["cr_bed"])
     s.add("</g>")
@@ -534,8 +534,10 @@ def build(mode, W, H):
     # ---------------------------------------------------------------- the foreground: Kala Patthar's sandy scree
     sh_ = [(-10, 874), (400, 880), (900, 888), (1610, 896)]
     s.p(smooth_path(sh_, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc1"])
-    s.p(smooth_path([(-10, 934), (600, 948), (1610, 962)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc2"])
-    s.p(smooth_path([(-10, 988), (700, 998), (1610, 1008)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc3"])
+    s.p(smooth_path([(-10, 916), (300, 940), (700, 972), (1100, 990), (1610, 1000)], close=False)
+        + f" L1610,{H + 10} L-10,{H + 10} Z", c["sc2"])
+    s.p(smooth_path([(1100, 1040), (1400, 996), (1610, 962)], close=False) + f" L1610,{H + 10} Z", c["sc2"])
+    s.p(smooth_path([(-10, 972), (300, 994), (640, 1040)], close=False) + f" L-10,{H + 10} Z", c["sc3"])
     # the near shore: a thin wet rim and an ice plate at the ends
     s.p(smooth_path([(-10, 874), (400, 880), (900, 888), (1610, 896)], close=False)
         + " " + " ".join(f"L{x},{y + 3}" for x, y in [(1610, 896), (900, 888), (400, 880), (-10, 874)]) + " Z", c["sc3"])
