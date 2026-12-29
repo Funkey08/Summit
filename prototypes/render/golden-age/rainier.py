@@ -70,7 +70,7 @@ PAL = {
         strip="#8a9a4a", strip2="#6f7f3c",
         shelf="#7f8f42", shelf2="#66752f", shelf3="#56652a",
         slope="#76863e", slope2="#5d6c30", ballast="#a39a86", ballast2="#7a7262",
-        lake=[(0, "#2e5c60"), (1, "#173842")], lake_tint="#173a44", lake_a=0.4,
+        lake=[(0, "#35686e"), (1, "#22505a")], lake_tint="#2e6672", lake_a=0.42,
         turf="#6f8240", turf2="#5c6d35", turf3="#4a5a2b", lip="#3e4c2a", turf_tex="#66783a",
         rock_i=dict(lit="#b9b6ac", mid="#97958e", shade="#6f6e6c", deep="#4c4c4e", lichen="#c3c09a"),
         tuft=("#8fa04c", "#5a6a32"),
