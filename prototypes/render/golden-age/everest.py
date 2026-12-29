@@ -379,8 +379,8 @@ def build(mode, W, H):
         s.p(path([a, b, (c_[0] + 8, c_[1]), (c_[0] - 10, c_[1])]), c["ice_sh"])
     s.p(path([(796, 730), (1072, 730), (1066, 724), (800, 724)]), c["ice2"])
     # one countable line of white ice pinnacles down the glacier (varied size)
-    for k, (x, h) in enumerate([(1072, 10), (1110, 15), (1150, 8), (1196, 13), (1240, 17), (1284, 9), (1330, 12),
-                                (1372, 7), (1418, 11)]):
+    for k, (x, h) in enumerate([(1072, 13), (1110, 19), (1150, 10), (1196, 16), (1240, 22), (1284, 12), (1330, 15),
+                                (1372, 9), (1418, 14)]):
         EK.pinnacle(s, x, 733 - k * 0.4, h, c["ice1"], c["ice_sh"], 40 + k, light=LT)
     # the lateral moraine the trail runs on, one tone, the worn trail a pale strip along its crest
     s.p(smooth_path([(840, 762), (900, 748), (1100, 742), (1300, 740), (1610, 736)], close=False)
@@ -390,12 +390,7 @@ def build(mode, W, H):
 
     def knoll(pts):
         d = smooth_path(pts)
-        s.p(d, c["mo_m"])
-        kc = s.clip(d)
-        s.add(f'<g clip-path="url(#{kc})">')
-        top = min(pts, key=lambda p: p[1])
-        s.p(path([(pts[0][0], pts[0][1]), pts[1], pts[2], (top[0] + 4, top[1] - 2), (top[0] - 20, pts[0][1])]), c["mo_l"])
-        s.add("</g>")
+        s.p(d, c["mo_l"])   # one flat tone (a lit flank read as a pasted plank)
     knoll(KNOLL_L)
     knoll(KNOLL_R)
 

@@ -281,14 +281,20 @@ def serac(s, x, yb, w, h, lit, shade, top, seed, light=-1):
 
 
 def pinnacle(s, x, yb, h, lit, shade, seed, light=-1):
-    """A white ice pinnacle (penitente) on the glacier: a leaning blunt spire, lit and shade halves."""
+    """A white ice pinnacle (penitente) on the glacier: a narrow leaning blade with a notched double tip, lit and
+    shade halves (narrow, so a row never reads as tents)."""
     g = random.Random(seed)
-    w = h * g.uniform(0.7, 0.95)
-    lean = g.uniform(-0.12, 0.12) * h
+    w = h * g.uniform(0.38, 0.5)
+    lean = g.uniform(-0.18, 0.18) * h
     tip = (x + lean, yb - h)
-    s.p(path([(x - w / 2, yb), (tip[0] - w * 0.12, tip[1] + h * 0.06), tip, (x + w / 2, yb)]), lit)
+    tip2 = (x + lean + w * 0.32, yb - h * g.uniform(0.72, 0.84))
+    notch = (x + lean + w * 0.16, yb - h * 0.7)
+    s.p(path([(x - w / 2, yb), (tip[0] - w * 0.1, tip[1] + h * 0.1), tip, notch, tip2, (x + w / 2, yb)]), lit)
     sd = 1 if light < 0 else -1
-    s.p(path([(x + sd * w * 0.06, yb), tip, (x + sd * w / 2, yb)]), shade)
+    if sd > 0:
+        s.p(path([(x + w * 0.08, yb), notch, tip2, (x + w / 2, yb)]), shade)
+    else:
+        s.p(path([(x - w / 2, yb), (tip[0] - w * 0.1, tip[1] + h * 0.1), tip, (x - w * 0.08, yb)]), shade)
 
 
 def cushion(s, x, yb, w, lit, shade, seed, light=-1):
