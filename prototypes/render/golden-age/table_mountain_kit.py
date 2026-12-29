@@ -130,11 +130,12 @@ def gantry_crane(s, x, yb, H, I, boom_left=True):
 
 def stone_pine(s, x, yb, w, I, cap=False):
     """An umbrella stone pine: a short trunk and a flat-topped crown (dark body, a lit cap on the taller ones)."""
-    hh = w * 0.36
-    s.p(path([(x - 1.4, yb), (x + 1.4, yb), (x + 1.1, yb - hh * 0.7), (x - 1.1, yb - hh * 0.7)]), I["trunk"])
-    cy = yb - hh * 0.7
+    hh = w * 0.27
+    th = hh * 1.5    # a tall bare trunk under a flat umbrella (a short thick stem read as a mushroom)
+    s.p(path([(x - 1.1, yb), (x + 1.1, yb), (x + 0.8, yb - th), (x - 0.8, yb - th)]), I["trunk"])
+    cy = yb - th
     crown = [(x - w / 2, cy), (x - w * 0.42, cy - hh * 0.7), (x - w * 0.18, cy - hh), (x + w * 0.2, cy - hh * 1.02),
-             (x + w * 0.44, cy - hh * 0.72), (x + w / 2, cy), (x + w * 0.2, cy + hh * 0.18), (x - w * 0.2, cy + hh * 0.18)]
+             (x + w * 0.44, cy - hh * 0.72), (x + w / 2, cy), (x + w * 0.2, cy + hh * 0.12), (x - w * 0.2, cy + hh * 0.12)]
     s.p(smooth_path(crown), I["dark"])
     if cap:
         s.p(smooth_path([(x - w * 0.05, cy - hh * 0.92), (x + w * 0.2, cy - hh * 1.0), (x + w * 0.42, cy - hh * 0.7),
