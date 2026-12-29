@@ -54,7 +54,7 @@ TAU = 2 * math.pi
 PAL = {
     "noon": dict(
         sky=[(0, "#22408f"), (0.5, "#4e80c4"), (0.85, "#a3c4e2"), (1, "#d6e5ee")],
-        snow="#f8f9fc", snow_lit2="#e9edf6", snow_mid="#d3dbee", snow_sh="#b3c0de", snow_deep="#97a6cc",
+        snow="#f8f9fc", snow_lit2="#e9edf6", snow_mid="#d3dbee", snow_sh="#b3c0de", snow_deep="#97a6cc", glacier_low="#d6dcea", glacier_low_sh="#a2afd2",
         rock="#9c8b8e", rock_mid="#7d6f80", rock_sh="#5a5170", rock_deep="#433d5a", rust="#a07a6c",
         frame="#14231f", frame2="#1c2f28", frame_lit="#2a4436",
         bankA=dict(shade="#3a5a56", mid="#46695e", lit="#5f8468"),
@@ -77,7 +77,7 @@ PAL = {
         smoke=("#e6e2da", "#fbf8f2"), lamp="#ffcf6a", bird="#1e1c26"),
     "night": dict(
         sky=[(0, "#070a26"), (0.55, "#181c52"), (0.9, "#2e3270"), (1, "#3a3c7a")],
-        snow="#9aa4d6", snow_lit2="#8c96cc", snow_mid="#7680ba", snow_sh="#545c98", snow_deep="#464e8a",
+        snow="#9aa4d6", snow_lit2="#8c96cc", snow_mid="#7680ba", snow_sh="#545c98", snow_deep="#464e8a", glacier_low="#7e88c0", glacier_low_sh="#4c5490",
         rock="#2c2e60", rock_mid="#24265a", rock_sh="#1a1c48", rock_deep="#13153a", rust="#2e2a5a",
         frame="#070a1c", frame2="#0b0f24", frame_lit="#121a34",
         bankA=dict(shade="#141c3e", mid="#18224a", lit="#202c56"),
@@ -158,6 +158,15 @@ def build(mode, W, H):
         c["snow"])
     # the Cowlitz side under Little Tahoma turns further from the sun: one broad deeper plane
     s.p(path([(1150, 512), (1246, 492), (1320, 540), (1370, 620), (1380, 720), (1190, 720), (1170, 600)]), c["snow_deep"])
+    # the lower glaciers (notes.md: white at the top, blue-grey lower down): one cooler band across the dome's foot,
+    # its upper edge a few long angular steps (never a wavy drip), above the forest
+    low = [(380, 562), (452, 558), (520, 582), (610, 594), (700, 612), (790, 600), (870, 606), (960, 588), (1050, 580),
+           (1200, 564), (1400, 580), (1400, 760), (380, 760)]
+    s.p(path(low), c["glacier_low"])
+    lcl = s.clip(path(low))
+    s.add(f'<g clip-path="url(#{lcl})">')
+    s.p(path([(800, 500), (1600, 500), (1600, 760), (900, 760)]), c["glacier_low_sh"])
+    s.add("</g>")
     # icefall steps: a few broad blunt steps lying along the dome's contours (smiles, sagging in the middle), each a
     # cool shadowed riser under a bright lip; countable, of different lengths, never a field of dashes
     for (x0, y0, L, t, sag, ink) in []:   # (tried: the steps read as floating smile dashes; dropped)
