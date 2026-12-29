@@ -37,7 +37,7 @@ DALA_SPAN = (1112.0, 1650.0)         # rear end: hidden behind the thorn mound -
 VEHICLES = {"dala-dala": {"still": (DALA_X, road_y(DALA_X)), "start": (DALA_SPAN[0], road_y(DALA_SPAN[0])),
                           "end": (DALA_SPAN[1], road_y(DALA_SPAN[1])), "period": 36.0, "mirror_y": None}}
 # swaying things: the corner grass tufts and the framing bananas (small sideways bob)
-TUFTS = [("tuft-l", 372, 1004, 30), ("tuft-r1", 1318, 990, 34), ("tuft-r2", 1556, 1008, 40)]
+TUFTS = [("tuft-l", 380, 1006, 40), ("tuft-r1", 1310, 992, 46), ("tuft-r2", 1552, 1010, 56)]
 BANANAS = [("banana-0", 70, 1060, 440, 1), ("banana-1", 232, 1050, 360, 2), ("banana-2", 330, 1040, 250, 3)]
 MOTION = {}
 for _k, (_n, _x, _y, _h) in enumerate(TUFTS):
@@ -87,11 +87,12 @@ def build(mode, W, H):
     s.p(path([(560, 330), (690, 250), (900, 226), (1000, 222), (960, 262), (900, 300), (840, 318), (760, 352),
               (680, 380), (600, 392), (500, 400)]), west[0])
     # the south face proper turns a little away: a mid plane between the west face and the east ridge
-    s.p(path([(940, 270), (1050, 226), (1104, 236), (1120, 300), (1150, 352), (1100, 404), (1020, 432), (980, 380),
-              (960, 330)]), west[2])
+    s.p(path([(940, 270), (1050, 226), (1104, 236), (1120, 300), (1150, 352), (1176, 418), (1210, 476), (1240, 560),
+              (1240, 640), (1010, 640), (1000, 520), (972, 430), (956, 340)]), west[2])
     # the lower west flank: the darker blue-black lava plane
-    s.p(path([(-20, 520), (200, 468), (360, 430), (470, 452), (620, 470), (760, 500), (900, 530), (1010, 560),
-              (1010, 640), (-20, 640)]), west[3])
+    # (the lower west lava plane is drawn after the grooves, so a groove never reads paler than the lava)
+    lava = path([(-20, 520), (200, 468), (360, 430), (470, 452), (620, 470), (760, 500), (900, 530), (1010, 560),
+                 (1010, 640), (-20, 640)])
     # east: the shade face from a kinked edge off the crest, and a darker lower plane toward the Saddle
     s.p(path([(1104, 222), (1120, 300), (1150, 352), (1176, 418), (1210, 476), (1240, 560), (1640, 560), (1640, 200)]),
         east[0])
@@ -107,6 +108,7 @@ def build(mode, W, H):
         col = (I["groove"] if not night else Sh[2]) if ink == "w" else (I["groove_sh"] if not night else L_[3])
         s.p(path([(x0, y0 - 4), (x0 + 3, y0), (xm + w1 * 0.45, ym), (x1 + w1 * 0.55, y1), (x1 - w1 * 0.5, y1),
                   (xm - w1 * 0.4, ym + 6), (x0 - 3, y0 + 2)]), col)
+    s.p(lava, west[3])
     # ---- the ice: a thin broken rim line and three blunt glacier tongues (Decken, Kersten, Heim) hanging diagonally
     # down-left from the rim on the south face; the shoulders and the east side bare
     ice, ice_sh = I["ice"], I["ice_sh"]
@@ -251,7 +253,7 @@ def build(mode, W, H):
         mopen(s, nm, "plants")
         _tuft(s, tx, ty, th, I["tuft"], int(tx), lt)
         mclose(s)
-    KK.aloe(s, 410, 990, 22, I["aloe"], 5, lt=lt)
+    KK.aloe(s, 430, 996, 30, I["aloe"], 5, lt=lt)
 
     # ---------------------------------------------------------------- the framing mass: a Chagga home garden (left)
     FR = I["frame"]

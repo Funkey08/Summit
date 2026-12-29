@@ -34,7 +34,7 @@ KI = {
         sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
         # Kibo: hazy blue-violet with darker blue-black lava planes; lit west (left) face, shade east face
         lit=("#9a98c6", "#8584b8", "#7272a8", "#5e5f96"), shade=("#5a5b90", "#4b4d82", "#3e4174"),
-        groove="#666799", groove_sh="#393c6c",
+        groove="#7272a8", groove_sh="#41447a",
         ice="#f6f7fb", ice_sh="#c3cde8", ice_rim="#ffffff",
         heath=("#9ca9c6", "#8c9aba"),
         forest_far=("#2e4a4a", "#3c5c54"), forest_near=("#1e3530", "#2d4a3e"), forest_em=("#253f3a", "#38564a"),
