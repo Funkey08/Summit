@@ -63,10 +63,9 @@ def kitesurfer(s, x, y, I, u=0.0):
     s.add("</g>")
 
 
-def surf(s, u, I, W=1600):
-    """Blouberg's surf: three breakers of different lengths and weights and a wash sheet onto the wet sand.
-    u slides the foam lumps along each line and swashes the sheet up and back (periodic)."""
-    ph = TAU * u
+def surf_far(s, I):
+    """The far and middle breakers (static: a frames mark the full width of the bay was too heavy for the look)."""
+    ph = 0.0
     # far breaker: short, thin, broken in two
     for (xa, xb, yb, th, sd) in [(430, 760, 746, 3.4, 1), (820, 1060, 750, 3.0, 2), (1220, 1420, 744, 2.8, 3)]:
         pts_t, pts_b = [], []
@@ -90,6 +89,11 @@ def surf(s, u, I, W=1600):
             pts_t.append((x, y - th * env * lump))
             pts_b.append((x, y + th * 0.5 * env))
         s.p(smooth_path(pts_t + pts_b[::-1]), I["foam"])
+
+
+def surf_near(s, u, I):
+    """The near breaker and the wash sheet: the animated part of the surf (a frames mark with a small fixed box)."""
+    ph = TAU * u
     # near breaker: broad and white edge to edge with a turquoise curl under it
     xs = [-30 + 1660 * k / 32 for k in range(33)]
     crest = [(x, 862 + 4 * math.sin(x / 90.0 + 0.6) + 1.5 * math.sin(x / 31.0 - ph)) for x in xs]

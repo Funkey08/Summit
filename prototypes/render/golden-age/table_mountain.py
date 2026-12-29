@@ -124,7 +124,9 @@ def _make_night():
         wet="#2a2a56", wet2="#24244c", sand="#3a3a6a", sand2="#33335f",
         dune="#12162e", dune_lit="#1c2140", scrub="#1a2040", scrub_lit="#283058", shale="#0a0b1c", shale_mid="#141630",
         shale_lit="#262a4c", white="#7a7eb4", white_sh="#5a5e94",
-        win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44", kite_sh="#4a2034", kite_lit="#8a3e58", spray="#8890c8",
+        win="#ffcf6a", win2="#ffe6a6", kite="#6a2e44",
+        house="#3a3c70", house_sh="#2c2e5e", tower="#3e4276", tower_sh="#2c2f60", tower_mid="#34376a",
+        glass="#363a70", glass_sh="#282b5a", ribbon="#2e3062", kite_sh="#4a2034", kite_lit="#8a3e58", spray="#8890c8",
         spray_sh="#5a6298", flower="#6a3a70", flower_c="#8a7a5a", shell="#7276a8",
     )
     return n
@@ -142,8 +144,8 @@ def build(mode, W, H):
     moon = (1210, 150)
     if night:
         with galib.mark(s, "stars", "stars"):
-            stars(s, random.Random(16), 150, 440, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
-        s.circle(*moon, 52, "#c9c3ef", 'fill-opacity="0.18"')
+            stars(s, random.Random(16), 110, 430, avoid=lambda x, y: math.hypot(x - moon[0], y - moon[1]) < 80)
+        s.circle(*moon, 47, "#c9c3ef", 'fill-opacity="0.14"')
         s.circle(*moon, 40, "#fbf3d6")
 
     # ---- the back table beyond Kloof Nek (paler with distance)
@@ -206,8 +208,9 @@ def build(mode, W, H):
                         (486, 566, TOP + 84)]:
         s.p(path([(xa, y), (xb, y - 1.5), (xb - 4, y + 3.5), (xa + 3, y + 4.5)]), c["rock_lit2"])
     if night:
-        # a faint warm floodlight on the lower cliff band (subtle, flat)
-        s.p(path([(470, TOP + 70), (1150, TOP + 70), (1150, TOP + 140), (470, TOP + 140)]), "#f0c890", 'fill-opacity="0.08"')
+        # a faint warm floodlight on the lower cliff band: the buttress feet only, following the band's own foot
+        fl = [(x, y - 34) for x, y in sorted(feet)]
+        s.p(path(fl + [(x, y + 4) for x, y in sorted(feet, key=lambda p: -p[0])]), "#f0c890", 'fill-opacity="0.07"')
     s.add("</g>")
 
     # Devil's Peak's rock cap: a shade plane turned left and a lit face turned right, a blunt angular foot
@@ -319,16 +322,28 @@ def build(mode, W, H):
             for (lx, ly) in (bow1, st1, bow2, st2):
                 s.circle(lx, ly, 1.9, "#fff6dc")
         with galib.mark(s, "moon-path", "glints"):
-            moon_path(s, moon[0], SEA + 22, SEA + 200, 30, 120, "#e8e6f6", 0.45, random.Random(93))
+            # sparse thin glints scattered broadly under the moon (the standard's technique), never a column
+            gr = random.Random(95)
+            for _ in range(20):
+                t = gr.random() ** 1.3
+                yg = SEA + 14 + 190 * t
+                xg = moon[0] + gr.gauss(0, 22 + 70 * t)
+                ln = (6 + 16 * t) * gr.uniform(0.5, 1.3)
+                th = 0.8 + 0.9 * t
+                ag = 0.75 * (1 - 0.5 * t) * gr.uniform(0.5, 1.0)
+                s.p(f"M{xg - ln / 2:.1f},{yg:.1f} Q{xg:.1f},{yg - th:.1f} {xg + ln / 2:.1f},{yg:.1f} Q{xg:.1f},{yg + th * 0.7:.1f} "
+                    f"{xg - ln / 2:.1f},{yg:.1f} Z", "#e8e6f6", f'fill-opacity="{ag:.2f}"')
     for k, (rx, ry, rl) in enumerate(SHEEN):
         with galib.mark(s, f"sheen-{k}", "water"):
             MA.ripple(s, rx, ry, rl, 1.6 + 1.2 * (ry - SEA) / 100, c["sheen"], 0.55)
 
     # ---- the wet sand under the wash, then the surf (frames) and the kitesurfer (vehicle)
     s.p(path([(-20, 878), (1640, 878), (1640, 1040), (-20, 1040)]), c["wet"])
+    SI_ = dict(foam=c["foam"], foam2=c["foam2"], foam_sh=c["foam_sh"], curl=c["curl"], wash=c["wash"],
+               wash_edge=c["wash_edge"])
+    TA.surf_far(s, SI_)
     with galib.mark(s, "surf", "water"):
-        TA.surf(s, ANIM.get("surf", 0.0), dict(foam=c["foam"], foam2=c["foam2"], foam_sh=c["foam_sh"], curl=c["curl"],
-                                               wash=c["wash"], wash_edge=c["wash_edge"]))
+        TA.surf_near(s, ANIM.get("surf", 0.0), SI_)
     mopen(s, "kitesurfer", "people")
     if "kitesurfer" in PROBE:
         x0, y0, _, _ = TA.kite_box(KITE_SPAN[0], KITE_Y)
