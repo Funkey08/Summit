@@ -107,11 +107,11 @@ def mango(s, x, y, h, I3, trunk, seed, lt=-1, ground=None, lobes=7):
     for i in range(lobes):
         t = i / max(1, lobes - 1)
         a = math.pi * (0.1 + 0.8 * t)
-        cx = x - math.cos(a) * w * 0.32 + g.uniform(-2, 2) * h / 60
-        cy = y - h * 0.58 - math.sin(a) * h * 0.22 + g.uniform(-2, 2) * h / 60
-        r = h * g.uniform(0.2, 0.26)
+        cx = x - math.cos(a) * w * 0.34 + g.uniform(-2, 2) * h / 60
+        cy = y - h * 0.5 - math.sin(a) * h * 0.22 + g.uniform(-2, 2) * h / 60
+        r = h * g.uniform(0.22, 0.27)
         cl.append((cx, cy, r))
-    cl.append((x + g.uniform(-2, 2), y - h * 0.8, h * 0.22))
+    cl.append((x + g.uniform(-2, 2), y - h * 0.76, h * 0.23))
     for cx, cy, r in cl:
         s.p(lobe(cx, cy + r * 0.12, r * 1.12, r * 0.9, g), I3[0])
     for cx, cy, r in cl:
