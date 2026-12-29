@@ -428,6 +428,11 @@ def mountain(s, c, KI, mode):
     rc = s.clip(rd)
     s.add(f'<g clip-path="url(#{rc})">')
     s.p(path([(1050, 480), (1640, 466), (1640, 540), (1100, 540)]), c["ridge_lit"])
+    # two spurs folding down the ridge (big shaded planes, each with a stepped edge), so the ridge has depth
+    for (x0, y0, sw) in [(700, 494, 150), (1290, 478, 170)]:
+        s.p(path([(x0, y0 + 2), (x0 + 16, y0 + 14), (x0 + 4, y0 + 30), (x0 + 24, y0 + 52), (x0 + 10, y0 + 80),
+                  (x0 - sw, y0 + 80), (x0 - sw * 0.55, y0 + 40), (x0 - sw * 0.2, y0 + 14)]),
+            mix(c["ridge"], KI["fir_far"]["shade"], 0.45))
     s.p(path([(250, 520), (420, 508), (600, 506), (560, 524), (420, 532), (300, 530)]), c["ridge_meadow"])
     s.add("</g>")
 
