@@ -265,7 +265,7 @@ def build(mode, W, H):
     rng_l = random.Random(77)
     for (hx, hy, n, sd) in [(918, 574, 4, 1), (972, 576, 4, 2), (870, 588, 7, 3), (990, 590, 6, 4), (1052, 600, 4, 5),
                             (846, 600, 9, 6), (928, 598, 8, 7), (1016, 606, 7, 8), (832, 612, 12, 9), (946, 612, 10, 10),
-                            (1050, 616, 6, 11)]:
+                            (1050, 616, 6, 11), (884, 624, 9, 12), (996, 624, 7, 13)]:
         bl = TK.house_cluster(s, hx, hy, n, HI, sd, roofs=[c["roof1"], c["roof2"]])
         for (bx, by, bw, bb) in bl:
             if rng_l.random() < 0.6:
@@ -302,6 +302,7 @@ def build(mode, W, H):
     # the waterfront in front of the towers
     TK.house_cluster(s, 700, SEA + 1, 14, HI, 31, hmin=5, hmax=10, wmin=9, wmax=14, roofs=[c["roof2"]])
     TK.house_cluster(s, 848, SEA + 1, 18, HI, 32, hmin=4, hmax=8, wmin=8, wmax=13, roofs=[c["roof1"], c["roof2"]])
+    TK.house_cluster(s, 1004, SEA + 1, 12, HI, 33, hmin=4, hmax=7, wmin=8, wmax=12, roofs=[c["roof1"], c["roof2"]])
     # elsewhere only a thin quiet ribbon that fades toward both edges
     rb = random.Random(4)
     for (xa, xb, op) in [(360, 470, 0.3), (470, 600, 0.5), (1130, 1260, 0.55), (1260, 1420, 0.4), (1420, 1560, 0.25)]:
