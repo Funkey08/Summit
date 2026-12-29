@@ -604,6 +604,9 @@ def near_bank(s, c, KI, mode, W, H):
     path_ink = mix(KI["lodge"]["path"], B["top"], 0.22)
     kp.path_strip(s, [(408, bank_y(408) + 3), (360, 902), (300, 922), (232, 952), (170, 994), (128, 1040)], 5, 44,
                   path_ink, B["wet"])
+    # a few water-worn stones on the wet bank at the two ends of the shore (slabs, graded, none in the calm middle)
+    for k, (sx_, sw_) in enumerate([(452, 15), (478, 9), (1122, 13), (1146, 19), (1176, 10)]):
+        MA.stone(s, sx_, bank_y(sx_) + 1 + sw_ * 0.08, sw_, KI["rock"], 4400 + k, light=lt, ground=B["wet"], flat=0.7)
     # the framing mass: three subalpine firs at the left edge, cut by the frame, seated in a low dark skirt
     IF = KI["fir_frame"]
     for (x, hh, sd, k) in [(4, 620, 21, 0.2), (80, 460, 22, 0.19), (150, 290, 23, 0.18)]:
