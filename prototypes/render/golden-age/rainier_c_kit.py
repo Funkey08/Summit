@@ -241,13 +241,40 @@ def deer(s, x, y, L, I, facing=1, grazing=False):
 
     def P(pts):
         return [(x + f * px * L, y + py * L) for px, py in pts]
-    leg = 0.48
-    # legs (thin, dark lower)
-    for lx in (-0.32, -0.22, 0.24, 0.33):
-        s.p(path(P([(lx - 0.026, -leg + 0.05), (lx + 0.026, -leg + 0.05), (lx + 0.016, 0), (lx - 0.01, 0)])), I["leg"])
-    # body
-    body = [(-0.42, -leg - 0.02), (-0.4, -leg - 0.3), (-0.2, -leg - 0.36), (0.18, -leg - 0.36), (0.38, -leg - 0.32),
-            (0.42, -leg - 0.05), (0.2, -leg + 0.04), (-0.2, -leg + 0.04)]
+    leg = 0.4
+    # legs: thin, tapering, the near pair a little apart from the far pair, hind legs angled at the hock
+    for (lx, k_) in ((-0.3, 0), (-0.2, 1), (0.22, 0), (0.3, 1)):
+        ink = I["leg"] if k_ else I["coat_sh"]
+        if lx < 0:
+            s.p(path(P([(lx - 0.04, -leg - 0.02), (lx + 0.04, -leg - 0.02), (lx + 0.03, -leg * 0.45), (lx + 0.012, 0),
+                        (lx - 0.012, 0), (lx - 0.006, -leg * 0.45)])), ink)
+        else:
+            s.p(path(P([(lx - 0.03, -leg - 0.02), (lx + 0.03, -leg - 0.02), (lx + 0.014, 0), (lx - 0.012, 0)])), ink)
+    # body: a rounded barrel, deeper at the chest, the back dipping slightly behind the withers
+    body = [(-0.44, -leg - 0.12), (-0.4, -leg - 0.3), (-0.24, -leg - 0.36), (0.0, -leg - 0.33), (0.22, -leg - 0.37),
+            (0.36, -leg - 0.32), (0.42, -leg - 0.14), (0.34, -leg + 0.01), (0.0, -leg + 0.02), (-0.34, -leg + 0.0)]
+    s.p(smooth_path(P(body)), I["coat"])
+    s.p(smooth_path(P([(-0.42, -leg - 0.1), (0.0, -leg - 0.1), (0.4, -leg - 0.12), (0.34, -leg + 0.01), (0.0, -leg + 0.02),
+                       (-0.34, -leg + 0.0)])), I["coat_sh"])
+    # tail (dark, the black-tailed deer)
+    s.p(path(P([(-0.4, -leg - 0.3), (-0.5, -leg - 0.24), (-0.48, -leg - 0.14), (-0.42, -leg - 0.18)])), I["tail"])
+    # neck, head with a tapering muzzle, and the big mule-deer ears
+    if grazing:
+        neck = [(0.26, -leg - 0.34), (0.4, -leg - 0.3), (0.58, -leg - 0.02), (0.6, -leg + 0.12), (0.5, -leg + 0.1),
+                (0.36, -leg - 0.12), (0.28, -leg - 0.14)]
+        head = [(0.5, -leg + 0.04), (0.62, -leg + 0.06), (0.7, -leg + 0.2), (0.66, -leg + 0.24), (0.56, -leg + 0.16)]
+        ear = [(0.52, -leg + 0.02), (0.42, -leg - 0.06), (0.47, -leg + 0.05)]
+    else:
+        neck = [(0.26, -leg - 0.32), (0.36, -leg - 0.38), (0.5, -leg - 0.58), (0.44, -leg - 0.64), (0.34, -leg - 0.52),
+                (0.26, -leg - 0.4)]
+        head = [(0.42, -leg - 0.6), (0.52, -leg - 0.68), (0.62, -leg - 0.6), (0.7, -leg - 0.54), (0.66, -leg - 0.5),
+                (0.5, -leg - 0.52)]
+        ear = [(0.46, -leg - 0.64), (0.34, -leg - 0.76), (0.42, -leg - 0.78), (0.5, -leg - 0.68)]
+    s.p(path(P(neck)), I["coat"])
+    s.p(path(P(head)), I["coat"])
+    s.p(path(P(ear)), I["coat_sh"])
+    return
+    # (old drawing below, unused)
     s.p(path(P(body)), I["coat"])
     s.p(path(P([(-0.4, -leg - 0.12), (0.4, -leg - 0.12), (0.42, -leg - 0.05), (0.2, -leg + 0.04), (-0.2, -leg + 0.04),
                 (-0.42, -leg - 0.02)])), I["coat_sh"])

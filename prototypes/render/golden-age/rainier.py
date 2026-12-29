@@ -185,6 +185,21 @@ def build(mode, W, H):
     s.p(path([(770, 296), (800, 306), (816, 318), (790, 314)]), c["snow"])
     # (the separate Cathedral Rocks slash and a Wapowety Cleaver post were tried: one read as a hanging fin, the other
     # as an obelisk poking out of the forest)
+    # cleavers as spurs along the dome's generators: each starts narrow under the summit snow and broadens downward
+    # into the forest, curving outward on the flanks; a lit west face and a shade east face (notes.md: dark rock ribs
+    # radiating from the summit between the glaciers)
+    for (pts_c, w0, w1, lit_ink, sh_ink) in []:   # (tried: three tapering spurs read as needle streaks; dropped)
+        n_ = len(pts_c)
+        left, right = [], []
+        for i_, (px_, py_) in enumerate(pts_c):
+            t_ = i_ / (n_ - 1)
+            w_ = w0 + (w1 - w0) * t_ ** 0.8
+            left.append((px_ - w_ * 0.45, py_))
+            right.append((px_ + w_ * 0.55, py_))
+        nose = [(pts_c[0][0] - 1.5, pts_c[0][1] - 3), (pts_c[0][0] + 2.5, pts_c[0][1] - 2)]
+        s.p(path(left[::-1] + nose + right), c[sh_ink])
+        crest = [(px_ + (w0 + (w1 - w0) * (i_ / (n_ - 1)) ** 0.8) * 0.05, py_) for i_, (px_, py_) in enumerate(pts_c)]
+        s.p(path(left[::-1] + nose[:1] + crest), c[lit_ink])
     # Little Tahoma: a sharp dark pyramid, lit west face and shade east face, its foot blunt lobes in the glacier
     ltx, lty = 1128, 390
     s.p(path([(ltx, lty), (1060, 452), (1032, 494), (1066, 488), (1094, 506), (1126, 494), (1150, 512), (1132, 450)]),
@@ -197,9 +212,9 @@ def build(mode, W, H):
     # ---- the forest wall across the water: two banks of subalpine fir with countable spire tips
     def footB(x):
         return 768.0 if x < 950 else 768.0 - 0.17 * (x - 950)
-    tipsA = RK.bank_tips(300, 1345, 11, h=(40, 80), gap=(14, 24), tall_every=4)
+    tipsA = RK.bank_tips(300, 1345, 11, h=(34, 84), gap=(14, 24), tall_every=4)
     RK.fir_bank(s, 280, 1345, lambda x: 688.0 - 0.05 * max(0, x - 900), tipsA, c["bankA"], 11, light=LT, lit_share=0.3)
-    tipsB = RK.bank_tips(420, 1345, 23, h=(38, 76), gap=(16, 28), tall_every=3)
+    tipsB = RK.bank_tips(420, 1345, 23, h=(32, 80), gap=(16, 28), tall_every=3)
     tipsB = [(x, h) for x, h in tipsB if not (930 < x < 1120)]   # the knoll and the road's start stand here
     RK.fir_bank(s, 400, 1345, footB, tipsB, c["bankB"], 23, light=LT, lit_share=0.3)
     for (x_, h_, sd) in [(724, 74, 1), (878, 58, 2)]:
