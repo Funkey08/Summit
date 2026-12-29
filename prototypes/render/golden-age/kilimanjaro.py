@@ -157,9 +157,9 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- the dark forest ramp: two banks + emergent stands
     KK.crown_run(s, -20, 1640, lambda x: 596 - 0.006 * (x - 800), 720, I["forest_far"][0], I["forest_far"][1], 31,
-                 r=(8, 26), lt=lt, emergent=[(470, 20, 46), (1040, 18, 40), (1390, 22, 48)])
+                 r=(8, 28), lt=lt, emergent=[(470, 20, 46), (1040, 18, 40), (1390, 22, 48)], swell=(330.0, 0.4))
     KK.crown_run(s, -20, 1640, lambda x: 632 - 0.004 * (x - 800), 720, I["forest_near"][0], I["forest_near"][1], 32,
-                 r=(12, 36), lt=lt, emergent=[(1210, 22, 40)])
+                 r=(10, 40), lt=lt, emergent=[(1210, 22, 40)], swell=(260.0, 2.1))
 
     # ---------------------------------------------------------------- the plain: two long flat field planes
     pl = S["plain"]
@@ -167,6 +167,7 @@ def build(mode, W, H):
     s.p(smooth_path([(-20, 760), (600, 748), (1200, 752), (1620, 764), (1620, H + 10), (-20, H + 10)]), pl[1])
     # one long field plane on the right of the plain (sugar cane / maize), crisp angled ends, no lens
     s.p(path([(1010, 712), (1620, 704), (1620, 736), (1046, 740)]), S["field"])
+    s.p(path([(1236, 826), (1620, 822), (1620, 858), (1290, 862)]), S["field2"])
     # the foreground meadow: dry golden grass in three flat tones
     gr = S["grass"]
     s.p(smooth_path([(-20, 872), (500, 858), (1000, 862), (1620, 874)], close=False) + f" L1620,{H + 10} L-20,{H + 10} Z", gr[0])

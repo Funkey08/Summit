@@ -21,12 +21,12 @@ import random
 from poster import path, smooth_path
 
 SEASON = {   # February, dry season (notes.md); a later season pass changes only these
-    "noon": dict(grass=("#d8b25c", "#c49c4c", "#a9843e"), plain=("#a7a85a", "#b9a95c"), shelf=("#86994a", "#6f8240"),
-                 field="#98a052",
+    "noon": dict(grass=("#d8b25c", "#c49c4c", "#a9843e"), plain=("#a7a85a", "#b9a95c"), shelf=("#a0a554", "#76863f"),
+                 field="#98a052", field2="#c4ae62",
                  foliage=("#2f4a2c", "#3f5e34", "#5a7c40"), flame=("#c8372a", "#e0573a", "#9a2a26"),
                  ice=dict(tongues=3, rim=True)),
     "night": dict(grass=("#2e2c58", "#262450", "#1e1c46"), plain=("#24284e", "#282a52"), shelf=("#20284a", "#1a2040"),
-                  field="#21264a",
+                  field="#21264a", field2="#2a2c54",
                   foliage=("#0e1228", "#151a36", "#20264a"), flame=("#2c1c3a", "#3a2444", "#22162e"),
                   ice=dict(tongues=3, rim=True)),
 }
@@ -52,7 +52,7 @@ KI = {
         person=[("#c8302a", "#e0a030"), ("#2a6a9a", "#f0c040"), ("#7a2a6a", "#30a060")], skin="#3a2620",
         tuft=("#ecc878", "#9a7436"), rock=("#9a8a7a", "#6e6258"), mound=("#b4603a", "#8a4428", "#c8784a"),
         aloe=("#6a8a6a", "#4a6a50", "#c84a2a"), smoke=("#e8e4dc", "#fbf8f2"), bird="#1e1c26",
-        bush=("#3a4a2a", "#4e6234", "#2a3820"), meadow_sh="#977436",
+        bush=("#4a5c30", "#7a8c44", "#33432a"), meadow_sh="#977436",
     ),
     "night": dict(
         sky=[(0, "#070a26"), (0.55, "#1a1d55"), (0.9, "#323475"), (1, "#3f3f80")],
@@ -242,15 +242,20 @@ def church_tz(s, x, y, w, I, seed, lt=-1, night=False):
     return win
 
 
-def crown_run(s, x0, x1, top, base, ink, cap, seed, r=(10, 22), lt=-1, emergent=()):
+def crown_run(s, x0, x1, top, base, ink, cap, seed, r=(10, 22), lt=-1, emergent=(), swell=None):
     """A forest bank: one filled shape whose top line is a run of rounded crowns of varied width (countable), lit
     caps only on the crowns taller than both neighbours; emergent = [(x, extra height, width)] stands rising above."""
     g = random.Random(seed)
     crowns = []
     x = x0
     while x < x1:
-        rr = g.uniform(*r)
-        hh = rr * g.uniform(0.35, 1.0)
+        if swell:   # crowns grow and shrink in groups along the bank (a slow swell), so it is no row of equal bumps
+            f = 0.5 + 0.5 * math.sin(x / swell[0] + swell[1]) * math.sin(x / (swell[0] * 0.43) + 1.7 * swell[1])
+            rr = (r[0] + (r[1] - r[0]) * f) * g.uniform(0.8, 1.15)
+            hh = rr * g.uniform(0.5, 1.0)
+        else:
+            rr = g.uniform(*r)
+            hh = rr * g.uniform(0.35, 1.0)
         for ex, eh, ew in emergent:
             if abs(x - ex) < ew:
                 f = (1 - abs(x - ex) / ew) ** 0.6
@@ -266,7 +271,8 @@ def crown_run(s, x0, x1, top, base, ink, cap, seed, r=(10, 22), lt=-1, emergent=
     pts += [(x1 + 20, base)]
     s.p(smooth_path(pts), ink)
     for i, (cx, cy, rr) in enumerate(crowns):
-        if 0 < i < len(crowns) - 1 and cy < crowns[i - 1][1] - 1.5 and cy < crowns[i + 1][1] - 1.5:
+        thr = 5.0 if swell else 1.5     # with a swell, caps only on the clearly taller crowns
+        if 0 < i < len(crowns) - 1 and cy < crowns[i - 1][1] - thr and cy < crowns[i + 1][1] - thr:
             s.p(smooth_path([(cx + lt * rr * 0.85, cy + rr * 0.35), (cx + lt * rr * 0.6, cy + rr * 0.02), (cx + lt * rr * 0.1, cy + 0.4),
                              (cx + lt * rr * 0.05 - lt * rr * 0.2, cy + rr * 0.18), (cx + lt * rr * 0.55, cy + rr * 0.28)]), cap)
     return crowns
