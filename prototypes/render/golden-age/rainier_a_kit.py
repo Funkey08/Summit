@@ -47,7 +47,7 @@ def frame_fir(s, x, y, h, I, seed, light=1, hw_k=0.12, lit_share=0.4):
         sun = sd == light
         s.p(path(pts), I["mid"] if sun else I["shade"])
         if sun and t < 0.8 and g.random() < lit_share:
-            e = 1.6 + 2.6 * t
+            e = 2.4 + 3.2 * t
             s.p(path(pts[:4] + [(x + sd * w * 0.8, yy + droop * 0.45 + e), (x + sd * w * 0.42, yy - st * 0.05 + e),
                                 (x, yy - st * 0.25 + e * 0.8)]), I["lit"])
     lw = hw * 0.07
