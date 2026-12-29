@@ -38,7 +38,7 @@ def frame_fir(s, x, y, h, I, seed, light=1, lean=0.0, hwk=1.0):
         off = g.uniform(0.0, 0.6)
         ys = []
         for i in range(n):
-            t = (i + off + g.uniform(-0.2, 0.2)) / (n + 0.6)
+            t = (i + off + g.uniform(-0.38, 0.38)) / (n + 0.6)
             ys.append(min(0.97, max(0.0, t)))
         ys.sort()
         ys.append(1.0)
