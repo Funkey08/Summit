@@ -287,21 +287,23 @@ def build(mode, W, H):
         ledge(s, x, y, L, t, 0.1, c["ev_snow_sh"], c["ev_step_sh"], c["ev_step_sh"])
     s.add("</g>")
     s.add("</g>")
-    # the summit plume: a small crisp two-tone wedge streaming right (no puffs, no gradient)
-    for (ln, wd, drop, tone, sd) in [(118, 26, 20, 0.45, 121), (70, 16, 10, 0.0, 122)]:
+    # the summit plume (c9: it rose above the summit like a feather): blown snow leaves the summit on its lee side,
+    # its top edge starting AT the summit point and falling gently downwind, its belly lying over the upper shade
+    # face; two flat tones (a longer outer veil mixed toward the sky, a shorter bright core), tapering to a point
+    for (ln, wd, drop, tone, sd) in [(132, 22, 34, 0.5, 121), (80, 13, 20, 0.0, 122)]:
         g = random.Random(sd)
         top, bot = [], []
         n = 14
-        for j in range(n + 1):
+        for j in range(1, n + 1):
             t = j / n
-            x = sx - 2 + ln * t
-            yc = sy + 3 + drop * t ** 1.2
-            w = (3 + wd * t ** 0.8) * (1 - 0.85 * t ** 3)
-            top.append((x, yc - w * 0.45 - (1.0 + 2.5 * t) * abs(math.sin(t * 7.0 + sd)) + g.uniform(-0.3, 0.3)))
-            bot.append((x, yc + w * 0.55))
-        bot[0] = (sx + 8, sy + 12)
-        tip = (sx - 2 + ln * 1.08, sy + 3 + drop * 1.1)
-        s.p(smooth_path(top + [tip] + bot[::-1]), EK.mix(c["plume"], c["sky"][1][1], tone))
+            x = sx + ln * t
+            yt = sy + 1 + drop * 0.55 * t ** 1.15 + 1.2 * math.sin(t * 6.0 + sd) * t + g.uniform(-0.3, 0.3)
+            w = wd * t ** 0.6 * (1 - 0.8 * t ** 2.5)
+            top.append((x, yt))
+            bot.append((x - 4 * t, yt + w))
+        tip = (sx + ln * 1.06, sy + 1 + drop * 0.6)
+        s.p(smooth_path([(sx, sy + 0.5)] + top + [tip] + bot[::-1] + [(sx + 2, sy + 4)]),
+            EK.mix(c["plume"], c["sky"][1][1], tone))
 
     # ---------------------------------------------------------------- the Khumbu Icefall (a tumble of big blocks)
     icd = path([(874, 572), (902, 580), (1000, 650), (1110, 740), (760, 740), (830, 650)])
