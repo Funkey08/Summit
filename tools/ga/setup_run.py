@@ -189,7 +189,9 @@ def main():
                     "slashes, and never put backslash escapes in a command (a doubled backslash reaches the shell as one): "
                     "write scripts with write_file and run them. Hermes's own python has no pip: run every Python script "
                     f"with `{UV} run -q --with pillow --with numpy python <script>` (add --with skia-python for renders). "
-                    "There is no caffeinate, pmset, sips or `open`; OneDrive downloads cloud-only files when they are opened.")
+                    "There is no caffeinate, pmset, sips or `open`; OneDrive downloads cloud-only files when they are opened. "
+                    "Paths in the skills that start with /Users/fmava/ mean C:/Users/fmava/ here (~/ in git-bash); drop "
+                    "`nice` from a command if git-bash has none; ffmpeg is " + FFMPEG + ".")
         keep = "Nothing to stop: the laptop's power settings keep it awake."
     else:
         platform = ("macOS. OneDrive files can be cloud-only: read them through `tools/overnight/onedrive.py hydrate` "

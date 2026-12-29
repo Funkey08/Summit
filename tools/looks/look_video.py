@@ -19,6 +19,9 @@ t0 = float(sys.argv[7]) if len(sys.argv) > 7 else 0.0
 doc = layers.load(d)
 W, H = round(2560 * scale), round(1640 * scale)
 ff = os.environ.get("FFMPEG") or os.path.expanduser("~/.hermes/tools/ffmpeg-9.0.1-darwin-arm64/ffmpeg")
+if not os.path.exists(ff):   # e.g. Windows: ffmpeg from winget on PATH
+    import shutil
+    ff = shutil.which("ffmpeg") or ff
 p = subprocess.Popen([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
                       "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
                       "-movflags", "+faststart", out], stdin=subprocess.PIPE)

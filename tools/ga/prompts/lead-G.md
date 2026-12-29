@@ -85,7 +85,7 @@ D. FIX + ANIMATE: spawn a FRESH builder (never the one that built it) with OUT/b
    --with skia-python python export_anim_look.py <peak> > OUT/look/export.json 2> OUT/look/export.err` from the slot's
    golden-age folder, which writes assets/looks/golden-age/<peak>/ (commit it). Gates: validate ok (48 MB decode budget per
    phase); vehicle pixels visible at the loop seam 0 for every vehicle in both phases; lights meant to twinkle not
-   exported as static; then a look video (`bash {TOOLS}/heavy.sh {UV} run -q --with pillow --with numpy python
+   exported as static; then a look video (`FFMPEG={FFMPEG} bash {TOOLS}/heavy.sh {UV} run -q --with pillow --with numpy python
    tools/looks/look_video.py assets/looks/golden-age/<peak> h12.00 OUT/video/<peak>-noon.mp4 <LOOP> 30 0.75`) and frames
    at four times (ffmpeg: {FFMPEG}) checked by eye: every mover where
    it should be, nothing drawn over its cover, flags and smoke changing between frames.
