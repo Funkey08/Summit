@@ -26,14 +26,16 @@ LOOP = 36.0
 PROBE = set()
 FRAMES = {"tz-flag": (12, 10), "cook-smoke": (24, 10)}
 ROAD_Y = 806.0                       # the red road on the right of the plain (wheels on this line)
+K_C, CX, CY = 1.3, 380.0, 800.0      # the life cluster's scale about its left foot (see build)
 
 
 def road_y(x):
     return ROAD_Y + (x - 900) * 0.012
 
 
-DALA_X = 1268.0                      # the still: the minibus's rear end
-DALA_SPAN = (1112.0, 1650.0)         # rear end: hidden behind the thorn mound -> past the right edge
+THICKET_DX = 84.0                    # the thorn thicket's offset from its drawn shape (right of the cluster)
+DALA_X = 1352.0                      # the still: the minibus's rear end
+DALA_SPAN = (1196.0, 1650.0)         # rear end: hidden behind the thorn thicket -> past the right edge
 VEHICLES = {"dala-dala": {"still": (DALA_X, road_y(DALA_X)), "start": (DALA_SPAN[0], road_y(DALA_SPAN[0])),
                           "end": (DALA_SPAN[1], road_y(DALA_SPAN[1])), "period": 36.0, "mirror_y": None}}
 # swaying things: the corner grass tufts and the framing bananas (small sideways bob)
@@ -168,20 +170,28 @@ def build(mode, W, H):
     s.p(path([(x, road_y(x) + 1.4) for x in xs] + [(x, road_y(x) + 2.8) for x in xs[::-1]]), I["road"][1])
 
     # ---------------------------------------------------------------- the life cluster: the edge of Moshi on a shelf
+    # The cluster is laid out in its own units and drawn scaled K_C about its left foot (CX, CY), so the houses sit at
+    # the Matterhorn hamlet's size; marks (lights, flag, smoke) are drawn outside the scaled group at mapped points.
+    def cpt(x, y):
+        return (CX + K_C * (x - CX), CY + K_C * (y - CY))
     sh = S["shelf"]
+    cl_open = f'<g transform="translate({CX},{CY}) scale({K_C}) translate({-CX},{-CY})">'
+    s.add(cl_open)
     shelf = [(330, 812), (360, 782), (430, 760), (540, 748), (660, 746), (770, 752), (850, 770), (900, 800), (880, 816)]
     s.p(smooth_path(shelf), sh[0])
     s.p(smooth_path([(330, 812), (420, 796), (600, 790), (780, 794), (900, 806), (880, 818)]), sh[1])
+    s.add("</g>")
     # the laterite track: from the bottom left, winding back to the cluster (one strip over meadow, plain and shelf)
-    tp = [(470, H + 30), (520, 980), (600, 930), (650, 888), (630, 852), (590, 826), (566, 806), (560, 794)]
+    tp = [(470, H + 30), (520, 980), (606, 930), (664, 888), (656, 852), (636, 826), (618, 806), (612, 794)]
     KK.strip(s, [(x + 7, y + 3) for x, y in tp], 72, 7, I["track"][1])     # the shaded far edge
-    KK.strip(s, tp, 70, 6, I["track"][0])
+    KK.strip(s, tp, 70, 7, I["track"][0])
+    s.add(cl_open)
     F3 = S["foliage"]
     gsh = I["house"]["ground_sh"]
     # trees behind the houses: mangoes, banana clumps and the one flame tree
-    KK.mango(s, 448, 768, 78, F3, I["trunk"], 11, lt=lt)
-    KK.mango(s, 830, 778, 64, F3, I["trunk"], 12, lt=lt)
-    KK.flame_tree(s, 768, 766, 44, S["flame"], F3, I["trunk"], 13, lt=lt)
+    KK.mango(s, 448, 768, 70, F3, I["trunk"], 11, lt=lt)
+    KK.mango(s, 830, 778, 58, F3, I["trunk"], 12, lt=lt)
+    KK.flame_tree(s, 768, 766, 42, S["flame"], F3, I["trunk"], 13, lt=lt)
     for (bx, by, bh, sd) in [(522, 762, 34, 21), (546, 764, 28, 22), (590, 756, 26, 24)]:
         KK.big_banana(s, bx, by, bh, I["ban"], sd, lt=lt, broad=0.22,
                       leaves=[(-1, 26, 0.5), (1, 20, 0.5), (-1, 62, 0.15), (1, 66, 0.12)])
@@ -196,7 +206,7 @@ def build(mode, W, H):
         c_, lamp = KK.house_tz(s, hx, hy, hw, walls[wi], roofs[rf], I["house"], sd, lt=lt, night=night, lit=night and lit,
                                side=sdir)
         if sd == 3:
-            chim = c_
+            chim = cpt(*c_)
         if lamp:
             lamps.append(lamp)
     CH = dict(I["church"], ground_sh=gsh)
@@ -204,15 +214,17 @@ def build(mode, W, H):
     if cwin:
         lamps.append(cwin)
     # one tree in front of the houses
-    KK.mango(s, 852, 806, 40, F3, I["trunk"], 14, lt=lt)
+    KK.mango(s, 852, 806, 36, F3, I["trunk"], 14, lt=lt)
+    s.add("</g>")
     # figures on the track (kanga colours), sized by depth
-    for k, (px, py, ph) in enumerate([(598, 830, 12), (640, 872, 15), (618, 912, 18)]):
+    for k, (px, py, ph) in enumerate([(640, 832, 13), (660, 872, 16), (628, 912, 19)]):
         cl, wr = I["person"][k]
         _figure(s, px, py, ph, I["skin"], cl, wr, facing=(1, -1, 1)[k])
     if lamps:
         with galib.mark(s, "town-lights", "lights"):
             for (lx, ly, lw) in lamps:
-                galib.glow(s, lx, ly, lw * 1.6, "#ffb85a", 0.22, steps=2)
+                gx_, gy_ = cpt(lx, ly)
+                galib.glow(s, gx_, gy_, lw * K_C * 1.6, "#ffb85a", 0.22, steps=2)
 
     # ---------------------------------------------------------------- the dala-dala and the thorn mound it comes from
     mopen(s, "dala-dala", "trains")
@@ -224,11 +236,12 @@ def build(mode, W, H):
     B3 = I["bush"]
     # a low thorn thicket on a laterite bank: a broad flat mass of a few countable bushes (shade base, mid
     # bodies, lit tops sunward), wider than tall; the minibus comes out from behind it
-    mound = [(1076, road_y(1076) + 7), (1086, 796), (1100, 786), (1122, 781), (1150, 781), (1172, 786), (1188, 796),
-             (1196, road_y(1196) + 7)]
+    tx0 = THICKET_DX
+    mound = [(x + tx0, y) for x, y in [(1076, road_y(1076 + tx0) + 7), (1086, 796), (1100, 786), (1122, 781), (1150, 781),
+                                        (1172, 786), (1188, 796), (1196, road_y(1196 + tx0) + 7)]]
     s.p(smooth_path(mound), B3[2])
     g_ = random.Random(77)
-    bushes = [(1100, 792, 13), (1128, 783, 16), (1158, 785, 15), (1182, 794, 11)]
+    bushes = [(x + tx0, y, r) for x, y, r in [(1100, 792, 13), (1128, 783, 16), (1158, 785, 15), (1182, 794, 11)]]
     for (cx, cy, r) in bushes:          # each bush: a shade body, then its sunward mid body
         s.p(KK.lobe(cx, cy + r * 0.12, r * 1.3, r * 0.74, g_), B3[2])
         s.p(KK.lobe(cx + lt * r * 0.18, cy - r * 0.06, r * 1.05, r * 0.6, g_), B3[0])
@@ -290,11 +303,11 @@ def build(mode, W, H):
 
     # ---------------------------------------------------------------- smoke, flag, birds (drawn last)
     with galib.mark(s, "cook-smoke", "smoke"):
-        MA.smoke_ribbon(s, chim[0], chim[1], 22, ANIM.get("cook-smoke", 0.0), I["smoke"][0], I["smoke"][1], wind=1,
+        MA.smoke_ribbon(s, chim[0], chim[1], 22 * K_C, ANIM.get("cook-smoke", 0.0), I["smoke"][0], I["smoke"][1], wind=1,
                         seed=4, light=lt)
-    fpx, fpy = 698.0, 772.0
+    fpx, fpy = cpt(698.0, 772.0)
     with galib.mark(s, "tz-flag", "flags"):
-        KN.tz_flag(s, fpx, fpy, 66, 26, ANIM.get("tz-flag", 0.0), mode, wind=1)
+        KN.tz_flag(s, fpx, fpy, 64 * K_C, 24 * K_C, ANIM.get("tz-flag", 0.0), mode, wind=1)
     if not night:
         galib.birds(s, {"bird": I["bird"]}, [(1226, 152), (1258, 140), (1200, 170)], s=6.5, name="birds")
     return s.text()
