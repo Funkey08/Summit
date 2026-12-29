@@ -63,7 +63,7 @@ LOOP = 72.0            # a slow dignified yak walk across the right of the pictu
 ANIM = {}
 PROBE = set()
 FRAMES = {"lungta": (12, 10), "lodge-smoke": (24, 10), "cairn-flags": (12, 10)}
-CUSHIONS = [(46, 906, 30, 1), (262, 944, 24, 2), (1236, 918, 26, 3), (1574, 934, 32, 4), (1120, 1004, 34, 5)]
+CUSHIONS = [(52, 904, 44, 1), (268, 946, 34, 2), (1240, 916, 38, 3), (1572, 936, 46, 4), (1118, 1006, 48, 5)]
 for _k in range(len(CUSHIONS)):
     FRAMES[f"cushion-{_k + 1}"] = (24, 10)
 RIPPLES = [(470, 812, 30), (640, 826, 44), (820, 806, 26), (960, 836, 52), (1120, 818, 34), (1290, 846, 58),
@@ -256,7 +256,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{evc})">')
     # lit planes: a bright upper-left facet, the main face, a darker lower plane
     s.p(path([(sx, sy), (862, 250), (814, 298), (800, 318), (884, 300), (918, 236)]), c["ev_l1"])
-    s.p(path([(736, 386), (700, 432), (700, 720), (990, 720), (972, 430), (900, 404), (812, 400)]), c["ev_l3"])
+    s.p(path([(736, 386), (700, 432), (700, 720), (1012, 720), (994, 430), (900, 404), (812, 400)]), c["ev_l3"])
     # shade face right of the ridge, a deeper lower plane
     shade = ridge + [(1160, 720), (1160, sy - 10), (sx + 2, sy - 10)]
     s.p(path(shade), c["ev_s1"])
@@ -302,6 +302,18 @@ def build(mode, W, H):
         tip = (sx - 2 + ln * 1.08, sy + 3 + drop * 1.1)
         s.p(smooth_path(top + [tip] + bot[::-1]), EK.mix(c["plume"], c["sky"][1][1], tone))
 
+    # ---------------------------------------------------------------- the Khumbu Icefall (a tumble of big blocks)
+    icd = path([(874, 572), (902, 580), (1000, 650), (1110, 740), (760, 740), (830, 650)])
+    s.p(icd, c["ice2"])
+    icc = s.clip(icd)
+    s.add(f'<g clip-path="url(#{icc})">')
+    s.p(path([(896, 560), (1000, 650), (1100, 740), (1010, 740), (930, 640)]), c["ice_sh"])
+    # the tumbling ice in big angular planes (lit steps facing the sun, blue planes turned away), no floating slabs
+    s.p(path([(874, 572), (902, 580), (930, 640), (880, 700), (840, 740), (760, 740), (830, 650)]), c["ice1"])
+    s.p(path([(902, 600), (960, 640), (1000, 700), (940, 690), (912, 660)]), c["ice1"])
+    s.p(path([(930, 640), (912, 660), (940, 690), (900, 740), (840, 740), (880, 700)]), c["ice2"])
+    s.add("</g>")
+
     # ---------------------------------------------------------------- the West Shoulder (broad snowy pyramid)
     # lowered about its foot (a poster liberty, like the standard's crag) so Everest reads as the summit
     KW = 0.86
@@ -331,7 +343,7 @@ def build(mode, W, H):
     # ---------------------------------------------------------------- Nuptse (broad white wall, lowered)
     KN = 0.80
     s.add(f'<g transform="translate(0,{720 * (1 - KN):.1f}) scale(1,{KN})">')
-    nu = [(890, 740), (896, 560), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368),
+    nu = [(1080, 740), (990, 650), (930, 590), (900, 562), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368),
           (1290, 352), (1340, 364), (1400, 356), (1460, 374), (1520, 368), (1570, 386), (1610, 394), (1610, 740)]
     nud = path(nu)
     s.p(nud, c["sn2"])
@@ -339,7 +351,7 @@ def build(mode, W, H):
     s.add(f'<g clip-path="url(#{nuc})">')
     # fluting as a few big calm planes (the standard's angular facets): each crest summit throws a shade facet
     # down its lee side, leaning down the fall line; a brighter sun plane on the wall's upper left
-    nu_crest = [(890, 600)] + nu[1:-1]
+    nu_crest = nu[3:-1]
     s.p(path([(896, 560), (940, 520), (990, 482), (1050, 446), (1110, 414), (1170, 390), (1230, 368), (1290, 352),
               (1240, 450), (1140, 530), (1020, 590), (896, 630)]), c["sn1"])
     facets(s, nu_crest, 740, c["sh1"], "left", lean=0.35)
@@ -353,35 +365,22 @@ def build(mode, W, H):
     s.add("</g>")
     s.add("</g>")
 
-    # ---------------------------------------------------------------- the Khumbu Icefall (a tumble of big blocks)
-    icd = smooth_path([(872, 548), (896, 546), (910, 580), (944, 624), (996, 660), (1044, 690), (1078, 722), (1030, 728),
-                       (900, 730), (770, 728), (752, 722), (800, 690), (834, 650), (856, 600)])
-    s.p(icd, c["ice2"])
-    icc = s.clip(icd)
-    s.add(f'<g clip-path="url(#{icc})">')
-    s.p(path([(912, 556), (940, 560), (966, 604), (1004, 640), (1044, 676), (1084, 730), (1010, 730), (968, 650)]), c["ice_sh"])
-    # two broken terraces: a pale top of a few big blocks over a blue-grey shadowed front
-    for (y0, x0, x1, sd) in [(640, 846, 984, 2), (700, 790, 1050, 3)]:
-        g = random.Random(sd)
-        pts_top, x = [], x0
-        while x < x1 - 20:
-            w_ = g.uniform(44, 70)
-            h_ = g.uniform(10, 16)
-            pts_top += [(x, y0 + g.uniform(-2, 2)), (x + w_ * 0.15, y0 - h_), (x + w_ * 0.8, y0 - h_ * g.uniform(0.75, 1.0))]
-            x += w_
-        pts_top.append((x1, y0))
-        s.p(path(pts_top + [(x1 + 6, y0 + 3), (x0 - 6, y0 + 3)]), c["ice1"])
-        s.p(path([(x0 - 6, y0 + 3)] + [(p[0], p[1] + 1) for p in pts_top[::3]] + [(x1 + 6, y0 + 3), (x1 + 6, y0 + 9), (x0 - 6, y0 + 9)]),
-            c["ice_sh"])
-    s.add("</g>")
-
     # ---------------------------------------------------------------- glacier trough, moraine, trail
     # the rubble band in front of every wall base (so no snow slab ends on a straight line)
     s.p(smooth_path([(-10, 692), (200, 688), (420, 696), (640, 704), (760, 716), (900, 722), (1060, 718),
                      (1300, 712), (1610, 708)], close=False) + f" L1610,{WATER + 4} L-10,{WATER + 4} Z", c["gl1"])
+    # the icefall's snout: one broken ice front seated on the glacier, its top in a few big uneven blocks, the
+    # blocks' sides turned from the sun in blue (one mass, never a row of boxes)
+    sn = [(796, 730), (808, 714), (834, 708), (850, 694), (876, 700), (900, 686), (928, 698), (958, 692), (986, 704),
+          (1016, 700), (1046, 714), (1072, 730)]
+    s.p(path(sn), c["ice1"])
+    for (a, b, c_) in [((850, 694), (876, 700), (868, 730)), ((900, 686), (928, 698), (920, 730)),
+                       ((958, 692), (986, 704), (990, 730)), ((1016, 700), (1046, 714), (1050, 730))]:
+        s.p(path([a, b, (c_[0] + 8, c_[1]), (c_[0] - 10, c_[1])]), c["ice_sh"])
+    s.p(path([(796, 730), (1072, 730), (1066, 724), (800, 724)]), c["ice2"])
     # one countable line of white ice pinnacles down the glacier (varied size)
-    for k, (x, h) in enumerate([(884, 10), (930, 15), (968, 8), (1012, 13), (1066, 17), (1104, 9), (1162, 12),
-                                (1214, 7), (1270, 11)]):
+    for k, (x, h) in enumerate([(1072, 10), (1110, 15), (1150, 8), (1196, 13), (1240, 17), (1284, 9), (1330, 12),
+                                (1372, 7), (1418, 11)]):
         EK.pinnacle(s, x, 733 - k * 0.4, h, c["ice1"], c["ice_sh"], 40 + k, light=LT)
     # the lateral moraine the trail runs on, one tone, the worn trail a pale strip along its crest
     s.p(smooth_path([(840, 762), (900, 748), (1100, 742), (1300, 740), (1610, 736)], close=False)
@@ -537,7 +536,11 @@ def build(mode, W, H):
     ROCK = dict(lit=c["stone_l"], mid=c["stone_m"], shade=c["stone_s"], deep=c["stone_d"])
     # angular gneiss boulders seated in the corners
     for (bx, by, bw, bh, sd) in [(96, 962, 130, 56, 4), (232, 1004, 64, 28, 6), (1462, 972, 150, 62, 1), (1318, 1004, 62, 26, 2)]:
-        ka.boulder(s, bx, by, bw, bh, ROCK, sd, light=LT, lichen=False, crack=ROCK["shade"])
+        ka.boulder(s, bx, by, bw, bh, ROCK, sd, light=LT, lichen=False, crack=ROCK["mid"])
+    # a few flat stones graded by nearness, near the corner boulders and the path's edge (none in the calm centre)
+    for k, (x_, y_, w_) in enumerate([(170, 948, 14), (34, 990, 22), (300, 986, 16), (420, 912, 10), (1380, 990, 18),
+                                      (1548, 1000, 24), (1290, 940, 12), (1530, 900, 10), (110, 1012, 18)]):
+        MA.stone(s, x_, y_, w_, dict(lit=c["stone_l"], shade=c["stone_m"]), 7100 + k, light=LT, ground=c["sc3"], flat=0.7)
     # a small cairn at the bottom right, its flags tied to the big boulder
     kp.cairn(s, 1368, 954, 38, ROCK, 8, light=LT)
     with galib.mark(s, "cairn-flags", "flags"):

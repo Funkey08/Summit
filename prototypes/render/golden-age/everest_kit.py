@@ -287,20 +287,19 @@ def pinnacle(s, x, yb, h, lit, shade, seed, light=-1):
 
 
 def cushion(s, x, yb, w, lit, shade, seed, light=-1):
-    """A cushion of brown-gold grass: a low dome of 4-6 blunt lobes, lit lobes on the sun side over a shade mound."""
+    """A cushion of brown-gold grass: a low shade mound with 6-9 blade lobes of unequal height fanning out,
+    the sun-side lobes lit (a tussock, never a blob)."""
     g = random.Random(seed)
-    h = w * 0.42
-    s.p(smooth_path([(x - w / 2, yb + 0.8), (x - w * 0.38, yb - h * 0.6), (x, yb - h), (x + w * 0.4, yb - h * 0.6),
+    h = w * 0.5
+    s.p(smooth_path([(x - w / 2, yb + 0.8), (x - w * 0.36, yb - h * 0.4), (x, yb - h * 0.55), (x + w * 0.38, yb - h * 0.4),
                      (x + w / 2, yb + 0.8)]), shade)
-    n = g.choice((4, 5, 6))
+    n = g.choice((7, 8, 9))
     for i in range(n):
-        uu = (i + 0.5) / n - 0.5
-        if uu * (1 if light < 0 else -1) > 0.12:
-            continue
-        bx = x + uu * w * 0.8
-        bh = h * (1 - abs(uu) * 1.1) * g.uniform(0.85, 1.15)
-        bw = w / n * 1.4
-        ang = uu * 0.7
-        tx, ty = bx + math.sin(ang) * bh, yb - bh
-        s.p(path([(bx - bw / 2, yb - h * 0.2), (tx - bw * 0.2, ty + bw * 0.3), (tx, ty), (tx + bw * 0.25, ty + bw * 0.35),
-                  (bx + bw / 2, yb - h * 0.2)]), lit)
+        uu = (i + g.uniform(0.25, 0.75)) / n - 0.5
+        bx = x + uu * w * 0.75
+        bh = h * (1 - abs(uu) * 0.9) * g.uniform(0.75, 1.2)
+        bw = max(3.0, w / n * 1.5)
+        ang = uu * 1.3 + g.uniform(-0.1, 0.1)
+        tx, ty = bx + math.sin(ang) * bh, yb - math.cos(ang) * bh
+        ink = lit if (uu * light) > -0.1 and g.random() < 0.85 else shade
+        s.p(path([(bx - bw / 2, yb - h * 0.12), (tx - bw * 0.15, ty + bw * 0.4), (tx, ty), (bx + bw / 2, yb - h * 0.12)]), ink)
