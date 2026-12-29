@@ -342,7 +342,7 @@ def build(mode, W, H):
     shelf = [(120, WATER + 14), (170, 744), (240, 728), (330, 722), (430, 726), (520, 738), (580, 756), (620, WATER + 14)]
     sh_d = smooth_path(shelf)
     # firs behind the houses, standing on the shelf's back edge
-    for (x_, h_, sd) in [(176, 58, 41), (312, 74, 42), (334, 50, 43), (424, 62, 44), (566, 54, 45)]:
+    for (x_, h_, sd) in [(176, 58, 41), (268, 52, 47), (312, 74, 42), (334, 50, 43), (404, 46, 48), (424, 62, 44), (566, 54, 45)]:
         RK.fir(s, x_, M_interp(x_, shelf[1:-1]) + 6, h_, c["fir"], sd, light=LT)
     s.p(sh_d, c["shelf"])
     shc = s.clip(sh_d)
@@ -354,6 +354,7 @@ def build(mode, W, H):
     LO = c["lodge"]
     chim, lights = RK.lodge(s, 190, 742, 106, LO, night=night, light=LT)
     cab_pipe, cab_lights = RK.cabin(s, 356, 744, 42, LO, night=night, light=LT)
+    RK.woodshed(s, 314, 740, 24, LO, light=LT)
     lights += cab_lights
     kp.path_strip(s, [(208, 743), (220, 752), (214, 762), (204, WATER + 2)], 3.5, 6, c["path"], c["path_edge"])
     for (x_, y_, L_, f_, gz) in [(474, 742, 21, -1, False), (506, 749, 20, 1, True)]:

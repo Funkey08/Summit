@@ -234,6 +234,24 @@ def cabin(s, x, y, w, I, night=False, light=-1):
     return (px, apex[1] - 5), lights
 
 
+def woodshed(s, x, y, w, I, light=-1):
+    """A small open woodshed at ground (x .. x + w, y): log end wall (lit), a mono-pitch shingle roof falling to the
+    right, the open front dark with a stacked-wood face in two warm tones."""
+    h0, h1 = w * 0.62, w * 0.42          # wall heights, back (left) and front (right)
+    d = w * 0.3                          # the lit end wall's depth
+    s.p(path([(x + d, y), (x + w, y), (x + w, y - h1), (x + d, y - h0 + (h0 - h1) * d / w)]), I["door"])
+    # stacked wood in the open front: two rows of log ends as one silhouette, lit and shade halves
+    s.p(path([(x + d + 2, y), (x + w - 2, y), (x + w - 2, y - h1 * 0.62), (x + d + 2, y - h1 * 0.7)]), I["log_dk"])
+    s.p(path([(x + d + 2, y - h1 * 0.36), (x + w - 2, y - h1 * 0.32), (x + w - 2, y - h1 * 0.62), (x + d + 2, y - h1 * 0.7)]),
+        I["log"])
+    s.p(path([(x, y), (x + d, y), (x + d, y - h0 + (h0 - h1) * d / w), (x, y - h0)]), I["log"])
+    eave = w * 0.08
+    s.p(path([(x - eave, y - h0 - 1), (x + w + eave, y - h1 + eave * 0.4), (x + w + eave, y - h1 + eave * 0.4 + 2.2),
+              (x - eave, y - h0 + 1.2)]), I["roof"])
+    s.p(path([(x - eave, y - h0 - 1), (x + w * 0.5, y - (h0 + h1) / 2 - 0.6), (x + w * 0.5, y - (h0 + h1) / 2 + 0.6),
+              (x - eave, y - h0 + 0.2)]), I["roof_lit"])
+
+
 # ------------------------------------------------------------------------------------------------ animals
 def deer(s, x, y, L, I, facing=1, grazing=False):
     """A black-tailed deer standing at (x, y) (hoof line), body length L, facing +x (1) or -x (-1)."""
