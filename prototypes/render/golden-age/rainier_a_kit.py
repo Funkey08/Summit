@@ -92,6 +92,29 @@ def boulder(s, x, y, w, h, I, seed, light=1, ground=None):
 
 
 # ------------------------------------------------------------------ flower drifts (one silhouette each)
+def sedge(s, x, y, h, lit, shade, seed, light=1):
+    """A sedge tuft as one fountain: 7-9 arching blades of unequal length fanning from one foot, the back blades in
+    the shade tone, the sun-side front blades lit. Reads as one clump, never a row of spikes."""
+    g = _g(seed + 31)
+    n = g.randint(7, 9)
+    blades = []
+    for k in range(n):
+        u = (k + g.uniform(0.2, 0.8)) / n - 0.5          # -0.5 left .. 0.5 right
+        L = h * (1.0 - 0.75 * abs(u) ** 1.4) * g.uniform(0.75, 1.05)
+        blades.append((u, L))
+    order = sorted(blades, key=lambda b: (b[0] * light > 0.05, g.random()))
+    for u, L in order:
+        ang = u * 2.8                                       # lean outward, more at the flanks
+        tx = x + math.sin(ang) * L * 0.9
+        ty = y - math.cos(ang * 0.75) * L
+        bw = max(1.6, h * 0.06)
+        mx, my = x + u * h * 0.3 + math.sin(ang) * L * 0.38, y - L * 0.55
+        pts = [(x - bw * 0.6 + u * h * 0.32, y + 1), (mx - bw * 0.5, my), (tx, ty), (mx + bw * 0.5, my + bw * 0.4),
+               (x + bw * 0.6 + u * h * 0.32, y + 1)]
+        ink = lit if u * light > 0.05 and g.random() < 0.85 else shade
+        s.p(smooth_path(pts), ink)
+
+
 def shrub_mound(s, x, y, w, h, dark, mid, seed, light=1):
     """A low undergrowth mound at a stand's foot: 4-5 rounded humps of unequal size (never a row of teeth), the
     sun-side humps' upper half in the mid tone."""
