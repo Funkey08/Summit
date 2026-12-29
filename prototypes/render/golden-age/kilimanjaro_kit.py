@@ -165,7 +165,10 @@ def house_tz(s, x, y, w, walls, roof, I, seed, lt=-1, night=False, lit=False, si
     sx0 = fx1 if side > 0 else fx0
     lit_front = (lt < 0) == (side > 0)
     fcol, scol = (walls[0], walls[1]) if lit_front else (walls[1], walls[0])
-    s.p(path([(fx0 - 2, y + 1), (sx0 + dx + 4, y + dy + 1), (sx0 + dx + 8, y + 2.5), (fx0 - 3, y + 3)]), I["ground_sh"])
+    # a flat contact shadow under the footprint, reaching a little further on the side away from the light
+    xa = min(fx0, sx0 + dx) - 2 - (3 if lt > 0 else 0)
+    xb = max(fx1, sx0 + dx) + 2 + (5 if lt < 0 else 0)
+    s.p(path([(xa, y + 0.5), (xb, y + 0.5), (xb - 3, y + 3), (xa + 2, y + 3)]), I["ground_sh"])
     gable = hs * 0.55
     s.p(path([(sx0, y), (sx0, y - h), (sx0 + dx * 0.5, y - h + dy * 0.5 - gable), (sx0 + dx, y - h + dy), (sx0 + dx, y + dy)]),
         scol)
