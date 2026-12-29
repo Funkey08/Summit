@@ -299,6 +299,17 @@ def build(mode, W, H):
     if not night:
         galib.birds(s, {"bird": "#1e1c26"}, [(1130, 150), (1162, 136), (1100, 168)], s=6.5, name="ravens")
 
+    # the lower lake: a calm, lighter band of reflected sky along the near shore and a few short static ripple
+    # lines, so the big dark field near the bank is water and not a hole (static: wide marks stay out of the look)
+    sheen = dict(noon=("#a8ccee", 0.3), night=("#40509a", 0.38), dawn=("#b8a8d8", 0.3))[mode]
+    for (xa, xb, off, th) in [(520, 1270, 12, 11.0)]:
+        xs = list(range(xa, xb + 1, 10))
+        tp = [math.sin(math.pi * (x - xa) / (xb - xa)) ** 0.9 for x in xs]
+        s.p(smooth_path([(x, bank_y(x) - off - th * t) for x, t in zip(xs, tp)]
+                        + [(x, bank_y(x) - off + th * 0.6 * t) for x, t in list(zip(xs, tp))[::-1]], close=True),
+            sheen[0], f'fill-opacity="{sheen[1]}"')
+    for (rx_, ry_, rl_) in [(820, 900, 44), (1010, 922, 30), (640, 880, 26), (1180, 892, 36)]:
+        MA.ripple(s, rx_, ry_, rl_, 1.6 + 1.4 * (ry_ - WATER) / 100, rip_ink[0], rip_ink[1])
     near_bank(s, c, KI, mode, W, H)
     return s.text()
 
@@ -662,12 +673,16 @@ def near_bank(s, c, KI, mode, W, H):
     IB = dict(IF, mid=mix(IF["mid"], IF["shade"], 0.45), lit=IF["mid"])
     for (x, hh, sd, ln) in [(18, 560, 5, 0.003), (86, 440, 6, -0.004), (150, 330, 8, 0.004)]:
         RB.frame_fir(s, x, bank_y(x) + 4, hh, IB, sd, lt, lean=ln)
-    for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (92, 280, 7, -0.006), (176, 190, 4, -0.004)]:
+    RB.frame_fir(s, 214, bank_y(214) + 6, 300, IB, 12, lt, lean=-0.003)       # a fourth back-row fir: a broader foot
+    for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (92, 280, 7, -0.006),
+                            (176, 190, 4, -0.004), (246, 240, 13, 0.005), (272, 120, 14, -0.006)]:
         RB.frame_fir(s, x, bank_y(x) + 10, hh, IF, sd, lt, lean=ln)
-    # huckleberry at the clump's foot (red-green in early autumn, ref-3), and one low patch cut by the right edge
-    for (x, w, h, sd, red) in [(10, 140, 38, 1, False), (132, 110, 34, 2, True), (222, 72, 22, 3, False),
-                               (1584, 110, 30, 4, True)]:
-        RB.huck_patch(s, x, bank_y(x) + 14, w, h, N["huck"], sd, lt, red=red)
+    # huckleberry at the clump's foot: rounded summer-green mounds seated into the bank (notes.md: scarlet only in
+    # autumn), a little red new growth on two of them; one low mound cut by the right edge
+    hg = mix(N["heather"]["shade"], N["peat"]["deep"], 0.35)
+    for (x, w, h, sd, red, dy) in [(14, 132, 54, 1, False, 16), (136, 104, 46, 2, True, 18), (300, 64, 28, 3, False, 14),
+                                   (1584, 104, 42, 4, True, 14)]:
+        RB.huck_mound(s, x, bank_y(x) + dy, w, h, N["huck"], sd, lt, blush=red, ground=hg)
     # one flat stone at the right lip, half in the water beside the sedge clump
     RB.slab(s, 1404, bank_y(1404) + 1, 40, N["stone"], 71, lt, wet=N["peat"]["wet"])
     # low sedge tufts along the lip (countable: five), the middle of the bank kept calm
@@ -676,7 +691,9 @@ def near_bank(s, c, KI, mode, W, H):
         RB.sedge(s, x, yb, h, N["sedge"], 200 + k, lt, n=6)
     # near accents at the bottom corners (sized by nearness): a low flat stone seated in the heather at the left,
     # a big sedge tuft beside it and one at the right corner
-    RB.slab(s, 168, 1004, 104, N["stone"], 72, lt, wet=N["heather"]["shade"])
+    s.p(smooth_path([(104, 1006), (130, 990), (210, 988), (234, 1004), (200, 1014), (130, 1014)]), hg)
+    RB.slab(s, 168, 1006, 104, N["stone"], 72, lt, wet=hg)
+    RB.seat_lip(s, 168, 999, 130, N["heather"]["shade"], 72)
     RB.sedge(s, 250, 1010, 40, N["sedge"], 230, lt, n=8)
     RB.sedge(s, 1496, 1014, 44, N["sedge"], 231, lt, n=8)
     # ---- the swaying sedge clump on the right (frames in the app: a slow breeze across the bank)

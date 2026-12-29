@@ -149,3 +149,51 @@ def slab(s, x, y, w, I, seed, light=1, wet=None):
     s.p(path(top), I["shade"])
     s.p(path([(x - w * 0.42, y - hgt * 0.7), (x - w * 0.1, y - hgt), (x + w * 0.3, y - hgt * 0.95),
               (x + w * 0.38, y - hgt * 0.5), (x - w * 0.3, y - hgt * 0.42)]), I["lit"])
+
+
+def huck_mound(s, x, y, w, h, I, seed, light=1, blush=False, ground=None):
+    # A summer huckleberry mound (notes.md: green in summer, scarlet only in autumn): a rounded dome seated into
+    # the bank. Planes: a ground-toned contact shadow wider than the foot, the green body, a shade flank and
+    # underside, a lit cap on the sunward upper dome, and (blush) two small red-green crowns of new growth.
+    g = _rng(seed + 5)
+    sh, md, lt = I["shade"], I["mid"], I["lit"]
+    n = 4
+    top = []
+    for i in range(n * 4 + 1):
+        u = i / (n * 4)
+        ang = math.pi * u
+        lobe = 1.0 - 0.15 * abs(math.sin(math.pi * n * u + g.uniform(-0.2, 0.2))) ** 0.5
+        top.append((x - w / 2 * math.cos(ang), y - h * math.sin(ang) ** 0.7 * lobe))
+    if ground:
+        s.p(smooth_path([(x - w * 0.64, y + 2), (x - w * 0.2, y - h * 0.14), (x + w * 0.3, y - h * 0.12),
+                         (x + w * 0.64, y + 2), (x + w * 0.1, y + h * 0.2), (x - w * 0.3, y + h * 0.18)]), ground)
+    s.p(smooth_path(top + [(x + w / 2, y + 2), (x - w / 2, y + 2)]), md)
+    shade = [p for p in top if (p[0] - x) * light < -w * 0.1]
+    if light < 0:
+        shade = shade[::-1]
+    s.p(smooth_path(shade + [(x - light * w * 0.02, y - h * 0.34), (x + light * w * 0.3, y - h * 0.2),
+                             (x + light * w / 2, y + 2), (x - light * w / 2, y + 2)]), sh)
+    cap = [p for p in top if p[1] < y - h * 0.6 and (p[0] - x) * light > -w * 0.24]
+    if len(cap) >= 3:
+        cx0, cx1 = cap[0][0], cap[-1][0]
+        s.p(smooth_path(cap + [(cx1 - w * 0.08, y - h * 0.6), ((cx0 + cx1) / 2, y - h * 0.52),
+                               (cx0 + w * 0.05, y - h * 0.66)]), lt)
+        if blush and "red" in I:
+            # a little red new growth: the sunward end of the lit cap turns red-green (not spots)
+            from galib import mix as _mix
+            k = max(3, len(cap) // 2)
+            rc = cap[-k:]
+            s.p(smooth_path(rc + [(rc[-1][0] - w * 0.06, y - h * 0.62), ((rc[0][0] + rc[-1][0]) / 2 + w * 0.02, y - h * 0.6),
+                                  (rc[0][0] + w * 0.03, rc[0][1] + h * 0.05)]), _mix(I["red_lit"], lt, 0.45))
+    return
+
+
+def seat_lip(s, x, y, w, ink, seed, dip=0.0):
+    # A plane of the ground in front of a stone's foot, so the stone reads as partly sunk (a wavy top edge).
+    g = _rng(seed + 31)
+    pts = [(x - w * 0.6, y + 6)]
+    for i in range(7):
+        u = i / 6
+        pts.append((x - w * 0.55 + w * 1.1 * u, y - dip - g.uniform(0.0, 2.5) * math.sin(math.pi * u)))
+    pts += [(x + w * 0.6, y + 6), (x + w * 0.6, y + 20), (x - w * 0.6, y + 20)]
+    s.p(smooth_path(pts), ink)
