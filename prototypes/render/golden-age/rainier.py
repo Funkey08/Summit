@@ -160,8 +160,8 @@ def build(mode, W, H):
     s.p(path([(776, 300), (1600, 300), (1600, 720), (990, 720), (900, 420), (830, 340)]), c["snow_sh"])
     # the dome's big facets: a brighter face turned toward the sun between the west flank and the mid band, its
     # edges kinked (never ruled lines); on the shade side two darker grooves broadening downward
-    s.p(path([(612, 352), (690, 346), (742, 336), (790, 420), (826, 560), (850, 720), (590, 720), (604, 560), (586, 470)]),
-        c["snow"])
+    s.p(path([(604, 344), (690, 338), (730, 320), (760, 360), (800, 470), (830, 560), (860, 720), (590, 720), (604, 560),
+              (586, 470)]), c["snow"])
     # the Cowlitz side under Little Tahoma turns further from the sun: one broad deeper plane
     s.p(path([(1150, 512), (1246, 492), (1320, 540), (1370, 620), (1380, 720), (1190, 720), (1170, 600)]), c["snow_deep"])
     # the lower glaciers (notes.md: white at the top, blue-grey lower down): one cooler band across the dome's foot,
