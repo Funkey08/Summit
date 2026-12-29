@@ -244,6 +244,11 @@ def build(mode, W, H):
     s.p(path([(238, 372), (262, 378), (300, 400), (350, 432), (430, 470), (430, 720), (300, 720), (262, 470)]), c["far_sh"])
     for (x0, y0, x1, y1, w) in []:   # (c3: the one rock streak read as a fang; Changtse stays plain white)
         s.p(path([(x0 - w * 0.3, y0), (x0 + w * 0.3, y0), (x1 + w * 0.7, y1), (x1 - w * 0.6, y1 - 4)]), c["far_rk"])
+    # c10: Changtse's dark streaks as two darker grooves on its shade face, starting narrow under the crest and
+    # broadening down the fall line (on a shade face grooves read as rock, never as hanging fangs)
+    gro = EK.mix(c["far_sh"], c["far_rk"], 0.55)
+    s.p(path([(264, 381), (272, 384), (318, 470), (292, 476)]), gro)
+    s.p(path([(318, 412), (326, 417), (370, 480), (346, 486)]), gro)
     s.add("</g>")
 
     # ---------------------------------------------------------------- Everest's black pyramid (the hero)
