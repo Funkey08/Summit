@@ -240,10 +240,12 @@ def build(mode, W, H):
     # Little Tahoma: a sharp dark pyramid, lit west face and shade east face, its foot blunt lobes in the glacier
     ltx, lty = 1128, 390
     # its rock runs down as a broad buttress into the forest (no floating peak), the glaciers lapping its lower part
-    s.p(path([(ltx, lty), (1060, 452), (1030, 500), (1000, 580), (990, 720), (1150, 720), (1150, 512), (1132, 450)]),
+    s.p(path([(ltx, lty), (1060, 452), (1030, 500), (1000, 580), (990, 720), (1182, 720), (1164, 610), (1150, 512), (1132, 450)]),
         c["rock_mid"])
-    s.p(path([(ltx, lty), (1132, 450), (1150, 512), (1150, 720), (1330, 720), (1290, 560), (1246, 492), (1196, 432),
-              (1152, 404)]), c["rock_deep"])
+    s.p(path([(ltx, lty), (1132, 450), (1150, 512), (1164, 610), (1182, 720), (1330, 720), (1290, 560), (1246, 492), (1196, 432),
+              (1152, 404)]), c["rock_sh"])
+    # the upper east face a step darker (the summit pyramid in full shade), the buttress below lighter
+    s.p(path([(ltx, lty), (1132, 450), (1150, 512), (1200, 520), (1246, 492), (1196, 432), (1152, 404)]), c["rock_deep"])
     s.p(path([(ltx, lty), (1100, 412), (1074, 448), (1110, 436)]), c["rock"])
     # the Ingraham (left) and Emmons (right) glaciers lapping the buttress: angular blunt aprons, rock between
     s.p(path([(980, 612), (1040, 572), (1060, 578), (1100, 558), (1114, 572), (1108, 640), (1118, 720), (960, 720)]),
