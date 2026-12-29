@@ -77,10 +77,10 @@ def _night(c, t=0.72, ink="#121646"):
 _NOON = dict(
     sky=[(0, "#1d3a8c"), (0.5, "#4f82c8"), (0.85, "#a9c9e4"), (1, "#dbe8ee")],
     # Table Mountain sandstone, blue-grey from 18 km of haze
-    rock_lit2="#b7bfcf", rock_lit="#a2abc0", rock_mid="#8690a9", rock_dark="#6c7793", rock_deep="#586283",
+    rock_lit2="#adb5c7", rock_lit="#9aa3b9", rock_mid="#808aa3", rock_dark="#68728f", rock_deep="#555f80",
     back="#6f7a8e", back_lit="#7a8599",
     # summer fynbos (season inks), hazed at 18 km: dry olive lit, blue-olive shade, a darker foot band of pines
-    fyn_lit="#7b836c", fyn_mid="#667063", fyn_shade="#535d6c", fyn_foot="#4a5560", pine="#2c3838", pine_lit="#4a5a4c",
+    fyn_lit="#788070", fyn_mid="#646d66", fyn_shade="#525b6c", fyn_foot="#4a5560", pine="#2c3838", pine_lit="#4a5a4c",
     trunk="#2a2a2e",
     # city
     house="#eee7d8", house_sh="#c9c2b6", roof1="#b9705a", roof2="#8a8e9a", tower="#e8e6e0", tower_sh="#aeb4c2",
@@ -163,16 +163,20 @@ def build(mode, W, H):
               (226, 580), (282, 500), (318, 452), (324, 430)]), c["fyn_shade"])
     # the cliff band's foot: a blunt buttress foot between each pair of gullies, at uneven depths
     gx = [456] + [g[0] for g in GULLIES] + [1166]
-    fr = random.Random(8)
+    # each buttress foot its own shape: a stepped, uneven angular edge (even scallops read as a curtain hem)
+    FOOT = [[(0.06, 98), (0.3, 132), (0.48, 126), (0.7, 142), (0.9, 112)],
+            [(0.08, 104), (0.35, 118), (0.55, 138), (0.78, 136), (0.94, 106)],
+            [(0.05, 96), (0.22, 124), (0.4, 120), (0.62, 146), (0.84, 140), (0.95, 108)],
+            [(0.06, 104), (0.3, 140), (0.52, 134), (0.72, 120), (0.92, 110)],
+            [(0.1, 100), (0.45, 128), (0.8, 116), (0.95, 104)]]
     feet = []
-    for a, b in zip(gx, gx[1:]):
-        w = b - a
-        d1, d2 = fr.uniform(118, 130), fr.uniform(112, 128)
-        feet += [(a + 7, TOP + 100), (a + w * 0.22, TOP + d1), (a + w * 0.62, TOP + d2), (b - 9, TOP + 102)]
+    for (a, b), fp in zip(zip(gx, gx[1:]), FOOT):
+        feet += [(a + (b - a) * f, TOP + d) for f, d in fp]
     # the talus and fynbos under the cliffs: a few broad spurs, each a lit face turned right of its crest, the crest
     # starting narrow under a buttress foot and broadening downward; one darker groove under Platteklip
-    for (cx, w0, w1) in [(520, 10, 66), (660, 8, 84), (812, 10, 96), (986, 8, 80), (1112, 6, 52)]:
-        s.p(path([(cx - 2, TOP + 118), (cx + w0, TOP + 118), (cx + w1 * 1.25 + 10, 640), (cx + 18, 640)]), c["fyn_lit"])
+    for (cx, fy, w1, w2, kink) in [(536, 126, 70, 120, 14), (836, 136, 96, 150, -10), (1004, 136, 66, 110, 18)]:
+        s.p(path([(cx - 3, TOP + fy - 6), (cx + 12, TOP + fy - 6), (cx + w1, TOP + fy + 60), (cx + w2, 640),
+                  (cx + kink + 4, 640), (cx + kink, TOP + fy + 70)]), c["fyn_lit"])
     # the saddle between Devil's Peak and the table, in front light
     s.p(path([(392, 381), (410, 388), (428, 383), (442, 366), (450, 340), (458, 325), (470, 430), (462, 640), (392, 640),
               (380, 440)]), c["fyn_lit"])
@@ -217,7 +221,6 @@ def build(mode, W, H):
     s.p(path([(352, 352), (342, 358), (326, 370), (306, 390), (314, 414), (328, 438), (342, 428), (350, 400)]), c["rock_dark"])
     s.p(path([(352, 352), (361, 356), (374, 367), (392, 381), (386, 402), (372, 410), (358, 434), (342, 428), (350, 400)]),
         c["rock_lit"])
-    s.p(path([(352, 352), (361, 356), (374, 367), (380, 376), (364, 384), (354, 378)]), c["rock_lit2"])
 
     # the dark foot band above the city: pines and gardens, a calm undulating top line (no teeth)
     ft = [(x, 590 - 26 * math.exp(-((x - 960) / 190.0) ** 2) + 4 * math.sin(x / 140.0) + 2 * math.sin(x / 47.0 + 1))
@@ -236,9 +239,8 @@ def build(mode, W, H):
               (1340, 510)]), c["fyn_lit"])
     # the sandstone summit dome: shade left, lit right, a blunt foot
     s.p(path([(1304, 482), (1316, 467), (1326, 457), (1336, 452), (1346, 454), (1358, 466), (1370, 482), (1358, 494),
-              (1346, 490), (1334, 502), (1320, 494), (1308, 496)]), c["rock_dark"])
+              (1346, 490), (1336, 498), (1322, 490), (1308, 494)]), c["rock_mid"])
     s.p(path([(1336, 452), (1346, 454), (1358, 466), (1370, 482), (1358, 494), (1346, 490), (1338, 470)]), c["rock_lit"])
-    s.p(path([(1336, 452), (1346, 454), (1356, 464), (1346, 468), (1339, 462)]), c["rock_lit2"])
     # Signal Hill's lit crest and the foot band
     s.p(smooth_path([(1440, 532), (1500, 544), (1540, 552), (1630, 572), (1630, 590), (1540, 572), (1480, 560)]), c["fyn_lit"])
     s.p(smooth_path([(x, 596 + 4 * math.sin(x / 90.0)) for x in range(1180, 1661, 40)], close=False)
@@ -297,8 +299,16 @@ def build(mode, W, H):
     TK.house_cluster(s, 700, SEA + 1, 14, HI, 31, hmin=5, hmax=10, wmin=9, wmax=14, roofs=[c["roof2"]])
     TK.house_cluster(s, 848, SEA + 1, 18, HI, 32, hmin=4, hmax=8, wmin=8, wmax=13, roofs=[c["roof1"], c["roof2"]])
     # elsewhere only a thin quiet ribbon that fades toward both edges
-    for (xa, xb, op) in [(380, 470, 0.35), (470, 600, 0.6), (1130, 1260, 0.7), (1260, 1420, 0.5), (1420, 1540, 0.3)]:
-        s.p(path([(xa, SEA + 1), (xb, SEA + 1), (xb, SEA - 3.2), (xa, SEA - 3.2)]), c["ribbon"], f'fill-opacity="{op}"')
+    rb = random.Random(4)
+    for (xa, xb, op) in [(360, 470, 0.3), (470, 600, 0.5), (1130, 1260, 0.55), (1260, 1420, 0.4), (1420, 1560, 0.25)]:
+        # one continuous low run whose top steps gently (no gaps: gaps read as a dashed line)
+        top, x = [], xa
+        while x < xb:
+            w = rb.uniform(18, 40)
+            h = rb.choice([2.2, 2.8, 3.4])
+            top += [(x, SEA - h), (min(xb, x + w), SEA - h)]
+            x += w
+        s.p(path(top + [(xb, SEA + 1), (xa, SEA + 1)]), c["ribbon"], f'fill-opacity="{op}"')
     if night:
         with galib.mark(s, "city-lights", "lights"):
             for (lx, ly) in lights:
