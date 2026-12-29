@@ -317,7 +317,7 @@ def build(mode, W, H):
         RK.fir(s, x_, y_, h_, c["fir"], sd, light=LT)
 
     # ---- the framing mass: a dark forested ridge on the left edge, fir spires along its crest
-    ridge = [(-20, 430), (60, 440), (140, 470), (220, 520), (300, 580), (370, 652), (420, 720), (446, WATER + 3)]
+    ridge = [(-20, 456), (60, 464), (140, 490), (220, 534), (300, 588), (370, 654), (420, 720), (446, WATER + 3)]
     fm = [(-20, WATER + 3)] + ridge + [(-20, WATER + 3)]
     s.p(path(fm), c["frame"])
     fcl = s.clip(path(fm))
