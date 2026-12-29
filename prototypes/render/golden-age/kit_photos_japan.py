@@ -412,7 +412,7 @@ def swan_boat(svg, x, y, L, I, flip=1):
     svg.p(path([(nx + f * 2 * k, y - 30 * k), (nx + f * 3.4 * k, y - 30 * k), (nx + f * 3.4 * k, y - 28.8 * k), (nx + f * 2 * k, y - 28.8 * k)]), I["dark"])
 
 
-def house_jp(svg, x, y, w, I, seed, light=-1, ryokan=False, lights=None, night=False):
+def house_jp(svg, x, y, w, I, seed, light=-1, ryokan=False, lights=None, night=False, wins=None):
     """Kawaguchiko lakeside house or ryokan in three-quarter view: pale plaster walls (lit front, shaded side), dark
     timber band and windows, a grey kawara hip roof with a dark ridge, deep eaves and their shadow. The roof's lit
     slope faces the sun. I: wall, wall2, timber, roof, roof2, roof_lit, ridge, win, lamp."""
@@ -438,6 +438,8 @@ def house_jp(svg, x, y, w, I, seed, light=-1, ryokan=False, lights=None, night=F
                   I["lamp"] if lit else I["win"])
             if lit and lights is not None:
                 lights.append((wx + w * 0.06, wy + h * 0.08))
+            if wins is not None:      # (fuji rebuild) every window, for a separate night-lights mark
+                wins.append((wx, wy, w * 0.12, h * 0.16))
     # hip roof: eaves overhang, lit and shade slopes, ridge
     ov = w * 0.12
     ry = y - h
