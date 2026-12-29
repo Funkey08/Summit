@@ -6,7 +6,7 @@
  ],
  "phases": {
   "h12.00": {
-   "loop": 7.2,
+   "loop": 36.0,
    "layers": [
     {
      "name": "back",
@@ -15,12 +15,501 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "park-bus-front",
+     "file": "h12.00/park-bus-front.png",
+     "x": 1647,
+     "y": 995,
+     "w": 175,
+     "h": 49
+    },
+    {
+     "name": "park-bus-mirror-front",
+     "file": "h12.00/park-bus-mirror-front.png",
+     "x": 1647,
+     "y": 1068,
+     "w": 175,
+     "h": 49
     }
    ],
-   "sprites": []
+   "sprites": [
+    {
+     "name": "park-bus",
+     "z": "back",
+     "frames": [
+      "h12.00/park-bus.png"
+     ],
+     "x": 2000.0,
+     "y": 1002.0,
+     "w": 121,
+     "h": 40,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        1708.5,
+        1022.0
+       ],
+       [
+        2716.5,
+        1022.0
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.34921
+     }
+    },
+    {
+     "name": "park-bus-mirror",
+     "z": "park-bus-front",
+     "frames": [
+      "h12.00/park-bus-mirror.png"
+     ],
+     "x": 2000.0,
+     "y": 1070.0,
+     "w": 121,
+     "h": 40,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        1708.5,
+        1090.0
+       ],
+       [
+        2716.5,
+        1090.0
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.34921
+     }
+    },
+    {
+     "name": "us-flag",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/us-flag-00.png",
+      "h12.00/us-flag-01.png",
+      "h12.00/us-flag-02.png",
+      "h12.00/us-flag-03.png",
+      "h12.00/us-flag-04.png",
+      "h12.00/us-flag-05.png",
+      "h12.00/us-flag-06.png",
+      "h12.00/us-flag-07.png",
+      "h12.00/us-flag-08.png",
+      "h12.00/us-flag-09.png",
+      "h12.00/us-flag-10.png",
+      "h12.00/us-flag-11.png"
+     ],
+     "x": 924.0,
+     "y": 926.0,
+     "w": 37,
+     "h": 87,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 1.2
+     }
+    },
+    {
+     "name": "lodge-smoke",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lodge-smoke-00.png",
+      "h12.00/lodge-smoke-01.png",
+      "h12.00/lodge-smoke-02.png",
+      "h12.00/lodge-smoke-03.png",
+      "h12.00/lodge-smoke-04.png",
+      "h12.00/lodge-smoke-05.png",
+      "h12.00/lodge-smoke-06.png",
+      "h12.00/lodge-smoke-07.png",
+      "h12.00/lodge-smoke-08.png",
+      "h12.00/lodge-smoke-09.png",
+      "h12.00/lodge-smoke-10.png",
+      "h12.00/lodge-smoke-11.png",
+      "h12.00/lodge-smoke-12.png",
+      "h12.00/lodge-smoke-13.png",
+      "h12.00/lodge-smoke-14.png",
+      "h12.00/lodge-smoke-15.png",
+      "h12.00/lodge-smoke-16.png",
+      "h12.00/lodge-smoke-17.png",
+      "h12.00/lodge-smoke-18.png",
+      "h12.00/lodge-smoke-19.png",
+      "h12.00/lodge-smoke-20.png",
+      "h12.00/lodge-smoke-21.png",
+      "h12.00/lodge-smoke-22.png",
+      "h12.00/lodge-smoke-23.png"
+     ],
+     "x": 625.0,
+     "y": 857.0,
+     "w": 62,
+     "h": 62,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lupine-l",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lupine-l-00.png",
+      "h12.00/lupine-l-01.png",
+      "h12.00/lupine-l-02.png",
+      "h12.00/lupine-l-03.png",
+      "h12.00/lupine-l-04.png",
+      "h12.00/lupine-l-05.png",
+      "h12.00/lupine-l-06.png",
+      "h12.00/lupine-l-07.png",
+      "h12.00/lupine-l-08.png",
+      "h12.00/lupine-l-09.png",
+      "h12.00/lupine-l-10.png",
+      "h12.00/lupine-l-11.png",
+      "h12.00/lupine-l-12.png",
+      "h12.00/lupine-l-13.png",
+      "h12.00/lupine-l-14.png",
+      "h12.00/lupine-l-15.png",
+      "h12.00/lupine-l-16.png",
+      "h12.00/lupine-l-17.png",
+      "h12.00/lupine-l-18.png",
+      "h12.00/lupine-l-19.png",
+      "h12.00/lupine-l-20.png",
+      "h12.00/lupine-l-21.png",
+      "h12.00/lupine-l-22.png",
+      "h12.00/lupine-l-23.png"
+     ],
+     "x": 187.0,
+     "y": 1340.0,
+     "w": 168,
+     "h": 93,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "beargrass-l",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/beargrass-l-00.png",
+      "h12.00/beargrass-l-01.png",
+      "h12.00/beargrass-l-02.png",
+      "h12.00/beargrass-l-03.png",
+      "h12.00/beargrass-l-04.png",
+      "h12.00/beargrass-l-05.png",
+      "h12.00/beargrass-l-06.png",
+      "h12.00/beargrass-l-07.png",
+      "h12.00/beargrass-l-08.png",
+      "h12.00/beargrass-l-09.png",
+      "h12.00/beargrass-l-10.png",
+      "h12.00/beargrass-l-11.png",
+      "h12.00/beargrass-l-12.png",
+      "h12.00/beargrass-l-13.png",
+      "h12.00/beargrass-l-14.png",
+      "h12.00/beargrass-l-15.png",
+      "h12.00/beargrass-l-16.png",
+      "h12.00/beargrass-l-17.png",
+      "h12.00/beargrass-l-18.png",
+      "h12.00/beargrass-l-19.png",
+      "h12.00/beargrass-l-20.png",
+      "h12.00/beargrass-l-21.png",
+      "h12.00/beargrass-l-22.png",
+      "h12.00/beargrass-l-23.png"
+     ],
+     "x": 421.0,
+     "y": 1447.0,
+     "w": 120,
+     "h": 99,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lupine-r",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lupine-r-00.png",
+      "h12.00/lupine-r-01.png",
+      "h12.00/lupine-r-02.png",
+      "h12.00/lupine-r-03.png",
+      "h12.00/lupine-r-04.png",
+      "h12.00/lupine-r-05.png",
+      "h12.00/lupine-r-06.png",
+      "h12.00/lupine-r-07.png",
+      "h12.00/lupine-r-08.png",
+      "h12.00/lupine-r-09.png",
+      "h12.00/lupine-r-10.png",
+      "h12.00/lupine-r-11.png",
+      "h12.00/lupine-r-12.png",
+      "h12.00/lupine-r-13.png",
+      "h12.00/lupine-r-14.png",
+      "h12.00/lupine-r-15.png",
+      "h12.00/lupine-r-16.png",
+      "h12.00/lupine-r-17.png",
+      "h12.00/lupine-r-18.png",
+      "h12.00/lupine-r-19.png",
+      "h12.00/lupine-r-20.png",
+      "h12.00/lupine-r-21.png",
+      "h12.00/lupine-r-22.png",
+      "h12.00/lupine-r-23.png"
+     ],
+     "x": 2117.0,
+     "y": 1398.0,
+     "w": 195,
+     "h": 95,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "beargrass-r",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/beargrass-r-00.png",
+      "h12.00/beargrass-r-01.png",
+      "h12.00/beargrass-r-02.png",
+      "h12.00/beargrass-r-03.png",
+      "h12.00/beargrass-r-04.png",
+      "h12.00/beargrass-r-05.png",
+      "h12.00/beargrass-r-06.png",
+      "h12.00/beargrass-r-07.png",
+      "h12.00/beargrass-r-08.png",
+      "h12.00/beargrass-r-09.png",
+      "h12.00/beargrass-r-10.png",
+      "h12.00/beargrass-r-11.png",
+      "h12.00/beargrass-r-12.png",
+      "h12.00/beargrass-r-13.png",
+      "h12.00/beargrass-r-14.png",
+      "h12.00/beargrass-r-15.png",
+      "h12.00/beargrass-r-16.png",
+      "h12.00/beargrass-r-17.png",
+      "h12.00/beargrass-r-18.png",
+      "h12.00/beargrass-r-19.png",
+      "h12.00/beargrass-r-20.png",
+      "h12.00/beargrass-r-21.png",
+      "h12.00/beargrass-r-22.png",
+      "h12.00/beargrass-r-23.png"
+     ],
+     "x": 2204.0,
+     "y": 1393.0,
+     "w": 145,
+     "h": 124,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lake-ripple-0",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-0.png"
+     ],
+     "x": 641.0,
+     "y": 1137.0,
+     "w": 62,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "lake-ripple-1",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-1.png"
+     ],
+     "x": 1000.0,
+     "y": 1121.0,
+     "w": 48,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.37
+     }
+    },
+    {
+     "name": "lake-ripple-2",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-2.png"
+     ],
+     "x": 1333.0,
+     "y": 1156.0,
+     "w": 85,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 6,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.74
+     }
+    },
+    {
+     "name": "lake-ripple-3",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-3.png"
+     ],
+     "x": 1717.0,
+     "y": 1131.0,
+     "w": 54,
+     "h": 3,
+     "motion": {
+      "type": "bob",
+      "ax": 9,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.11
+     }
+    },
+    {
+     "name": "lake-ripple-4",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-4.png"
+     ],
+     "x": 1945.0,
+     "y": 1188.0,
+     "w": 78,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 12,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.48
+     }
+    },
+    {
+     "name": "lake-ripple-5",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-5.png"
+     ],
+     "x": 851.0,
+     "y": 1214.0,
+     "w": 90,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.85
+     }
+    },
+    {
+     "name": "lake-ripple-6",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-6.png"
+     ],
+     "x": 1181.0,
+     "y": 1261.0,
+     "w": 69,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 11,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.22
+     }
+    },
+    {
+     "name": "lake-ripple-7",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-7.png"
+     ],
+     "x": 1535.0,
+     "y": 1233.0,
+     "w": 98,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.59
+     }
+    },
+    {
+     "name": "lake-ripple-8",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-8.png"
+     ],
+     "x": 1856.0,
+     "y": 1296.0,
+     "w": 64,
+     "h": 6,
+     "motion": {
+      "type": "bob",
+      "ax": 13,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.96
+     }
+    },
+    {
+     "name": "lake-ripple-9",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/lake-ripple-9.png"
+     ],
+     "x": 1044.0,
+     "y": 1357.0,
+     "w": 88,
+     "h": 6,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.33
+     }
+    },
+    {
+     "name": "ravens",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h12.00/ravens.png"
+     ],
+     "x": 1747.0,
+     "y": 212.0,
+     "w": 125,
+     "h": 60,
+     "motion": {
+      "type": "bob",
+      "ax": 34,
+      "ay": 10,
+      "period": 7.2,
+      "phase": 0.735
+     }
+    }
+   ]
   },
   "h21.00": {
-   "loop": 7.2,
+   "loop": 36.0,
    "layers": [
     {
      "name": "back",
@@ -29,19 +518,636 @@
      "y": 0,
      "w": 2560,
      "h": 1640
+    },
+    {
+     "name": "park-bus-front",
+     "file": "h21.00/park-bus-front.png",
+     "x": 1647,
+     "y": 995,
+     "w": 175,
+     "h": 49
+    },
+    {
+     "name": "park-bus-mirror-front",
+     "file": "h21.00/park-bus-mirror-front.png",
+     "x": 1647,
+     "y": 1068,
+     "w": 176,
+     "h": 49
     }
    ],
    "sprites": [
     {
-     "name": "moon-glints",
+     "name": "park-bus",
      "z": "back",
+     "frames": [
+      "h21.00/park-bus.png"
+     ],
+     "x": 2000.0,
+     "y": 1002.0,
+     "w": 139,
+     "h": 40,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        1717.5,
+        1022.0
+       ],
+       [
+        2725.5,
+        1022.0
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.34921
+     }
+    },
+    {
+     "name": "park-bus-mirror",
+     "z": "park-bus-front",
+     "frames": [
+      "h21.00/park-bus-mirror.png"
+     ],
+     "x": 2000.0,
+     "y": 1070.0,
+     "w": 139,
+     "h": 40,
+     "motion": {
+      "type": "path",
+      "points": [
+       [
+        1717.5,
+        1090.0
+       ],
+       [
+        2725.5,
+        1090.0
+       ]
+      ],
+      "period": 36.0,
+      "phase": 0.34921
+     }
+    },
+    {
+     "name": "us-flag",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/us-flag-00.png",
+      "h21.00/us-flag-01.png",
+      "h21.00/us-flag-02.png",
+      "h21.00/us-flag-03.png",
+      "h21.00/us-flag-04.png",
+      "h21.00/us-flag-05.png",
+      "h21.00/us-flag-06.png",
+      "h21.00/us-flag-07.png",
+      "h21.00/us-flag-08.png",
+      "h21.00/us-flag-09.png",
+      "h21.00/us-flag-10.png",
+      "h21.00/us-flag-11.png"
+     ],
+     "x": 924.0,
+     "y": 926.0,
+     "w": 37,
+     "h": 87,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 1.2
+     }
+    },
+    {
+     "name": "lodge-smoke",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lodge-smoke-00.png",
+      "h21.00/lodge-smoke-01.png",
+      "h21.00/lodge-smoke-02.png",
+      "h21.00/lodge-smoke-03.png",
+      "h21.00/lodge-smoke-04.png",
+      "h21.00/lodge-smoke-05.png",
+      "h21.00/lodge-smoke-06.png",
+      "h21.00/lodge-smoke-07.png",
+      "h21.00/lodge-smoke-08.png",
+      "h21.00/lodge-smoke-09.png",
+      "h21.00/lodge-smoke-10.png",
+      "h21.00/lodge-smoke-11.png",
+      "h21.00/lodge-smoke-12.png",
+      "h21.00/lodge-smoke-13.png",
+      "h21.00/lodge-smoke-14.png",
+      "h21.00/lodge-smoke-15.png",
+      "h21.00/lodge-smoke-16.png",
+      "h21.00/lodge-smoke-17.png",
+      "h21.00/lodge-smoke-18.png",
+      "h21.00/lodge-smoke-19.png",
+      "h21.00/lodge-smoke-20.png",
+      "h21.00/lodge-smoke-21.png",
+      "h21.00/lodge-smoke-22.png",
+      "h21.00/lodge-smoke-23.png"
+     ],
+     "x": 625.0,
+     "y": 857.0,
+     "w": 62,
+     "h": 62,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lupine-l",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lupine-l-00.png",
+      "h21.00/lupine-l-01.png",
+      "h21.00/lupine-l-02.png",
+      "h21.00/lupine-l-03.png",
+      "h21.00/lupine-l-04.png",
+      "h21.00/lupine-l-05.png",
+      "h21.00/lupine-l-06.png",
+      "h21.00/lupine-l-07.png",
+      "h21.00/lupine-l-08.png",
+      "h21.00/lupine-l-09.png",
+      "h21.00/lupine-l-10.png",
+      "h21.00/lupine-l-11.png",
+      "h21.00/lupine-l-12.png",
+      "h21.00/lupine-l-13.png",
+      "h21.00/lupine-l-14.png",
+      "h21.00/lupine-l-15.png",
+      "h21.00/lupine-l-16.png",
+      "h21.00/lupine-l-17.png",
+      "h21.00/lupine-l-18.png",
+      "h21.00/lupine-l-19.png",
+      "h21.00/lupine-l-20.png",
+      "h21.00/lupine-l-21.png",
+      "h21.00/lupine-l-22.png",
+      "h21.00/lupine-l-23.png"
+     ],
+     "x": 187.0,
+     "y": 1340.0,
+     "w": 168,
+     "h": 93,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "beargrass-l",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/beargrass-l-00.png",
+      "h21.00/beargrass-l-01.png",
+      "h21.00/beargrass-l-02.png",
+      "h21.00/beargrass-l-03.png",
+      "h21.00/beargrass-l-04.png",
+      "h21.00/beargrass-l-05.png",
+      "h21.00/beargrass-l-06.png",
+      "h21.00/beargrass-l-07.png",
+      "h21.00/beargrass-l-08.png",
+      "h21.00/beargrass-l-09.png",
+      "h21.00/beargrass-l-10.png",
+      "h21.00/beargrass-l-11.png",
+      "h21.00/beargrass-l-12.png",
+      "h21.00/beargrass-l-13.png",
+      "h21.00/beargrass-l-14.png",
+      "h21.00/beargrass-l-15.png",
+      "h21.00/beargrass-l-16.png",
+      "h21.00/beargrass-l-17.png",
+      "h21.00/beargrass-l-18.png",
+      "h21.00/beargrass-l-19.png",
+      "h21.00/beargrass-l-20.png",
+      "h21.00/beargrass-l-21.png",
+      "h21.00/beargrass-l-22.png",
+      "h21.00/beargrass-l-23.png"
+     ],
+     "x": 421.0,
+     "y": 1447.0,
+     "w": 120,
+     "h": 99,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "lupine-r",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lupine-r-00.png",
+      "h21.00/lupine-r-01.png",
+      "h21.00/lupine-r-02.png",
+      "h21.00/lupine-r-03.png",
+      "h21.00/lupine-r-04.png",
+      "h21.00/lupine-r-05.png",
+      "h21.00/lupine-r-06.png",
+      "h21.00/lupine-r-07.png",
+      "h21.00/lupine-r-08.png",
+      "h21.00/lupine-r-09.png",
+      "h21.00/lupine-r-10.png",
+      "h21.00/lupine-r-11.png",
+      "h21.00/lupine-r-12.png",
+      "h21.00/lupine-r-13.png",
+      "h21.00/lupine-r-14.png",
+      "h21.00/lupine-r-15.png",
+      "h21.00/lupine-r-16.png",
+      "h21.00/lupine-r-17.png",
+      "h21.00/lupine-r-18.png",
+      "h21.00/lupine-r-19.png",
+      "h21.00/lupine-r-20.png",
+      "h21.00/lupine-r-21.png",
+      "h21.00/lupine-r-22.png",
+      "h21.00/lupine-r-23.png"
+     ],
+     "x": 2117.0,
+     "y": 1398.0,
+     "w": 195,
+     "h": 95,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "beargrass-r",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/beargrass-r-00.png",
+      "h21.00/beargrass-r-01.png",
+      "h21.00/beargrass-r-02.png",
+      "h21.00/beargrass-r-03.png",
+      "h21.00/beargrass-r-04.png",
+      "h21.00/beargrass-r-05.png",
+      "h21.00/beargrass-r-06.png",
+      "h21.00/beargrass-r-07.png",
+      "h21.00/beargrass-r-08.png",
+      "h21.00/beargrass-r-09.png",
+      "h21.00/beargrass-r-10.png",
+      "h21.00/beargrass-r-11.png",
+      "h21.00/beargrass-r-12.png",
+      "h21.00/beargrass-r-13.png",
+      "h21.00/beargrass-r-14.png",
+      "h21.00/beargrass-r-15.png",
+      "h21.00/beargrass-r-16.png",
+      "h21.00/beargrass-r-17.png",
+      "h21.00/beargrass-r-18.png",
+      "h21.00/beargrass-r-19.png",
+      "h21.00/beargrass-r-20.png",
+      "h21.00/beargrass-r-21.png",
+      "h21.00/beargrass-r-22.png",
+      "h21.00/beargrass-r-23.png"
+     ],
+     "x": 2204.0,
+     "y": 1393.0,
+     "w": 145,
+     "h": 124,
+     "motion": {
+      "type": "frames",
+      "fps": 10,
+      "period": 2.4
+     }
+    },
+    {
+     "name": "stars",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/stars.png"
+     ],
+     "x": 16.0,
+     "y": 0.0,
+     "w": 2544,
+     "h": 578,
+     "motion": {
+      "type": "twinkle",
+      "period": 3.6,
+      "min": 0.35,
+      "max": 1.0,
+      "cells": [
+       [
+        0,
+        0,
+        150,
+        150,
+        0.581
+       ],
+       [
+        450,
+        0,
+        150,
+        150,
+        0.195
+       ],
+       [
+        600,
+        0,
+        150,
+        150,
+        0.964
+       ],
+       [
+        750,
+        0,
+        150,
+        150,
+        0.923
+       ],
+       [
+        900,
+        0,
+        150,
+        150,
+        0.467
+       ],
+       [
+        1050,
+        0,
+        150,
+        150,
+        0.663
+       ],
+       [
+        1200,
+        0,
+        150,
+        150,
+        0.214
+       ],
+       [
+        1350,
+        0,
+        150,
+        150,
+        0.221
+       ],
+       [
+        1500,
+        0,
+        150,
+        150,
+        0.288
+       ],
+       [
+        1650,
+        0,
+        150,
+        150,
+        0.692
+       ],
+       [
+        1800,
+        0,
+        150,
+        150,
+        0.212
+       ],
+       [
+        1950,
+        0,
+        150,
+        150,
+        0.97
+       ],
+       [
+        2100,
+        0,
+        150,
+        150,
+        0.07
+       ],
+       [
+        2250,
+        0,
+        150,
+        150,
+        0.193
+       ],
+       [
+        2400,
+        0,
+        144,
+        150,
+        0.089
+       ],
+       [
+        0,
+        150,
+        150,
+        150,
+        0.769
+       ],
+       [
+        300,
+        150,
+        150,
+        150,
+        0.366
+       ],
+       [
+        900,
+        150,
+        150,
+        150,
+        0.471
+       ],
+       [
+        1050,
+        150,
+        150,
+        150,
+        0.326
+       ],
+       [
+        1200,
+        150,
+        150,
+        150,
+        0.637
+       ],
+       [
+        1350,
+        150,
+        150,
+        150,
+        0.403
+       ],
+       [
+        1500,
+        150,
+        150,
+        150,
+        0.208
+       ],
+       [
+        1800,
+        150,
+        150,
+        150,
+        0.43
+       ],
+       [
+        1950,
+        150,
+        150,
+        150,
+        0.304
+       ],
+       [
+        2250,
+        150,
+        150,
+        150,
+        0.111
+       ],
+       [
+        2400,
+        150,
+        144,
+        150,
+        0.823
+       ],
+       [
+        750,
+        300,
+        150,
+        150,
+        0.679
+       ],
+       [
+        900,
+        300,
+        150,
+        150,
+        0.664
+       ],
+       [
+        1650,
+        300,
+        150,
+        150,
+        0.882
+       ],
+       [
+        1800,
+        300,
+        150,
+        150,
+        0.394
+       ],
+       [
+        1950,
+        300,
+        150,
+        150,
+        0.379
+       ],
+       [
+        2100,
+        300,
+        150,
+        150,
+        0.423
+       ],
+       [
+        2250,
+        300,
+        150,
+        150,
+        0.404
+       ],
+       [
+        2400,
+        300,
+        144,
+        150,
+        0.668
+       ],
+       [
+        0,
+        450,
+        150,
+        128,
+        0.007
+       ],
+       [
+        300,
+        450,
+        150,
+        128,
+        0.464
+       ],
+       [
+        450,
+        450,
+        150,
+        128,
+        0.535
+       ],
+       [
+        600,
+        450,
+        150,
+        128,
+        0.345
+       ],
+       [
+        1650,
+        450,
+        150,
+        128,
+        0.022
+       ],
+       [
+        1800,
+        450,
+        150,
+        128,
+        0.704
+       ],
+       [
+        1950,
+        450,
+        150,
+        128,
+        0.009
+       ],
+       [
+        2100,
+        450,
+        150,
+        128,
+        0.564
+       ],
+       [
+        2250,
+        450,
+        150,
+        128,
+        0.153
+       ],
+       [
+        2400,
+        450,
+        144,
+        128,
+        0.035
+       ]
+      ]
+     }
+    },
+    {
+     "name": "moon-glints",
+     "z": "park-bus-mirror-front",
      "frames": [
       "h21.00/moon-glints.png"
      ],
-     "x": 1989.0,
-     "y": 1052.0,
-     "w": 202,
-     "h": 177,
+     "x": 1927.0,
+     "y": 1071.0,
+     "w": 283,
+     "h": 150,
      "motion": {
       "type": "twinkle",
       "period": 2.4,
@@ -49,81 +1155,476 @@
       "max": 1.0,
       "cells": [
        [
-        0,
+        144,
         0,
         72,
         28,
-        0.146
+        0.148
        ],
        [
+        216,
         0,
+        67,
         28,
-        72,
-        28,
-        0.454
-       ],
-       [
-        72,
-        28,
-        72,
-        28,
-        0.77
+        0.615
        ],
        [
         144,
         28,
-        58,
+        72,
         28,
-        0.705
+        0.17
        ],
        [
-        0,
+        216,
+        28,
+        67,
+        28,
+        0.712
+       ],
+       [
+        144,
         56,
         72,
         28,
-        0.731
+        0.607
        ],
        [
-        0,
-        84,
-        72,
+        216,
+        56,
+        67,
         28,
-        0.433
+        0.384
+       ],
+       [
+        216,
+        84,
+        67,
+        28,
+        0.617
        ],
        [
         72,
-        84,
-        72,
-        28,
-        0.799
-       ],
-       [
-        144,
-        84,
-        58,
-        28,
-        0.532
-       ],
-       [
-        0,
         112,
         72,
         28,
-        0.08
+        0.566
        ],
        [
+        0,
+        140,
         72,
-        168,
-        72,
-        9,
-        0.455
+        10,
+        0.043
+       ],
+       [
+        216,
+        140,
+        67,
+        10,
+        0.53
        ]
       ]
+     }
+    },
+    {
+     "name": "lodge-lights",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lodge-lights.png"
+     ],
+     "x": 445.0,
+     "y": 958.0,
+     "w": 430,
+     "h": 196,
+     "motion": {
+      "type": "twinkle",
+      "period": 6.0,
+      "min": 0.72,
+      "max": 1.0,
+      "cells": [
+       [
+        160,
+        0,
+        40,
+        40,
+        0.978
+       ],
+       [
+        200,
+        0,
+        40,
+        40,
+        0.456
+       ],
+       [
+        240,
+        0,
+        40,
+        40,
+        0.718
+       ],
+       [
+        280,
+        0,
+        40,
+        40,
+        0.734
+       ],
+       [
+        320,
+        0,
+        40,
+        40,
+        0.215
+       ],
+       [
+        0,
+        40,
+        40,
+        40,
+        0.078
+       ],
+       [
+        200,
+        40,
+        40,
+        40,
+        0.602
+       ],
+       [
+        240,
+        40,
+        40,
+        40,
+        0.122
+       ],
+       [
+        400,
+        40,
+        30,
+        40,
+        0.382
+       ],
+       [
+        0,
+        120,
+        40,
+        40,
+        0.889
+       ],
+       [
+        160,
+        120,
+        40,
+        40,
+        0.871
+       ],
+       [
+        200,
+        120,
+        40,
+        40,
+        0.119
+       ],
+       [
+        240,
+        120,
+        40,
+        40,
+        0.082
+       ],
+       [
+        280,
+        120,
+        40,
+        40,
+        0.222
+       ],
+       [
+        400,
+        120,
+        30,
+        40,
+        0.827
+       ],
+       [
+        160,
+        160,
+        40,
+        36,
+        0.025
+       ],
+       [
+        200,
+        160,
+        40,
+        36,
+        0.225
+       ],
+       [
+        240,
+        160,
+        40,
+        36,
+        0.107
+       ],
+       [
+        280,
+        160,
+        40,
+        36,
+        0.128
+       ],
+       [
+        320,
+        160,
+        40,
+        36,
+        0.523
+       ]
+      ]
+     }
+    },
+    {
+     "name": "flag-lamp",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/flag-lamp.png"
+     ],
+     "x": 918.0,
+     "y": 1004.0,
+     "w": 11,
+     "h": 10,
+     "motion": {
+      "type": "twinkle",
+      "period": 4.0,
+      "min": 0.72,
+      "max": 1.0,
+      "cells": [
+       [
+        0,
+        0,
+        11,
+        10,
+        0.959
+       ]
+      ]
+     }
+    },
+    {
+     "name": "lake-ripple-0",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-0.png"
+     ],
+     "x": 641.0,
+     "y": 1137.0,
+     "w": 62,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.0
+     }
+    },
+    {
+     "name": "lake-ripple-1",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-1.png"
+     ],
+     "x": 1001.0,
+     "y": 1121.0,
+     "w": 46,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.37
+     }
+    },
+    {
+     "name": "lake-ripple-2",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-2.png"
+     ],
+     "x": 1334.0,
+     "y": 1156.0,
+     "w": 84,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 6,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.74
+     }
+    },
+    {
+     "name": "lake-ripple-3",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-3.png"
+     ],
+     "x": 1717.0,
+     "y": 1131.0,
+     "w": 54,
+     "h": 3,
+     "motion": {
+      "type": "bob",
+      "ax": 9,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.11
+     }
+    },
+    {
+     "name": "lake-ripple-4",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-4.png"
+     ],
+     "x": 1945.0,
+     "y": 1188.0,
+     "w": 78,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 12,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.48
+     }
+    },
+    {
+     "name": "lake-ripple-5",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-5.png"
+     ],
+     "x": 851.0,
+     "y": 1214.0,
+     "w": 90,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 8,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.85
+     }
+    },
+    {
+     "name": "lake-ripple-6",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-6.png"
+     ],
+     "x": 1181.0,
+     "y": 1261.0,
+     "w": 69,
+     "h": 5,
+     "motion": {
+      "type": "bob",
+      "ax": 11,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.22
+     }
+    },
+    {
+     "name": "lake-ripple-7",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-7.png"
+     ],
+     "x": 1535.0,
+     "y": 1233.0,
+     "w": 98,
+     "h": 4,
+     "motion": {
+      "type": "bob",
+      "ax": 7,
+      "ay": 0,
+      "period": 3.6,
+      "phase": 0.59
+     }
+    },
+    {
+     "name": "lake-ripple-8",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-8.png"
+     ],
+     "x": 1856.0,
+     "y": 1296.0,
+     "w": 64,
+     "h": 6,
+     "motion": {
+      "type": "bob",
+      "ax": 13,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.96
+     }
+    },
+    {
+     "name": "lake-ripple-9",
+     "z": "park-bus-mirror-front",
+     "frames": [
+      "h21.00/lake-ripple-9.png"
+     ],
+     "x": 1044.0,
+     "y": 1357.0,
+     "w": 88,
+     "h": 6,
+     "motion": {
+      "type": "bob",
+      "ax": 10,
+      "ay": 0,
+      "period": 7.2,
+      "phase": 0.33
      }
     }
    ]
   }
  },
  "peak": "rainier",
- "look": "golden-age"
+ "look": "golden-age",
+ "route": {
+  "slot": "back",
+  "points": [
+   [
+    1000.0,
+    600.0,
+    0.0
+   ],
+   [
+    1060.0,
+    520.0,
+    0.2658
+   ],
+   [
+    1128.0,
+    444.0,
+    0.5369
+   ],
+   [
+    1200.0,
+    384.0,
+    0.786
+   ],
+   [
+    1272.0,
+    348.0,
+    1.0
+   ]
+  ]
+ }
 }
