@@ -33,11 +33,18 @@ LAUNCH_INKS = {
     "dusk": dict(hull="#4a2e30", hull_lit="#6a4038", trim="#c04a40", cabin="#ecd0c4", cabin_sh="#b0909a",
                  roof="#3a2e48", roof_lit="#6a5a7a", glass="#3a2e48", flag="#c04a40", wake="#ffd6c0", man="#2a2236"),
 }
-LAUNCH_L = 52.0   # hull length (design units)
+LAUNCH_L = 52.0   # hull length (design units, before LAUNCH_K)
+LAUNCH_K = 1.22   # the whole launch drawn a little larger than true (poster scale, like the Matterhorn train)
 
 
 def launch(s, x, y, mode, tint, tint_a, wake=True):
     """Anchor (x, y): the hull's waterline centre. Bow to the right (it travels right)."""
+    s.add(f'<g transform="translate({x:.2f},{y:.2f}) scale({LAUNCH_K}) translate({-x:.2f},{-y:.2f})">')
+    _launch(s, x, y, mode, wake)
+    s.add("</g>")
+
+
+def _launch(s, x, y, mode, wake=True):
     I = LAUNCH_INKS[mode]
     L = LAUNCH_L
     x0, x1 = x - L / 2, x + L / 2
@@ -80,7 +87,8 @@ def _launch_body(s, x, y, I, L):
 
 def launch_bbox(x, y):
     """(x0, y0, x1, y1) of everything launch() draws at anchor (x, y)."""
-    return (x - LAUNCH_L / 2 - 28, y - 22, x + LAUNCH_L / 2 + 7, y + 13)
+    k = LAUNCH_K
+    return (x - (LAUNCH_L / 2 + 28) * k, y - 22 * k, x + (LAUNCH_L / 2 + 7) * k, y + 13 * k)
 
 
 def moored_boat(s, x, y, L, I, flip=1):

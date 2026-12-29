@@ -113,12 +113,12 @@ FRAME = (1.15, 750)
 ANIM = {}
 PROBE = set()
 FRAMES = {"bath-steam": (24, 10)}
-SUSUKI = [(96, 994, 176, 10, 1), (262, 962, 92, 5, 2)]          # (x, y, height, plumes, seed): the left corner
+SUSUKI = [(84, 982, 176, 10, 1), (300, 950, 88, 5, 2)]          # (x, y, height, plumes, seed): the left corner
 for _x, _y, _h, _n, _sd in SUSUKI:
     FRAMES[f"susuki-{_sd}"] = (24, 10)
 # maple leaves drifting down from the corner maple: (x0, y0, x1, y1, phase at the still, radius)
-LEAVES = [(1196, 772, 1150, 960, 0.42, 5.2), (1262, 780, 1300, 968, 0.71, 4.6), (1170, 768, 1090, 950, 0.15, 4.8),
-          (1330, 776, 1262, 978, 0.86, 5.0)]
+LEAVES = [(1196, 772, 1150, 944, 0.42, 5.2), (1262, 780, 1300, 952, 0.71, 4.6), (1170, 768, 1090, 934, 0.15, 4.8),
+          (1330, 776, 1262, 962, 0.86, 5.0)]
 for _k in range(len(LEAVES)):
     FRAMES[f"maple-leaf-{_k}"] = (48, 8)
 # lenses of light on the open lake (x, y, length): below the reflections, longer toward the viewer
@@ -262,8 +262,8 @@ def build(mode, W, H):
     # each is a ridge's shaded side, on the shade face a ridge's lit side), all in the one mid ink
     Y_TOP, Y_END = 446.0, 664.0
     xl, xr = cone_x(Y_TOP, -1), cone_x(Y_TOP, 1)
-    ridges = [(xl + 0.3 * (sx - xl), 70, 1), (xl + 0.64 * (sx - xl), 84, 1),
-              (sx + 40 + 0.3 * (xr - sx - 40), 80, -1), (sx + 40 + 0.7 * (xr - sx - 40), 66, -1)]
+    ridges = [(xl + 0.3 * (sx - xl), 84, 1), (xl + 0.64 * (sx - xl), 100, 1),
+              (sx + 40 + 0.3 * (xr - sx - 40), 96, -1), (sx + 40 + 0.7 * (xr - sx - 40), 80, -1)]
     for (xt, w0, side) in ridges:
         d = (xt - sx) / (Y_TOP - sy)
         crest, other = [], []
@@ -271,7 +271,7 @@ def build(mode, W, H):
             t = k / 10
             yy = Y_TOP - 24 + (Y_END - Y_TOP + 24) * t
             xx = sx + d * (yy - sy) + (xt - sx) * 0.3 * t * t
-            ww = w0 * (1 - t) ** 1.25 + 1.5
+            ww = w0 * (1 - t) ** 1.7 + 1.5
             crest.append((xx, yy))
             other.append((xx + side * ww * (1 if lit_left else -1), yy - ww * 0.18))
         on_lit_r = (side > 0) == lit_left
@@ -400,10 +400,10 @@ def build(mode, W, H):
     s.p(path([(262, 556), (340, 590), (470, 700), (470, WATER + 4), (250, WATER + 4), (300, 640)]),
         N["hill_sh"] if lit_left else N["hill_lit"])
     # two contour banks of crowns across the hill (it reads as wooded, never as a speck field)
-    crown_bank(lambda x: 548 + 0.32 * x, (26, 48), (0.3, 0.44), N["hill"], N["hill_top"], 75, x0=-20, x1=260,
-               bottom=WATER + 6)
-    crown_bank(lambda x: 618 + 0.22 * x, (30, 56), (0.28, 0.42), N["hill_deep"], N["hill"], 76, x0=-20, x1=300,
-               bottom=WATER + 6)
+    crown_bank(lambda x: 548 + 0.32 * x, (26, 48), (0.3, 0.44), N["hill"], _mixc(N["hill"], N["hill_top"], 0.45), 75,
+               x0=-20, x1=260, bottom=WATER + 6)
+    crown_bank(lambda x: 618 + 0.22 * x, (30, 56), (0.28, 0.42), N["hill_deep"], _mixc(N["hill_deep"], N["hill"], 0.5), 76,
+               x0=-20, x1=300, bottom=WATER + 6)
     s.add("</g>")
     # the crowned skyline: crown bumps sitting on the hill's top edge (lit cap on the sun side)
     g_ = random.Random(77)
@@ -471,6 +471,13 @@ def build(mode, W, H):
     s.rect(0, WATER, W, H - WATER, s.vgrad(sky_m, WATER, 2 * WATER))
     mirror(s, mark, WATER, c["lake_tint"], c["lake_a"])
     s.p(path([(0, WATER - 0.6), (W, WATER - 0.6), (W, WATER + 1.4), (0, WATER + 1.4)]), c["shore"])
+    # the near water fades the mirrored picture a little toward the bank (as on the Matterhorn's lake), so the
+    # reflections nearest the viewer (the pagoda's, the cone's lower flanks) do not crowd the corner accents
+    gid = s.uid("lg")
+    s.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="{WATER + 110}" x2="0" '
+                  f'y2="{WATER + 230}"><stop offset="0" stop-color="{c["lake_tint"]}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{c["lake_tint"]}" stop-opacity="0.55"/></linearGradient>')
+    s.rect(0, WATER + 110, W, H - WATER, f"url(#{gid})")
 
     # the jetty and its moored boats (on the water, so after the mirror), with dim reflections
     JT = N["jetty"]
@@ -569,11 +576,12 @@ def build(mode, W, H):
     islet()
 
     # ---- near bank (Oishi Park): buff dry grass rising to the right, a lighter path from the bottom left
-    BK = [(-10, 958), (300, 950), (700, 937), (1100, 920), (1400, 906), (1610, 896)]
+    DB = -18.0   # the near bank raised a little (the foreground carries the corner accents)
+    BK = [(-10, 958 + DB), (300, 950 + DB), (700, 937 + DB), (1100, 920 + DB), (1400, 906 + DB), (1610, 896 + DB)]
     s.p(smooth_path(BK, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank"])
-    band = [(-10, 985), (400, 978), (800, 962), (1200, 946), (1610, 932)]
+    band = [(-10, 985 + DB), (400, 978 + DB), (800, 962 + DB), (1200, 946 + DB), (1610, 932 + DB)]
     s.p(smooth_path(band, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank2"])
-    band2 = [(-10, 1010), (500, 1004), (1000, 990), (1610, 970)]
+    band2 = [(-10, 1010 + DB), (500, 1004 + DB), (1000, 990 + DB), (1610, 970 + DB)]
     s.p(smooth_path(band2, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["bank3"])
     bkc = s.clip(smooth_path(BK, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z")
     s.add(f'<g clip-path="url(#{bkc})">')
@@ -592,12 +600,13 @@ def build(mode, W, H):
             if xa <= x <= xb:
                 return ya + (yb - ya) * (x - xa) / (xb - xa)
         return BK[-1][1]
-    kp.path_strip(s, [(520, bank_y(520) + 4), (420, 958), (300, 972), (170, 992), (60, 1012)], 7, 28, N["path"], N["path_edge"])
+    kp.path_strip(s, [(520, bank_y(520) + 4), (420, 958 + DB), (300, 972 + DB), (170, 992 + DB), (60, 1012 + DB)], 7, 28,
+                  N["path"], N["path_edge"])
 
     # ---- left corner: crimson kochia, the stone lantern (lit at night), swaying susuki
-    for (kx, kr_) in [(330, 21), (298, 15), (36, 18)]:
+    for (kx, kr_) in [(352, 21), (264, 14), (30, 18)]:
         kj.kochia(s, kx, bank_y(kx) + 18 + (kx % 5), kr_, J["kochia"], kx, light=LT)
-    lx, ly = 196, 984
+    lx, ly = 158, 970
     if night:
         with galib.mark(s, "lantern-glow", "lights"):
             galib.glow(s, lx, ly - 76, 58, "#ffc56a", 0.34, steps=3)
@@ -614,7 +623,7 @@ def build(mode, W, H):
         mclose(s)
 
     # ---- right corner: the Japanese maple (Momiji corridor), cut by the frame edge, and its falling leaves
-    FA.big_maple(s, 1350, 994, 340, MB, 7, light=LT)
+    FA.big_maple(s, 1350, 980, 330, MB, 7, light=LT)
     for k_, (x0_, y0_, x1_, y1_, ph_, r_) in enumerate(LEAVES):
         nm_ = f"maple-leaf-{k_}"
         mopen(s, nm_, "plants")
