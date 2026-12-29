@@ -568,7 +568,7 @@ def mix(a, b, t):
 import rainier_a_kit as ak  # noqa: E402
 
 BK = [(-10, 834), (260, 856), (420, 892), (560, 920), (800, 934), (1060, 930), (1230, 906), (1400, 876), (1610, 856)]
-DRIFTS = [("drift-lupine-l", "lupine", 238, 906, 96, 60), ("drift-brush-l", "paintbrush", 356, 1004, 112, 64),
+DRIFTS = [("drift-lupine-l", "lupine", 238, 906, 96, 60), ("drift-brush-l", "paintbrush", 396, 1008, 116, 80),
           ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1572, 890, 72, 46),
           ("drift-bear-r", "beargrass", 1340, 1008, 92, 94)]
 for _nm in DRIFTS:
@@ -620,7 +620,7 @@ def near_bank(s, c, KI, mode, W, H):
     if mode == "night":     # moonlit boulders: the lit plane one step above the mid, never a pale slab
         rk = dict(rk, lit=mix(rk["lit"], rk["mid"], 0.55))
     ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
-    ak.boulder(s, 326, 962, 62, 26, rk, 2, lt, ground=B["body"])
+    ak.boulder(s, 316, 954, 58, 25, rk, 2, lt, ground=B["body"])
     ak.boulder(s, 1506, 1002, 190, 90, rk, 4, lt, ground=B["low"])
     kr.marmot(s, 1490, 916, 34, KI["marmot"], 9, facing=-1, light=lt)
     T = KI["tuft"]
