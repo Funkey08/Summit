@@ -67,18 +67,18 @@ def boulder(s, x, y, w, h, I, seed, light=1, ground=None):
         t = i / n
         a = math.pi * (1 - t)
         r = g.uniform(0.86, 1.06)
-        out.append((x + math.cos(a) * w / 2 * r, y - math.sin(a) ** 0.6 * h * r))
+        out.append((x + math.cos(a) * w / 2 * r, y - math.sin(a) ** 0.8 * h * r))
     out.append((x + w / 2, y))
     s.p(path(out), I["mid"])
     split = x + light * w * g.uniform(-0.22, -0.05)
     off = [(px, py) for px, py in out if (px - split) * light <= 0]
     s.p(path(off + [(split + light * w * 0.06, y)]), I["shade"])
     hi = min(py for _, py in out)
-    topp = [(px, py) for px, py in out[1:-1] if py < hi + h * 0.42]
+    topp = [(px, py) for px, py in out[1:-1] if py < hi + h * 0.4 and (px - split) * light > -w * 0.12]
     if len(topp) >= 2:
         a_, b_ = topp[0], topp[-1]
-        s.p(path(topp + [(b_[0] - light * w * 0.04, b_[1] + h * 0.22), (x + light * w * 0.02, hi + h * 0.42),
-                         (a_[0] + w * 0.08, a_[1] + h * 0.18)]), I["lit"])
+        s.p(path(topp + [(b_[0] - light * w * 0.05, b_[1] + h * 0.2), (x + light * w * 0.1, hi + h * 0.36),
+                         (a_[0] + light * w * 0.06, a_[1] + h * 0.16)]), I["lit"])
     if ground:
         # the turf lip over the foot: a gentle lens with a few blunt grass points
         pts = [(x - w * 0.62, y + 2)]
@@ -91,6 +91,30 @@ def boulder(s, x, y, w, h, I, seed, light=1, ground=None):
 
 
 # ------------------------------------------------------------------ flower drifts (one silhouette each)
+def shrub_mound(s, x, y, w, h, dark, mid, seed, light=1):
+    """A low undergrowth mound at a stand's foot: 4-5 rounded humps of unequal size (never a row of teeth), the
+    sun-side humps' upper half in the mid tone."""
+    g = _g(seed + 77)
+    n = 5
+    pts = [(x - w / 2, y + 2)]
+    humps = []
+    for k in range(n):
+        u = (k + 0.5) / n
+        hx = x - w / 2 + w * u + g.uniform(-0.04, 0.04) * w
+        hh = h * (0.55 + 0.45 * math.sin(math.pi * (0.15 + 0.7 * u))) * g.uniform(0.75, 1.15)
+        humps.append((hx, hh))
+        pts.append((hx - w / n * 0.42, y - hh * 0.72))
+        pts.append((hx, y - hh))
+        pts.append((hx + w / n * 0.42, y - hh * 0.74))
+    pts.append((x + w / 2, y + 2))
+    s.p(smooth_path(pts), dark)
+    for hx, hh in humps:
+        if (hx - x) * light > -w * 0.1:
+            r = w / n * 0.5
+            s.p(smooth_path([(hx - light * r * 0.1, y - hh * 0.55), (hx, y - hh), (hx + light * r * 0.7, y - hh * 0.8),
+                             (hx + light * r * 0.9, y - hh * 0.5), (hx + light * r * 0.4, y - hh * 0.62)]), mid)
+
+
 def _leaf_mound(s, x, y, w, h, ink, ink2, g, light):
     """A low mound of leaves with a softly toothed top (palmate leaflets), the sun-side half lighter."""
     pts = [(x - w / 2, y + 1)]
@@ -153,7 +177,7 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
             cy = y - hh * 0.58
             s.p(path([(px - sw, y - size * 0.08), (px + lean - sw * 0.6, cy + 2), (px + lean + sw * 0.6, cy + 2), (px + sw, y - size * 0.08)]),
                 I["stem"])
-            cw, ch = size * 0.15, hh * 0.44
+            cw, ch = size * 0.19, hh * 0.38
             cx = px + lean
             club = [(cx - cw * 0.34, cy + 2), (cx - cw * 0.5, cy - ch * 0.3), (cx - cw * 0.46, cy - ch * 0.66),
                     (cx - cw * 0.26, cy - ch * 0.92), (cx, cy - ch), (cx + cw * 0.26, cy - ch * 0.92),

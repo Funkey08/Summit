@@ -599,19 +599,21 @@ def near_bank(s, c, KI, mode, W, H):
     # a few long calm lenses in the body's next tone, at the two sides only (the Matterhorn's crayon lenses, few)
     for (lx, ly, ln, th) in [(330, 940, 120, 5), (470, 958, 90, 4), (1090, 950, 110, 5), (1290, 936, 100, 4),
                              (560, 1010, 150, 6), (1180, 1004, 140, 6)]:
-        ink = mix(B["body"], B["low"], 0.5) if ly < 975 else mix(B["low"], B["body"], 0.45)
+        ink = mix(B["body"], B["top"], 0.35) if ly < 975 else mix(B["low"], B["body"], 0.4)
         s.p(smooth_path([(lx, ly), (lx + ln * 0.5, ly - th * 0.5), (lx + ln, ly + 1), (lx + ln * 0.5, ly + th * 0.5)]), ink)
     # the walkers' path: from the bottom-left corner up to the shore by the lodge's bay
     path_ink = mix(KI["lodge"]["path"], B["top"], 0.22)
-    kp.path_strip(s, [(420, bank_y(420) + 5), (372, 874), (300, 898), (226, 934), (166, 982), (124, 1040)], 5, 44,
+    kp.path_strip(s, [(394, bank_y(394) + 4), (362, 884), (302, 906), (232, 940), (170, 986), (128, 1040)], 5, 44,
                   path_ink, B["wet"])
     # the framing mass: three subalpine firs at the left edge, cut by the frame, seated in a low dark skirt
     IF = KI["fir_frame"]
-    for (x, hh, sd, k) in [(10, 610, 21, 0.17), (84, 450, 22, 0.17), (152, 280, 23, 0.16)]:
+    for (x, hh, sd, k) in [(4, 620, 21, 0.2), (80, 460, 22, 0.19), (150, 290, 23, 0.18)]:
         ak.frame_fir(s, x, bank_y(x) + 52, hh, IF, sd, lt, hw_k=k)
-    s.p(smooth_path([(-10, 924), (30, 892), (90, 884), (150, 890), (196, 902), (214, 918), (-10, 940)]), IF["shade"])
+    ak.shrub_mound(s, 92, 914, 250, 38, IF["shade"], IF["mid"], 3, lt)
     # four seated boulders at the corners (a marmot on the big right one), five sedge tufts at the sides
     rk = KI["rock"]
+    if mode == "night":     # moonlit boulders: the lit plane one step above the mid, never a pale slab
+        rk = dict(rk, lit=mix(rk["lit"], rk["mid"], 0.55))
     ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
     ak.boulder(s, 296, 958, 62, 26, rk, 2, lt, ground=B["body"])
     ak.boulder(s, 1336, 916, 76, 32, rk, 3, lt, ground=B["body"])
