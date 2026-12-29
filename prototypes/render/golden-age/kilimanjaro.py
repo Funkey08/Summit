@@ -80,7 +80,7 @@ def build(mode, W, H):
     dc = s.clip(dome)
     s.add(f'<g clip-path="url(#{dc})">')
     L_, Sh = I["lit"], I["shade"]
-    west = L_ if not night else (Sh[0], Sh[1], Sh[2], Sh[2])
+    west = L_ if not night else (Sh[0], Sh[1], L_[3], Sh[2])
     east = Sh if not night else (L_[1], L_[2], L_[3])
     s.p(dome, west[1])
     # upper west face under the rim: the palest plane, cut in steps by the spurs
