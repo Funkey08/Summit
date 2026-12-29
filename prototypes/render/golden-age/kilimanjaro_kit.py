@@ -22,9 +22,11 @@ from poster import path, smooth_path
 
 SEASON = {   # February, dry season (notes.md); a later season pass changes only these
     "noon": dict(grass=("#d8b25c", "#c49c4c", "#a9843e"), plain=("#a7a85a", "#b9a95c"), shelf=("#86994a", "#6f8240"),
+                 field="#98a052",
                  foliage=("#2f4a2c", "#3f5e34", "#5a7c40"), flame=("#c8372a", "#e0573a", "#9a2a26"),
                  ice=dict(tongues=3, rim=True)),
     "night": dict(grass=("#2e2c58", "#262450", "#1e1c46"), plain=("#24284e", "#282a52"), shelf=("#20284a", "#1a2040"),
+                  field="#21264a",
                   foliage=("#0e1228", "#151a36", "#20264a"), flame=("#2c1c3a", "#3a2444", "#22162e"),
                   ice=dict(tongues=3, rim=True)),
 }

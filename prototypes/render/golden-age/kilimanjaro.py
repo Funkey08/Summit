@@ -158,6 +158,8 @@ def build(mode, W, H):
     pl = S["plain"]
     s.p(smooth_path([(-20, 672), (500, 664), (1100, 668), (1620, 676), (1620, H + 10), (-20, H + 10)]), pl[0])
     s.p(smooth_path([(-20, 760), (600, 748), (1200, 752), (1620, 764), (1620, H + 10), (-20, H + 10)]), pl[1])
+    # one long field plane on the right of the plain (sugar cane / maize), crisp angled ends, no lens
+    s.p(path([(1010, 712), (1620, 704), (1620, 736), (1046, 740)]), S["field"])
     # the foreground meadow: dry golden grass in three flat tones
     gr = S["grass"]
     s.p(smooth_path([(-20, 872), (500, 858), (1000, 862), (1620, 874)], close=False) + f" L1620,{H + 10} L-20,{H + 10} Z", gr[0])
