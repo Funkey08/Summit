@@ -317,10 +317,6 @@ def build(mode, W, H):
     for (x_, y_, L_, f_, gz) in [(474, 742, 21, -1, False), (506, 749, 20, 1, True)]:
         RK.deer(s, x_, y_, L_, c["deer"], facing=f_, grazing=gz)
     RK.fir(s, 548, 760, 46, c["fir"], 46, light=LT)   # one tree in front of the houses
-    if night:
-        with galib.mark(s, "lodge-lights", "lights"):
-            for (x_, y_, w_, h_) in lights:
-                s.rect(x_, y_, w_, h_, c["lamp"])
 
     # ---- the lake mirrors everything above
     content_ = s.since(mark)
@@ -336,6 +332,11 @@ def build(mode, W, H):
     # the far shore's wet edge: one thin dark line where land meets water
     s.p(path([(-10, WATER)] + [(x, WATER + 1.4 + 0.5 * math.sin(x / 9.0)) for x in range(0, 1611, 20)] + [(1610, WATER)]), c["lip"])
     if night:
+        # the lit windows are drawn after the mirror (a mark inside the mirrored group would leave a hole in the
+        # reflection once the look lifts it out); the water carries broken streaks instead
+        with galib.mark(s, "lodge-lights", "lights"):
+            for (x_, y_, w_, h_) in lights:
+                s.rect(x_, y_, w_, h_, c["lamp"])
         galib.streaks(s, galib.palette("night"), [(214, 736, 0.5), (262, 736, 0.55), (374, 738, 0.45)], WATER,
                       name="lodge-streaks", seed=5)
         with galib.mark(s, "lake-glints", "glints"):
