@@ -321,6 +321,9 @@ def _figure(s, x, y, h, skin, cloth, wrap, facing=1):
     s.p(path([(x - h * 0.16, y), (x - h * 0.12, y - h * 0.5), (x + h * 0.12, y - h * 0.5), (x + h * 0.16, y)]), wrap)
     s.p(path([(x - h * 0.12, y - h * 0.46), (x - h * 0.1, y - h * 0.78), (x + h * 0.1, y - h * 0.78), (x + h * 0.12, y - h * 0.46)]),
         cloth)
+    # an arm swinging on the walking side (skin), so the figure is not a column
+    s.p(path([(x + facing * h * 0.09, y - h * 0.76), (x + facing * h * 0.16, y - h * 0.5), (x + facing * h * 0.11, y - h * 0.48),
+              (x + facing * h * 0.05, y - h * 0.72)]), skin)
     s.circle(x, y - h * 0.87, h * 0.1, skin)
     s.p(path([(x - h * 0.14, y - h * 0.95), (x + h * 0.14, y - h * 0.95), (x + h * 0.1, y - h * 1.06), (x - h * 0.1, y - h * 1.06)]),
         wrap)
