@@ -23,7 +23,7 @@ def kitesurfer(s, x, y, I, u=0.0):
     """Rider's board centre at (x, y), riding to the right; the kite flies up-left (downwind)."""
     bob = 2.0 * math.sin(TAU * u)
     s.add(f'<g transform="translate({x:.2f},{y:.2f}) scale({SC}) translate({-x:.2f},{-y:.2f})">')
-    kx, ky = x + KITE_DX, y + KITE_DY + bob
+    kx, ky = x + KITE_DX + 3.0 * math.sin(TAU * u + 1.0), y + KITE_DY + bob
     # spray wake: one white tapering sheet trailing left from the board's tail, a shade under its lip
     s.p(smooth_path([(x - 2, y + 0.5), (x - 18, y - 6), (x - 40, y - 2), (x - 56, y + 2), (x - 34, y + 4.5), (x - 8, y + 4)]),
         I["spray"])

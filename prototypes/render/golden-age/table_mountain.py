@@ -36,7 +36,7 @@ KITE_Y = 838.0
 KITE_STILL = 1180.0
 KITE_SPAN = (110.0, 1770.0)   # starts behind the dune bank (framing mass, drawn after), leaves past x = 1600
 VEHICLES = {"kitesurfer": {"still": (KITE_STILL, KITE_Y), "start": (KITE_SPAN[0], KITE_Y), "end": (KITE_SPAN[1], KITE_Y),
-                           "period": 36.0, "mirror_y": None}}
+                           "period": 36.0, "mirror_y": None, "frames": (12, 4)}}   # the kite bobs on its lines
 PROBE = set()
 # sheen strokes on the bay (x, y, length): long, thin, few; each drifts as its own sprite
 SHEEN = [(250, 676, 110), (640, 706, 150), (1000, 684, 90), (1430, 698, 120), (870, 742, 70)]
@@ -377,7 +377,7 @@ def build(mode, W, H):
         _, _, x1, y1 = TA.kite_box(KITE_SPAN[1], KITE_Y)
         s.p(path([(x0 - 6, y0 - 6), (x1 + 6, y0 - 6), (x1 + 6, y1 + 6), (x0 - 6, y1 + 6)]), "#ff00ff")
     else:
-        TA.kitesurfer(s, KITE_STILL, KITE_Y, c, 0.0)
+        TA.kitesurfer(s, KITE_STILL, KITE_Y, c, ANIM.get("kitesurfer", 0.0))
     mclose(s)
 
     # ---- the beach: a darker wet band with a wavy, broken lower edge, then cream dry sand
