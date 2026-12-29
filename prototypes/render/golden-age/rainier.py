@@ -682,7 +682,7 @@ def near_bank(s, c, KI, mode, W, H):
     # ---- the swaying sedge clump on the right (frames in the app: a slow breeze across the bank)
     x_, y_, h_ = SEDGE
     u_ = ANIM.get("near-sedge", 0.0)
-    lean = -(2.0 + 1.6 * math.sin(TAU * u_) + 0.5 * math.sin(TAU * 2 * u_ + 1.0))
+    lean = -(2.4 + 2.4 * math.sin(TAU * u_) + 0.6 * math.sin(TAU * 2 * u_ + 1.0))
     mopen(s, "near-sedge", "plants")
     s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
     RB.sedge(s, x_, y_, h_, N["sedge"], 9, lt, n=11, spread=1.1)
