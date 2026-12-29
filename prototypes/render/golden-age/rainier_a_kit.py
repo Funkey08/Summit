@@ -177,6 +177,36 @@ def _palm_mound(s, x, y, w, h, ink, ink2, g, light):
         s.p(smooth_path([(x, y + 1), (x, sun[0][1] + h * 0.1)] + sun + [(x + light * w / 2, y + 1)]), ink2)
 
 
+def _brush(s, x, y, hh, wd, I, light, g):
+    """Indian paintbrush: a leafy green stem carrying a slim flame-shaped head of bracts (twice as tall as wide),
+    its sides broken by two or three short bract tips, green-tinged where it leaves the stem, deep magenta body,
+    the sun side mid and the upper tips bright. Never a cup (tulip) and never stacked tiers (a little fir)."""
+    lean = g.uniform(-0.08, 0.08) * hh
+    sw = max(1.2, hh * 0.03)
+    hy = y - hh * 0.3                                    # where the head begins (low: a short stem)
+    Hh = hh * 0.7
+    wd = hh * 0.26
+    s.p(path([(x - sw, y), (x + lean * 0.4 - sw * 0.7, hy + 2), (x + lean * 0.4 + sw * 0.7, hy + 2), (x + sw, y)]), I["leaf"])
+    for d, ly in ((-1, 0.16), (1, 0.28)):                # two narrow stem leaves
+        bx, by = x + lean * ly, y - hh * ly
+        s.p(path([(bx, by), (bx + d * wd * 0.6, by - hh * 0.14), (bx + d * wd * 0.15, by - hh * 0.04)]), I["leaf2"])
+    cx = x + lean * 0.5
+    j = [g.uniform(0.85, 1.15) for _ in range(6)]
+
+    def side(sd):
+        return [(cx + sd * wd * 0.16, hy + 2), (cx + sd * wd * 0.4, hy - Hh * 0.22), (cx + sd * wd * 0.56 * j[0 if sd > 0 else 3], hy - Hh * 0.36),
+                (cx + sd * wd * 0.42, hy - Hh * 0.44), (cx + sd * wd * 0.5 * j[1 if sd > 0 else 4], hy - Hh * 0.62),
+                (cx + sd * wd * 0.3, hy - Hh * 0.7), (cx + sd * wd * 0.32 * j[2 if sd > 0 else 5], hy - Hh * 0.86),
+                (cx + sd * wd * 0.12, hy - Hh * 0.9)]
+    R, L = side(1), side(-1)
+    tip = (cx + g.uniform(-0.5, 0.5), hy - Hh)
+    s.p(path(L + [tip] + R[::-1]), I["shade"])
+    S = R if light > 0 else L
+    s.p(path([(cx, hy + 2)] + S + [tip]), I["mid"])
+    s.p(path(L[4:] + [tip] + R[4:][::-1]), I["lit"])
+    s.p(path([L[0], L[1], (cx, hy - Hh * 0.16), R[1], R[0]]), I["leaf2"])     # green-tinged bracts at the base
+
+
 def _raceme(s, x, y, hh, wd, dark, mid, top, light, g):
     """A lupine raceme: a slender spike, nearly cylindrical below and tapering above, its outline softly beaded
     by whorls of florets; dark body, the sun side mid, only the unopened tip pale."""
@@ -285,8 +315,8 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
         if kind == "lupine":
             _raceme(s, px, fy, hh, size * 0.17, I["shade"], I["mid"], I["tip"], light, g)
         else:
-            _spike(s, px, fy, hh * 0.68, size * 0.3, I["shade"], I["mid"], I["lit"], light, g, bumps=4, sharp=1.6)
+            _brush(s, px, fy, hh * 0.85, size * 0.26, I, light, g)
     if kind == "lupine":
         _palm_mound(s, x, y, w * 1.02, size * 0.24, leaf, leaf2, g, light)
         return
-    _leaf_mound(s, x, y, w * 1.05, size * 0.2, leaf, leaf2, g, light)
+    _palm_mound(s, x, y, w * 1.0, size * 0.18, leaf, leaf2, g, light)
