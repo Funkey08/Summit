@@ -177,14 +177,18 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
             cy = y - hh * 0.58
             s.p(path([(px - sw, y - size * 0.08), (px + lean - sw * 0.6, cy + 2), (px + lean + sw * 0.6, cy + 2), (px + sw, y - size * 0.08)]),
                 I["stem"])
-            cw, ch = size * 0.19, hh * 0.38
+            cw, ch = size * 0.22, hh * 0.38
             cx = px + lean
-            club = [(cx - cw * 0.34, cy + 2), (cx - cw * 0.5, cy - ch * 0.3), (cx - cw * 0.46, cy - ch * 0.66),
-                    (cx - cw * 0.26, cy - ch * 0.92), (cx, cy - ch), (cx + cw * 0.26, cy - ch * 0.92),
-                    (cx + cw * 0.46, cy - ch * 0.66), (cx + cw * 0.5, cy - ch * 0.3), (cx + cw * 0.34, cy + 2)]
+            # a dense raceme: a bulb-shaped club, widest low, rounded top, its outline scalloped by floret clusters
+            def prof(t):
+                return cw / 2 * (0.62 + 0.38 * math.sin(math.pi * min(1.0, 0.3 + 0.9 * t))) * (1 - 0.55 * t ** 2.2)
+            m = 7
+            Rr = [(cx + prof(k / m) * (1.12 if k % 2 else 0.94), cy + 2 - ch * k / m) for k in range(m + 1)]
+            left = [(2 * cx - px_, py_) for px_, py_ in Rr]
+            club = left + [(cx, cy - ch * 1.04)] + Rr[::-1]
             s.p(smooth_path(club), I["shade"])
-            sun = club[5:] if light > 0 else club[:4][::-1]
-            s.p(smooth_path([(cx, cy + 2), (cx, cy - ch)] + sun), I["white"])
+            sun = Rr[::-1] if light > 0 else left[::-1]
+            s.p(smooth_path([(cx, cy + 2), (cx, cy - ch * 1.04)] + sun), I["white"])
         return
     rows = []
     n = g.randint(6, 8)
