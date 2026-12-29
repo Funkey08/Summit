@@ -272,10 +272,11 @@ def build(mode, W, H):
     # shade face right of the ridge, a deeper lower plane
     shade = ridge + [(1160, 720), (1160, sy - 10), (sx + 2, sy - 10)]
     s.p(path(shade), c["ev_s1"])
-    s.p(path([(1000, 288), (1050, 338), (1100, 390), (1160, 450), (1160, 720), (1040, 720), (1012, 430)]), c["ev_s2"])
+    s.p(path([(1006, 252), (1034, 290), (1060, 316), (1076, 322), (1104, 362), (1140, 410), (1160, 420), (1200, 480),
+              (1200, 720), (1070, 720), (1024, 420), (992, 240)]), c["ev_s2"])
     # the Yellow Band: a pale stratum rising to the right, blunt ends, lit on the face, dull in shade
     bt, bb = [], []
-    for k in range(9):
+    for k in range(11):   # r1: runs out through the SE skyline (a blunt end mid-face read as a stub)
         x = 760 + k * 34
         yc = 346 - (x - 770) * 0.12 + 1.2 * math.sin(k * 1.7)
         th = 11 + 3 * math.sin(k * 0.9 + 0.5)
@@ -452,8 +453,8 @@ def build(mode, W, H):
     gb = random.Random(77)
     # r1-7: two broad beds that are part of the rock's planes (thin chains read as pasted sticks): each a wide
     # lit bed plane running in from the frame edge over a broad shaded underside, unequal lengths
-    for (y0, L, dip, t1, t2) in [(610, 196, 0.38, 22, 5)]:
-        x0 = -30
+    for (y0, L, dip, t1, t2) in []:   # (r1-7: even one broad bed read as a plank jutting from the frame; the crag
+        x0 = -30                        # is carried by its big planes alone, like the standard's crag faces)
         s.p(path([(x0, y0), (x0 + L, y0 + L * dip), (x0 + L - 18, y0 + L * dip + t2), (x0, y0 + t2 + 3)]), c["cr_s"])
         s.p(path([(x0, y0 - t1), (x0 + L * 0.7, y0 + L * 0.7 * dip - t1 * 0.75), (x0 + L, y0 + L * dip), (x0, y0)]),
             EK.mix(c["cr_m"], c["cr_bed"], 0.55))
