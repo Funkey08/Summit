@@ -86,11 +86,12 @@ def build(mode, W, H):
     east = Sh if not night else (L_[1], L_[2], L_[3])
     s.p(dome, west[1])
     # upper west face under the rim: the palest plane, cut in steps by the spurs
-    s.p(path([(520, 384), (600, 306), (650, 250), (900, 226), (1000, 222), (960, 262), (900, 300), (840, 318), (760, 352),
-              (680, 380), (600, 396), (540, 404)]), west[0])
+    # (its top runs above the skyline, so the clip gives a clean crest with no darker sliver under the rim)
+    s.p(path([(500, 384), (560, 300), (620, 200), (900, 190), (1000, 190), (990, 214), (960, 262), (900, 300),
+              (840, 318), (760, 352), (680, 380), (600, 396), (540, 404)]), west[0])
     # the south face proper turns a little away: a mid plane between the west face and the east ridge
-    s.p(path([(940, 270), (1050, 224), (1150, 224), (1164, 300), (1190, 360), (1208, 420), (1228, 476), (1252, 560),
-              (1252, 640), (1010, 640), (1000, 520), (972, 430), (956, 340)]), west[2])
+    s.p(path([(940, 270), (984, 200), (1150, 196), (1150, 224), (1164, 300), (1190, 360), (1208, 420), (1228, 476),
+              (1252, 560), (1252, 640), (1010, 640), (1000, 520), (972, 430), (956, 340)]), west[2])
     # the lower west flank: the darker blue-black lava plane
     # (the lower west lava plane is drawn after the grooves, so a groove never reads paler than the lava)
     lava = path([(-20, 520), (200, 468), (360, 430), (470, 452), (620, 470), (760, 500), (900, 530), (1010, 560),
