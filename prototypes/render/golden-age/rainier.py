@@ -166,10 +166,6 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["lodge-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 MOTION["flag-lamp"] = {"type": "twinkle", "period": 4.0, "phase": 0.5}
-SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 64),
-        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1420, 944, 70)]
-for _nm in SWAY:
-    FRAMES[_nm[0]] = (24, 10)
 
 
 def mirror_tint(mode):
@@ -564,11 +560,19 @@ def mix(a, b, t):
     return kr.galib.mix(a, b, t)
 
 
-# the near bank (kept from g-details-b-rainier, gathered): the boardwalk from the bottom-left with the two hikers,
-# the deer and the marmot on its rock; ONE framing stand of big subalpine firs at the left edge; flowers gathered
-# into clumps at the two edges (lupine, paintbrush, beargrass), the middle calm; boulders seated at the corners.
-BK = [(-10, 800), (120, 806), (260, 838), (400, 884), (560, 920), (800, 934), (1060, 928), (1220, 904), (1330, 872),
-      (1460, 846), (1610, 838)]
+# ==================================================================================================== near bank
+# Rainier A (the standard's recipe): the near foreground rebuilt the Matterhorn's way: a calm meadow bank in three
+# greens in large flat planes under a gently curved shore; ONE framing mass of three subalpine firs at the left edge;
+# one walkers' path from the bottom-left to the shore; four seated boulders at the corners (a marmot on the big right
+# one); five flat flower drifts at the edges only (lupine, paintbrush, beargrass), each its own swaying mark.
+import rainier_a_kit as ak  # noqa: E402
+
+BK = [(-10, 834), (260, 852), (620, 878), (900, 888), (1180, 882), (1420, 866), (1610, 856)]
+DRIFTS = [("drift-lupine-l", "lupine", 268, 912, 96, 46), ("drift-brush-l", "paintbrush", 352, 1002, 84, 44),
+          ("drift-lupine-r", "lupine", 1238, 928, 110, 50), ("drift-brush-r", "paintbrush", 1556, 914, 72, 40),
+          ("drift-bear-r", "beargrass", 1372, 1004, 84, 74)]
+for _nm in DRIFTS:
+    FRAMES[_nm[0]] = (24, 10)
 
 
 def bank_y(x):
@@ -583,90 +587,47 @@ def bank_y(x):
 def near_bank(s, c, KI, mode, W, H):
     lt = 1
     B = KI["bank"]
-    KI = dict(KI, huck=dict(KI["huck"], red=KI["huck"]["mid"]))
     top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
-    s.p(path([(x, y - 3) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["wet"])
-    body = path([(x, y) for x, y in top] + [(1620, H + 10), (-10, H + 10)])
-    s.p(body, B["body"])
-    bc = s.clip(body)
-    s.add(f'<g clip-path="url(#{bc})">')
-    s.p(path([(x, y) for x, y in top] + [(x, y + 10 + 14 * math.sin(x / 140.0) ** 2) for x, y in top[::-1]]), B["top"])
-    s.p(path([(x, max(y + 60, 975 + 8 * math.sin(x / 210.0))) for x, y in top] + [(1620, H + 10), (-10, H + 10)]), B["low"])
-    kp.turf_texture(s, -20, 230, 830, 1020, B["low"], 81, slope=0.12, n=14, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 1300, 1620, 860, 1020, B["low"], 82, slope=-0.04, n=12, ln=(24, 56), th=(2.6, 4.6), grow=1.6)
-    kp.turf_texture(s, 330, 1250, 930, 1020, B["top"], 83, slope=0.0, n=4, ln=(30, 80), th=(2.4, 3.6), grow=1.3)
-    s.add("</g>")
-    # a few shore stones at the two ends of the lip (graded, of different habits)
-    g = random.Random(5)
-    for k, x in enumerate([300, 342, 1180, 1262]):
-        w = g.uniform(14, 26)
-        kr.rock(s, x + g.uniform(-10, 10), bank_y(x) + 4, w, w * g.uniform(0.4, 0.6), KI["rock"], 500 + k, lt, sink=0.3)
-    # ---- left: the framing stand, four big subalpine firs and a hemlock in dark layered boughs
+    foot = [(1620, H + 10), (-10, H + 10)]
+    # the wet rim at the waterline, then three flat greens: the lit shore band, the body, the darker near foot
+    s.p(path([(x, y - 2.5) for x, y in top] + foot), B["wet"])
+    s.p(path(top + foot), B["top"])
+    s.p(smooth_path([(-10, 878), (300, 898), (700, 922), (1100, 924), (1400, 906), (1610, 898)], close=False)
+        + f" L1620,{H + 10} L-10,{H + 10} Z", B["body"])
+    s.p(smooth_path([(-10, 962), (420, 978), (900, 992), (1300, 984), (1610, 972)], close=False)
+        + f" L1620,{H + 10} L-10,{H + 10} Z", B["low"])
+    # a few long calm lenses in the body's next tone, at the two sides only (the Matterhorn's crayon lenses, few)
+    for (lx, ly, ln, th) in [(330, 940, 120, 5), (470, 958, 90, 4), (1090, 950, 110, 5), (1290, 936, 100, 4),
+                             (560, 1010, 150, 6), (1180, 1004, 140, 6)]:
+        ink = mix(B["body"], B["low"], 0.5) if ly < 975 else mix(B["low"], B["body"], 0.45)
+        s.p(smooth_path([(lx, ly), (lx + ln * 0.5, ly - th * 0.5), (lx + ln, ly + 1), (lx + ln * 0.5, ly + th * 0.5)]), ink)
+    # the walkers' path: from the bottom-left corner up to the shore by the lodge's bay
+    path_ink = mix(KI["lodge"]["path"], B["top"], 0.22)
+    kp.path_strip(s, [(420, bank_y(420) + 5), (372, 874), (300, 898), (226, 934), (166, 982), (124, 1040)], 5, 44,
+                  path_ink, B["wet"])
+    # the framing mass: three subalpine firs at the left edge, cut by the frame, seated in a low dark skirt
     IF = KI["fir_frame"]
-    tops = []
-    for (x, hh, kind, sd) in [(-6, 520, "f", 11), (70, 400, "f", 12), (128, 470, "f", 13), (196, 340, "f", 14),
-                              (246, 230, "f", 15)]:
-        y = bank_y(x) + 8
-        if kind == "h":
-            kr.hemlock(s, x, y, hh, IF, 900 + sd, lt)
-        else:
-            tops.append(kr.subalpine_fir(s, x, y, hh, IF, 900 + sd, lt))
-    for (x, w) in [(10, 80), (110, 70), (200, 80)]:
-        kr.huckleberry(s, x, bank_y(x) + 16, w, w * 0.45, KI["huck"], int(x) + 3, lt)
-    # a Clark's nutcracker on the leader of the second tall fir (notes.md: nutcrackers at the lake)
-    kr.nutcracker(s, tops[1][0], tops[1][1] + 6, 22, KI["bird"], 5, facing=1)
-    # flowers at the left edge, under the stand (the swaying clumps are drawn last)
-    kr.plants_drift(s, "paintbrush", 95, 930, 70, 16, lambda y: 38 + (y - 900) * 0.45, KI["brush"], 24, n=4, floor=bank_y)
-    # the lakeside trail: a boardwalk coming up from the bottom-left corner and running along the knoll
-    walk = [(538, 921), (462, 900), (380, 875), (322, 865), (278, 864), (240, 871), (205, 887), (172, 910), (143, 942),
-            (118, 985), (98, 1040)]
-    kp.path_strip(s, [(660, bank_y(660) + 9), (610, bank_y(610) + 8), (548, bank_y(548) + 7)], 4, 9,
-                  kr.galib.mix(B["body"], KI["walk"]["mid"], 0.3))
-    RA.deck(s, walk, 12, 72, KI["walk"])
+    for (x, hh, sd, k) in [(10, 610, 21, 0.17), (84, 450, 22, 0.17), (152, 280, 23, 0.16)]:
+        ak.frame_fir(s, x, bank_y(x) + 52, hh, IF, sd, lt, hw_k=k)
+    s.p(smooth_path([(-10, 924), (30, 892), (90, 884), (150, 890), (196, 902), (214, 918), (-10, 940)]), IF["shade"])
+    # four seated boulders at the corners (a marmot on the big right one), five sedge tufts at the sides
     rk = KI["rock"]
-    kr.rock(s, 30, 970, 120, 72, rk, 11, lt, sink=0.35, tufts=KI["tuft"], moss=B["top"])
-    kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "paintbrush", 236, 900, 50, 10, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=4, floor=bank_y)
-    # two hikers on the boardwalk and a black-tailed deer beyond the knoll
-    kr.deer(s, 650, bank_y(650) + 5, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
-    coats = KI["coats"]
-    kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
-    kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
-    if c["lamp"]:
-        for (hx_, hy_, hh_) in [(395, 879, 66), (318, 866, 60)]:
-            lx_, ly_ = hx_ + hh_ * 0.11, hy_ - hh_ * 0.92
-            kr.galib.glow(s, lx_, ly_, 9, c["lamp"], 0.3)
-            s.p(blob(lx_, ly_, 1.9, 1.5, random.Random(hx_), n=6, jitter=0.05), c["lamp"])
-            s.p(smooth_path([(hx_ + hh_ * 0.15, hy_ + 2), (hx_ + hh_ * 0.45, hy_ - 2), (hx_ + hh_ * 0.75, hy_ + 1),
-                             (hx_ + hh_ * 0.45, hy_ + 4)]), c["lamp"], 'fill-opacity="0.22"')
-    # ---- right: the marmot on its boulder, flowers gathered at the edge, a big seated boulder in the corner
-    kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
-    kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "lupine", 1480, 896, 110, 30, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=4, floor=bank_y)
-    kr.rock(s, 1530, 990, 170, 92, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1296, 852, 36, KI["marmot"], 9, facing=-1, light=lt)
-    kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
-    kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
-    kr.plants_drift(s, "paintbrush", 1380, 1000, 60, 14, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
-    for k, x in enumerate([560, 760, 1010]):   # low sedge tufts in the calm foot (one ink pair, quiet)
-        kr.galib.tussock(s, x + g.uniform(-30, 30), bank_y(x) + g.uniform(18, 50), 14 + g.uniform(0, 6), B["top"], B["low"],
-                         700 + k, light=-1, culture="alpine")
-    # ---- the swaying clumps at the edges (frames in the app: a gust travels left to right across the meadow)
-    for (nm, kind, x_, y_, h_) in SWAY:
+    ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
+    ak.boulder(s, 296, 958, 62, 26, rk, 2, lt, ground=B["body"])
+    ak.boulder(s, 1336, 916, 76, 32, rk, 3, lt, ground=B["body"])
+    ak.boulder(s, 1488, 1000, 210, 96, rk, 4, lt, ground=B["low"])
+    kr.marmot(s, 1470, 908, 34, KI["marmot"], 9, facing=-1, light=lt)
+    T = KI["tuft"]
+    for k, (tx, ty, th) in enumerate([(412, 934, 26), (530, 1012, 34), (1012, 990, 30), (1140, 948, 24), (262, 1016, 34)]):
+        kr.galib.tussock(s, tx, ty, th, T[0], T[1], 720 + k, light=-lt, culture="alpine")
+    # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)
+    inks = {"lupine": KI["lupine"], "paintbrush": KI["brush"], "beargrass": KI["bear"]}
+    for (nm, kind, x_, y_, w_, sz_) in DRIFTS:
         u_ = ANIM.get(nm, 0.0)
-        lean = -(2.0 + 1.8 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.6 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
+        lean = -(1.6 + 1.5 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.5 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
         mopen(s, nm, "plants")
         s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
-        if kind == "lupine":
-            gg = random.Random(x_)
-            for j in range(5):
-                px_ = x_ + (j - 2) * h_ * 0.42 + gg.uniform(-4, 4)
-                kr.lupine(s, px_, y_ + abs(j - 2) * 3, h_ * gg.uniform(0.8, 1.15), KI["lupine"], int(x_) * 10 + j, lt)
-        else:
-            gg = random.Random(x_)
-            for j in range(3):
-                RA.beargrass(s, x_ + (j - 1) * h_ * 0.34 + gg.uniform(-3, 3), y_ + (j % 2) * 4, h_ * gg.uniform(0.8, 1.1),
-                             KI["bear"], int(x_) * 10 + j, lt)
+        ak.drift(s, kind, x_, y_, w_, sz_, inks[kind], int(x_), lt)
         s.add("</g>")
         mclose(s)
 

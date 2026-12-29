@@ -1,0 +1,180 @@
+"""Rainier alternative A (the standard's recipe): the near meadow's kit, drawn in the Matterhorn's language.
+
+Flat planes, 2-3 tones per object, crisp edges, no texture fields: a framing subalpine fir of drooping tiers, a seated
+boulder with no cracks, a flower drift drawn as ONE silhouette (a leaf mound and a few flower spikes), a sedge tuft.
+"""
+import math
+import random
+
+from poster import path, smooth_path
+
+
+def _g(seed):
+    return random.Random(seed * 7919 + 13)
+
+
+# ------------------------------------------------------------------ the framing fir
+def frame_fir(s, x, y, h, I, seed, light=1, hw_k=0.12, lit_share=0.4):
+    """Abies lasiocarpa as a framing spire of drooping tiers: a narrow dark core, then one drooping bough per tier
+    and side (whorls offset between the sides, lengths and spacing varied, never a stack of chevrons), drawn top
+    down so each bough's upper edge lies over the one above it. Shade-side boughs in the dark tone, sun-side
+    boughs in the mid tone, a thin lit upper edge on a few sun-side boughs. Returns the leader tip."""
+    g = _g(seed)
+    hw = h * hw_k
+    top = (x + g.uniform(-1, 1), y - h)
+    s.p(path([top, (x + hw * 0.07, y - h * 0.55), (x + hw * 0.12, y + 2), (x - hw * 0.12, y + 2), (x - hw * 0.07, y - h * 0.55)]),
+        I["shade"])
+    boughs = []
+    for sd in (-1, 1):
+        yy = y - h * (0.9 if sd == light else 0.92) + (h * 0.012 if sd > 0 else 0)
+        while True:
+            t = (yy - (y - h)) / h
+            st = h * g.uniform(0.05, 0.08) * (0.8 + 0.45 * t)
+            if yy + st * 0.8 > y - 4:
+                break
+            w = hw * (0.16 + 0.84 * t ** 0.75) * g.uniform(0.8, 1.15)
+            if g.random() < 0.15:
+                w *= 0.75
+            boughs.append((yy, sd, w, st, t))
+            yy += st * g.uniform(0.82, 1.0)
+    boughs.sort()
+    for (yy, sd, w, st, t) in boughs:
+        droop = st * g.uniform(0.6, 0.9)
+        th = st * g.uniform(0.85, 1.05)
+        pts = [(x - sd * hw * 0.06, yy - st * 0.25), (x + sd * w * 0.45, yy - st * 0.05), (x + sd * w * 0.82, yy + droop * 0.5),
+               (x + sd * w * 1.04, yy + droop * 1.1), (x + sd * w * 0.8, yy + droop + th * 0.2), (x + sd * w * 0.62, yy + th * 0.62 + droop * 0.4),
+               (x + sd * w * 0.48, yy + th * 0.8), (x + sd * w * 0.26, yy + th * 0.74), (x - sd * hw * 0.06, yy + th)]
+        sun = sd == light
+        s.p(path(pts), I["mid"] if sun else I["shade"])
+        if sun and t < 0.8 and g.random() < lit_share:
+            e = 1.6 + 2.6 * t
+            s.p(path(pts[:4] + [(x + sd * w * 0.8, yy + droop * 0.45 + e), (x + sd * w * 0.42, yy - st * 0.05 + e),
+                                (x, yy - st * 0.25 + e * 0.8)]), I["lit"])
+    s.p(path([top, (x + light * hw * 0.14, y - h * 0.9), (x + light * 0.5, y - h * 0.88), (x - light * hw * 0.1, y - h * 0.9)]),
+        I["shade"])
+    s.p(path([top, (x + light * hw * 0.14, y - h * 0.9), (x + light * 0.5, y - h * 0.88)]), I["lit"])
+    return top
+
+
+# ------------------------------------------------------------------ boulders
+def boulder(s, x, y, w, h, I, seed, light=1, ground=None):
+    """A seated boulder in three tones: a rounded-angular body in the mid tone, the off-sun side in shade, one big
+    lit top plane; its foot sunk under a lip of turf (`ground`) so it sits IN the grass. No cracks."""
+    g = _g(seed + 5)
+    n = 7
+    out = [(x - w / 2, y)]
+    for i in range(1, n):
+        t = i / n
+        a = math.pi * (1 - t)
+        r = g.uniform(0.86, 1.06)
+        out.append((x + math.cos(a) * w / 2 * r, y - math.sin(a) ** 0.6 * h * r))
+    out.append((x + w / 2, y))
+    s.p(path(out), I["mid"])
+    split = x + light * w * g.uniform(-0.22, -0.05)
+    off = [(px, py) for px, py in out if (px - split) * light <= 0]
+    s.p(path(off + [(split + light * w * 0.06, y)]), I["shade"])
+    hi = min(py for _, py in out)
+    topp = [(px, py) for px, py in out[1:-1] if py < hi + h * 0.42]
+    if len(topp) >= 2:
+        a_, b_ = topp[0], topp[-1]
+        s.p(path(topp + [(b_[0] - light * w * 0.04, b_[1] + h * 0.22), (x + light * w * 0.02, hi + h * 0.42),
+                         (a_[0] + w * 0.08, a_[1] + h * 0.18)]), I["lit"])
+    if ground:
+        # the turf lip over the foot: a gentle lens with a few blunt grass points
+        pts = [(x - w * 0.62, y + 2)]
+        for k in range(7):
+            u = (k + 0.5) / 7
+            pts.append((x - w * 0.58 + w * 1.16 * u, y - h * (0.06 + 0.06 * (k % 2)) * g.uniform(0.7, 1.3)))
+        pts.append((x + w * 0.62, y + 2))
+        pts.append((x, y + h * 0.12))
+        s.p(smooth_path(pts), ground)
+
+
+# ------------------------------------------------------------------ flower drifts (one silhouette each)
+def _leaf_mound(s, x, y, w, h, ink, ink2, g, light):
+    """A low mound of leaves with a softly toothed top (palmate leaflets), the sun-side half lighter."""
+    pts = [(x - w / 2, y + 1)]
+    m = 9
+    for k in range(m):
+        u = (k + 0.5) / m
+        hh = h * math.sin(math.pi * u) ** 0.6 * g.uniform(0.85, 1.12)
+        pts.append((x - w / 2 + w * (u - 0.04), y - hh * 0.8))
+        pts.append((x - w / 2 + w * u, y - hh))
+    pts.append((x + w / 2, y + 1))
+    s.p(path(pts), ink)
+    half = [(px, py) for px, py in pts[1:-1] if (px - x) * light > w * 0.04]
+    if half:
+        s.p(path([(x + light * w * 0.04, y + 1)] + (half if light > 0 else half[::-1]) + [(x + light * w / 2, y + 1)]), ink2)
+
+
+def _spike(s, x, y, hh, wd, dark, mid, top, light, g, bumps=6, sharp=1.0):
+    """A flower spike as one silhouette with a floret edge: a tapering cone whose sides step out in small rounded
+    bumps (florets), the whole in the dark tone, the sun side mid, the top in a paler tone."""
+    def edge(sd):
+        pts = []
+        for k in range(bumps):
+            t0, t1 = k / bumps, (k + 0.5) / bumps
+            w0 = wd / 2 * (1 - 0.82 * t0)
+            w1 = wd / 2 * (1 - 0.82 * t1) * (1.18 + 0.1 * sharp)
+            pts.append((x + sd * w0 * 0.8, y - hh * t0))
+            pts.append((x + sd * w1, y - hh * (t1 - 0.02)))
+        return pts
+    tipp = (x + g.uniform(-0.6, 0.6), y - hh * (1.02 + 0.04 * sharp))
+    R, L = edge(1), edge(-1)
+    s.p(path(L + [tipp] + R[::-1]), dark)
+    S = R if light > 0 else L
+    s.p(path([(x, y)] + S + [tipp]), mid)
+    # the top third in the paler tone (lupine: unopened pale tip; paintbrush: bright bract tuft)
+    cut = int(len(S) * 0.6)
+    s.p(path([(x - wd * 0.12, y - hh * 0.62)] + L[cut:] + [tipp] + R[cut:][::-1] + [(x + wd * 0.12, y - hh * 0.62)]), top)
+
+
+def drift(s, kind, x, y, w, size, I, seed, light=1):
+    """A flat flower drift: a leaf mound and 5-8 flower spikes of one species standing out of it in two staggered
+    rows (overlapping, so the drift reads as one silhouette). Beargrass: a grass fountain and 3 cream plumes."""
+    g = _g(seed)
+    leaf, leaf2 = I["leaf2"], I["leaf"]
+    if kind == "beargrass":
+        blades = [(x - w / 2, y + 1)]
+        for k in range(8):
+            u = k / 7
+            bx = x - w * 0.5 + w * u
+            blades.append((bx + (u - 0.5) * w * 0.3, y - size * (0.26 + 0.12 * math.sin(math.pi * u)) * g.uniform(0.8, 1.2)))
+            blades.append((x - w * 0.44 + w * 0.88 * (k + 0.5) / 8, y - size * 0.1))
+        blades.append((x + w / 2, y + 1))
+        s.p(path(blades), leaf)
+        half = [p for p in blades[1:-1] if (p[0] - x) * light > 0]
+        s.p(path([(x, y + 1)] + half + [(x + light * w / 2, y + 1)]), leaf2)
+        for j, (dx, hk) in enumerate([(-0.3, 0.9), (0.04, 1.12), (0.3, 0.82)]):
+            px = x + dx * w + g.uniform(-2, 2)
+            hh = size * hk
+            sw = max(1.3, size * 0.026)
+            lean = g.uniform(-0.04, 0.04) * hh
+            cy = y - hh * 0.58
+            s.p(path([(px - sw, y - size * 0.08), (px + lean - sw * 0.6, cy + 2), (px + lean + sw * 0.6, cy + 2), (px + sw, y - size * 0.08)]),
+                I["stem"])
+            cw, ch = size * 0.15, hh * 0.44
+            cx = px + lean
+            club = [(cx - cw * 0.34, cy + 2), (cx - cw * 0.5, cy - ch * 0.3), (cx - cw * 0.46, cy - ch * 0.66),
+                    (cx - cw * 0.26, cy - ch * 0.92), (cx, cy - ch), (cx + cw * 0.26, cy - ch * 0.92),
+                    (cx + cw * 0.46, cy - ch * 0.66), (cx + cw * 0.5, cy - ch * 0.3), (cx + cw * 0.34, cy + 2)]
+            s.p(smooth_path(club), I["shade"])
+            sun = club[5:] if light > 0 else club[:4][::-1]
+            s.p(smooth_path([(cx, cy + 2), (cx, cy - ch)] + sun), I["white"])
+        return
+    rows = []
+    n = g.randint(6, 8)
+    for j in range(n):
+        u = (j + g.uniform(0.3, 0.7)) / n
+        back = j % 2 == 0
+        edge = math.sin(math.pi * u) ** 0.6
+        hh = size * g.uniform(0.75, 1.0) * (0.6 + 0.4 * edge) * (1.06 if back else 0.86)
+        rows.append((0 if back else 1, x - w * 0.44 + w * 0.88 * u, hh))
+    rows.sort(key=lambda r: r[0])
+    for r, px, hh in rows:
+        fy = y - size * (0.1 if r == 0 else 0.02)
+        if kind == "lupine":
+            _spike(s, px, fy, hh, size * 0.3, I["shade"], I["mid"], I["tip"], light, g, bumps=6, sharp=0.6)
+        else:
+            _spike(s, px, fy, hh * 0.68, size * 0.3, I["shade"], I["mid"], I["lit"], light, g, bumps=4, sharp=1.6)
+    _leaf_mound(s, x, y, w * 1.05, size * 0.2, leaf, leaf2, g, light)
