@@ -321,7 +321,7 @@ def mountain(s, c, KI, mode):
     # shade plane 2: the deeper hollow under the crest on the west side, and the shaded side of each cleaver
     s.p(path([(728, 214), (700, 236), (656, 262), (612, 290), (570, 300), (600, 276), (640, 250), (684, 228)]), c["snow_shade2"])
     # shade plane 3: the Ingraham Glacier's broad swell under Gibraltar Rock (one plane, its lower edge stepped)
-    s.p(path([(1058, 266), (1100, 300), (1140, 346), (1176, 372), (1150, 384), (1116, 380), (1090, 410), (1062, 420),
+    s.p(path([(1058, 266), (1100, 300), (1136, 340), (1160, 372), (1146, 386), (1112, 392), (1084, 414), (1062, 420),
               (1050, 360)]), c["snow_shade"])
     # shade plane 4: the summit crown's lip seen from below: a narrow band that follows the dome's curve
     s.p(path([(752, 224), (800, 229), (850, 230), (900, 228), (940, 236), (972, 246), (960, 252), (930, 246), (890, 240),
@@ -365,7 +365,8 @@ def mountain(s, c, KI, mode):
             a_, b_ = tb + 4, tongues[i + 1][0] - 4
             if (a_ + b_) / 2 < 830:      # left of the summit: gentle rise to the right, short drop
                 hx, hy = b_ - 26, 426 + (i * 7) % 9
-                crest = [(a_ + (hx - a_) * 0.4, 440 - (i % 2) * 4), (hx - 14, hy + 2), (hx, hy), (b_ - 10, hy + 10)]
+                mx_ = a_ + (hx - a_) * 0.45
+                crest = [(a_ + 14, 458), (mx_ - 12, 450), (mx_, 438), (mx_ + 14, 444), (hx - 14, hy + 3), (hx, hy), (b_ - 10, hy + 10)]
                 lit_faces.append([(hx, hy), (b_ - 10, hy + 10), (b_, 452), (hx - 6, 452)])
             else:                        # right of the summit: short rise, gentle fall to the right (sun side lit)
                 hx, hy = a_ + 26, 426 + (i * 7) % 9
@@ -380,9 +381,7 @@ def mountain(s, c, KI, mode):
     for k, (L, ap, R, F) in enumerate(CLEAVERS):
         s.p(path(L + [ap] + R), c["rock"])
         s.p(path([ap] + R + F[::-1]), c["cleaver_lit"])
-        lx, ly = F[1]
-        ln = 16 + 4 * (k % 2)
-        s.p(path([(lx - 4, ly + 6), (lx + ln * 0.5, ly + 4), (lx + ln, ly + 9), (lx + ln * 0.45, ly + 9.5)]), c["snow"])
+        # (a snow ledge across each rib read as a white tick at app size; the ribs stay plain two-tone rock)
     # Gibraltar Rock: the dark wedge seated on the dome's right shoulder, running down as the Cathedral Rocks ridge
     # (Gibraltar: a wedge whose top IS the skyline from 978 to 1062, its foot tapering into the snow; the Cathedral
     # Rocks continue below it as a separate thinner rib leaning right)
@@ -391,10 +390,10 @@ def mountain(s, c, KI, mode):
     s.p(path(gib), c["gib"])
     s.p(path([(1024, 251), (1046, 259), (1058, 266), (1066, 282), (1062, 300), (1072, 318), (1064, 336), (1046, 350),
               (1040, 330), (1046, 304), (1036, 276)]), c["gib_lit"])
-    s.p(path([(994, 284), (1012, 280), (1026, 286), (1010, 290)]), c["snow"])
-    cat = [(1060, 372), (1072, 380), (1088, 410), (1104, 446), (1130, 520), (1074, 520), (1072, 470), (1064, 420)]
+    s.p(path([(988, 288), (1008, 281), (1032, 282), (1030, 285.5), (1006, 289)]), c["snow"])
+    cat = [(1052, 382), (1078, 388), (1092, 414), (1106, 446), (1130, 520), (1074, 520), (1068, 470), (1058, 420)]
     s.p(path(cat), c["rock"])
-    s.p(path([(1060, 372), (1072, 380), (1088, 410), (1104, 446), (1130, 520), (1100, 520), (1084, 450), (1068, 400)]),
+    s.p(path([(1066, 385), (1078, 388), (1092, 414), (1106, 446), (1130, 520), (1100, 520), (1084, 450), (1072, 404)]),
         c["cleaver_lit"])
     # Little Tahoma: the sharp dark pyramid on the right, a snow face on its west side, the Cowlitz Cleaver beyond
     lt = [(1392, 520), (1400, 460), (1418, 400), (1440, 356), (1462, 322), (1478, 302), (1486, 294), (1498, 299),
