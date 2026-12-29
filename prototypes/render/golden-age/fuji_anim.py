@@ -88,7 +88,7 @@ def _launch_body(s, x, y, I, L):
 def launch_bbox(x, y):
     """(x0, y0, x1, y1) of everything launch() draws at anchor (x, y)."""
     k = LAUNCH_K
-    return (x - (LAUNCH_L / 2 + 28) * k, y - 22 * k, x + (LAUNCH_L / 2 + 7) * k, y + 13 * k)
+    return (x - (LAUNCH_L / 2 + 28) * k, y - 22 * k, x + (LAUNCH_L / 2 + 7) * k, y + 17 * k)
 
 
 def moored_boat(s, x, y, L, I, flip=1):
