@@ -563,14 +563,14 @@ def mix(a, b, t):
 # ==================================================================================================== near bank
 # Rainier A (the standard's recipe): the near foreground rebuilt the Matterhorn's way: a calm meadow bank in three
 # greens in large flat planes under a gently curved shore; ONE framing mass of three subalpine firs at the left edge;
-# one walkers' path from the bottom-left to the shore; four seated boulders at the corners (a marmot on the big right
+# one walkers' path from the bottom-left to the shore; three seated boulders at the corners (a marmot on the big right
 # one); five flat flower drifts at the edges only (lupine, paintbrush, beargrass), each its own swaying mark.
 import rainier_a_kit as ak  # noqa: E402
 
 BK = [(-10, 834), (260, 856), (420, 892), (560, 920), (800, 934), (1060, 930), (1230, 906), (1400, 876), (1610, 856)]
 DRIFTS = [("drift-lupine-l", "lupine", 238, 906, 96, 60), ("drift-brush-l", "paintbrush", 356, 1004, 112, 64),
-          ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1556, 914, 76, 48),
-          ("drift-bear-r", "beargrass", 1368, 1006, 100, 94)]
+          ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1572, 890, 72, 46),
+          ("drift-bear-r", "beargrass", 1340, 1008, 92, 94)]
 for _nm in DRIFTS:
     FRAMES[_nm[0]] = (24, 10)
 
@@ -609,15 +609,14 @@ def near_bank(s, c, KI, mode, W, H):
     for (x, hh, sd, k) in [(4, 620, 21, 0.2), (80, 460, 22, 0.19), (150, 290, 23, 0.18)]:
         ak.frame_fir(s, x, bank_y(x) + 52, hh, IF, sd, lt, hw_k=k)
     ak.shrub_mound(s, 92, 914, 250, 38, IF["shade"], IF["mid"], 3, lt)
-    # four seated boulders at the corners (a marmot on the big right one), five sedge tufts at the sides
+    # three seated boulders at the corners (a marmot on the big right one), five sedge tufts at the sides
     rk = KI["rock"]
     if mode == "night":     # moonlit boulders: the lit plane one step above the mid, never a pale slab
         rk = dict(rk, lit=mix(rk["lit"], rk["mid"], 0.55))
     ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
     ak.boulder(s, 326, 962, 62, 26, rk, 2, lt, ground=B["body"])
-    ak.boulder(s, 1336, 916, 76, 32, rk, 3, lt, ground=B["body"])
-    ak.boulder(s, 1488, 1000, 210, 96, rk, 4, lt, ground=B["low"])
-    kr.marmot(s, 1470, 908, 34, KI["marmot"], 9, facing=-1, light=lt)
+    ak.boulder(s, 1506, 1002, 190, 90, rk, 4, lt, ground=B["low"])
+    kr.marmot(s, 1490, 916, 34, KI["marmot"], 9, facing=-1, light=lt)
     T = KI["tuft"]
     if mode == "night":     # no green specks under the moon
         T = (mix(T[0], B["body"], 0.6), mix(T[1], B["body"], 0.3))
