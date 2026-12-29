@@ -604,7 +604,7 @@ def near_bank(s, c, KI, mode, W, H):
         s.p(smooth_path([(lx, ly), (lx + ln * 0.5, ly - th * 0.5), (lx + ln, ly + 1), (lx + ln * 0.5, ly + th * 0.5)]), ink)
     # the walkers' path: from the bottom-left corner up to the shore by the lodge's bay
     path_ink = mix(KI["lodge"]["path"], B["top"], 0.22)
-    kp.path_strip(s, [(408, bank_y(408) + 3), (360, 902), (300, 922), (232, 952), (170, 994), (128, 1040)], 5, 44,
+    kp.path_strip(s, [(408, bank_y(408) + 3), (360, 902), (300, 922), (236, 952), (190, 990), (166, 1040)], 5, 44,
                   path_ink, B["wet"])
     # a few water-worn stones on the wet bank at the two ends of the shore (slabs, graded, none in the calm middle)
     st_ink = KI["rock"] if mode != "night" else dict(KI["rock"], lit=mix(KI["rock"]["lit"], KI["rock"]["mid"], 0.6))
@@ -619,8 +619,8 @@ def near_bank(s, c, KI, mode, W, H):
     rk = KI["rock"]
     if mode == "night":     # moonlit boulders: the lit plane one step above the mid, never a pale slab
         rk = dict(rk, lit=mix(rk["lit"], rk["mid"], 0.55))
-    ak.boulder(s, 62, 1008, 190, 86, rk, 1, lt, ground=B["low"])
-    ak.boulder(s, 316, 954, 58, 25, rk, 2, lt, ground=B["body"])
+    ak.boulder(s, 34, 1010, 184, 84, rk, 1, lt, ground=B["low"])
+    ak.boulder(s, 350, 952, 58, 25, rk, 2, lt, ground=B["body"])
     ak.boulder(s, 1506, 1002, 190, 90, rk, 4, lt, ground=B["low"])
     kr.marmot(s, 1522, 920, 34, KI["marmot"], 9, facing=-1, light=lt)
     T = KI["tuft"]
