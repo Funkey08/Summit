@@ -377,7 +377,7 @@ def build(mode, W, H):
     # r1-4: the sun face's lower half turns blue-grey (snow only high up), with two broad muted rock ribs running
     # down the fall line from under the sun plane, narrow at the top and broadening downward (ref-1: Nuptse's
     # dark ribbed lower face)
-    s.p(path([(896, 630), (1020, 590), (1140, 530), (1240, 450), (1290, 352), (1300, 520), (1300, 740), (890, 740)]),
+    s.p(path([(896, 630), (1020, 590), (1140, 530), (1240, 450), (1290, 352), (1300, 520), (1360, 740), (890, 740)]),
         c["sh1"])
     # (r1-4 tried two muted rock ribs on the sun face: narrow-topped, they read as upward fangs; dropped)
     # c7: one ridge from Nuptse's highest summit splits the wall into a sun face (left) and a shade face (right), as
@@ -604,7 +604,8 @@ def build(mode, W, H):
     kp.cairn(s, 1370, 958, 52, ROCK, 8, light=LT)
     with galib.mark(s, "cairn-flags", "flags"):
         u = ANIM.get("cairn-flags", 0.0)
-        EK.lungta(s, (1371, 912), (1434, 924), 6, 4, T["flags"], T["string"], u, 2, fw=6.5, fh=8.0, amp=1.4)
+        # r1-11: both ends tied: the cairn's top stone and the big boulder's upper-left corner
+        EK.lungta(s, (1372, 919), (1458, 932), 6, 4, T["flags"], T["string"], u, 2, fw=6.5, fh=8.0, amp=1.4)
     # cushions of brown-gold grass that sway a little (frames in the app)
     for k, (x_, y_, w_, sd) in enumerate(CUSHIONS):
         nm = f"cushion-{k + 1}"
