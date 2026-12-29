@@ -119,8 +119,8 @@ def build(mode, W, H):
         top = [(x, sky_y(x) - 1.5) for x in range(int(xa), int(xb) + 1, 6)] + [(xb, sky_y(xb) - 1.5)]
         bot = [(x, y + th * (1 - 0.5 * abs(2 * (x - xa) / (xb - xa) - 1) ** 3)) for x, y in top[::-1]]
         s.p(path(top + bot), I["ice_rim"])
-    for (xt, ln, wt, wf, lean, sd) in [(838, 112, 60, 40, 0.8, 1), (930, 78, 46, 34, 0.46, 2),
-                                       (1030, 140, 62, 40, 0.64, 3)][:S["ice"]["tongues"]]:
+    for (xt, ln, wt, wf, lean, sd) in [(838, 76, 80, 58, 0.55, 1), (930, 52, 60, 48, 0.3, 2),
+                                       (1030, 96, 84, 56, 0.45, 3)][:S["ice"]["tongues"]]:
         yt = sky_y(xt)
         g_ = random.Random(900 + sd)
         # a broad blunt tongue: angular flanks with one step each, widest at the rim, a blunt rounded foot; the lit
