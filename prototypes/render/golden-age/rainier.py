@@ -103,7 +103,7 @@ KI_NOON = dict(
     tuft=("#a4b05a", "#5e6a2a"),
     # c3 (Commons 'Glacier Hoary Marmot.jpg', CC BY-SA 3.0): silvery grizzled body, black cap over the eyes, white
     # muzzle, a grey-brown rump and a rusty tail
-    marmot=dict(lit="#eeece4", mid="#c6c0b2", dark="#2e2a28", rump="#948a7c", tail="#9a6a40", white="#f8f6ee",
+    marmot=dict(lit="#e2d4b8", mid="#a68b6a", dark="#3a2e26", rump="#765c44", tail="#5e4634", white="#f8f6ee",
                 deep="#3a3442"),
     deer=dict(lit="#b4946a", mid="#8a6c4c", dark="#4a3626", deep="#2e2a24"),
     bird=dict(body="#b8b6b0", wing="#26262c", flash="#f2f0ea"),
@@ -644,7 +644,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
     kr.plants_drift(s, "lupine", 1480, 896, 110, 30, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=4, floor=bank_y)
     kr.rock(s, 1530, 990, 170, 92, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1296, 852, 32, KI["marmot"], 9, facing=-1, light=lt)
+    kr.marmot(s, 1296, 852, 36, KI["marmot"], 9, facing=-1, light=lt)
     kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
     kr.plants_drift(s, "paintbrush", 1380, 1000, 60, 14, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
