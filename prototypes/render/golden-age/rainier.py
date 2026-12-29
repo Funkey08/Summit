@@ -534,8 +534,8 @@ def hamlet(s, c, KI, mode, lights):
             kr.subalpine_fir(s, x, y_, h_, I_T, 300 + sd, 1)
     I_L = KI["lodge"]
     chim = RA.lodge(s, 380, shore - 30, 96, I_L, night=night, lights=lights)
-    RA.cabin(s, 282, shore - 14, 26, I_L, night=night, lights=lights)
-    RA.cabin(s, 540, shore - 24, 22, I_L, night=night, lights=lights)
+    RA.cabin(s, 272, shore - 14, 32, I_L, night=night, lights=lights)
+    RA.cabin(s, 536, shore - 24, 27, I_L, night=night, lights=lights)
     # the trail from the lodge's door down across the shelf to the shore
     kp.path_strip(s, [(428, shore - 30), (446, shore - 22), (482, shore - 13), (524, shore - 5), (560, WATER + 1)], 3, 6,
                   I_L["path"])
@@ -555,8 +555,8 @@ def bus_and_island(s, c, KI, mode):
         RA.park_bus(s, BUS_X, ROAD_Y, mode)
     mclose(s)
     # the tree island: a turf knoll on the shore with a few firs and a hemlock; the road runs behind it
-    kn = [(986, WATER + 3), (996, WATER - 12), (1012, WATER - 28), (1036, WATER - 36), (1068, WATER - 38), (1096, WATER - 33),
-          (1114, WATER - 22), (1130, WATER - 8), (1142, WATER + 3)]
+    kn = [(984, WATER + 3), (994, WATER - 14), (1010, WATER - 32), (1036, WATER - 41), (1070, WATER - 43), (1100, WATER - 38),
+          (1120, WATER - 26), (1136, WATER - 10), (1150, WATER + 3)]
     knd = smooth_path(kn)
     s.p(knd, mix(c["shelf"], KI["fir_near"]["mid"], 0.45))
     knc = s.clip(knd)

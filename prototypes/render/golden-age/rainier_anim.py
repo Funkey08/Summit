@@ -234,7 +234,7 @@ BUS_INKS = {
 }
 BUS_LEN = 46.0
 BUS_H = 17.0
-BUS_K = 1.35
+BUS_K = 1.6
 
 
 def park_bus(s, x, y, mode, k=BUS_K):
