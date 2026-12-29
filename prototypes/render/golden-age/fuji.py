@@ -260,10 +260,12 @@ def build(mode, W, H):
     s.p(right_face, c["shade"] if lit_left else c["lit"])
     # lower cone: five long radial ridge planes that taper downward and end in the forest skirt (on the lit face
     # each is a ridge's shaded side, on the shade face a ridge's lit side), all in the one mid ink
+    # each ridge plane continues one of the rock ribs between the snow tongues down the cone
     Y_TOP, Y_END = 446.0, 664.0
-    xl, xr = cone_x(Y_TOP, -1), cone_x(Y_TOP, 1)
-    ridges = [(xl + 0.3 * (sx - xl), 84, 1), (xl + 0.64 * (sx - xl), 100, 1),
-              (sx + 40 + 0.3 * (xr - sx - 40), 96, -1), (sx + 40 + 0.7 * (xr - sx - 40), 80, -1)]
+    gl_ = [g for g in gaps if g < gx_ - 1]
+    gr_ = [g for g in gaps if g > gx_ + 1]
+    pick = lambda arr, f: arr[min(len(arr) - 1, int(f * len(arr)))]
+    ridges = [(pick(gl_, 0.2), 84, 1), (pick(gl_, 0.7), 100, 1), (pick(gr_, 0.25), 96, -1), (pick(gr_, 0.8), 80, -1)]
     for (xt, w0, side) in ridges:
         d = (xt - sx) / (Y_TOP - sy)
         crest, other = [], []
@@ -313,7 +315,7 @@ def build(mode, W, H):
                  (sx - 150, sy + 110)]
     if not lit_left:
         lit_plane = [(2 * sx + 40 - x, y) for x, y in lit_plane]
-    s.p(path(lit_plane), _mixc(c["snow_lit"] if lit_left else c["snow_shade"], c["snow_mid"], 0.5))
+    s.p(path(lit_plane), _mixc(c["snow_lit"], c["snow_mid"], 0.5))
     shade_side = [i for i in range(NT) if (tongues[i][0] > gx_) == lit_left]
     longest = sorted(shade_side, key=lambda i: -tongues[i][2])[:3]
     for j, i in enumerate(sorted(longest)):
@@ -325,8 +327,7 @@ def build(mode, W, H):
         x_ft, y_ft = cxt + lean * 0.8, yb + Lt * 0.75
         wb = wt * 0.8
         xm, ym = x_top + (x_ft - x_top) * 0.5, y_top + (y_ft - y_top) * 0.5
-        on_lit = False if lit_left else True
-        ink = _mixc(c["snow_lit"], c["snow_mid"], 0.7) if on_lit else _mixc(c["snow_shade"], c["gully"], 0.8)
+        ink = _mixc(c["snow_shade"], c["gully"], 0.8)     # the gullies lie on the shade face
         s.p(path([(x_top - 3, y_top), (x_top + 3, y_top), (xm + wb * 0.34, ym), (x_ft + wb * 0.5, y_ft),
                   (x_ft - wb * 0.45, y_ft + 3), (xm - wb * 0.28, ym)]), ink)
     s.add("</g>")
@@ -602,6 +603,11 @@ def build(mode, W, H):
         return BK[-1][1]
     kp.path_strip(s, [(520, bank_y(520) + 4), (420, 958 + DB), (300, 972 + DB), (170, 992 + DB), (60, 1012 + DB)], 7, 28,
                   N["path"], N["path_edge"])
+
+    # two seated stones on the bank, one at each corner (two-tone, no crack, a short contact shadow)
+    STN = dict(lit=N["stone"]["lit"], shade=N["stone"]["shade"])
+    MA.stone(s, 236, bank_y(236) + 32, 46, STN, 51, light=LT, ground=c["bank3"], flat=0.55)
+    MA.stone(s, 1170, bank_y(1170) + 26, 38, STN, 52, light=LT, ground=c["bank3"], flat=0.55)
 
     # ---- left corner: crimson kochia, the stone lantern (lit at night), swaying susuki
     for (kx, kr_) in [(352, 21), (264, 14), (30, 18)]:
