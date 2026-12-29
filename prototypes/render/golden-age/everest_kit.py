@@ -32,11 +32,16 @@ def lodge(s, x, yb, w, I, roof, seed, light=-1, night=False, lights=None, frame_
     # front wall (mid stone), its darker plinth, a few large flat stone slabs in the lighter tone
     s.p(path([(xL, yb), (xL, top), (xR, top), (xR, yb)]), I["wall"])
     s.p(path([(xL, yb), (xL, yb - h * 0.16), (xR, yb - h * 0.16), (xR, yb)]), I["wall_dk"])
-    for k in range(3):
-        sx = xL + w * (0.12 + 0.3 * k) + g.uniform(-2, 2)
-        sy = top + h * g.uniform(0.25, 0.55)
-        sw, sh = w * g.uniform(0.1, 0.16), h * g.uniform(0.14, 0.2)
-        s.p(path([(sx, sy), (sx + sw, sy - 0.6), (sx + sw - 0.8, sy + sh), (sx + 0.6, sy + sh)]), I["wall_lt"])
+    # dry-stone corner quoins: big alternating blocks up the free corner (a few, never beads)
+    xc = xR if side < 0 else xL
+    nq = 4
+    for k in range(nq):
+        qy1 = yb - h * 0.16 - k * (h * 0.84 / nq)
+        qh = h * 0.84 / nq - 1.0
+        qw = w * (0.09 if k % 2 == 0 else 0.06)
+        x0q = xc - qw if side < 0 else xc
+        s.p(path([(x0q, qy1), (x0q, qy1 - qh), (x0q + qw, qy1 - qh), (x0q + qw, qy1)]), I["wall_lt"])
+    del g
     # gable end (sun side, lit) with its triangle
     apex = (xg + side * d / 2, top - dy / 2 - rise)
     gable = [(xg, yb), (xg, top), apex, (xb, top - dy), (xb, yb - dy)]
@@ -196,8 +201,8 @@ def yak(s, x, yb, L, I, u, load, seed, facing=1):
     # legs first (the far pair darker), each pivoting at the body: walk cycle with diagonal pairs
     for k, (dx, ph, ink) in enumerate([(L * 0.24, 0.5, I["deep"]), (L * 0.78, 0.0, I["deep"]),
                                        (L * 0.30, 0.0, I["body"]), (L * 0.84, 0.5, I["body"])]):
-        a = 0.36 * math.sin(TAU * (u + ph))
-        lift = max(0.0, math.sin(TAU * (u + ph) + math.pi / 2)) * 1.0
+        a = 0.5 * math.sin(TAU * (u + ph))
+        lift = max(0.0, math.cos(TAU * (u + ph) - math.pi / 2)) * 1.4 * abs(math.sin(TAU * (u + ph)))
         hx = X(dx)
         fx = hx + f * math.sin(a) * leg_h
         fy = yb - lift

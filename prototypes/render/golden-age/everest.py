@@ -276,9 +276,9 @@ def build(mode, W, H):
     s.p(bd, c["band_sh"])
     s.add("</g>")
     # short snow ledges: 12 on the lit face, 6 on the shade face (the standard's ledge language)
-    for (x, y, L, t) in [(880, 250, 18, 4.0), (858, 271, 30, 4.4), (900, 286, 18, 3.8), (830, 302, 40, 5.0),
-                         (893, 312, 26, 4.4), (796, 368, 44, 5.6), (866, 376, 36, 5.0), (926, 368, 20, 4.2),
-                         (764, 398, 40, 6.0), (842, 404, 52, 6.0), (918, 410, 30, 5.2), (790, 426, 34, 5.6)]:
+    for (x, y, L, t) in [(884, 248, 12, 3.6), (852, 272, 36, 4.6), (902, 290, 14, 3.6), (818, 306, 58, 5.4),
+                         (900, 318, 22, 4.2), (780, 370, 66, 6.2), (876, 380, 24, 4.6), (930, 366, 14, 4.0),
+                         (750, 402, 30, 5.6), (818, 410, 74, 6.4), (930, 412, 20, 4.8), (790, 430, 18, 5.0)]:
         ledge(s, x, y, L, t, -0.12, c["ev_snow"], c["ev_lip"], c["ev_step"])
     s.add(f'<g clip-path="url(#{shc})">')
     for (x, y, L, t) in [(938, 262, 22, 4.0), (958, 300, 36, 4.6), (994, 324, 30, 4.4), (972, 380, 44, 5.4),
@@ -287,7 +287,7 @@ def build(mode, W, H):
     s.add("</g>")
     s.add("</g>")
     # the summit plume: a small crisp two-tone wedge streaming right (no puffs, no gradient)
-    for (ln, wd, drop, tone, sd) in [(150, 22, 16, 0.45, 121), (92, 13, 8, 0.0, 122)]:
+    for (ln, wd, drop, tone, sd) in [(118, 26, 20, 0.45, 121), (70, 16, 10, 0.0, 122)]:
         g = random.Random(sd)
         top, bot = [], []
         n = 14
@@ -403,11 +403,11 @@ def build(mode, W, H):
     shelf = [(330, WATER + 4), (344, 766), (380, 752), (460, 744), (560, 740), (660, 742), (760, 748), (840, 760),
              (880, WATER + 4)]
     s.p(smooth_path(shelf), c["sand"])
-    s.p(smooth_path([(600, 760), (700, 754), (800, 758), (870, 772), (880, WATER + 4), (560, WATER + 4)]), c["sand2"])
+    s.p(smooth_path([(560, 780), (700, 774), (820, 772), (872, 780), (880, WATER + 4), (540, WATER + 4)]), c["sand2"])
 
     # ---------------------------------------------------------------- the Kala Patthar crag (the one framing mass)
-    cr = [(0, 404), (48, 416), (96, 444), (150, 490), (196, 546), (232, 596), (268, 648), (300, 700), (330, 748),
-          (356, WATER + 4), (0, WATER + 4)]
+    cr = [(0, 404), (38, 410), (52, 424), (96, 440), (112, 462), (150, 486), (168, 514), (196, 538), (210, 568),
+          (236, 594), (252, 626), (272, 650), (300, 700), (316, 722), (334, 750), (356, WATER + 4), (0, WATER + 4)]
     crd = path(cr)
     s.p(crd, c["cr_m"])
     crc = s.clip(crd)
@@ -416,13 +416,20 @@ def build(mode, W, H):
     s.p(path([(150, 490), (196, 546), (232, 596), (210, 690), (150, 650), (120, 590)]), c["cr_m"])
     s.p(path([(232, 596), (268, 648), (300, 700), (330, 748), (360, 800), (250, 800), (210, 690)]), c["cr_s"])
     s.p(path([(0, 650), (40, 640), (120, 590), (150, 650), (210, 690), (250, 800), (0, 800)]), c["cr_m"])
-    s.p(path([(160, 520), (188, 540), (176, 600), (150, 580)]), c["cr_d"])
     # bedding ledges dipping right: a lit top over a dark undercut, unequal lengths
-    for (x0, y0, L, t1, t2) in [(10, 470, 80, 9, 7), (40, 548, 110, 10, 8), (6, 612, 70, 8, 7), (110, 642, 90, 9, 8),
-                                (180, 720, 80, 8, 7), (20, 700, 120, 10, 8)]:
-        dip = 0.36
-        s.p(path([(x0 + 4, y0 + 2), (x0 + L, y0 + L * dip + 2), (x0 + L - 10, y0 + L * dip + t2), (x0 + 8, y0 + t2 + 2)]), c["cr_d"])
-        s.p(path([(x0 + 10, y0 - t1), (x0 + L * 0.85, y0 + L * dip - t1 * 0.6), (x0 + L, y0 + L * dip), (x0, y0)]), c["cr_bed"])
+    # (c4: isolated wedges read as pasted planks) the gneiss beds run in from the frame edge along a few bedding
+    # planes, each a chain of steps of very different length broken by rock gaps, thinning toward the crest
+    gb = random.Random(77)
+    for (yb0, dip_b, segs) in [(452, 0.34, [(-30, 70)]), (556, 0.38, [(-30, 120), (210, 60)]),
+                               (664, 0.36, [(-30, 56), (60, 150)]), (744, 0.4, [(-30, 90)])]:
+        for (x0, L) in segs:
+            y0 = yb0 + (x0 + 30) * dip_b + gb.uniform(-3, 3)
+            dip = dip_b + gb.uniform(-0.03, 0.03)
+            t1, t2 = gb.uniform(7, 10), gb.uniform(6, 9)
+            s.p(path([(x0 + 4, y0 + 2), (x0 + L, y0 + L * dip + 2), (x0 + L - 10, y0 + L * dip + t2), (x0 + 8, y0 + t2 + 2)]),
+                c["cr_d"])
+            s.p(path([(x0 + 10, y0 - t1), (x0 + L * 0.85, y0 + L * dip - t1 * 0.6), (x0 + L, y0 + L * dip), (x0, y0)]),
+                c["cr_bed"])
     s.add("</g>")
     # crest blocks on the crag's skyline: a few seated angular blocks (lit top, shade drop face)
     for (xk, w_, h_) in []:   # (crest blocks dropped: they read as teeth on the skyline)
