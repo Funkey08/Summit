@@ -221,38 +221,6 @@ WEDGES = [
 ]
 
 
-def rib_shape(T, B, w0, w1, side, sh, bend=0.0, n=10):
-    """Left edge, right edge (top -> bottom) and the lit face's fall line of one rib."""
-    tx, ty = T
-    bx, by = B
-    L_ = math.hypot(bx - tx, by - ty)
-    ux, uy = (bx - tx) / L_, (by - ty) / L_
-    nx, ny = -uy, ux                         # normal pointing to the rib's right when it falls downward
-    if ny < 0:
-        nx, ny = -nx, -ny
-    if nx < 0:
-        nx, ny = -nx, -ny
-    left, right, fall = [], [], []
-    for i in range(n + 1):
-        f = i / n
-        cx, cy = tx + (bx - tx) * f, ty + (by - ty) * f
-        cx += bend * math.sin(math.pi * f)            # the rib curves with the dome's slope
-        w = w0 + (w1 - w0) * f ** 1.25
-        if f > 0.8:
-            w *= 1 + 0.9 * ((f - 0.8) / 0.2) ** 2      # the broad bay at the foot
-        bump = sh * math.sin(math.pi * min(1.0, f / 0.7)) ** 2 if f < 0.7 else 0.0
-        wl = w / 2 + (bump if side < 0 else 0)
-        wr = w / 2 + (bump if side > 0 else 0)
-        left.append((cx - nx * wl, cy - ny * wl))
-        right.append((cx + nx * wr, cy + ny * wr))
-        fall.append((cx + nx * (w * 0.08 + 2.5 * math.sin(f * 7.0)), cy + ny * (w * 0.08)))
-    # the upper end is cut on a slant (the rib slips under the snow), never flat (a post) or pointed (a fang)
-    if side < 0:
-        left, fall = left[1:], fall[1:]
-    else:
-        right, fall = right[1:], fall[1:]
-    return left, right, fall
-
 
 def build(mode, W, H):
     c = dict(PAL[mode])
