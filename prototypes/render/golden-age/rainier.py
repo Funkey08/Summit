@@ -410,7 +410,7 @@ def build(mode, W, H):
     RI = c["rock_i"]
     for (bx, by, bw, bh, sd) in [(70, 914, 128, 54, 1), (262, 874, 36, 15, 2), (1214, 930, 118, 50, 3), (1300, 893, 44, 19, 4)]:
         ka.boulder(s, bx, by, bw, bh, RI, sd, light=LT, lichen=False, tufts=c["tuft"] if bw > 60 else None, crack=RI["mid"])
-    for i, (tx_, ty_, th_) in enumerate([(26, 884, 18), (300, 930, 22), (1092, 944, 22), (1150, 892, 16), (1318, 958, 26)]):
+    for i, (tx_, ty_, th_) in enumerate([(26, 884, 24), (300, 930, 30), (1092, 944, 30), (1150, 892, 22), (1318, 958, 34)]):
         galib.tussock(s, tx_, ty_, th_, c["tuft"][0], c["tuft"][1], 900 + i, light=LT, culture="alpine")
     for k_, (x_, y_, w_, h_, sd) in enumerate(LUPINES):
         nm_ = f"lupine-{k_ + 1}"
