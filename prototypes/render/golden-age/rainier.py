@@ -178,11 +178,11 @@ def mirror_tint(mode):
 
 EXTRA = {
     "noon": dict(ridge="#6c8a80", ridge_lit="#86a08a", ridge_snow="#e8eef4", ridge_meadow="#7f9a6c",
-                 snow_shade2="#9fb0d6", crack="#9aaad2", cleaver_lit="#aa9ca4", gib="#4e4458", gib_lit="#7a6c7e",
+                 snow_shade2="#9fb0d6", crack="#9aaad2", cleaver_lit="#aa9ca4", gib="#5e5268", gib_lit="#887a8a",
                  clearing="#93a654", road="#b8a888", shelf="#86a046", shelf2="#6e8a3c"),
     "night": dict(ridge="#1d2350", ridge_lit="#252b5c", ridge_snow="#626aa6", ridge_meadow="#20264e",
                   snow_shade2="#666ea8", crack="#6a72b0", cleaver_lit="#4a4c86", gib="#1e1e48", gib_lit="#2e3062",
-                  clearing="#1e2248", road="#2a2c58", shelf="#1a1e46", shelf2="#14173c"),
+                  clearing="#1e2248", road="#3c3e72", shelf="#1a1e46", shelf2="#14173c"),
     "dawn": dict(ridge="#5e5068", ridge_lit="#7a6272", ridge_snow="#f2cfc2", ridge_meadow="#7a6a52",
                  snow_shade2="#9484bc", crack="#9a8cc4", cleaver_lit="#b8848a", gib="#4e3450", gib_lit="#7c5266",
                  clearing="#6e5e4c", road="#a08080", shelf="#62584a", shelf2="#4e4640"),
@@ -207,11 +207,11 @@ def sky_y(x):
 # high on the dome and widens downslope into a broad bay, with a shoulder on one side (an asymmetric profile, never a
 # tooth standing on a baseline): (top, bottom, top width, bottom width, shoulder side -1/+1, shoulder size)
 CLEAVERS = [
-    ((704, 270), (572, 512), 18, 86, -1, 16, -18),   # Kautz Cleaver, long, from below Point Success, curving down-left
-    ((786, 322), (762, 512), 18, 62, 1, 10, -6),     # Wapowety Cleaver
-    ((926, 286), (984, 512), 18, 82, 1, 14, 14),     # between the Nisqually and Wilson glaciers, curving down-right
-    ((1064, 362), (1122, 512), 16, 60, 1, 10, 6),    # Cathedral Rocks, below Gibraltar
-    ((1226, 372), (1260, 512), 18, 56, -1, 8, 6),    # a rib in the Ingraham-Cowlitz snow
+    ((704, 270), (566, 512), 20, 96, -1, 18, -18, 1),   # Kautz Cleaver: major, long, curving down-left
+    ((790, 372), (766, 512), 16, 54, 1, 8, -4, 0),      # Wapowety Cleaver: minor, short
+    ((926, 286), (988, 512), 20, 92, 1, 16, 14, 1),     # Nisqually-Wilson cleaver: major, long, curving down-right
+    ((1064, 362), (1120, 512), 14, 52, 1, 8, 6, 0),     # Cathedral Rocks under Gibraltar: minor
+    ((1232, 404), (1258, 512), 14, 46, -1, 6, 4, 0),    # a minor rib in the Ingraham-Cowlitz snow
 ]
 
 
@@ -314,6 +314,9 @@ def build(mode, W, H):
     smk = dict(noon=("#e8e4dc", "#fbf8f2"), night=("#4e5288", "#6a70aa"), dawn=("#e8d0d0", "#fff1e6"))[mode]
     with galib.mark(s, "lodge-smoke", "smoke"):
         MA.smoke_ribbon(s, chim[0], chim[1], 24, ANIM.get("lodge-smoke", 0.0), smk[0], smk[1], wind=1, seed=4, light=LT)
+    shore = WATER - 2
+    kp.path_strip(s, [(428, shore - 30), (446, shore - 22), (482, shore - 13), (524, shore - 6), (552, shore - 1)], 3, 6,
+                  I_L["path"])
     s.p(smooth_path([(flag_foot[0] - 4, flag_foot[1] + 1.2), (flag_foot[0], flag_foot[1] - 0.6),
                      (flag_foot[0] + 4.5, flag_foot[1] + 1.0), (flag_foot[0], flag_foot[1] + 2.0)]), I_L["ground_sh"])
     with galib.mark(s, "us-flag", "flags"):
@@ -363,14 +366,14 @@ def mountain(s, c, KI, mode):
         top = [(x0 + (x1 - x0) * i / n, y_of(x0 + (x1 - x0) * i / n)) for i in range(n + 1)]
         bot = [(x, y + th * math.sin(math.pi * i / n) ** 0.7) for i, (x, y) in enumerate(top)]
         s.p(path(top + bot[::-1]), ink)
-    # (a) the bergschrund under the summit crown: two long broken lines, offset
-    for (x0, x1, dy, th) in [(764, 868, 46, 3.4), (880, 960, 58, 3.0)]:
+    # (a) the bergschrund under the summit crown: two long arcs following the crest, offset
+    for (x0, x1, dy, th) in [(764, 876, 46, 3.4), (892, 966, 60, 3.0)]:
         crack(x0, x1, lambda x, dy=dy: sky_y(x) + dy, th, c["crack"])
-    # (b) the Nisqually Glacier: three lines of unequal length and spacing
-    for (x0, x1, y0, th) in [(806, 874, 402, 3.0), (846, 892, 434, 2.6), (790, 848, 466, 3.2)]:
+    # (b) the Nisqually Glacier: two arcs of unequal length, bowed downhill
+    for (x0, x1, y0, th) in [(806, 880, 404, 3.0), (800, 856, 452, 3.0)]:
         crack(x0, x1, lambda x, y0=y0, x0=x0, x1=x1: y0 + 0.006 * (x - (x0 + x1) / 2) ** 2, th, c["crack"])
-    # (c) the Ingraham-Cowlitz snow: two lines
-    for (x0, x1, y0, th) in [(1284, 1352, 400, 3.0), (1310, 1360, 430, 2.6)]:
+    # (c) the Ingraham-Cowlitz snow: one arc
+    for (x0, x1, y0, th) in [(1280, 1360, 404, 3.0)]:
         crack(x0, x1, lambda x, y0=y0, x0=x0, x1=x1: y0 + 0.004 * (x - (x0 + x1) / 2) ** 2, th, c["crack"])
     s.add("</g>")
     # the Success Cleaver's rock on the lower left flank: shade face with a paler lit band and two snow ledges
@@ -393,10 +396,11 @@ def mountain(s, c, KI, mode):
         sl = -0.44
         s.p(path([(x0, y0), (x0 + ln * 0.5, y0 + sl * ln * 0.5 - th * 0.55), (x0 + ln, y0 + sl * ln),
                   (x0 + ln * 0.92, y0 + sl * ln + th * 0.5), (x0 + ln * 0.45, y0 + sl * ln * 0.45 + th * 0.6)]), c["snow_shade"])
-    for k, (T, B, w0, w1, side, sh, bend) in enumerate(CLEAVERS):
+    for k, (T, B, w0, w1, side, sh, bend, major) in enumerate(CLEAVERS):
         left, right, fall = rib_shape(T, B, w0, w1, side, sh, bend)
-        s.p(path(left + right[::-1]), c["rock"])
-        s.p(path(right + fall[::-1]), c["cleaver_lit"])
+        lift = 0.0 if major else 0.3            # minor ribs a value step toward the snow shade
+        s.p(path(left + right[::-1]), mix(c["rock"], c["snow_shade"], lift))
+        s.p(path(right + fall[::-1]), mix(c["cleaver_lit"], c["snow_shade"], lift))
     # Gibraltar Rock: the dark wedge seated on the dome's right shoulder (its top IS the skyline), a paler sun face
     # on its right and a lit top plane along the skyline, its foot tapering into the snow
     gib = [(988, 240), (1012, 247), (1038, 255), (1058, 263), (1068, 280), (1064, 300), (1074, 318), (1066, 336),
@@ -496,7 +500,10 @@ def forest(s, c, KI, mode):
     spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 6), dip=(36, 100), step=(0.55, 0.75),
                low=lambda x: near_y(x) + 26 + 5 * math.sin(x / 70.0), skip=skip)
     for (x, h_, sd) in [(748, 74, 1), (772, 58, 2), (1192, 70, 3)]:
-        kr.snag(s, x, near_y(x) + 16, h_ * 0.82, {k_: mix(v_, KI["fir_near"]["mid"], 0.22) for k_, v_ in KI["snag"].items()}, sd)
+        ly_ = near_y(x) + 16
+        s.add(f'<g transform="translate({x},{ly_}) skewX({(-5, 3, 4)[sd - 1]}) translate({-x},{-ly_})">')
+        kr.snag(s, x, ly_, h_ * 0.82, {k_: mix(v_, KI["fir_near"]["mid"], 0.22) for k_, v_ in KI["snag"].items()}, sd)
+        s.add("</g>")
     # the thin far-shore meadow strip at the water, breaking where the forest comes down to it
     rm = random.Random(73)
     for (xa, xb) in [(-10, 230), (690, 1640)]:
@@ -537,8 +544,6 @@ def hamlet(s, c, KI, mode, lights):
     RA.cabin(s, 272, shore - 14, 32, I_L, night=night, lights=lights)
     RA.cabin(s, 536, shore - 24, 27, I_L, night=night, lights=lights)
     # the trail from the lodge's door down across the shelf to the shore
-    kp.path_strip(s, [(428, shore - 30), (446, shore - 22), (482, shore - 13), (524, shore - 5), (560, WATER + 1)], 3, 6,
-                  I_L["path"])
     kr.subalpine_fir(s, 664, shore - 4, 40, I_T, 318, 1)
     return chim, (580.0, shore - 26)
 
@@ -655,9 +660,9 @@ def near_bank(s, c, KI, mode, W, H):
     # ---- right: the marmot on its boulder, flowers gathered at the edge, a big seated boulder in the corner
     kr.rock(s, 1290, 900, 130, 78, rk, 18, lt, sink=0.3, tufts=KI["tuft"], moss=B["top"])
     kr.rock(s, 1215, 912, 60, 34, rk, 14, lt, sink=0.3, tufts=KI["tuft"])
-    kr.plants_drift(s, "lupine", 1470, 900, 150, 50, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=8, floor=bank_y)
+    kr.plants_drift(s, "lupine", 1480, 896, 110, 30, lambda y: 40 + (y - 860) * 0.55, KI["lupine"], 31, n=4, floor=bank_y)
     kr.rock(s, 1530, 990, 170, 92, rk, 15, lt, sink=0.35, tufts=KI["tuft"])
-    kr.marmot(s, 1296, 852, 38, KI["marmot"], 9, facing=-1, light=lt)
+    kr.marmot(s, 1296, 852, 32, KI["marmot"], 9, facing=-1, light=lt)
     kr.huckleberry(s, 1590, bank_y(1590) + 14, 60, 26, KI["huck"], 41, lt)
     kr.plants_drift(s, "paintbrush", 1352, 884, 50, 8, lambda y: 30 + (y - 880) * 0.45, KI["brush"], 32, n=4, floor=bank_y)
     kr.plants_drift(s, "paintbrush", 1440, 1000, 70, 16, lambda y: 30 + (y - 880) * 0.25, KI["brush"], 34, n=4, floor=bank_y)
