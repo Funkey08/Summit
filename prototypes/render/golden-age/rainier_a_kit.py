@@ -190,14 +190,18 @@ def _spike(s, x, y, hh, wd, dark, mid, top, light, g, bumps=6, sharp=1.0):
             pts.append((x + sd * w0 * 0.8, y - hh * t0))
             pts.append((x + sd * w1, y - hh * (t1 - 0.02)))
         return pts
+    bend = g.uniform(-0.09, 0.09) * hh               # each spike curves a little its own way
+
+    def bent(pts):
+        return [(px + bend * max(0.0, (y - py) / hh) ** 2, py) for px, py in pts]
     tipp = (x + g.uniform(-0.6, 0.6), y - hh * (1.02 + 0.04 * sharp))
     R, L = edge(1), edge(-1)
-    s.p(path(L + [tipp] + R[::-1]), dark)
+    s.p(path(bent(L + [tipp] + R[::-1])), dark)
     S = R if light > 0 else L
-    s.p(path([(x, y)] + S + [tipp]), mid)
+    s.p(path(bent([(x, y)] + S + [tipp])), mid)
     # the top third in the paler tone (lupine: unopened pale tip; paintbrush: bright bract tuft)
     cut = int(len(S) * 0.6)
-    s.p(path([(x - wd * 0.12, y - hh * 0.62)] + L[cut:] + [tipp] + R[cut:][::-1] + [(x + wd * 0.12, y - hh * 0.62)]), top)
+    s.p(path(bent([(x - wd * 0.12, y - hh * 0.62)] + L[cut:] + [tipp] + R[cut:][::-1] + [(x + wd * 0.12, y - hh * 0.62)])), top)
 
 
 def drift(s, kind, x, y, w, size, I, seed, light=1):
