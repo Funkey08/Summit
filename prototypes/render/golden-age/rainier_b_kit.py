@@ -48,8 +48,11 @@ def frame_fir(s, x, y, h, I, seed, light=1, lean=0.0, hwk=1.0):
             st = crown * (t1 - t0)
             prof = (0.14 + 0.86 * min(1.0, (t0 + 0.03) / 0.55) ** 0.8) * (1 - 0.12 * t0)
             w = hw * prof * g.uniform(0.6, 1.25)
-            if i > 2 and g.random() < 0.12:
-                w *= 0.6
+            r_ = g.random()
+            if i > 2 and r_ < 0.12:
+                w *= 0.6                   # a short tier: a gap in the outline
+            elif i > 3 and r_ > 0.88:
+                w *= 1.3                   # a longer bough reaching out
             dr = g.uniform(0.5, 1.0)
             c = sx(y0)
             a = (c + sg * w * 0.18, y0)
