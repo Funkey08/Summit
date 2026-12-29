@@ -298,7 +298,7 @@ def build(mode, W, H):
                 s.p(f"M{x_ - ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},{y_ - th_:.1f} {x_ + ln_ / 2:.1f},{y_:.1f} Q{x_:.1f},"
                     f"{y_ + th_ * 0.7:.1f} {x_ - ln_ / 2:.1f},{y_:.1f} Z", "#e8e6f6", f'fill-opacity="{a_:.2f}"')
         GP = galib.palette("night")
-        galib.streaks(s, GP, [(lx + lw / 2, ly, 0.45) for (lx, ly, lw, lh) in lights[:6:2]], WATER,
+        galib.streaks(s, GP, [(lx + lw / 2, ly, 0.28) for (lx, ly, lw, lh) in lights[1:6:3]], WATER,
                       name="lodge-streaks", seed=7)
 
     # ---- drawn after the lake (no reflection): the lodge's lights, smoke, the flag, ripples, birds
@@ -423,7 +423,7 @@ def mountain(s, c, KI, mode):
     # two late snowfields lying in the ridge's folds (broad, angular, a soft value step from the ridge)
     for pts in ([(1160, 512), (1236, 500), (1320, 498), (1352, 506), (1300, 518), (1200, 522)],
                 [(780, 516), (850, 506), (920, 506), (900, 518), (820, 524)]):
-        s.p(path(pts), mix(c["ridge_snow"], c["ridge"], 0.35))
+        s.p(path(pts), mix(c["ridge_snow"], c["ridge"], 0.5))
     s.add("</g>")
 
 
@@ -494,10 +494,10 @@ def forest(s, c, KI, mode):
     spire_bank(s, -20, 1640, near_y, KI["fir_near"], 11, h=(40, 76), w=(26, 40), run=(3, 6), dip=(36, 100), step=(0.55, 0.75),
                low=lambda x: near_y(x) + 26 + 5 * math.sin(x / 70.0), skip=skip)
     for (x, h_, sd) in [(752, 74, 1), (938, 62, 2), (1192, 70, 3)]:
-        kr.snag(s, x, near_y(x) + 16, h_, KI["snag"], sd)
+        kr.snag(s, x, near_y(x) + 16, h_ * 0.82, {k_: mix(v_, KI["fir_near"]["mid"], 0.22) for k_, v_ in KI["snag"].items()}, sd)
     # the thin far-shore meadow strip at the water, breaking where the forest comes down to it
     rm = random.Random(73)
-    for (xa, xb) in [(-10, 230), (690, 980), (1130, 1640)]:
+    for (xa, xb) in [(-10, 230), (690, 1640)]:
         top_m = []
         for x in range(xa, xb + 1, 10):
             u = (x - xa) / (xb - xa)
@@ -556,10 +556,11 @@ def bus_and_island(s, c, KI, mode):
     kn = [(986, WATER + 3), (996, WATER - 12), (1012, WATER - 28), (1036, WATER - 36), (1068, WATER - 38), (1096, WATER - 33),
           (1114, WATER - 22), (1130, WATER - 8), (1142, WATER + 3)]
     knd = smooth_path(kn)
-    s.p(knd, c["shelf"])
+    s.p(knd, mix(c["shelf"], KI["fir_near"]["mid"], 0.45))
     knc = s.clip(knd)
     s.add(f'<g clip-path="url(#{knc})">')
-    s.p(smooth_path([(1080, WATER - 34), (1120, WATER - 16), (1146, WATER + 4), (1060, WATER + 4), (1090, WATER - 16)]), c["shelf2"])
+    s.p(smooth_path([(1080, WATER - 34), (1120, WATER - 16), (1146, WATER + 4), (1060, WATER + 4), (1090, WATER - 16)]),
+        mix(c["shelf2"], KI["fir_near"]["shade"], 0.45))
     s.add("</g>")
     I_T = KI["fir_bank"]
     for (x, h_, sd, kind) in [(1024, 52, 1, "f"), (1048, 74, 2, "f"), (1066, 58, 3, "h"), (1088, 66, 4, "f"), (1108, 44, 5, "f")]:
@@ -637,7 +638,7 @@ def near_bank(s, c, KI, mode, W, H):
     kr.rock(s, 175, 1000, 70, 40, rk, 12, lt, sink=0.3, tufts=KI["tuft"])
     kr.plants_drift(s, "paintbrush", 236, 900, 50, 10, lambda y: 32 + (y - 880) * 0.45, KI["brush"], 22, n=4, floor=bank_y)
     # two hikers on the boardwalk and a black-tailed deer beyond the knoll
-    kr.deer(s, 690, bank_y(690) + 5, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
+    kr.deer(s, 650, bank_y(650) + 5, 50, KI["deer"], 4, facing=-1, light=lt, grazing=False)
     coats = KI["coats"]
     kr.hiker(s, 395, 879, 66, KI["hike"], 1, coats[0][0], coats[0][1], facing=1, light=lt)
     kr.hiker(s, 318, 866, 60, KI["hike"], 2, coats[1][0], coats[1][1], facing=1, light=lt)
