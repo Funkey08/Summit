@@ -22,7 +22,7 @@ FLAG_INKS = {
                   black=("#0e0e24", "#0a0a1c", "#060614"), yellow=("#4c4a68", "#3e3c5c", "#2e2c4a"),
                   pole="#5a5e98", pole_sh="#2e3264", ball="#6a6070", ball_lit="#8a8090", foot="#14163a"),
 }
-FLAG_INKS["dawn"] = FLAG_INKS["noon"]
+FLAG_INKS["dawn"] = FLAG_INKS["dusk"] = FLAG_INKS["noon"]
 
 
 def tz_flag(s, x, yb, h, F, u, mode, wind=1):
@@ -117,7 +117,7 @@ DALA_INKS = {
     "night": dict(body="#4c4e86", body_sh="#30325e", band="#24306a", band2="#3c3a5a", glass="#ffcf6a", glass_hi="#ffe6a6",
                   rack="#1a1a38", under="#0c0c20", wheel="#0a0a1a", hub="#2a2a4a", lamp="#fff1c4", tail="#a8343a"),
 }
-DALA_INKS["dawn"] = DALA_INKS["noon"]
+DALA_INKS["dawn"] = DALA_INKS["dusk"] = DALA_INKS["noon"]
 DALA_L = 34.0       # design units (5 m at the road's depth, a little poster licence)
 DALA_H = 15.0
 

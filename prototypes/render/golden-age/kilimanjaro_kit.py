@@ -78,7 +78,9 @@ KI = {
     ),
 }
 KI["dawn"] = KI["noon"]
+KI["dusk"] = KI["noon"]
 SEASON["dawn"] = SEASON["noon"]
+SEASON["dusk"] = SEASON["noon"]
 for _m in KI:
     KI[_m]["season"] = SEASON[_m]
 
