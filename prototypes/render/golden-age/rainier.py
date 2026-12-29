@@ -643,6 +643,8 @@ def near_bank(s, c, KI, mode, W, H):
     inks = {"lupine": KI["lupine"], "paintbrush": KI["brush"], "beargrass": KI["bear"]}
     if mode == "night":     # moonlit beargrass: a pale step above the meadow, never a lamp
         inks["beargrass"] = dict(KI["bear"], white=mix(KI["bear"]["white"], KI["bear"]["shade"], 0.45))
+        for k_ in ("lupine", "paintbrush"):     # flowers lose their colour by moonlight: lit one step above mid
+            inks[k_] = dict(inks[k_], lit=mix(inks[k_]["lit"], inks[k_]["mid"], 0.6))
     for (nm, kind, x_, y_, w_, sz_) in DRIFTS:
         u_ = ANIM.get(nm, 0.0)
         lean = -(1.6 + 1.5 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.5 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
