@@ -48,9 +48,9 @@ MOTION["town-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 
 
 # ---- Kibo's skyline: a long gentle west flank, a long almost level crest, a steeper east fall to the Saddle
-SKY_PTS = [(-20, 548), (120, 512), (260, 466), (400, 408), (520, 350), (610, 300), (668, 266), (712, 246),
-           (752, 236), (820, 231), (900, 228), (980, 224), (1030, 223), (1080, 226), (1140, 230), (1186, 238),
-           (1226, 254), (1270, 280), (1330, 322), (1392, 364), (1446, 392), (1500, 406), (1560, 412), (1620, 414)]
+SKY_PTS = [(-20, 560), (120, 524), (260, 480), (380, 428), (470, 378), (540, 332), (592, 296), (632, 268), (668, 250),
+           (712, 240), (780, 233), (900, 228), (980, 224), (1030, 223), (1080, 225), (1160, 228), (1226, 234),
+           (1268, 244), (1300, 260), (1340, 288), (1392, 330), (1446, 368), (1500, 394), (1560, 406), (1620, 410)]
 
 
 def sky_y(x):
@@ -84,19 +84,19 @@ def build(mode, W, H):
     east = Sh if not night else (L_[1], L_[2], L_[3])
     s.p(dome, west[1])
     # upper west face under the rim: the palest plane, cut in steps by the spurs
-    s.p(path([(560, 330), (690, 250), (900, 226), (1000, 222), (960, 262), (900, 300), (840, 318), (760, 352),
-              (680, 380), (600, 392), (500, 400)]), west[0])
+    s.p(path([(520, 384), (600, 306), (650, 250), (900, 226), (1000, 222), (960, 262), (900, 300), (840, 318), (760, 352),
+              (680, 380), (600, 396), (540, 404)]), west[0])
     # the south face proper turns a little away: a mid plane between the west face and the east ridge
-    s.p(path([(940, 270), (1050, 226), (1104, 236), (1120, 300), (1150, 352), (1176, 418), (1210, 476), (1240, 560),
-              (1240, 640), (1010, 640), (1000, 520), (972, 430), (956, 340)]), west[2])
+    s.p(path([(940, 270), (1050, 224), (1150, 224), (1164, 300), (1190, 360), (1208, 420), (1228, 476), (1252, 560),
+              (1252, 640), (1010, 640), (1000, 520), (972, 430), (956, 340)]), west[2])
     # the lower west flank: the darker blue-black lava plane
     # (the lower west lava plane is drawn after the grooves, so a groove never reads paler than the lava)
     lava = path([(-20, 520), (200, 468), (360, 430), (470, 452), (620, 470), (760, 500), (900, 530), (1010, 560),
                  (1010, 640), (-20, 640)])
     # east: the shade face from a kinked edge off the crest, and a darker lower plane toward the Saddle
-    s.p(path([(1104, 222), (1120, 300), (1150, 352), (1176, 418), (1210, 476), (1240, 560), (1640, 560), (1640, 200)]),
+    s.p(path([(1150, 222), (1164, 300), (1190, 360), (1208, 420), (1228, 476), (1252, 560), (1640, 560), (1640, 200)]),
         east[0])
-    s.p(path([(1176, 418), (1270, 380), (1380, 386), (1500, 420), (1640, 430), (1640, 640), (1240, 640), (1210, 476)]),
+    s.p(path([(1208, 420), (1290, 384), (1390, 386), (1500, 416), (1640, 426), (1640, 640), (1252, 640), (1228, 476)]),
         east[1])
     # broad barranco grooves: narrow under the rim, broadening downward, darker than their plane (no streaks)
     # each runs down the dome's fall line (leaning outward on the flanks) and its foot is hidden in the heath band
@@ -112,7 +112,8 @@ def build(mode, W, H):
     # ---- the ice: a thin broken rim line and three blunt glacier tongues (Decken, Kersten, Heim) hanging diagonally
     # down-left from the rim on the south face; the shoulders and the east side bare
     ice, ice_sh = I["ice"], I["ice_sh"]
-    for (xa, xb, th) in [(748, 790, 3.4), (804, 884, 4.6), (900, 1000, 5.2), (1018, 1076, 4.4), (1094, 1132, 3.4)]:
+    for (xa, xb, th) in [(706, 760, 3.2), (776, 884, 4.6), (900, 1000, 5.2), (1018, 1076, 4.4), (1094, 1150, 3.6),
+                         (1172, 1206, 2.8)]:
         top = [(x, sky_y(x) - 1.5) for x in range(int(xa), int(xb) + 1, 6)] + [(xb, sky_y(xb) - 1.5)]
         bot = [(x, y + th * (1 - 0.5 * abs(2 * (x - xa) / (xb - xa) - 1) ** 3)) for x, y in top[::-1]]
         s.p(path(top + bot), I["ice_rim"])
