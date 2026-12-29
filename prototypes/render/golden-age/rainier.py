@@ -262,10 +262,13 @@ def build(mode, W, H):
         RA.park_bus(s, BUS_X, road_y(BUS_X), ROAD_G, mode)
     mclose(s)
     kn = [(912, WATER + 3), (930, WATER - 6), (956, 748), (990, 739), (1024, 735), (1052, 736), (1072, 740), (1086, 748),
-          (1096, 758), (1104, WATER + 3)]
+          (1096, 757), (1104, 765), (1110, WATER + 2), (1060, WATER + 3), (980, WATER + 3)]
     s.p(smooth_path(kn), c["slope"])
-    s.p(smooth_path([(1050, 737), (1070, 740), (1086, 748), (1098, 760), (1104, WATER + 3), (1080, WATER + 3), (1068, 752)]),
+    kcl = s.clip(smooth_path(kn))
+    s.add(f'<g clip-path="url(#{kcl})">')
+    s.p(smooth_path([(1040, 730), (1070, 738), (1090, 750), (1110, WATER + 6), (1060, WATER + 6), (1056, 752)]),
         c["slope2"])
+    s.add("</g>")
     for (x_, y_, h_, sd) in [(1022, 737, 46, 31), (1046, 738, 62, 32), (1070, 742, 40, 33)]:
         RK.fir(s, x_, y_, h_, c["fir"], sd, light=LT)
 
