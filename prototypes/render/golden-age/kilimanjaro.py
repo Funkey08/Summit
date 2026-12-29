@@ -190,10 +190,11 @@ def build(mode, W, H):
     roofs = I["house"]["roofs"]
     lamps = []
     chim = None
-    for (hx, hy, hw, wi, rf, sd, lit) in [(400, 786, 34, 0, "grey", 1, True), (478, 790, 38, 1, "red", 2, False),
-                                          (560, 772, 30, 2, "rust", 3, True), (712, 784, 34, 3, "grey", 4, True),
-                                          (776, 774, 28, 1, "grey", 5, False)]:
-        c_, lamp = KK.house_tz(s, hx, hy, hw, walls[wi], roofs[rf], I["house"], sd, lt=lt, night=night, lit=night and lit)
+    for (hx, hy, hw, wi, rf, sd, lit, sdir) in [(400, 786, 34, 0, "grey", 1, True, 1), (478, 790, 38, 1, "red", 2, False, 1),
+                                                (560, 772, 30, 2, "rust", 3, True, 1), (744, 784, 34, 3, "grey", 4, True, -1),
+                                                (806, 774, 28, 1, "grey", 5, False, -1)]:
+        c_, lamp = KK.house_tz(s, hx, hy, hw, walls[wi], roofs[rf], I["house"], sd, lt=lt, night=night, lit=night and lit,
+                               side=sdir)
         if sd == 3:
             chim = c_
         if lamp:
