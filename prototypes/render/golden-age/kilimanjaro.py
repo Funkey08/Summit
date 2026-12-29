@@ -107,8 +107,9 @@ def build(mode, W, H):
         x1 = x0 + lean * (y1 - y0)
         xm, ym = x0 + lean * (y1 - y0) * 0.45, y0 + (y1 - y0) * 0.45
         col = (I["groove"] if not night else Sh[2]) if ink == "w" else (I["groove_sh"] if not night else L_[3])
-        s.p(path([(x0, y0 - 4), (x0 + 3, y0), (xm + w1 * 0.45, ym), (x1 + w1 * 0.55, y1), (x1 - w1 * 0.5, y1),
-                  (xm - w1 * 0.4, ym + 6), (x0 - 3, y0 + 2)]), col)
+        # a blunt top (no needle tip), broadening downward
+        s.p(path([(x0 - 8, y0 - 2), (x0 + 9, y0 + 2), (xm + w1 * 0.5, ym), (x1 + w1 * 0.55, y1), (x1 - w1 * 0.5, y1),
+                  (xm - w1 * 0.45, ym + 6), (x0 - 9, y0 + 6)]), col)
     s.p(lava, west[3])
     # the east face's one barranco: a broad groove plane (narrow under the shoulder, widening to the heath), not a streak
     s.p(path([(1236, 286), (1252, 290), (1330, 400), (1404, 560), (1270, 560), (1250, 420)]),
