@@ -244,14 +244,16 @@ def build(mode, W, H):
     mx, my = 1452, 968
     s.p(smooth_path([(mx - 44, my + 1), (mx + 10, my - 5), (mx + 74, my + 2), (mx + 10, my + 9)]), gr[2])
     # a lumpy laterite mound: a broad rounded base, one main turret and a lower side turret (smooth outline)
-    body = [(mx - 34, my + 1), (mx - 30, my - 16), (mx - 22, my - 22), (mx - 18, my - 34), (mx - 10, my - 50),
-            (mx - 2, my - 56), (mx + 6, my - 50), (mx + 10, my - 34), (mx + 18, my - 26), (mx + 26, my - 14),
-            (mx + 34, my + 1)]
+    body = [(mx - 38, my + 1), (mx - 36, my - 10), (mx - 30, my - 20), (mx - 24, my - 24), (mx - 20, my - 34),
+            (mx - 12, my - 48), (mx - 4, my - 58), (mx + 3, my - 60), (mx + 8, my - 50), (mx + 11, my - 36),
+            (mx + 18, my - 30), (mx + 24, my - 34), (mx + 29, my - 24), (mx + 32, my - 10), (mx + 38, my + 1)]
     s.p(smooth_path(body), M3[0])
-    s.p(smooth_path([(mx - 2, my - 56), (mx + 6, my - 50), (mx + 10, my - 34), (mx + 18, my - 26), (mx + 26, my - 14),
-                     (mx + 34, my + 1), (mx + 2, my + 1), (mx + 4, my - 24)]), M3[1] if not night else M3[2])
-    s.p(smooth_path([(mx - 22, my - 22), (mx - 18, my - 34), (mx - 10, my - 50), (mx - 4, my - 52), (mx - 9, my - 36),
-                     (mx - 16, my - 22)]), M3[2] if not night else M3[1])
+    # the shaded flank (away from the light) with the side turret, and a lit flank on the main spire
+    s.p(smooth_path([(mx + 3, my - 60), (mx + 8, my - 50), (mx + 11, my - 36), (mx + 18, my - 30), (mx + 24, my - 34),
+                     (mx + 29, my - 24), (mx + 32, my - 10), (mx + 38, my + 1), (mx + 4, my + 1), (mx + 5, my - 30)]),
+        M3[1] if not night else M3[2])
+    s.p(smooth_path([(mx - 24, my - 24), (mx - 20, my - 34), (mx - 12, my - 48), (mx - 4, my - 58), (mx - 7, my - 40),
+                     (mx - 14, my - 26)]), M3[2] if not night else M3[1])
     R2 = I["rock"]
     s.p(smooth_path([(1340, 1004), (1384, 996), (1436, 1003), (1388, 1010)]), I["meadow_sh"])
     s.p(smooth_path([(1352, 1002), (1362, 984), (1390, 976), (1412, 986), (1418, 1004)]), R2[1])
