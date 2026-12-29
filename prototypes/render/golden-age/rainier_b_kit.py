@@ -174,6 +174,10 @@ def huck_mound(s, x, y, w, h, I, seed, light=1, blush=False, ground=None):
     s.p(smooth_path(shade + [(x - light * w * 0.02, y - h * 0.34), (x + light * w * 0.3, y - h * 0.2),
                              (x + light * w / 2, y + 2), (x - light * w / 2, y + 2)]), sh)
     cap = [p for p in top if p[1] < y - h * 0.6 and (p[0] - x) * light > -w * 0.24]
+    # a crescent of mid tone on the shade-side lobe's top edge: the dome reads as foliage, not a boulder
+    sl = top[3:7] if light > 0 else top[10:14]
+    s.p(smooth_path(sl + [(sl[-1][0], sl[-1][1] + h * 0.1), ((sl[0][0] + sl[-1][0]) / 2, sl[1][1] + h * 0.2),
+                          (sl[0][0], sl[0][1] + h * 0.12)]), md)
     if len(cap) >= 3:
         cx0, cx1 = cap[0][0], cap[-1][0]
         s.p(smooth_path(cap + [(cx1 - w * 0.08, y - h * 0.6), ((cx0 + cx1) / 2, y - h * 0.52),
