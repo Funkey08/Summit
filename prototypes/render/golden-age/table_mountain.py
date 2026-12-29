@@ -266,7 +266,7 @@ def build(mode, W, H):
     PI = dict(dark=c["pine"], lit=c["pine_lit"], trunk=c["trunk"])
     # stone pines on the slope, mostly behind the houses
     for (px, py, pw, cap) in [(858, 590, 26, True), (900, 574, 20, False), (950, 572, 28, True), (1012, 582, 24, True),
-                              (1072, 602, 20, False)]:
+                              (1072, 602, 20, False), (818, 606, 22, False), (1112, 612, 24, True)]:
         TK.stone_pine(s, px, py, pw, PI, cap)
     # houses climbing the City Bowl: a few clumps at different ground y, thinning upward
     lights = []
