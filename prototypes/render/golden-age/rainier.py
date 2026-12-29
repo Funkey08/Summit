@@ -587,6 +587,8 @@ def bank_y(x):
 def near_bank(s, c, KI, mode, W, H):
     lt = 1
     B = KI["bank"]
+    if mode == "night":     # the moonlit meadow in the night set's navy (the far shore's ink family), not grey olive
+        B = dict(top="#1e2446", body="#181d3e", low="#121634", wet="#0b0d28", lit=B["lit"])
     top = [(x, bank_y(x)) for x in range(-10, 1621, 10)]
     foot = [(1620, H + 10), (-10, H + 10)]
     # the wet rim at the waterline, then three flat greens: the lit shore band, the body, the darker near foot
