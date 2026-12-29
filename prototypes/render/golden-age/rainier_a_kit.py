@@ -158,24 +158,48 @@ def _leaf_mound(s, x, y, w, h, ink, ink2, g, light):
 
 
 def _palm_mound(s, x, y, w, h, ink, ink2, g, light):
-    """Lupine's palmate leaves: a mound of 5-6 rounded leaf fans of unequal size, the sun-side fans lighter."""
-    m = g.randint(5, 6)
-    fans = []
-    for k in range(m):
-        u = (k + g.uniform(0.3, 0.7)) / m
-        r = h * (0.55 + 0.45 * math.sin(math.pi * u)) * g.uniform(0.8, 1.1)
-        fans.append((x - w / 2 + w * u, r))
-    for ink_pass in (0, 1):
-        for fx, r in fans:
-            if ink_pass == 1 and (fx - x) * light < -w * 0.05:
-                continue
-            ww = max(r * 1.6, w / m * 1.4)
-            pts = [(fx - ww * 0.5, y + 1), (fx - ww * 0.48, y - r * 0.45), (fx - ww * 0.3, y - r * 0.88), (fx, y - r),
-                   (fx + ww * 0.3, y - r * 0.88), (fx + ww * 0.48, y - r * 0.45), (fx + ww * 0.5, y + 1)]
-            if ink_pass == 0:
-                s.p(smooth_path(pts), ink)
-            else:
-                s.p(smooth_path([(fx, y + 1), (fx, y - r)] + (pts[4:] if light > 0 else pts[:3][::-1])), ink2)
+    """Lupine's leaves as ONE low mound: a softly lobed top (the hand-shaped leaves seen from the side, 6-8 lobes
+    of unequal height), the sun-side half one step lighter. One silhouette, never separate pillows or confetti."""
+    n = g.randint(6, 8)
+    top = []
+    for k in range(n):
+        u = (k + 0.5) / n
+        hk = h * (0.5 + 0.5 * math.sin(math.pi * u) ** 0.8) * g.uniform(0.8, 1.12)
+        cx = x - w / 2 + w * u
+        top.append((cx - w / n * 0.42, y - hk * 0.78))
+        top.append((cx, y - hk))
+        top.append((cx + w / n * 0.42, y - hk * 0.8))
+    s.p(smooth_path([(x - w / 2, y + 1)] + top + [(x + w / 2, y + 1)]), ink)
+    sun = [p for p in top if (p[0] - x) * light > 0]
+    if light < 0:
+        sun = sun[::-1]
+    if len(sun) >= 3:
+        s.p(smooth_path([(x, y + 1), (x, sun[0][1] + h * 0.1)] + sun + [(x + light * w / 2, y + 1)]), ink2)
+
+
+def _raceme(s, x, y, hh, wd, dark, mid, top, light, g):
+    """A lupine raceme: a slender spike, nearly cylindrical below and tapering above, its outline softly beaded
+    by whorls of florets; dark body, the sun side mid, only the unopened tip pale."""
+    m = 9
+    bend = g.uniform(-0.08, 0.08) * hh
+
+    def wid(t):
+        return wd / 2 * ((1 - 0.16 * t) if t < 0.55 else (0.912 - 1.75 * (t - 0.55) ** 1.25))
+
+    def side(sd):
+        pts = []
+        for k in range(m + 1):
+            t = k / m
+            bead = 1.12 if k % 2 else 0.92
+            pts.append((x + sd * max(0.4, wid(t) * bead) + bend * t * t, y - hh * t))
+        return pts
+    R, L = side(1), side(-1)
+    tip = (x + bend + g.uniform(-0.4, 0.4), y - hh * 1.05)
+    s.p(smooth_path(L + [tip] + R[::-1]), dark)
+    S = R if light > 0 else L
+    s.p(smooth_path([(x, y)] + [(x + bend * (k / m) ** 2, y - hh * k / m) for k in range(1, m)] + [tip] + S[::-1]), mid)
+    c = int(m * 0.86)
+    s.p(smooth_path(L[c:] + [tip] + R[c:][::-1]), top)
 
 
 def _spike(s, x, y, hh, wd, dark, mid, top, light, g, bumps=6, sharp=1.0):
@@ -259,7 +283,7 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
     for r, px, hh in rows:
         fy = y - size * (0.12 if r == 0 else 0.03)
         if kind == "lupine":
-            _spike(s, px, fy, hh, size * 0.3, I["shade"], I["mid"], I["tip"], light, g, bumps=6, sharp=0.6)
+            _raceme(s, px, fy, hh, size * 0.17, I["shade"], I["mid"], I["tip"], light, g)
         else:
             _spike(s, px, fy, hh * 0.68, size * 0.3, I["shade"], I["mid"], I["lit"], light, g, bumps=4, sharp=1.6)
     if kind == "lupine":
