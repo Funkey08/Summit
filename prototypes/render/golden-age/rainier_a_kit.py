@@ -264,16 +264,10 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
     g = _g(seed)
     leaf, leaf2 = I["leaf2"], I["leaf"]
     if kind == "beargrass":
-        blades = [(x - w / 2, y + 1)]
-        for k in range(8):
-            u = k / 7
-            bx = x - w * 0.5 + w * u
-            blades.append((bx + (u - 0.5) * w * 0.3, y - size * (0.26 + 0.12 * math.sin(math.pi * u)) * g.uniform(0.8, 1.2)))
-            blades.append((x - w * 0.44 + w * 0.88 * (k + 0.5) / 8, y - size * 0.1))
-        blades.append((x + w / 2, y + 1))
-        s.p(path(blades), leaf)
-        half = [p for p in blades[1:-1] if (p[0] - x) * light > 0]
-        s.p(path([(x, y + 1)] + half + [(x + light * w / 2, y + 1)]), leaf2)
+        # the grassy basal clump: two overlapping arching fountains of long thin leaves (beargrass is a grass-like
+        # lily), the back one in the shade tone only
+        sedge(s, x - w * 0.2, y, size * 0.46, leaf2, leaf, seed * 3 + 1, light)
+        sedge(s, x + w * 0.14, y + 1, size * 0.52, leaf2, leaf, seed * 3 + 2, light)
         for j, (dx, hk) in enumerate([(-0.3, 0.9), (0.04, 1.12), (0.3, 0.82)]):
             px = x + dx * w + g.uniform(-2, 2)
             hh = size * hk
@@ -286,14 +280,14 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
             cx = px + lean
             # a dense raceme: a bulb-shaped club, widest low, rounded top, its outline scalloped by floret clusters
             def prof(t):
-                return cw / 2 * (0.62 + 0.38 * math.sin(math.pi * min(1.0, 0.3 + 0.9 * t))) * (1 - 0.55 * t ** 2.2)
-            m = 7
-            Rr = [(cx + prof(k / m) * (1.12 if k % 2 else 0.94), cy + 2 - ch * k / m) for k in range(m + 1)]
+                return cw / 2 * (0.78 + 0.22 * math.sin(math.pi * t)) * max(0.0, 1 - t ** 3.5) ** 0.5
+            m = 8
+            Rr = [(cx + prof(k / m) * (1.1 if k % 2 else 0.95), cy + 2 - ch * k / m) for k in range(m)]
             left = [(2 * cx - px_, py_) for px_, py_ in Rr]
-            club = left + [(cx, cy - ch * 1.04)] + Rr[::-1]
+            club = left + [(cx, cy + 2 - ch)] + Rr[::-1]                  # a blunt, rounded crown
             s.p(smooth_path(club), I["shade"])
             sun = Rr[::-1] if light > 0 else left[::-1]
-            s.p(smooth_path([(cx, cy + 2), (cx, cy - ch * 1.04)] + sun), I["white"])
+            s.p(smooth_path([(cx, cy + 2), (cx, cy + 2 - ch)] + sun), I["white"])
         return
     # spikes gathered in two or three clumps of unequal size (never an evenly spaced row), heights falling off
     # from each clump's tallest spike, back spikes drawn first
