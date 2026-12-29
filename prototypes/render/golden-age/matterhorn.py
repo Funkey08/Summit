@@ -642,7 +642,7 @@ def build(mode, W, H):
     # the red Gornergrat train (lit windows at night): two cars climbing to the right; in the app it travels the
     # line (export_matterhorn_look.py), here it stands at its still position
     mopen(s, "gornergrat-train", "trains")
-    if PROBE_TRAIN:
+    if PROBE_TRAIN or "gornergrat-train" in globals().get("PROBE", ()):
         xs_ = list(range(int(TRAIN_SPAN[0]) - 60, int(TRAIN_SPAN[1]) + 120, 10))
         s.p(path([(x, rail_y(x) - 20) for x in xs_] + [(x, rail_y(x) + 1.8) for x in xs_[::-1]]), "#ff00ff")
     else:
@@ -909,6 +909,16 @@ def build(mode, W, H):
 TAU = 2 * math.pi
 for _sd in range(1, 6):
     FRAMES[f"cotton-{_sd}"] = (24, 10)
+
+# the generic animation contract (export_anim_look.py): the train slides along the line at 15 design units/s
+PROBE = set()
+_TX1 = TRAIN_SPAN[0] + 30.0 * 36.0 / (2.0 * math.hypot(1.0, RAIL_G))
+VEHICLES = {"gornergrat-train": {"still": (TRAIN_X, rail_y(TRAIN_X)), "start": (TRAIN_SPAN[0], rail_y(TRAIN_SPAN[0])),
+                                 "end": (_TX1, rail_y(_TX1)), "period": 36.0, "mirror_y": ymap(PEAK["water"]["y"])}}
+
+
+def mirror_tint(mode):
+    return PAL[mode]["lake_tint"], float(PAL[mode]["lake_a"])
 
 
 if __name__ == "__main__":
