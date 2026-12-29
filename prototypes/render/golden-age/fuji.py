@@ -380,8 +380,8 @@ def build(mode, W, H):
     kn_top = [(x, WATER - 8 - 22 * math.sin(math.pi * (x - 600) / 300) ** 1.3) for x in range(600, 901, 12)]
     crown_bank(lambda x: WATER - 8 - 34 * max(0.0, math.sin(math.pi * min(1, max(0, (x - 600) / 300)))) ** 1.3,
                (22, 40), (0.3, 0.45), N["knoll"], N["knoll_lit"], 73, x0=600, x1=900)
-    crown_bank(lambda x: WATER - 6 + 2 * math.sin(x / 37.0), (16, 30), (0.28, 0.42), N["trees"], N["trees_lit"], 74,
-               x0=380, x1=1640)
+    crown_bank(lambda x: WATER - 6 + 2 * math.sin(x / 37.0), (16, 30), (0.28, 0.42), N["trees"],
+               _mixc(N["trees"], N["trees_lit"], 0.5), 74, x0=380, x1=1640)
     s.p(path([(0, WATER - 4)] + [(x, WATER - 4 + 1.2 * math.sin(x / 9)) for x in range(0, 1601, 16)]
              + [(1600, WATER + 2), (0, WATER + 2)]), c["shore"])
 

@@ -119,8 +119,13 @@ def _lobe_pts(cx, cy, rx, ry, g, flat=0.35, n=11):
         a = math.pi + math.pi * k / (n - 1)        # pi .. 2pi: the upper half, left to right
         sc = 1 + 0.09 * math.sin(5 * a + ph) + g.uniform(-0.035, 0.035)
         pts.append((cx + rx * math.cos(a) * sc, cy + ry * math.sin(a) * sc))
-    pts += [(cx + rx * 0.82, cy + ry * flat * 0.8), (cx + rx * 0.3, cy + ry * flat), (cx - rx * 0.35, cy + ry * flat * 0.95),
-            (cx - rx * 0.85, cy + ry * flat * 0.7)]
+    # the underside: a few blunt drooping scallops (leaf sprays hanging from the tier), never one flat line
+    m = 7
+    for k in range(m + 1):
+        t = k / m
+        xx = cx + rx * (0.86 - 1.72 * t)
+        dro = ry * flat * (0.75 + 0.25 * math.sin(math.pi * t)) + (ry * 0.16 if k % 2 else 0.0)
+        pts.append((xx, cy + dro))
     return pts
 
 
@@ -173,7 +178,9 @@ def big_maple(s, x, y, h, I, seed, light=-1, lobes=None):
         if cy > ymid + 1 and (cx - x) * light < 0:
             continue
         gl = random.Random(int(cx * 5 + cy * 11) + seed)
-        s.p(smooth_path(_lobe_pts(cx + light * rx * 0.26, cy - ry * 0.4, rx * 0.55, ry * 0.46, gl, flat=0.2, n=9)), I["lit"])
+        kr = gl.uniform(0.42, 0.64)
+        s.p(smooth_path(_lobe_pts(cx + light * rx * gl.uniform(0.18, 0.34), cy - ry * 0.4, rx * kr, ry * kr * 0.85, gl,
+                                  flat=0.2, n=9)), I["lit"])
     return L
 
 
