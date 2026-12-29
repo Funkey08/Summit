@@ -180,46 +180,54 @@ def scrub_bank(s, pts, I, seed, base_y):
 
 
 def restio(s, x, yb, h, I, seed, n=9, spread=0.9):
-    """A restio clump (Thamnochortus/Elegia): a fan of slim tapering culms (>= 2.6 units at the base), dark behind,
-    lit in front, a few brown seed-head tips."""
+    """A restio tussock (Thamnochortus/Elegia): many slim upright culms rising from a WIDE base (a clump, not a
+    sheaf pinched at one point), dark ones behind and lit ones in front, a few small brown seed tips."""
     g = random.Random(seed)
+    base_w = h * 0.42
     culms = []
     for k in range(n):
-        a = (k - (n - 1) / 2) / max(1, (n - 1) / 2) * spread * 0.5 + g.uniform(-0.06, 0.06)
-        hh = h * g.uniform(0.7, 1.0) * (1 - 0.25 * abs(a))
-        culms.append((a, hh, k % 3 == 1))
-    for a, hh, lit in sorted(culms, key=lambda c: c[2]):
-        tx, ty = x + math.sin(a) * hh, yb - math.cos(a) * hh
-        bw = 2.8
+        t = (k + 0.5) / n - 0.5                      # -0.5 .. 0.5 across the base
+        bx = x + t * base_w + g.uniform(-2, 2)
+        a = t * spread * 0.6 + g.uniform(-0.08, 0.08)
+        hh = h * g.uniform(0.62, 1.0) * (1 - 0.45 * abs(t))
+        culms.append((g.random() < 0.4, bx, a, hh))
+    for lit, bx, a, hh in sorted(culms, key=lambda c: c[0]):
+        tx, ty = bx + math.sin(a) * hh, yb - math.cos(a) * hh
+        bw = 2.6
         ink = I["restio_lit"] if lit else I["restio"]
-        s.p(path([(x - bw + a * 4, yb), (x + bw + a * 4, yb), (tx + 0.9, ty), (tx - 0.9, ty)]), ink)
-        if g.random() < 0.5:
-            s.p(path([(tx - 1.6, ty + 1), (tx + 1.6, ty + 1), (tx + math.sin(a) * 9 + 1.0, ty - math.cos(a) * 9 + 6),
-                      (tx + math.sin(a) * 9 - 1.0, ty - math.cos(a) * 9 + 6)]), I["seed"])
+        s.p(path([(bx - bw, yb + 1), (bx + bw, yb + 1), (tx + 0.9, ty), (tx - 0.9, ty)]), ink)
+        if g.random() < 0.3:
+            s.p(path([(tx - 1.5, ty + 7), (tx + 1.5, ty + 7), (tx + 1.0, ty - 1), (tx - 1.0, ty - 1)]), I["seed"])
+    # the clump's dense foot: a low dark mound joining the culm bases
+    s.p(smooth_path([(x - base_w * 0.6, yb + 2), (x - base_w * 0.3, yb - h * 0.06), (x + base_w * 0.1, yb - h * 0.08),
+                     (x + base_w * 0.62, yb + 2), (x, yb + 3)]), I.get("foot", I["restio"]))
 
 
 def sour_fig(s, x, yb, w, I, seed):
-    """A low sour-fig mat (Carpobrotus): a sprawl of fleshy three-sided leaves (dark under, lit tops) over a dark mound,
-    with a few big pink flowers (a star of petals round a yellow eye)."""
+    """A low sour-fig mat (Carpobrotus): a sprawl of fleshy finger leaves (each a lobe: dark body, lit top edge) so the
+    outline is lobed, not a cushion; a darker foot; three big pink flowers (petal star round a yellow eye)."""
     g = random.Random(seed)
-    s.p(smooth_path([(x - w / 2, yb + 2), (x - w * 0.36, yb - w * 0.08), (x - w * 0.05, yb - w * 0.15), (x + w * 0.3, yb - w * 0.1),
-                     (x + w / 2, yb + 2), (x, yb + w * 0.04)]), I["fig"])
+    s.p(smooth_path([(x - w * 0.5, yb + 3), (x - w * 0.3, yb - w * 0.06), (x, yb - w * 0.085), (x + w * 0.3, yb - w * 0.06),
+                     (x + w * 0.5, yb + 3), (x, yb + w * 0.03)]), I["fig_sh"])
     leaves = []
-    for k in range(13):
-        t = (k + 0.5) / 13
-        lx = x - w * 0.46 + w * 0.92 * t + g.uniform(-4, 4)
-        ly = yb - w * 0.075 * math.sin(math.pi * t) + g.uniform(-2, 3)
-        a = (t - 0.5) * 2.6 + g.uniform(-0.25, 0.25)
-        L = w * g.uniform(0.08, 0.12) * (0.7 + 0.5 * math.sin(math.pi * t))
-        leaves.append((ly, lx, a, L))
-    for ly, lx, a, L in sorted(leaves):
-        bw = w * 0.032
-        tx, ty = lx + math.sin(a) * L, ly - math.cos(a) * L * 0.5
-        mx, my = (lx + tx) / 2 + math.sin(a) * 2, (ly + ty) / 2 - 3
-        s.p(smooth_path([(lx - bw, ly + 2), (mx - bw * 0.8, my), (tx, ty), (mx + bw * 0.8, my + 1), (lx + bw, ly + 2)]), I["fig"])
-        s.p(path([(lx, ly + 1), (lx + bw, ly + 2), (tx + 1.0, ty), (tx, ty + 0.5)]) if a < 0 else
-            path([(lx - bw, ly + 2), (lx, ly + 1), (tx, ty + 0.5), (tx - 1.0, ty)]), I["fig_lit"])
-    for k, (fx, fy, r) in enumerate([(-0.27, -0.1, 8.5), (0.05, -0.14, 10.0), (0.29, -0.09, 8.0)]):
+    for k in range(30):
+        t = g.uniform(0.04, 0.96)
+        lx = x - w * 0.46 + w * 0.92 * t
+        dome = math.sin(math.pi * t)
+        ly = yb + 2 - w * 0.07 * dome * g.uniform(0.2, 1.0)
+        ang = (t - 0.5) * 140 + g.uniform(-20, 20)          # outward-leaning fingers
+        L = w * g.uniform(0.08, 0.12)
+        leaves.append((ly, lx, ang, L))
+    for ly, lx, ang, L in sorted(leaves, key=lambda q: q[0]):
+        r = math.radians(ang)
+        cx, cy = lx + math.sin(r) * L * 0.5, ly - math.cos(r) * L * 0.5
+        rw = w * 0.027
+        s.add(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rw:.1f}" ry="{L * 0.55:.1f}" '
+              f'transform="rotate({ang:.1f} {cx:.1f} {cy:.1f})" fill="{I["fig"]}"/>')
+        lx2, ly2 = cx + math.cos(r) * rw * 0.35, cy + math.sin(r) * rw * 0.35
+        s.add(f'<ellipse cx="{lx2:.1f}" cy="{ly2 - 1:.1f}" rx="{rw * 0.45:.1f}" ry="{L * 0.42:.1f}" '
+              f'transform="rotate({ang:.1f} {lx2:.1f} {ly2:.1f})" fill="{I["fig_lit"]}"/>')
+    for k, (fx, fy, r) in enumerate([(-0.26, -0.09, 8.5), (0.04, -0.12, 10.0), (0.3, -0.07, 8.0)]):
         cx, cy = x + w * fx, yb + w * fy
         for j in range(9):
             aa = TAU * j / 9 + k

@@ -373,9 +373,9 @@ def build(mode, W, H):
     s.p(smooth_path([(-20, 1000), (500, 992), (900, 1000), (1300, 986), (1640, 994)], close=False) + " L1640,1040 L-20,1040 Z",
         c["sand2"])
     # the bottom-right corner: a sour-fig mat in flower, two shells, a kelp strand
-    FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
+    FI = dict(fig=c["fig"], fig_lit=c["fig_lit"], fig_sh=TK.mix(c["fig"], "#1e2418", 0.45), flower=c["flower"], flower_c=c["flower_c"], shell=c["shell"],
               shell_sh=c["shell_sh"], kelp=c["kelp"], kelp_lit=c["kelp_lit"])
-    TK.kelp(s, [(1218, 962), (1240, 958), (1262, 963), (1286, 960), (1304, 965)], 5.0, FI)
+    TK.kelp(s, [(1206, 966), (1232, 960), (1262, 963), (1292, 958), (1318, 964), (1336, 961)], 7.5, FI)
     TK.shell(s, 1352, 990, 16, FI)
     TK.shell(s, 1386, 1004, 12, FI)
     TK.sour_fig(s, 1530, 984, 210, FI, 3)
@@ -391,19 +391,19 @@ def build(mode, W, H):
     s.p(dd, c["dune"])
     dc = s.clip(dd)
     s.add(f'<g clip-path="url(#{dc})">')
-    s.p(smooth_path([(262, 742), (290, 786), (312, 834), (328, 888), (338, 950), (344, 1040), (300, 1040), (296, 930),
-                     (282, 850), (258, 790)], close=True), c["dune_lit"])
+    s.p(smooth_path([(222, 704), (262, 742), (290, 786), (312, 834), (328, 888), (338, 950), (344, 1040), (262, 1040),
+                     (270, 930), (250, 840), (222, 760)], close=True), c["dune_lit"])
     s.add("</g>")
     SC = dict(scrub=c["dune"], scrub_lit=c["scrub"])
     TK.scrub_bank(s, [(0, 634, 14), (34, 628, 22), (74, 640, 15), (112, 650, 19), (150, 668, 12), (184, 680, 18)], SC, 1, 722)
-    RS = dict(restio=c["restio"], restio_lit=c["restio_lit"], seed=c["seed"])
+    RS = dict(restio=c["restio"], restio_lit=c["restio_lit"], seed=c["seed"], foot=TK.mix(c["restio"], c["dune"], 0.55))
     for k, (rx, ry, rh) in enumerate([(96, 742, 76), (210, 830, 104), (52, 930, 128)]):
         nm = f"restio-{k}"
         u = ANIM.get(nm, 0.0)
         lean = -(2.0 + 2.2 * math.sin(TAU * (u - rx / 1400.0)) + 0.6 * math.sin(TAU * (2 * u - rx / 700.0) + 1.0))
         mopen(s, nm, "plants")
         s.add(f'<g transform="translate({rx},{ry}) skewX({lean:.3f}) translate({-rx},{-ry})">')
-        TK.restio(s, rx, ry, rh, RS, 10 + k, n=15 + 2 * k, spread=1.0)
+        TK.restio(s, rx, ry, rh, RS, 10 + k, n=16 + 3 * k, spread=0.8)
         s.add("</g>")
         mclose(s)
 
