@@ -80,11 +80,15 @@ def frame_fir(s, x, y, h, I, seed, light=1, lean=0.0, hwk=1.0):
 
 
 # ------------------------------------------------------------------ low shrubs and sedge
-def huck_patch(s, x, y, w, h, I, seed, light=1, red=0.5):
-    """A low huckleberry/heather patch (ref-3): a low twiggy mound whose top is a ragged run of small uneven
-    crowns (not round garden lobes), in three planes: the shrub's shade body, the sun-side upper face in mid, and
-    the autumn red as one broad plane over part of the top (red = its share of the width)."""
+def huck_patch(s, x, y, w, h, I, seed, light=1, red=False):
+    """A low huckleberry/heather patch (ref-3): a low mound whose top is a run of small uneven crowns (not round
+    garden lobes), in three planes of ONE colour family: the shrub's shade body, the sun-side upper face, and a lit
+    crest on two or three sunward crowns. `red` draws an autumn-red shrub (ref-3's scarlet huckleberry), else green."""
     g = _rng(seed + 5)
+    if red:
+        sh, md, lt = I["red_sh"], I["red"], I["red_lit"]
+    else:
+        sh, md, lt = I["shade"], I["mid"], I["lit"]
     n = g.randint(5, 6)
     top = []
     for i in range(n + 1):
@@ -95,18 +99,18 @@ def huck_patch(s, x, y, w, h, I, seed, light=1, red=0.5):
         if i < n:          # a shallow dip between crowns
             top.append((x - w / 2 + w * (u + 0.5 / n) + g.uniform(-0.12, 0.12) * w / n, y - hh * g.uniform(0.84, 0.92)))
     out = [(x - w / 2 - 2, y + 1)] + top + [(x + w / 2 + 2, y + 1)]
-    s.p(smooth_path(out), I["shade"])
+    s.p(smooth_path(out), sh)
     # the sun-side upper face: the crowns right of the shrub's middle, cut by a gentle lower edge
-    sun = [p for p in top if (p[0] - (x - w * 0.15)) * light > 0]
+    sun = [p for p in top[1:-1] if (p[0] - (x - w * 0.2)) * light > 0]
     if len(sun) >= 3:
-        lo = [(px, py + h * g.uniform(0.32, 0.42)) for px, py in sun[::-1]]
-        s.p(smooth_path(sun + lo), I["mid"])
-    # the red plane: a run of crowns on the top, starting at a random place
-    k = max(3, int(len(top) * red))
-    j0 = g.randint(0, max(0, len(top) - k))
-    run = top[j0:j0 + k]
-    lo = [(px, py + h * g.uniform(0.4, 0.5)) for px, py in run[::-1]]
-    s.p(smooth_path(run + lo), I["red"])
+        lo = [(px, min(y - 1, py + h * g.uniform(0.38, 0.48))) for px, py in sun[::-1]]
+        s.p(smooth_path(sun + lo), md)
+    # the lit crest: a thin crescent on a couple of sunward crowns
+    crowns = [top[j] for j in range(2, len(top) - 2, 2) if (top[j][0] - x) * light > -w * 0.1]
+    for (cx, cy) in crowns[:2]:
+        cw = w / n * 0.42
+        s.p(smooth_path([(cx - cw, cy + h * 0.1), (cx - cw * 0.3, cy + 0.6), (cx + cw * 0.5, cy + 1.2),
+                         (cx + cw, cy + h * 0.14), (cx, cy + h * 0.12)]), lt)
 
 
 def sedge(s, x, y, h, I, seed, light=1, n=9, spread=1.0):

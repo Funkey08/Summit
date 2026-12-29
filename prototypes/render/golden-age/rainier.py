@@ -589,7 +589,7 @@ NB_NOON = dict(
     sedge=dict(lit="#bcbc68", mid="#98a24e", shade="#6c7a36"),
     heather=dict(lit="#7e9044", mid="#5e7238", shade="#46582a"),
     peat=dict(lip="#3a3426", deep="#28241c", wet="#1f2c48"),
-    huck=dict(lit="#a8b45a", mid="#6a8638", shade="#3a4e24", red="#a8462e"),
+    huck=dict(lit="#a2b25a", mid="#6a8638", shade="#3a4e24", red="#a8462e", red_sh="#6a2c22", red_lit="#d06c42"),
     stone=dict(lit="#cfc6b8", mid="#a89e92", shade="#7c7268"),
     gravel="#a89e8a",
     fir=dict(lit="#5c8650", mid="#2e5440", shade="#17301f"),
@@ -664,11 +664,11 @@ def near_bank(s, c, KI, mode, W, H):
     for (x, hh, sd, ln) in [(-22, 650, 1, 0.004), (52, 520, 2, -0.006), (122, 360, 3, 0.008), (168, 200, 4, -0.004)]:
         RB.frame_fir(s, x, bank_y(x) + 10, hh, IF, sd, lt, lean=ln)
     # huckleberry at the clump's foot (red-green in early autumn, ref-3), and one low patch cut by the right edge
-    for (x, w, h, sd, red) in [(14, 160, 46, 1, 0.35), (138, 120, 34, 2, 0.5), (226, 70, 22, 3, 0.4),
-                               (1584, 110, 30, 4, 0.45)]:
+    for (x, w, h, sd, red) in [(14, 160, 46, 1, False), (132, 110, 34, 2, True), (222, 72, 22, 3, False),
+                               (1584, 110, 30, 4, True)]:
         RB.huck_patch(s, x, bank_y(x) + 14, w, h, N["huck"], sd, lt, red=red)
     # low sedge tufts along the lip (countable: five), the middle of the bank kept calm
-    for k, (x, h) in enumerate([(272, 22), (520, 16), (1262, 20), (1456, 24), (1512, 16)]):
+    for k, (x, h) in enumerate([(272, 28), (520, 20), (1262, 26), (1456, 30), (1514, 22)]):
         yb = (942 if x == 520 else bank_y(x) + 6)
         RB.sedge(s, x, yb, h, N["sedge"], 200 + k, lt, n=6)
     # ---- the swaying sedge clump on the right (frames in the app: a slow breeze across the bank)
