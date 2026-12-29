@@ -179,15 +179,16 @@ def _palm_mound(s, x, y, w, h, ink, ink2, g, light):
         s.p(smooth_path([(x, y + 1), (x, sun[0][1] + h * 0.1)] + sun + [(x + light * w / 2, y + 1)]), ink2)
 
 
-def _brush(s, x, y, hh, wd, I, light, g):
+def _brush(s, x, y, hh, wd, I, light, g, lean=None):
     """Indian paintbrush: a leafy green stem carrying a slim flame-shaped head of bracts (twice as tall as wide),
     its sides broken by two or three short bract tips, green-tinged where it leaves the stem, deep magenta body,
     the sun side mid and the upper tips bright. Never a cup (tulip) and never stacked tiers (a little fir)."""
-    lean = g.uniform(-0.08, 0.08) * hh
+    if lean is None:
+        lean = g.uniform(-0.08, 0.08) * hh
     sw = max(1.2, hh * 0.03)
     hy = y - hh * 0.3                                    # where the head begins (low: a short stem)
-    Hh = hh * 0.7
-    wd = hh * 0.26
+    Hh = hh * 0.62
+    wd = hh * 0.19
     s.p(path([(x - sw, y), (x + lean * 0.4 - sw * 0.7, hy + 2), (x + lean * 0.4 + sw * 0.7, hy + 2), (x + sw, y)]), I["leaf"])
     for d, ly in ((-1, 0.16), (1, 0.28)):                # two narrow stem leaves
         bx, by = x + lean * ly, y - hh * ly
@@ -209,29 +210,71 @@ def _brush(s, x, y, hh, wd, I, light, g):
     s.p(path([L[0], L[1], (cx, hy - Hh * 0.16), R[1], R[0]]), I["leaf2"])     # green-tinged bracts at the base
 
 
-def _raceme(s, x, y, hh, wd, dark, mid, top, light, g):
-    """A lupine raceme: a slender spike, nearly cylindrical below and tapering above, its outline softly beaded
-    by whorls of florets; dark body, the sun side mid, only the unopened tip pale."""
-    m = 9
-    bend = g.uniform(-0.08, 0.08) * hh
+def _lobed(s, x, y, hh, wd, prof, lean, nb, dark, mid, top, light, g, bump=0.14, cap=None):
+    """A flower head as ONE soft silhouette: width profile prof(t) (t = 0 foot .. 1 crown), its outline scalloped by
+    nb floret lobes per side, a ROUNDED crown (a half-ellipse of radius wd/2*prof(1), never a point), leaning by
+    `lean` px at the top. Dark body; a sun-side strip mid; the crown's sun quarter in the paler tone (if cap)."""
+    m = 2 * nb
+    ph = g.randint(0, 1)
+    tc = 0.86                                   # the scalloped sides stop here; the rounded crown closes above
 
-    def wid(t):
-        return wd / 2 * ((1 - 0.16 * t) if t < 0.55 else (0.912 - 1.75 * (t - 0.55) ** 1.25))
+    def cx(t):
+        return x + lean * t
 
     def side(sd):
         pts = []
         for k in range(m + 1):
-            t = k / m
-            bead = 1.12 if k % 2 else 0.92
-            pts.append((x + sd * max(0.4, wid(t) * bead) + bend * t * t, y - hh * t))
+            t = tc * k / m
+            b = 1 + bump * (1 if (k + ph + (sd > 0)) % 2 else -0.7)
+            pts.append((cx(t) + sd * wd / 2 * prof(t) * b, y - hh * t))
         return pts
     R, L = side(1), side(-1)
-    tip = (x + bend + g.uniform(-0.4, 0.4), y - hh * 1.05)
-    s.p(smooth_path(L + [tip] + R[::-1]), dark)
+    rx = wd / 2 * prof(tc)
+    ry = hh * (1 - tc) + rx * 0.25
+    ccx, ccy = cx(tc), y - hh * tc
+    arc = [(ccx + lean * (1 - tc) * math.sin(math.pi / 2 * (i / 6)) * 0.0 - rx * math.cos(math.pi * i / 6),
+            ccy - ry * math.sin(math.pi * i / 6)) for i in range(1, 6)]
+    s.p(smooth_path(L + arc + R[::-1]), dark)
+    # the sun-side strip: from a line a little inside the centre out to the sun edge and the sun half of the crown
+    inner = [(cx(tc * k / m) + light * wd * 0.1 * prof(tc * k / m), y - hh * tc * k / m) for k in range(m + 1)]
     S = R if light > 0 else L
-    s.p(smooth_path([(x, y)] + [(x + bend * (k / m) ** 2, y - hh * k / m) for k in range(1, m)] + [tip] + S[::-1]), mid)
-    c = int(m * 0.86)
-    s.p(smooth_path(L[c:] + [tip] + R[c:][::-1]), top)
+    sun_arc = [p for p in arc if (p[0] - ccx) * light > 0]
+    if light > 0:
+        sun_arc = sun_arc[::-1]
+    s.p(smooth_path(inner + [(ccx + light * rx * 0.1, ccy - ry * 0.98)] + sun_arc[::-1] + S[::-1]), mid)
+    if cap:
+        # a small paler crescent on the sun shoulder of the crown (unopened florets / bright bract tips)
+        s.p(smooth_path([(ccx + light * rx * 0.15, ccy - ry * 0.95), (ccx + light * rx * 0.75, ccy - ry * 0.62),
+                         (ccx + light * rx * 0.95, ccy - ry * 0.05), (ccx + light * rx * 0.55, ccy - ry * 0.45)]), top)
+
+
+def _raceme(s, x, y, hh, wd, dark, mid, top, light, g, lean=0.0):
+    """A lupine raceme: a slender spike leaning a little, nearly cylindrical, softly beaded by whorls of florets,
+    ending in a ROUNDED tip (never a crystal point); dark body, a narrow mid strip on the sun edge, a small pale
+    tip. The whole stalk leans (lean = top offset in px) and bows a little its own way."""
+    m = 10
+    bend = g.uniform(-0.05, 0.05) * hh
+
+    def cx(t):
+        return x + lean * t + bend * t * t
+
+    def wid(t):
+        return wd / 2 * ((1 - 0.22 * t) if t < 0.72 else 0.84 * max(0.0, 1 - ((t - 0.72) / 0.28) ** 2) ** 0.5)
+
+    def side(sd, k_out=1.0):
+        pts = []
+        for k in range(m + 1):
+            t = k / m
+            bead = 1.08 if k % 2 else 0.95
+            pts.append((cx(t) + sd * max(0.3, wid(t) * bead * k_out), y - hh * t))
+        return pts
+    R, L = side(1), side(-1)
+    s.p(smooth_path(L + R[::-1]), dark)
+    S = R if light > 0 else L
+    inner = [(cx(k / m) + light * wid(k / m) * 0.15, y - hh * k / m) for k in range(m + 1)]
+    s.p(smooth_path(inner + S[::-1]), mid)
+    c = int(m * 0.8)
+    s.p(smooth_path(L[c:] + R[c:][::-1]), top)
 
 
 def _spike(s, x, y, hh, wd, dark, mid, top, light, g, bumps=6, sharp=1.0):
@@ -268,51 +311,50 @@ def drift(s, kind, x, y, w, size, I, seed, light=1):
     if kind == "beargrass":
         # the grassy basal clump: two overlapping arching fountains of long thin leaves (beargrass is a grass-like
         # lily), the back one in the shade tone only
-        sedge(s, x - w * 0.2, y, size * 0.46, leaf2, leaf, seed * 3 + 1, light)
-        sedge(s, x + w * 0.14, y + 1, size * 0.52, leaf2, leaf, seed * 3 + 2, light)
-        for j, (dx, hk) in enumerate([(-0.3, 0.9), (0.04, 1.12), (0.3, 0.82)]):
+        sedge(s, x - w * 0.18, y, size * 0.56, leaf2, leaf, seed * 3 + 1, light)
+        # three plumes of different heights, each a broad soft cone of creamy florets on a short stalk, leaning
+        # outward a little; the front fountain is drawn after them and hides their feet
+        for j, (dx, hk, bh) in enumerate([(-0.24, 0.26, 0.32), (0.06, 0.34, 0.38), (0.3, 0.2, 0.28)]):
             px = x + dx * w + g.uniform(-2, 2)
-            hh = size * hk
-            sw = max(1.3, size * 0.026)
-            lean = g.uniform(-0.04, 0.04) * hh
-            cy = y - hh * 0.58
-            s.p(path([(px - sw, y - size * 0.08), (px + lean - sw * 0.6, cy + 2), (px + lean + sw * 0.6, cy + 2), (px + sw, y - size * 0.08)]),
+            lean = dx * size * 0.22
+            by = y - size * hk
+            sw = max(1.2, size * 0.022)
+            s.p(path([(px - sw, y), (px + lean * 0.3 - sw * 0.7, by + 2), (px + lean * 0.3 + sw * 0.7, by + 2), (px + sw, y)]),
                 I["stem"])
-            cw, ch = size * 0.22, hh * 0.38
-            cx = px + lean
-            # a dense raceme: a bulb-shaped club, widest low, rounded top, its outline scalloped by floret clusters
-            def prof(t):
-                return cw / 2 * (0.78 + 0.22 * math.sin(math.pi * t)) * max(0.0, 1 - t ** 3.5) ** 0.5
-            m = 8
-            Rr = [(cx + prof(k / m) * (1.1 if k % 2 else 0.95), cy + 2 - ch * k / m) for k in range(m)]
-            left = [(2 * cx - px_, py_) for px_, py_ in Rr]
-            club = left + [(cx, cy + 2 - ch)] + Rr[::-1]                  # a blunt, rounded crown
-            s.p(smooth_path(club), I["shade"])
-            sun = Rr[::-1] if light > 0 else left[::-1]
-            s.p(smooth_path([(cx, cy + 2), (cx, cy + 2 - ch)] + sun), I["white"])
+            _lobed(s, px + lean * 0.3, by + 2, size * bh, size * 0.3,
+                   lambda t: 1.0 - 0.38 * t,
+                   lean * 0.5, 3, I["shade"], I["white"], I["white"], light, g, bump=0.1)
+        sedge(s, x + w * 0.1, y + 1, size * 0.5, leaf2, leaf, seed * 3 + 2, light)
         return
-    # spikes gathered in two or three clumps of unequal size (never an evenly spaced row), heights falling off
-    # from each clump's tallest spike, back spikes drawn first
-    rows = []
-    n = g.randint(6, 8)
-    xs = sorted(g.uniform(-0.44, 0.44) for _ in range(n))
-    for j in range(1, n):
-        if xs[j] - xs[j - 1] < 0.07:
-            xs[j] = xs[j - 1] + 0.07
-    peak = g.choice(range(n))
-    for j, u in enumerate(xs):
-        back = g.random() < 0.5
-        fall = 1.0 - 0.06 * abs(j - peak)
-        hh = size * max(0.55, fall) * g.uniform(0.78, 1.0) * (1.05 if back else 0.88)
-        rows.append((0 if back else 1, x + w * u, hh))
-    rows.sort(key=lambda r: r[0])
-    for r, px, hh in rows:
-        fy = y - size * (0.12 if r == 0 else 0.03)
+    # a FEW heads (lupine 4-5, paintbrush 3-4) of clearly different heights, each leaning its own way, standing
+    # out of a soft low leaf mound drawn in front of their feet (never a picket row of equal cones)
+    n = g.randint(3, 4) if kind == "lupine" else 3
+    hs = [1.0, 0.74, 0.58, 0.86, 0.5][:n]
+    g.shuffle(hs)
+    xs = [-0.34 + 0.68 * (j + g.uniform(-0.2, 0.2)) / max(1, n - 1) for j in range(n)]
+    for j, (u, hk) in enumerate(zip(xs, hs)):
+        hh = size * hk * g.uniform(0.92, 1.04)
+        lean = (u * 0.55 + g.uniform(-0.12, 0.12)) * hh          # outer heads lean outward a little, like a bouquet
+        px = x + w * u
         if kind == "lupine":
-            _raceme(s, px, fy, hh, size * 0.17, I["shade"], I["mid"], I["tip"], light, g)
+            # a short green stalk, then the raceme: a soft cone of floret whorls, broad below, rounded crown
+            fy = y - size * 0.16
+            sw = max(1.1, size * 0.018)
+            s.p(path([(px - sw, y), (px + lean * 0.12 - sw, fy), (px + lean * 0.12 + sw, fy), (px + sw, y)]), leaf)
+            _lobed(s, px + lean * 0.12, fy + 1, hh * 0.78, size * 0.2,
+                   lambda t: 1 - 0.62 * t,
+                   lean * 0.78, 5, I["shade"], I["mid"], I["tip"], light, g, bump=0.2, cap=True)
         else:
-            _brush(s, px, fy, hh * 0.85, size * 0.26, I, light, g)
+            # paintbrush: a short flame-shaped bract head sitting just above the leaves (stalk hidden in the mound)
+            fy = y - size * 0.17
+            _lobed(s, px, fy, hh * 0.4, size * 0.14,
+                   lambda t: 0.62 + 0.42 * t,
+                   lean * 0.4, 2, I["shade"], I["mid"], I["lit"], light, g, bump=0.24, cap=True)
+            # two narrow green leaves clasping the head's foot (the brush sits in its leaves, not on a stick)
+            for d in (-1, 1):
+                s.p(path([(px + d * size * 0.01, fy + 3), (px + d * size * 0.11, fy - hh * 0.12),
+                          (px + d * size * 0.03, fy - hh * 0.04)]), leaf2 if d == light else leaf)
     if kind == "lupine":
-        _palm_mound(s, x, y, w * 1.02, size * 0.24, leaf, leaf2, g, light)
+        _palm_mound(s, x, y, w * 1.12, size * 0.34, leaf, leaf2, g, light)
         return
-    _palm_mound(s, x, y, w * 1.0, size * 0.18, leaf, leaf2, g, light)
+    _palm_mound(s, x, y, w * 1.0, size * 0.3, leaf, leaf2, g, light)

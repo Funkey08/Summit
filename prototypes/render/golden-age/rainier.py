@@ -570,7 +570,7 @@ import rainier_a_kit as ak  # noqa: E402
 BK = [(-10, 834), (260, 856), (420, 892), (560, 920), (800, 934), (1060, 930), (1230, 906), (1400, 876), (1610, 856)]
 DRIFTS = [("drift-lupine-l", "lupine", 238, 906, 96, 60), ("drift-brush-l", "paintbrush", 396, 1008, 116, 80),
           ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1572, 890, 72, 46),
-          ("drift-bear-r", "beargrass", 1340, 1008, 92, 94)]
+          ("drift-bear-r", "beargrass", 1340, 1012, 96, 74)]
 SEDGE = [(436, 944, 34), (548, 1014, 44), (1004, 1004, 40), (1150, 962, 32), (262, 1016, 42)]
 for _nm in DRIFTS:
     FRAMES[_nm[0]] = (24, 10)
@@ -598,10 +598,13 @@ def near_bank(s, c, KI, mode, W, H):
     s.p(path([(x, y - 2.5) for x, y in top] + foot), B["wet"])
     s.p(path(top + foot), mix(B["top"], B["body"], 0.3))
     s.p(path([(x, y + 34 + 8 * math.sin(x / 260.0)) for x, y in top] + foot), B["body"])
-    s.p(path([(x, max(y + 78, 962 + 0.012 * x + 6 * math.sin(x / 330.0))) for x, y in top] + foot), B["low"])
+    s.p(path([(x, max(y + 70, 956 + 0.012 * x + 6 * math.sin(x / 330.0))) for x, y in top] + foot), B["low"])
+    # the darker near band along the frame bottom: one broad calm plane that seats the corners and the drifts
+    near = [(x, max(y + 112, 994 - 0.006 * (x - 800) * (1 if x < 800 else -1) + 5 * math.sin(x / 290.0)))
+            for x, y in top]
+    s.p(smooth_path(near + foot), mix(B["low"], B["wet"], 0.38))
     # a few long calm lenses in the body's next tone, at the two sides only (the Matterhorn's crayon lenses, few)
-    for (lx, off, ln, th) in [(330, 56, 120, 5), (470, 46, 90, 4), (1110, 44, 110, 5), (1290, 54, 100, 4),
-                              (560, 92, 150, 6), (1180, 92, 140, 6)]:
+    for (lx, off, ln, th) in [(330, 56, 120, 5), (470, 46, 90, 4), (1110, 44, 110, 5), (1290, 54, 100, 4)]:
         ly = bank_y(lx + ln / 2) + off
         ink = mix(B["body"], B["top"], 0.35) if off < 78 else mix(B["low"], B["body"], 0.4)
         s.p(smooth_path([(lx, ly), (lx + ln * 0.5, ly - th * 0.5), (lx + ln, ly + 1), (lx + ln * 0.5, ly + th * 0.5)]), ink)
@@ -641,10 +644,14 @@ def near_bank(s, c, KI, mode, W, H):
         mclose(s)
     # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)
     inks = {"lupine": KI["lupine"], "paintbrush": KI["brush"], "beargrass": KI["bear"]}
+    inks["beargrass"] = dict(KI["bear"], white=mix(KI["bear"]["white"], KI["bear"]["shade"], 0.14))   # creamy, not paper white
     if mode == "night":     # moonlit beargrass: a pale step above the meadow, never a lamp
         inks["beargrass"] = dict(KI["bear"], white=mix(KI["bear"]["white"], KI["bear"]["shade"], 0.45))
         for k_ in ("lupine", "paintbrush"):     # flowers lose their colour by moonlight: lit one step above mid
             inks[k_] = dict(inks[k_], lit=mix(inks[k_]["lit"], inks[k_]["mid"], 0.6))
+        for k_ in inks:                         # the leaf mounds sink into the moonlit meadow (no grey-green lamps)
+            inks[k_] = dict(inks[k_], leaf=mix(inks[k_]["leaf"], B["body"], 0.45),
+                            leaf2=mix(inks[k_]["leaf2"], B["body"], 0.45))
     for (nm, kind, x_, y_, w_, sz_) in DRIFTS:
         u_ = ANIM.get(nm, 0.0)
         lean = -(1.6 + 1.5 * math.sin(TAU * (u_ - x_ / 1400.0)) + 0.5 * math.sin(TAU * (2 * u_ - x_ / 700.0) + 1.0))
