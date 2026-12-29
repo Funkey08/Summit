@@ -642,7 +642,7 @@ def near_bank(s, c, KI, mode, W, H):
 
     def strip(d0, d1, ink, x_end):
         pts = [(x, eyf(x)) for x, _ in edge if x >= x_end]
-        tp = [min(1.0, (x - x_end) / 50.0) for x, _ in pts]
+        tp = [min(1.0, (x - x_end) / 50.0) * min(1.0, 0.3 + (566 - x) / 22.0) for x, _ in pts]
         s.p(smooth_path([(x, y + d0 * t) for (x, y), t in zip(pts, tp)]
                         + [(x, y + d1 * t) for (x, y), t in list(zip(pts, tp))[::-1]], close=True), ink)
     strip(1.0, 10.0, N["peat"]["wet"], 452)
