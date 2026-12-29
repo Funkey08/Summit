@@ -62,7 +62,7 @@ PAL = {
         sky=[(0, "#22408f"), (0.5, "#4e80c4"), (0.85, "#a3c4e2"), (1, "#d6e5ee")],
         snow="#f8f9fc", snow_lit2="#e9edf6", snow_mid="#d3dbee", snow_sh="#b3c0de", snow_deep="#97a6cc", glacier_low="#d6dcea", glacier_low_sh="#a2afd2",
         rock="#9c8b8e", rock_mid="#7d6f80", rock_sh="#5a5170", rock_deep="#433d5a", rust="#a07a6c",
-        frame="#14231f", frame2="#1c2f28", frame_lit="#2a4436",
+        frame="#16261f", frame2="#1f3329", frame_lit="#2e4a39", frame_far="#2f4a3f", frame_far_lit="#4f7356",
         bankA=dict(shade="#3a5a56", mid="#46695e", lit="#5f8468"),
         bankB=dict(shade="#203c34", mid="#2c4d3c", lit="#46703f"),
         fir=dict(shade="#24443a", mid="#335a40", lit="#5a8848", trunk="#3c2e26"),
@@ -86,7 +86,7 @@ PAL = {
         sky=[(0, "#070a26"), (0.55, "#181c52"), (0.9, "#2e3270"), (1, "#3a3c7a")],
         snow="#9aa4d6", snow_lit2="#8c96cc", snow_mid="#7680ba", snow_sh="#545c98", snow_deep="#464e8a", glacier_low="#7e88c0", glacier_low_sh="#4c5490",
         rock="#2c2e60", rock_mid="#24265a", rock_sh="#1a1c48", rock_deep="#13153a", rust="#2e2a5a",
-        frame="#070a1c", frame2="#0b0f24", frame_lit="#121a34",
+        frame="#070a1c", frame2="#0b0f24", frame_lit="#121a34", frame_far="#10173a", frame_far_lit="#1c2650",
         bankA=dict(shade="#141c3e", mid="#18224a", lit="#202c56"),
         bankB=dict(shade="#0c1230", mid="#111838", lit="#18224a"),
         fir=dict(shade="#0e1434", mid="#141c40", lit="#1e2a50", trunk="#0b0c20"),
@@ -164,6 +164,11 @@ def build(mode, W, H):
     # edges kinked (never ruled lines); on the shade side two darker grooves broadening downward
     s.p(path([(604, 344), (690, 338), (730, 320), (760, 360), (800, 470), (830, 560), (860, 720), (590, 720), (604, 560),
               (586, 470)]), c["snow"])
+    # the bright face turns away below as the dome rounds over: one broad cooler plane under a convex arc, joining
+    # the mid band on the right (a big plane carries the dome's form; no small marks)
+    s.p(path([(586, 566), (622, 524), (676, 498), (740, 486), (796, 488), (812, 500), (830, 560), (860, 720), (586, 720)]),
+        c["snow_mid"])
+    s.p(path([(440, 560), (500, 530), (560, 520), (586, 566), (586, 720), (440, 720)]), c["snow_mid"])
     # the Cowlitz side under Little Tahoma turns further from the sun: one broad deeper plane
     s.p(path([(1150, 512), (1246, 492), (1320, 540), (1370, 620), (1380, 720), (1190, 720), (1170, 600)]), c["snow_deep"])
     # the lower glaciers (notes.md: white at the top, blue-grey lower down): one cooler band across the dome's foot,
@@ -225,9 +230,11 @@ def build(mode, W, H):
     # short blunt snow ledges lying on the rock's beds and falling gently right (the standard's ledge language): on
     # Gibraltar Rock, the Success Cleaver's flank and Little Tahoma; each a lit snow top with a stepped edge over a
     # darker rock step
-    for (x0, y0, L, t) in [(784, 328, 28, 6.5), (806, 364, 38, 7.0), (848, 410, 32, 6.5)]:
+    # (small separate ledges read as floating white dashes, and one broad strata band read as a scar; Gibraltar
+    # Rock stays plain rock in two tones)
+    for (x0, y0, L, t) in []:
         ledge(s, x0, y0, L, t, c["snow_mid"], c["rock_deep"])
-    for (x0, y0, L, t) in [(290, 536, 30, 7.0), (326, 540, 22, 6.5)]:
+    for (x0, y0, L, t) in []:
         ledge(s, x0, y0, L, t, c["snow_lit2"], c["rock_sh"])
     # (the separate Cathedral Rocks slash and a Wapowety Cleaver post were tried: one read as a hanging fin, the other
     # as an obelisk poking out of the forest)
@@ -257,9 +264,9 @@ def build(mode, W, H):
     # the upper east face a step darker (the summit pyramid in full shade), the buttress below lighter
     s.p(path([(ltx, lty), (1132, 450), (1150, 512), (1200, 520), (1246, 492), (1196, 432), (1152, 404)]), c["rock_deep"])
     s.p(path([(ltx, lty), (1100, 412), (1074, 448), (1110, 436)]), c["rock"])
-    for (x0, y0, L, t) in [(1046, 522, 40, 7.0)]:
+    for (x0, y0, L, t) in []:   # (small ledges read as floating dashes; dropped)
         ledge(s, x0, y0, L, t, c["snow_lit2"], c["rock_sh"])
-    for (x0, y0, L, t) in [(1172, 474, 36, 6.5)]:
+    for (x0, y0, L, t) in []:
         ledge(s, x0, y0, L, t, c["snow_sh"], c["rock_deep"], sl=0.2)
     # the Ingraham (left) and Emmons (right) glaciers lapping the buttress: angular blunt aprons, rock between
     s.p(path([(980, 612), (1040, 572), (1060, 578), (1100, 558), (1114, 572), (1108, 640), (1118, 720), (960, 720)]),
@@ -276,7 +283,7 @@ def build(mode, W, H):
     tipsB = RK.bank_tips(420, 1345, 23, h=(32, 80), gap=(16, 28), tall_every=3)
     tipsB = [(x, h) for x, h in tipsB if not (930 < x < 1120)]   # the knoll and the road's start stand here
     RK.fir_bank(s, 400, 1345, footB, tipsB, c["bankB"], 23, light=LT, lit_share=0.3)
-    for (x_, h_, sd) in [(724, 74, 1), (878, 58, 2)]:
+    for (x_, h_, sd) in []:   # (two white snags at the waterline read as poles; dropped)
         RK.snag(s, x_, footB(x_) - 2, h_, c, sd, light=LT)
     # the meadow strip at the far shore (ref-1/ref-2): a thin band the forest rises from
     strip = [(380, WATER + 2)] + [(x, WATER - 7 - 3 * math.sin(x / 41.0) - 2 * math.sin(x / 13.0)) for x in range(380, 1000, 12)] + [(1000, WATER + 2)]
@@ -316,29 +323,30 @@ def build(mode, W, H):
     for (x_, y_, h_, sd) in [(1022, 737, 46, 31), (1046, 738, 62, 32), (1070, 742, 40, 33)]:
         RK.fir(s, x_, y_, h_, c["fir"], sd, light=LT)
 
-    # ---- the framing mass: a dark forested ridge on the left edge, fir spires along its crest
-    ridge = [(-20, 456), (60, 464), (140, 490), (220, 534), (300, 588), (370, 654), (420, 720), (446, WATER + 3)]
+    # ---- the framing mass: a forested ridge on the left edge in two tones of depth: the far crest and its slope a
+    # muted green-grey with lit edges on some spires, the nearer bank lower down dark (it frames without a black wall)
+    ridge = [(-20, 486), (60, 494), (140, 516), (220, 556), (290, 606), (350, 664), (392, 720), (414, WATER + 3)]
     fm = [(-20, WATER + 3)] + ridge + [(-20, WATER + 3)]
-    s.p(path(fm), c["frame"])
+    s.p(path(fm), c["frame_far"])
     fcl = s.clip(path(fm))
     s.add(f'<g clip-path="url(#{fcl})">')
-    # a nearer row of firs lower on the slope, a step lighter, its own spire line (one inner bank, not a texture)
-    inner = [(x, y + 120) for x, y in ridge]
-    tipsF = RK.bank_tips(-10, 470, 55, h=(40, 70), gap=(16, 26), tall_every=3)
-    RK.fir_bank(s, -20, 480, lambda x: M_interp(x, inner) + 30, tipsF,
-                dict(shade=c["frame2"], mid=c["frame_lit"], lit=c["frame_lit"]), 55, light=LT, lit_share=0.25)
+    # the nearer row of firs lower on the slope, darker, its own spire line (one inner bank, not a texture)
+    inner = [(x, y + 110) for x, y in ridge]
+    tipsF = RK.bank_tips(-10, 440, 55, h=(40, 70), gap=(16, 26), tall_every=3)
+    RK.fir_bank(s, -20, 450, lambda x: M_interp(x, inner) + 30, tipsF,
+                dict(shade=c["frame"], mid=c["frame2"], lit=c["frame_lit"]), 55, light=LT, lit_share=0.25)
     s.add("</g>")
     rr = RK._r(77)
     crest = []
     x_ = 4.0
-    while x_ < 420:
+    while x_ < 392:
         yb = M_interp(x_, ridge) + 14
-        h_ = rr.uniform(50, 96) * (1.0 - 0.3 * x_ / 420)
+        h_ = rr.uniform(50, 92) * (1.0 - 0.3 * x_ / 392)
         crest.append((x_, yb, h_))
         x_ += rr.uniform(14, 26) * (0.7 + 0.5 * h_ / 96)
     for k, (x_, yb, h_) in enumerate(crest):
-        RK.fir(s, x_, yb, h_, dict(shade=c["frame"], mid=c["frame2"], lit=c["frame_lit"]), 100 + k, light=LT,
-               lit=(k % 3 == 0), w=h_ * 0.4)
+        RK.fir(s, x_, yb, h_, dict(shade=c["frame2"], mid=c["frame_far"], lit=c["frame_far_lit"]), 100 + k, light=LT,
+               lit=(k % 2 == 0), w=h_ * 0.4)
 
     # ---- the life cluster: a meadow shelf across the water with the lodge, the ranger cabin, the flag
     shelf = [(120, WATER + 14), (170, 744), (240, 728), (330, 722), (430, 726), (520, 738), (580, 756), (620, WATER + 14)]
@@ -442,7 +450,7 @@ def build(mode, W, H):
         lean -= 0.5 * math.sin(TAU * (0 - x_ / 1400.0)) * 0  # u = 0 is the still
         mopen(s, nm_, "plants")
         s.add(f'<g transform="translate({x_},{y_}) skewX({lean:.3f}) translate({-x_},{-y_})">')
-        RK.lupine_drift(s, x_, y_, w_, h_, c["paint"] if k_ == 1 else c["lupine"], sd, n=max(4, int(w_ / 11)), light=LT)
+        RK.lupine_drift(s, x_, y_, w_, h_, c["paint"] if k_ == 1 else c["lupine"], sd, n=max(3, min(5, int(w_ / 22))), light=LT)
         s.add("</g>")
         mclose(s)
     return s.text()

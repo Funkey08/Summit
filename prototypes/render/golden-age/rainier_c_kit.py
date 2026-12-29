@@ -319,38 +319,41 @@ def lupine_drift(s, cx, cy, w, h, I, seed, n=7, light=-1):
     unopened tips, and a leafy mound in front covering the mass's foot."""
     g = _r(seed)
     spikes = []
+    # a few heads only, of clearly different heights, leaning apart (never a picket): they rise from different
+    # depths of the leaf mound, the tallest near the middle, the outer ones leaning outward
+    hs = [0.8, 0.4, 0.64, 0.32, 0.54, 0.44][:n]
     for k in range(n):
-        u = (k + g.uniform(0.2, 0.8)) / n
-        sx = cx - w / 2 + w * u
-        env = math.sin(math.pi * u) ** 0.6
-        sh = h * (0.45 + 0.35 * env) * g.uniform(0.8, 1.05)
-        sw = max(3.4, sh * g.uniform(0.3, 0.34))
-        lean = g.uniform(-0.06, 0.06) * sh
-        spikes.append((sx, cy - h * 0.2, sh, sw, lean))
+        u = (k + 0.5 + g.uniform(-0.2, 0.2)) / n
+        sx = cx - w * 0.3 + w * 0.6 * u
+        sh = h * hs[(k * 2 + seed) % len(hs)] * g.uniform(0.9, 1.05)
+        sw = max(5.0, sh * g.uniform(0.44, 0.52))
+        lean = ((u - 0.5) * 0.6 + g.uniform(-0.1, 0.1)) * sh
+        spikes.append((sx, cy - h * g.uniform(0.22, 0.34), sh, sw, lean))
 
     def spike(sx, b, sh, sw, lean):
-        # a raceme: whorls of flowers as two blunt steps on each side, tapering to a point
+        # a raceme: a plump spike, whorls as two soft steps on each side, a blunt rounded tip (never a cone)
         pts_l, pts_r = [], []
-        for j, f in enumerate((0.0, 0.3, 0.58)):
-            wj = sw / 2 * (1 - f * 0.75)
+        for j, f in enumerate((0.0, 0.34, 0.66)):
+            wj = sw / 2 * (1 - f * 0.45)
             yj = b - sh * f
-            pts_l += [(sx - wj + lean * f, yj), (sx - wj * 0.8 + lean * (f + 0.1), yj - sh * 0.12)]
-            pts_r += [(sx + wj + lean * f, yj), (sx + wj * 0.8 + lean * (f + 0.1), yj - sh * 0.12)]
-        return pts_l + [(sx + lean, b - sh)] + pts_r[::-1]
-    mass = " ".join(path(spike(*sp)) for sp in spikes)
+            pts_l += [(sx - wj + lean * f, yj), (sx - wj * 0.86 + lean * (f + 0.12), yj - sh * 0.15)]
+            pts_r += [(sx + wj + lean * f, yj), (sx + wj * 0.86 + lean * (f + 0.12), yj - sh * 0.15)]
+        top = [(sx + lean * 0.95 - sw * 0.2, b - sh * 0.94), (sx + lean, b - sh), (sx + lean * 0.95 + sw * 0.2, b - sh * 0.94)]
+        return pts_l + top + pts_r[::-1]
+    mass = " ".join(smooth_path(spike(*sp)) for sp in spikes)
     s.p(mass, I["flower"])
     tall = sorted(range(n), key=lambda i: -spikes[i][2])[:max(2, n // 2)]
     for i in tall:
         sx, b, sh, sw, lean = spikes[i]
         tip = (sx + lean, b - sh)
-        s.p(path([(sx + light * sw * 0.44 + lean * 0.4, b - sh * 0.48), tip, (sx + light * sw * 0.05 + lean * 0.5, b - sh * 0.5),
+        s.p(smooth_path([(sx + light * sw * 0.44 + lean * 0.4, b - sh * 0.48), (sx + lean * 0.96 + light * sw * 0.12, b - sh * 0.95),
+                  (sx + light * sw * 0.05 + lean * 0.5, b - sh * 0.5),
                   (sx + light * sw * 0.1 + lean * 0.2, b - sh * 0.25), (sx + light * sw * 0.48, b - sh * 0.2)]), I["flower_lit"])
-        s.p(path([(sx + lean * 0.84 - sw * 0.17, b - sh * 0.84), tip, (sx + lean * 0.84 + sw * 0.17, b - sh * 0.84)]), I["tip"])
     # the leafy mound: palmate leaves as one low scalloped silhouette, a lit top on the light side
     mound = [(cx - w / 2 - 4, cy + 1)]
     for k in range(1, 10):
         u = k / 10
-        mound.append((cx - w / 2 - 4 + (w + 8) * u, cy - h * 0.36 * math.sin(math.pi * u) ** 0.5 * (1.0 if k % 2 else 0.78)
+        mound.append((cx - w / 2 - 4 + (w + 8) * u, cy - h * 0.5 * math.sin(math.pi * u) ** 0.7 * (1.0 if k % 2 else 0.84)
                       * g.uniform(0.9, 1.1)))
     mound.append((cx + w / 2 + 4, cy + 1))
     s.p(smooth_path(mound + [(cx + w * 0.3, cy + 3), (cx - w * 0.3, cy + 3)]), I["leaf_sh"])
