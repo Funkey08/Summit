@@ -612,7 +612,7 @@ def near_bank(s, c, KI, mode, W, H):
         MA.stone(s, sx_, bank_y(sx_) + 1 + sw_ * 0.08, sw_, st_ink, 4400 + k, light=lt, ground=B["wet"], flat=0.7)
     # the framing mass: three subalpine firs at the left edge, cut by the frame, seated in a low dark skirt
     IF = KI["fir_frame"]
-    for (x, hh, sd, k) in [(4, 620, 21, 0.2), (80, 460, 22, 0.19), (150, 290, 23, 0.18)]:
+    for (x, hh, sd, k) in [(10, 640, 21, 0.14), (72, 480, 22, 0.14), (134, 300, 23, 0.14)]:
         ak.frame_fir(s, x, bank_y(x) + 52, hh, IF, sd, lt, hw_k=k)
     ak.shrub_mound(s, 92, 914, 250, 38, IF["shade"], IF["mid"], 3, lt)
     # three seated boulders at the corners (a marmot on the big right one), five sedge tufts at the sides

@@ -29,7 +29,7 @@ def frame_fir(s, x, y, h, I, seed, light=1, hw_k=0.12, lit_share=0.4):
         yy = y - h * (0.9 if sd == light else 0.92) + (h * 0.012 if sd > 0 else 0)
         while True:
             t = (yy - (y - h)) / h
-            st = h * g.uniform(0.05, 0.08) * (0.8 + 0.45 * t)
+            st = h * g.uniform(0.04, 0.062) * (0.8 + 0.45 * t)
             if yy + st * 0.8 > y - 4:
                 break
             w = hw * (0.16 + 0.84 * t ** 0.75) * g.uniform(0.8, 1.15)
