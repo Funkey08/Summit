@@ -622,6 +622,8 @@ def near_bank(s, c, KI, mode, W, H):
     T = KI["tuft"]
     if mode == "night":     # no green specks under the moon
         T = (mix(T[0], B["body"], 0.6), mix(T[1], B["body"], 0.3))
+    else:                   # a quiet lit blade, one step above the turf (no yellow stickers)
+        T = (mix(T[0], B["body"], 0.3), T[1])
     for k, (tx, ty, th) in enumerate([(412, 934, 26), (530, 1012, 34), (1012, 990, 30), (1140, 948, 24), (262, 1016, 34)]):
         kr.galib.tussock(s, tx, ty, th, T[0], T[1], 720 + k, light=-lt, culture="alpine")
     # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)
