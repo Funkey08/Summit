@@ -46,7 +46,7 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
                                "period": (7.2, 3.6, 7.2, 7.2, 3.6, 7.2, 7.2, 3.6, 7.2)[k],
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["ravens"] = {"type": "bob", "ax": 6, "ay": 3, "period": 12.0, "phase": 0.0}
-LUPINES = [(118, 962, 116, 46, 1), (1248, 966, 112, 44, 2), (330, 884, 58, 24, 3)]
+LUPINES = [(118, 962, 116, 46, 1), (1248, 966, 112, 44, 2), (404, 882, 58, 24, 3)]
 for _i in range(len(LUPINES)):
     FRAMES[f"lupine-{_i + 1}"] = (24, 10)
 TAU = 2 * math.pi
@@ -65,7 +65,7 @@ PAL = {
         shelf="#7f8f42", shelf2="#66752f", shelf3="#56652a",
         slope="#76863e", slope2="#5d6c30", ballast="#a39a86", ballast2="#7a7262",
         lake=[(0, "#2e5c60"), (1, "#173842")], lake_tint="#173a44", lake_a=0.4,
-        turf="#6f8240", turf2="#5c6d35", turf3="#4a5a2b", lip="#3e4c2a",
+        turf="#6f8240", turf2="#5c6d35", turf3="#4a5a2b", lip="#3e4c2a", turf_tex="#66783a",
         rock_i=dict(lit="#b9b6ac", mid="#97958e", shade="#6f6e6c", deep="#4c4c4e", lichen="#c3c09a"),
         tuft=("#8fa04c", "#5a6a32"),
         path="#c8b48a", path_edge="#a08c66",
@@ -88,7 +88,7 @@ PAL = {
         shelf="#1c2448", shelf2="#151c3e", shelf3="#111834",
         slope="#1a2246", slope2="#141a3a", ballast="#2c3060", ballast2="#20244c",
         lake=[(0, "#1c2258"), (1, "#10143a")], lake_tint="#10143a", lake_a=0.45,
-        turf="#161c40", turf2="#121736", turf3="#0e122e", lip="#0b0e26",
+        turf="#161c40", turf2="#121736", turf3="#0e122e", lip="#0b0e26", turf_tex="#13193a",
         rock_i=dict(lit="#3a3e74", mid="#2c3062", shade="#20244e", deep="#161a3c", lichen="#3e4278"),
         tuft=("#2a3462", "#182044"),
         path="#3a3e6e", path_edge="#2a2e5a",
@@ -369,6 +369,17 @@ def build(mode, W, H):
     s.p(smooth_path([(-10, 950), (600, 962), (1610, 978)], close=False) + f" L1610,{H + 10} L-10,{H + 10} Z", c["turf3"])
     s.p(smooth_path([(-10, 855), (400, 861), (800, 869), (1200, 877), (1610, 885), (1610, 889), (1200, 881), (800, 873),
                      (400, 865), (-10, 859)]), c["lip"])
+    # the side banks carry a few long crayon lenses along the slope in the turf's next tone (the calm centre none),
+    # and a few water-worn stones at the wet edge, graded by nearness
+    ncl = s.clip(smooth_path(shore, close=False) + f" L1610,{H + 10} L-10,{H + 10} Z")
+    s.add(f'<g clip-path="url(#{ncl})">')
+    kp.turf_texture(s, -20, 230, 866, 980, c["turf_tex"], 41, slope=0.03, n=12, ln=(40, 100), th=(3.2, 5.5), grow=1.6)
+    kp.turf_texture(s, 1060, 1340, 884, 980, c["turf_tex"], 42, slope=0.02, n=12, ln=(40, 100), th=(3.2, 5.5), grow=1.6)
+    s.add("</g>")
+    for k_, (x_, w_) in enumerate([(18, 14), (58, 10), (150, 11), (1168, 10), (1262, 13), (1312, 10)]):
+        yb_ = 856 + 30 * (x_ + 10) / 1620 + 4 + (k_ % 2) * 3
+        MA.stone(s, x_, yb_, w_, dict(lit=c["rock_i"]["mid"], shade=c["rock_i"]["shade"]), 9100 + k_, light=LT,
+                 ground=c["turf2"])
     kp.path_strip(s, [(338, 862), (312, 884), (270, 918), (236, 954), (214, 990)], 9, 30, c["path"], c["path_edge"])
     RI = c["rock_i"]
     for (bx, by, bw, bh, sd) in [(70, 914, 128, 54, 1), (262, 874, 36, 15, 2), (1214, 930, 118, 50, 3), (1300, 893, 44, 19, 4)]:
