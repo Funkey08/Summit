@@ -166,8 +166,8 @@ MOTION = {f"lake-ripple-{k}": {"type": "bob", "ax": (7, 10, 6, 9, 12, 8, 11, 7, 
                                "phase": round((k * 0.37) % 1, 3)} for k in range(len(RIPPLES))}
 MOTION["lodge-lights"] = {"type": "twinkle", "period": 6.0, "phase": 0.0}
 MOTION["flag-lamp"] = {"type": "twinkle", "period": 4.0, "phase": 0.5}
-SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 84),
-        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1548, 960, 92)]
+SWAY = [("lupine-l", "lupine", 168, 892, 46), ("beargrass-l", "beargrass", 300, 962, 64),
+        ("lupine-r", "lupine", 1392, 930, 52), ("beargrass-r", "beargrass", 1548, 960, 72)]
 for _nm in SWAY:
     FRAMES[_nm[0]] = (24, 10)
 
@@ -326,7 +326,7 @@ def build(mode, W, H):
     s.p(smooth_path([(flag_foot[0] - 4, flag_foot[1] + 1.2), (flag_foot[0], flag_foot[1] - 0.6),
                      (flag_foot[0] + 4.5, flag_foot[1] + 1.0), (flag_foot[0], flag_foot[1] + 2.0)]), I_L["ground_sh"])
     with galib.mark(s, "us-flag", "flags"):
-        RA.us_flag(s, flag_foot[0], flag_foot[1], 58, 24, 13, ANIM.get("us-flag", 0.0), mode, wind=1)
+        RA.us_flag(s, flag_foot[0], flag_foot[1], 50, 20, 11, ANIM.get("us-flag", 0.0), mode, wind=1)
     rip_ink = dict(noon=("#78a6d2", 0.5), night=("#40488a", 0.55), dawn=("#9a92c8", 0.5))[mode]
     for k_, (rx_, ry_, rl_) in enumerate(RIPPLES):
         with galib.mark(s, f"lake-ripple-{k_}", "water"):
@@ -629,7 +629,7 @@ def near_bank(s, c, KI, mode, W, H):
     # ---- left: the framing stand, four big subalpine firs and a hemlock in dark layered boughs
     IF = KI["fir_frame"]
     tops = []
-    for (x, hh, kind, sd) in [(-6, 520, "f", 11), (70, 400, "h", 12), (128, 470, "f", 13), (196, 340, "f", 14),
+    for (x, hh, kind, sd) in [(-6, 520, "f", 11), (70, 400, "f", 12), (128, 470, "f", 13), (196, 340, "f", 14),
                               (246, 230, "f", 15)]:
         y = bank_y(x) + 8
         if kind == "h":

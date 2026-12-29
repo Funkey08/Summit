@@ -286,8 +286,8 @@ def _bus(s, x, y, mode):
         s.circle(x + wx, y - r + 0.2, r * 0.42, I["hub"])
     if night:
         # the headlamp's beam as a faint flat wedge on the road ahead
-        s.p(path([(x + a, y + b) for a, b in [(L + 0.2, -8.0), (L + 18.0, -4.0), (L + 18.0, -1.0), (L + 0.2, -6.4)]]),
-            I["lamp"], 'fill-opacity="0.18"')
+        s.p(path([(x + a, y + b) for a, b in [(L + 0.2, -8.0), (L + 8.0, -5.6), (L + 8.0, -3.4), (L + 0.2, -6.4)]]),
+            I["lamp"], 'fill-opacity="0.14"')
 
 
 def bus_probe(s, x0, x1, y):
