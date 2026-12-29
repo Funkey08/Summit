@@ -571,8 +571,11 @@ BK = [(-10, 834), (260, 856), (420, 892), (560, 920), (800, 934), (1060, 930), (
 DRIFTS = [("drift-lupine-l", "lupine", 238, 906, 96, 60), ("drift-brush-l", "paintbrush", 396, 1008, 116, 80),
           ("drift-lupine-r", "lupine", 1238, 930, 116, 64), ("drift-brush-r", "paintbrush", 1572, 890, 72, 46),
           ("drift-bear-r", "beargrass", 1340, 1008, 92, 94)]
+SEDGE = [(436, 944, 34), (548, 1014, 44), (1004, 1004, 40), (1150, 962, 32), (262, 1016, 42)]
 for _nm in DRIFTS:
     FRAMES[_nm[0]] = (24, 10)
+for _k in range(len(SEDGE)):
+    FRAMES[f"sedge-{_k}"] = (24, 10)
 
 
 def bank_y(x):
@@ -628,8 +631,14 @@ def near_bank(s, c, KI, mode, W, H):
         T = (mix(T[0], B["body"], 0.6), mix(T[1], B["body"], 0.3))
     else:                   # a quiet lit blade, one step above the turf (no yellow stickers)
         T = (mix(T[0], B["body"], 0.3), T[1])
-    for k, (tx, ty, th) in enumerate([(436, 944, 34), (548, 1014, 44), (1004, 1004, 40), (1150, 962, 32), (262, 1016, 42)]):
+    for k, (tx, ty, th) in enumerate(SEDGE):      # each tuft its own mark: its blades lean in the same gust
+        u_ = ANIM.get(f"sedge-{k}", 0.0)
+        lean = -(1.8 + 1.8 * math.sin(TAU * (u_ - tx / 1400.0)) + 0.6 * math.sin(TAU * (2 * u_ - tx / 700.0) + 1.0))
+        mopen(s, f"sedge-{k}", "plants")
+        s.add(f'<g transform="translate({tx},{ty}) skewX({lean:.3f}) translate({-tx},{-ty})">')
         ak.sedge(s, tx, ty, th, T[0], T[1], 720 + k, lt)
+        s.add("</g>")
+        mclose(s)
     # ---- the flower drifts at the edges, each a mark of its own (a gust travels left to right across the meadow)
     inks = {"lupine": KI["lupine"], "paintbrush": KI["brush"], "beargrass": KI["bear"]}
     if mode == "night":     # moonlit beargrass: a pale step above the meadow, never a lamp
