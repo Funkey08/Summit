@@ -111,8 +111,10 @@ def shrub_mound(s, x, y, w, h, dark, mid, seed, light=1):
     for hx, hh in humps:
         if (hx - x) * light > -w * 0.1:
             r = w / n * 0.5
-            s.p(smooth_path([(hx - light * r * 0.1, y - hh * 0.55), (hx, y - hh), (hx + light * r * 0.7, y - hh * 0.8),
-                             (hx + light * r * 0.9, y - hh * 0.5), (hx + light * r * 0.4, y - hh * 0.62)]), mid)
+            # a lit cap: the sun-side shoulder of the hump, a crescent following its top
+            s.p(smooth_path([(hx - light * r * 0.25, y - hh * 0.97), (hx + light * r * 0.35, y - hh * 0.93),
+                             (hx + light * r * 0.75, y - hh * 0.74), (hx + light * r * 0.45, y - hh * 0.8),
+                             (hx, y - hh * 0.88)]), mid)
 
 
 def _leaf_mound(s, x, y, w, h, ink, ink2, g, light):
